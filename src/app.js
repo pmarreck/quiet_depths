@@ -293,7 +293,16 @@ const torpedoControl=globalThis.Elm.TorpedoControl.init({node:$('torpedo-control
 const gunControl=globalThis.Elm.GunControl.init({node:$('gun-control-root')});
 const contactsPanel=globalThis.Elm.ContactsPanel.init({node:$('contacts-panel-root')});
 // The alerts: the red beacon, the patrol notices and the orbit camera's pressure alarm.
-const mobileVitals=globalThis.Elm.MobileVitals.init({node:$('mobile-vitals-root')});
+const mobileVitals=globalThis.Elm.MobileVitals.init({node:$('mobile-vitals-root')}),mobileHelm=globalThis.Elm.MobileHelm.init({node:$('mobile-fixed-helm-root')});
+// The fixed helm's orders, each checked as the command it stands for when it arrives.
+mobileHelm.ports.helmOrder.subscribe(o=>{
+ if(o.kind==='order')openOrder(o.axis);
+ else if(view!=='orbit'&&canIssue(state,context())){
+  if(o.kind==='speed'&&pilotEnabled())order('speed',o.detent?throttleDetent(o.value):o.value);
+  else if(o.kind==='rovStop'&&view==='drone'&&pilotEnabled())applyHelmKeys(state,context(),new Set(['rovStop']),0);
+ }
+ updateUI();
+});
 const redBeacon=globalThis.Elm.RedBeacon.init({node:$('red-beacon-root')}),statusTicker=globalThis.Elm.StatusTicker.init({node:$('status-ticker-root')}),pressureWarning=globalThis.Elm.PressureWarning.init({node:$('pressure-warning-root')});
 const viewHeader=globalThis.Elm.ViewHeader.init({node:$('view-header-root')}),viewHints=globalThis.Elm.ViewHints.init({node:$('view-hints-root')});
 const timeControls=globalThis.Elm.TimeControls.init({node:$('time-controls-root')});
@@ -622,7 +631,10 @@ $('center-chart').onclick=()=>{chart.follow=true;updateUI();};
  for(const [id,factor] of [['chart-zoom-in',1.4],['chart-zoom-out',1/1.4]])$(id).onclick=()=>{const r=$('viewport').getBoundingClientRect();zoomChart(chart,factor,r.width/2,r.height/2,r.width,r.height,state);updateUI();};
  all('[data-panel]').forEach(b=>b.onclick=()=>{const next=b.dataset.panel;if(drawer===next){closeDrawer();return;}openDrawer(next);});$('drawer-backdrop').onclick=closeDrawer;
  bindCommand('mobile-stop','click',()=>setHelmOrder(state,{...context(),view:'chart'},'speed',0));bindCommand('mobile-silent','click',()=>silent(true));bindCommand('mobile-engine','click',()=>{if(state.engine==='diesel'){state.engine='electric';return;}if(state.depth>14||state.fuel<=0){toast('Diesel needs air above 14 m and fuel.');return;}state.engine='diesel';state.silent=false;});
- all('[data-key]').forEach(button=>{button.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!canIssue(state,context())||button.dataset.key!=='KeyJ'&&!pilotEnabled())return;button.setPointerCapture(e.pointerId);held.press('touch:'+e.pointerId,button.dataset.key);applyHelmKeys(state,context(),new Set([button.dataset.key]),.12);button.classList.add('held');updateUI();});for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,e=>{held.release('touch:'+e.pointerId);button.classList.remove('held');});});
+ // A step that acts while held, wherever it is drawn (the fixed helm's are
+ // Elm's): it captures the pointer, so a thumb sliding off still holds it.
+ document.addEventListener('pointerdown',e=>{const button=e.target.closest?.('[data-key]');if(!button||button.disabled)return;e.preventDefault();e.stopPropagation();if(!canIssue(state,context())||button.dataset.key!=='KeyJ'&&!pilotEnabled())return;button.setPointerCapture(e.pointerId);held.press('touch:'+e.pointerId,button.dataset.key);applyHelmKeys(state,context(),new Set([button.dataset.key]),.12);button.classList.add('held');updateUI();});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(event,e=>{const button=e.target.closest?.('[data-key]');if(!button)return;held.release('touch:'+e.pointerId);button.classList.remove('held');});
 const vp=$('viewport');let drag=null;
 const replayOverlay=$('replay-overlay');
 const replayGesture=bindTwoFinger(replayOverlay,()=>!!replay,()=>replay.resetPointers(),g=>replay.zoomBy(1/g.factor));
@@ -911,7 +923,7 @@ function updateUI(){
  $('viewport').dataset.paused=String(paused);$('viewport').dataset.station=view;
  for(const {el,enabled} of commandControls)el.disabled=!canIssue(s,context())||!enabled();
  sendTime();
- all('[data-key]').forEach(b=>{b.disabled=!canIssue(s,context())||(b.dataset.key==='KeyJ'?view!=='gun'||!active||s.gun.ammo<=0||!operatingFraction(s.systems.deckgun):!pilotEnabled());if(b.disabled||!keys.has(b.dataset.key))b.classList.remove('held');});
+ all('[data-key]:not(#mobile-fixed-helm [data-key])').forEach(b=>{b.disabled=!canIssue(s,context())||(b.dataset.key==='KeyJ'?view!=='gun'||!active||s.gun.ammo<=0||!operatingFraction(s.systems.deckgun):!pilotEnabled());if(b.disabled||!keys.has(b.dataset.key))b.classList.remove('held');});
 }
 
 function canvasContext(id){const c=$(id),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio,2);if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);}const ctx=c.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return{ctx,w:r.width,h:r.height};}
@@ -1226,8 +1238,6 @@ function initializeExtras(){
  all('[data-close-drawer]').forEach(b=>b.onclick=closeDrawer);all('[data-order]').forEach(b=>b.onclick=()=>openOrder(b.dataset.order));$('close-order').onclick=()=>{orderAxis=null;$('order-sheet').classList.add('hidden');};
  bindCommand('order-number','input',e=>{if(orderAxis)order(orderAxis,orderAxis==='speed'&&view!=='drone'?throttleOrder(e.target.valueAsNumber):e.target.valueAsNumber);},pilotEnabled);
  bindOrderRange('order-slider',()=>orderAxis);
- bindOrderRange('mobile-speed',()=>'speed');
- bindCommand('rov-stop','click',()=>applyHelmKeys(state,context(),new Set(['rovStop']),0),()=>view==='drone'&&pilotEnabled());
  $('imager-profile').onchange=e=>{
   selectedProfiles[instrument]=e.target.value;
   if(state.imagers[instrument])state.imagers[instrument]=e.target.value;
@@ -1260,7 +1270,6 @@ function updateExtras(s,env,v){
  const compact=compactLayout.matches,ds=droneStatus(s),rov=view==='drone',below=getSoundings(s,rov&&ds.deployed).belowKeel;
  const rovTouch=rov&&compact&&!!scene;
  document.body.classList.toggle('rov-touch-helm',rovTouch);
- $('rov-stop').hidden=!rovTouch;
  $('speed-presets').disabled=!pilotEnabled()||!canIssue(s,context());
  $('speed-sheet-presets').hidden=orderAxis!=='speed';
  $('rov-steering-hint').textContent=(invertRovPitch?'Swipe up to pitch down':'Swipe up to pitch up')+' · swipe sideways to turn';
@@ -1287,13 +1296,12 @@ function updateExtras(s,env,v){
    suspicion:s.difficulty.showSuspicion?{text:suspicionLabel(s.alert,s.ships)+' '+Math.round(s.alert)+'%',danger:s.alert>40}:null});
  $('drone-monitor').classList.toggle('hidden',!ds.deployed||compact&&rov&&s.drone.mode==='remote'&&!ds.warning);$('drone-monitor').classList.toggle('danger',ds.outrunning);$('drone-monitor').classList.toggle('caution',!!ds.warning&&!ds.outrunning);
  $('drone-monitor-text').textContent=ds.warning||`ROV ${s.drone.mode==='return'?'RETURNING':'DEPLOYED'} · ${Math.round(ds.distance)} / 100 m · ${Math.round(s.drone.battery)}% CHARGE`;
- const fields={heading:[$('mobile-heading-actual'),$('mobile-heading-requested')],depth:[$('mobile-depth-actual'),$('mobile-depth-requested')],speed:[$('mobile-speed-actual'),$('mobile-speed-requested')]};for(const [axis,elements] of Object.entries(fields)){const cap=axis[0].toUpperCase()+axis.slice(1),unit=axis==='heading'?'°':axis==='depth'?' m':' kn',format=n=>axis==='heading'?deg(n):axis==='depth'?Math.round(n):n.toFixed(1);elements[0].textContent=format(v[axis])+unit;elements[1].textContent=axis==='speed'&&!rov?'THR '+Math.round(throttlePercent(v.targetSpeed))+'%':'REQ '+format(v['target'+cap])+unit;}
- const ms=$('mobile-speed');ms.min=rov?-3:-4;ms.max=rov?10:17;ms.value=v.targetSpeed;ms.dataset.actual=v.speed;ms.dataset.requested=v.targetSpeed;ms.setAttribute('aria-valuetext',`Actual ${v.speed.toFixed(1)}; requested ${v.targetSpeed.toFixed(1)} knots`);$('mobile-speed-track').querySelector('.mobile-speed-rail').style.setProperty('--actual',clamp(((rov||v.speed<=0?v.speed:v.speed*17/SURFACE_KNOTS)-Number(ms.min))/(Number(ms.max)-Number(ms.min))*100,0,100)+'%');
- if(!rov)ms.setAttribute('aria-valuetext',Math.round(throttlePercent(v.targetSpeed))+'% throttle, actual '+v.speed.toFixed(1)+' knots');
- document.querySelector('[data-order=speed]').setAttribute('aria-label',rov?'Set ROV speed':'Set submarine throttle');
- $('mobile-speed-track').title=rov?'Requested ROV speed':engineHint;
- ms.setAttribute('aria-label',rov?'Requested ROV speed':'Submarine throttle');
- ms.setAttribute('aria-orientation',rovTouch?'horizontal':'vertical');
+ {const figure=(axis,n)=>axis==='heading'?deg(n)+'°':axis==='depth'?Math.round(n)+' m':n.toFixed(1)+' kn',axisReading=axis=>({actual:figure(axis,v[axis]),requested:axis==='speed'&&!rov?'THR '+Math.round(throttlePercent(v.targetSpeed))+'%':'REQ '+figure(axis,v['target'+axis[0].toUpperCase()+axis.slice(1)])});
+  const min=rov?-3:-4,max=rov?10:17;
+  mobileHelm.ports.helmReading.send({heading:axisReading('heading'),depth:axisReading('depth'),speed:axisReading('speed'),speedOrderLabel:rov?'Set ROV speed':'Set submarine throttle',
+   slider:{min,max,value:v.targetSpeed,valueText:rov?`Actual ${v.speed.toFixed(1)}; requested ${v.targetSpeed.toFixed(1)} knots`:Math.round(throttlePercent(v.targetSpeed))+'% throttle, actual '+v.speed.toFixed(1)+' knots',
+    label:rov?'Requested ROV speed':'Submarine throttle',vertical:!rovTouch,actual:clamp(((rov||v.speed<=0?v.speed:v.speed*17/SURFACE_KNOTS)-min)/(max-min)*100,0,100),title:rov?'Requested ROV speed':engineHint},
+   stepsEnabled:canIssue(s,context())&&pilotEnabled(),held:[...keys],rovStop:rovTouch});}
  if(orderAxis){const cap=orderAxis[0].toUpperCase()+orderAxis.slice(1),throttle=orderAxis==='speed'&&!rov,requested=throttle?Math.round(throttlePercent(v.targetSpeed)):v['target'+cap];for(const id of ['order-number','order-slider'])if(document.activeElement!==$(id))$(id).value=requested;$('order-actual').textContent='ACTUAL '+v[orderAxis].toFixed(1)+(throttle?' kn · THROTTLE '+requested+'%':' · REQUESTED '+requested.toFixed(1));}
  const rs=reconStatus(s);$('recon-title').textContent=rs.title.toUpperCase();$('recon-detail').textContent=rs.detail+(reconPlacement?' Tap the chart to place the square.':!chart.reconArea?' Select a search square first.':'')+(rs.cooldownRemaining>0&&['complete','idle'].includes(rs.phase)?' Next task in '+Math.ceil(rs.cooldownRemaining)+' s.':'');$('recon-link').textContent=rs.linkLabel+(rs.phase==='idle'?'':' · '+Math.round(rs.progress*100)+'%');$('recon-progress').style.width=rs.progress*100+'%';$('recon-progress').parentElement.setAttribute('aria-valuenow',String(Math.round(rs.progress*100)));$('recon-panel').classList.toggle('loading',!['idle','complete','failed'].includes(rs.phase));$('recon-panel').dataset.phase=rs.phase;
  $('photo-gallery').classList.toggle('hidden',view!=='photos'||!photoArchive(s).length);$('photo-empty').classList.toggle('hidden',view!=='photos'||!!photoArchive(s).length);updateGallery();

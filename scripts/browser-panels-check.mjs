@@ -99,6 +99,29 @@ assert.deepEqual(phone, {heading: 'none', tubes: 'none', gun: 'block'});
 const vitals = show('phone vitals', await page.evaluate(`[...document.querySelectorAll('#mobile-vitals > *')].map(e => e.textContent)`));
 assert.deepEqual(vitals.slice(0, 3).map(t => t.split(' ')[0]), ['H', 'Bat', 'O₂']);
 assert.match(vitals[3], /^Keel \d+m$/);
+// The fixed helm: its figures, a step held, the speed lever and the order sheet.
+const helm = () => page.evaluate(`({actual: document.getElementById('mobile-heading-actual').textContent, heading: document.getElementById('mobile-heading-requested').textContent,
+  speed: document.getElementById('mobile-speed-requested').textContent, held: !!document.querySelector('#mobile-fixed-helm [data-key].held')})`);
+const steady = show('phone helm', await helm());
+assert.match(steady.actual, /^\d{3}°$/);
+assert.match(steady.speed, /^THR -?\d+%$/);
+const portStep = await page.evaluate(`(() => { const r = document.querySelector('#mobile-fixed-helm [data-key="KeyA"]').getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; })()`);
+await page.send('Input.dispatchMouseEvent', {type: 'mousePressed', ...portStep, button: 'left', clickCount: 1});
+await pause(500);
+const holding = show('holding PORT', await helm());
+await pause(400);
+await page.send('Input.dispatchMouseEvent', {type: 'mouseReleased', ...portStep, button: 'left', clickCount: 1});
+await pause(400);
+const turned = show('after PORT', await helm());
+assert.ok(holding.held && !turned.held, 'the step shows held only while pressed');
+assert.notEqual(turned.heading, steady.heading, 'holding PORT turns the requested heading');
+await page.evaluate(`(() => { const s = document.getElementById('mobile-speed'); s.value = '10'; s.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+await pause(400);
+assert.notEqual(show('after the lever', await helm()).speed, turned.speed, 'the lever sets the throttle');
+await page.evaluate(`document.querySelector('#mobile-fixed-helm [data-order="depth"]').click()`);
+await pause(400);
+assert.equal(await page.evaluate(`!document.getElementById('order-sheet').classList.contains('hidden') && document.getElementById('order-title').textContent`), 'SUB DEPTH ORDER');
+await page.evaluate(`document.getElementById('close-order').click()`);
 // The notices' page-through button shows exactly while they overflow, and pages them.
 await pause(1500);
 const ticker = show('phone notices', await page.evaluate(`(() => { const t = document.getElementById('status-ticker'), i = document.getElementById('ticker-items'), n = document.getElementById('ticker-next');
