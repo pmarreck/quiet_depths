@@ -95,6 +95,10 @@ const phone = show('phone gun station', await page.evaluate(`(() => {
   return {heading: display('.torpedo-control>.section-heading'), tubes: display('.torpedo-control>.tubes'), gun: display('.gun-control')};
 })()`));
 assert.deepEqual(phone, {heading: 'none', tubes: 'none', gun: 'block'});
+// The phone's vital figures, worded by the page.
+const vitals = show('phone vitals', await page.evaluate(`[...document.querySelectorAll('#mobile-vitals > *')].map(e => e.textContent)`));
+assert.deepEqual(vitals.slice(0, 3).map(t => t.split(' ')[0]), ['H', 'Bat', 'O₂']);
+assert.match(vitals[3], /^Keel \d+m$/);
 // The notices' page-through button shows exactly while they overflow, and pages them.
 await pause(1500);
 const ticker = show('phone notices', await page.evaluate(`(() => { const t = document.getElementById('status-ticker'), i = document.getElementById('ticker-items'), n = document.getElementById('ticker-next');
