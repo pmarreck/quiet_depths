@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises';
 // words what they show; scripts/browser-panels-check.mjs works them in a
 // browser at a phone's size.
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,flake,vitals,helm]=await Promise.all(['src/index.html','src/app.js','flake.nix','elm/MobileVitals.elm','elm/MobileHelm.elm'].map(read));
+const [page,app,flake,vitals,helm,footer,boat]=await Promise.all(['src/index.html','src/app.js','flake.nix','elm/MobileVitals.elm','elm/MobileHelm.elm','elm/MobileFooter.elm','elm/MobileBoatActions.elm'].map(read));
 
 test('the phone\'s vital figures are drawn only by their Elm view, the page wording each',()=>{
  assert.match(page,/<div id="mobile-vitals-root"><\/div>/);
@@ -37,4 +37,23 @@ test('the phone\'s fixed helm is drawn by its Elm view, its orders checked as co
  assert.ok(app.includes("if(o.kind==='speed'&&pilotEnabled())order('speed',o.detent?throttleDetent(o.value):o.value);"));
  assert.ok(app.includes("else if(o.kind==='rovStop'&&view==='drone'&&pilotEnabled())applyHelmKeys(state,context(),new Set(['rovStop']),0);"));
  assert.ok(app.includes("stepsEnabled:canIssue(s,context())&&pilotEnabled(),held:[...keys],rovStop:rovTouch"));
+});
+
+test('the phone\'s drawer tabs, time rate and sub actions are drawn by Elm views, their orders checked when they arrive',()=>{
+ assert.match(page,/<div id="mobile-footer-root"><\/div>/);
+ assert.match(page,/<div id="mobile-boat-actions-root"><\/div>/);
+ assert.doesNotMatch(page,/data-panel=|class="mobile-panels"|id="mobile-(engine|silent|stop|decoy|repair|diesel-mode|time)"/,'no tab or action stays in the page, nor the tab group no stylesheet showed');
+ assert.ok(!/\$\('mobile-(engine|silent|stop|decoy|repair|diesel-mode|time)'\)|all\('\[data-panel\]'\)/.test(app),'the page no longer reaches into them');
+ for(const name of ['MobileFooter','MobileBoatActions'])assert.ok(flake.includes(`elm/${name}.elm`),name);
+ assert.match(footer,/div \[ class "mobile-footer-actions" \]/);
+ assert.match(footer,/\[ \( "mission", "MISSION" \), \( "contacts", "CONTACTS" \), \( "boat", "SUB" \) \]/);
+ assert.match(footer,/attribute "aria-expanded"\n\s+\(if r\.drawer == panel then/);
+ assert.match(boat,/div \[ class "mobile-boat-actions" \]/);
+ assert.match(boat,/label \[ class "diesel-routing", hidden \(not r\.diesel\) \]/);
+ assert.ok(app.includes("if(kind==='panel'){if(drawer===panel)closeDrawer();else openDrawer(panel);}"));
+ assert.ok(app.includes("const command=boatOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run(value);"));
+ assert.ok(app.includes("decoy:{enabled:()=>state.decoys>0,"));
+ assert.ok(app.includes("dieselMode:{enabled:()=>state.engine==='diesel',run:mode=>routeDieselPower(mode)}"));
+ assert.ok(app.includes("enabled:{engine:able(boatOrders.engine),silent:able(boatOrders.silent),stop:able(boatOrders.stop),decoy:able(boatOrders.decoy),repair:able(boatOrders.repair),diesel:able(boatOrders.dieselMode)}"));
+ assert.ok(app.includes("function openDrawer(next){drawer=next;document.body.dataset.drawer=next;$('drawer-backdrop').classList.remove('hidden');sendFooter();}"),'the page still opens the drawers, which its stylesheets follow');
 });

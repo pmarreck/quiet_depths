@@ -122,6 +122,36 @@ await page.evaluate(`document.querySelector('#mobile-fixed-helm [data-order="dep
 await pause(400);
 assert.equal(await page.evaluate(`!document.getElementById('order-sheet').classList.contains('hidden') && document.getElementById('order-title').textContent`), 'SUB DEPTH ORDER');
 await page.evaluate(`document.getElementById('close-order').click()`);
+// The drawers' tabs and the sub drawer's actions, and the phone's time rate.
+const drawerState = () => page.evaluate(`({drawer: document.body.dataset.drawer ?? null, expanded: [...document.querySelectorAll('[data-panel]')].filter(b => b.getAttribute('aria-expanded') === 'true').map(b => b.dataset.panel),
+  backdrop: !document.getElementById('drawer-backdrop').classList.contains('hidden')})`);
+await page.evaluate(`document.querySelector('[data-panel="mission"]').click()`);
+await pause(300);
+assert.deepEqual(show('mission tab', await drawerState()), {drawer: 'mission', expanded: ['mission'], backdrop: true});
+await page.evaluate(`document.querySelector('[data-panel="mission"]').click()`);
+await pause(300);
+assert.deepEqual(show('mission tab again', await drawerState()), {drawer: null, expanded: [], backdrop: false});
+await page.evaluate(`document.querySelector('[data-panel="boat"]').click()`);
+await pause(300);
+const boat = () => page.evaluate(`({engine: document.getElementById('mobile-engine').textContent, silent: document.getElementById('mobile-silent').classList.contains('active'),
+  shown: getComputedStyle(document.querySelector('.mobile-boat-actions')).display, diesel: document.querySelector('.mobile-boat-actions .diesel-routing').hidden,
+  modes: document.querySelectorAll('#mobile-diesel-mode option').length})`);
+const atStart = show('sub drawer', await boat());
+assert.ok(atStart.shown === 'grid' && atStart.modes >= 2, 'the sub drawer shows its actions');
+await page.evaluate(`document.getElementById('mobile-silent').click()`);
+await pause(300);
+assert.equal(show('after SILENT', await boat()).silent, !atStart.silent, 'rigging for silent running toggles');
+await page.evaluate(`document.getElementById('mobile-stop').click()`);
+await pause(300);
+assert.equal(show('after SUB STOP', await helm()).speed, 'THR 0%');
+await page.evaluate(`document.getElementById('mobile-engine').click()`);
+await pause(300);
+const engine = show('after the engine', await boat());
+assert.ok(engine.engine === 'DIESEL' ? !engine.diesel : engine.diesel, 'the diesel routing shows only on diesel');
+await page.evaluate(`document.querySelector('[data-panel="boat"]').click()`);
+const rates = [];
+for (let k = 0; k < 3; k++) { await page.evaluate(`document.getElementById('mobile-time').click()`); await pause(250); rates.push(await page.evaluate(`document.getElementById('mobile-time').textContent`)); }
+assert.deepEqual(show('phone rates', rates), ['5×', '20×', '1×']);
 // The notices' page-through button shows exactly while they overflow, and pages them.
 await pause(1500);
 const ticker = show('phone notices', await page.evaluate(`(() => { const t = document.getElementById('status-ticker'), i = document.getElementById('ticker-items'), n = document.getElementById('ticker-next');

@@ -150,10 +150,12 @@ function bindOrderRange(id,axisForInput){
   if(axis&&order(axis,requested)&&requested!==lever)input.value=percent?throttlePercent(requested):requested;
  },pilotEnabled);
 }
-function closeDrawer(){drawer=null;document.body.removeAttribute('data-drawer');$('drawer-backdrop').classList.add('hidden');all('[data-panel]').forEach(b=>b.setAttribute('aria-expanded','false'));}
-function setRate(r){rate=r;$('mobile-time').classList.toggle('active',r===1);$('mobile-time').textContent=r+'×';$('mobile-time').setAttribute('aria-label','Time compression '+r+' times');sendTime();}
+function closeDrawer(){drawer=null;document.body.removeAttribute('data-drawer');$('drawer-backdrop').classList.add('hidden');sendFooter();}
+function setRate(r){rate=r;sendTime();}
+// The phone's footer shows which drawer is open and the time rate.
+function sendFooter(){mobileFooter.ports.mobileFooterReading.send({drawer:drawer??'',rate,timeEnabled:canIssue(state,context())});}
 // The Elm time controls show the rate, whether it may change now, and the autosave.
-function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(state,context()),save:saveStatus,handled:timeHandled});}
+function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(state,context()),save:saveStatus,handled:timeHandled});sendFooter();}
 function setPaused(p){paused=p;held.clear();drag=null;document.body.classList.toggle('paused',p);$('pause').setAttribute('aria-label',p?'Resume patrol':'Pause patrol');updateUI();sound.update();persist();}
 function setView(v){if(v==='drone'&&!state.difficulty.drone)return;zooms[view]=zoom;zoom=zooms[v]||1;orderAxis=null;$('order-sheet').classList.add('hidden');if(v==='scope'&&state.systems.periscope===0)v='tower';view=v;document.body.classList.toggle('orbiting',v==='orbit');held.clear();drag=null;closeDrawer();all('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-pressed',b.dataset.view===v);});updateUI();sound.update();}
 function changeOrbit(){
@@ -294,6 +296,23 @@ const gunControl=globalThis.Elm.GunControl.init({node:$('gun-control-root')});
 const contactsPanel=globalThis.Elm.ContactsPanel.init({node:$('contacts-panel-root')});
 // The alerts: the red beacon, the patrol notices and the orbit camera's pressure alarm.
 const mobileVitals=globalThis.Elm.MobileVitals.init({node:$('mobile-vitals-root')}),mobileHelm=globalThis.Elm.MobileHelm.init({node:$('mobile-fixed-helm-root')});
+const mobileFooter=globalThis.Elm.MobileFooter.init({node:$('mobile-footer-root')}),mobileBoat=globalThis.Elm.MobileBoatActions.init({node:$('mobile-boat-actions-root')});
+// A drawer's tab opens it, or closes it if open; the rate steps 1×, 5×, 20× and back.
+mobileFooter.ports.mobileFooterOrder.subscribe(({kind,panel})=>{
+ if(kind==='panel'){if(drawer===panel)closeDrawer();else openDrawer(panel);}
+ else if(kind==='time'&&view!=='orbit'&&canIssue(state,context()))setRate(rate===1?5:rate===5?20:1);
+ updateUI();
+});
+// The sub drawer's actions, each checked as the command it is when it arrives.
+const boatOrders={
+ engine:{enabled:()=>true,run:()=>{if(state.engine==='diesel'){state.engine='electric';return;}if(state.depth>14||state.fuel<=0){toast('Diesel needs air above 14 m and fuel.');return;}state.engine='diesel';state.silent=false;}},
+ silent:{enabled:()=>true,run:()=>silent(true)},
+ stop:{enabled:()=>true,run:()=>setHelmOrder(state,{...context(),view:'chart'},'speed',0)},
+ decoy:{enabled:()=>state.decoys>0,run:()=>decoy(state).then(away=>{if(away){sound.tone('fire');toast('Noisemaker away. Turn and go quiet.');}})},
+ repair:{enabled:()=>true,run:()=>assignDamageControl()},
+ dieselMode:{enabled:()=>state.engine==='diesel',run:mode=>routeDieselPower(mode)},
+};
+mobileBoat.ports.subActionsOrder.subscribe(({kind,value})=>{const command=boatOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run(value);updateUI();});
 // The fixed helm's orders, each checked as the command it stands for when it arrives.
 mobileHelm.ports.helmOrder.subscribe(o=>{
  if(o.kind==='order')openOrder(o.axis);
@@ -510,7 +529,7 @@ $('choose-mission').onclick=openBriefing;
 $('another-patrol').onclick=()=>{$('result-dialog').close();openBriefing();};
 $('sound').onclick=()=>{sound.toggle();renderSound();};$('pause').onclick=()=>setPaused(!paused);$('guide').onclick=()=>{held.clear();$('help-dialog').showModal();updateUI();};$('close-help').onclick=()=>{$('help-dialog').close();updateUI();};$('new-patrol').onclick=()=>{$('help-dialog').close();openBriefing();};document.querySelector('.brand').onclick=e=>{e.preventDefault();openBriefing();};
 all('dialog').forEach(d=>d.addEventListener('close',()=>{held.clear();updateUI();}));
-all('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));bindCommand('mobile-time','click',()=>setRate(rate===1?5:rate===5?20:1));
+all('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 $('open-orbit').onclick=changeOrbit;$('orbit-exit').onclick=changeOrbit;$('orbit-pause').onclick=()=>setPaused(!paused);
 $('torpedo-cam').onclick=e=>{const b=e.target.closest('[data-follow]');if(b)followDigit(Number(b.dataset.follow));};
 $('orbit-in').onclick=()=>zoomOrbit(1/1.2);$('orbit-out').onclick=()=>zoomOrbit(1.2);
@@ -538,11 +557,6 @@ function routeDieselPower(mode){
  if(!isDieselMode(mode))return;
  state.dieselMode=mode;
  log(state,'Diesel power set to '+dieselModes[state.dieselMode]+'.');
-}
-{
- const select=$('mobile-diesel-mode');
- for(const {value,label} of dieselModeOptions)select.add(new Option(label,value));
- bindCommand(select,'change',()=>routeDieselPower(select.value),()=>state.engine==='diesel');
 }
 // The Elm propulsion view sends orders; each is checked against the moment it arrives.
 const propulsionOrders={
@@ -629,8 +643,8 @@ bindCommand('clear-route','click',()=>{state.route=null;toast('Waypoint cleared.
 bindCommand('plot-home','click',()=>{state.route={...state.home};state.targetSpeed=6;state.silent=false;toast(state.mission==='sneaky-seamen'?'Gate B plotted. Cross at any depth.':'Extraction plotted. Surface inside the pickup circle to finish.');},()=>!state.convoy&&(state.mission!=='tiebreaker'||state.phase==='extract'));
 $('center-chart').onclick=()=>{chart.follow=true;updateUI();};
  for(const [id,factor] of [['chart-zoom-in',1.4],['chart-zoom-out',1/1.4]])$(id).onclick=()=>{const r=$('viewport').getBoundingClientRect();zoomChart(chart,factor,r.width/2,r.height/2,r.width,r.height,state);updateUI();};
- all('[data-panel]').forEach(b=>b.onclick=()=>{const next=b.dataset.panel;if(drawer===next){closeDrawer();return;}openDrawer(next);});$('drawer-backdrop').onclick=closeDrawer;
- bindCommand('mobile-stop','click',()=>setHelmOrder(state,{...context(),view:'chart'},'speed',0));bindCommand('mobile-silent','click',()=>silent(true));bindCommand('mobile-engine','click',()=>{if(state.engine==='diesel'){state.engine='electric';return;}if(state.depth>14||state.fuel<=0){toast('Diesel needs air above 14 m and fuel.');return;}state.engine='diesel';state.silent=false;});
+$('drawer-backdrop').onclick=closeDrawer;
+
  // A step that acts while held, wherever it is drawn (the fixed helm's are
  // Elm's): it captures the pointer, so a thumb sliding off still holds it.
  document.addEventListener('pointerdown',e=>{const button=e.target.closest?.('[data-key]');if(!button||button.disabled)return;e.preventDefault();e.stopPropagation();if(!canIssue(state,context())||button.dataset.key!=='KeyJ'&&!pilotEnabled())return;button.setPointerCapture(e.pointerId);held.press('touch:'+e.pointerId,button.dataset.key);applyHelmKeys(state,context(),new Set([button.dataset.key]),.12);button.classList.add('held');updateUI();});
@@ -848,7 +862,6 @@ function updateUI(){
  const plant=propulsion(s);
  const sourceStatus=s.engine==='diesel'?(s.depth>14?'INTAKE SUBMERGED':!s.fuel?'NO FUEL':!plant.generator?'GENERATOR / FUEL OFFLINE':s.depth<=1?'SURFACE DIESEL':'SNORKEL DIESEL'):batteryOutput(s)?'BATTERY POWER':'BATTERY UNAVAILABLE';
  const powerStatus=[sourceStatus,dieselRoutingStatus(s,plant)].filter(Boolean).join(' · ');
- {const select=$('mobile-diesel-mode');select.value=s.dieselMode;select.parentElement.hidden=s.engine!=='diesel';}
  $('engine-status').textContent=powerStatus;
 
  const drone=view==='drone',v=helmFor(s,view);
@@ -907,7 +920,10 @@ function updateUI(){
  {const able=enabled=>canIssue(s,context())&&enabled(),options=[{id:'',label:'MANUAL AIM'},...s.contacts.filter(c=>c.identified&&c.side!=='friendly'&&c.age<10&&c.range&&c.kind!=='sub').map(c=>({id:c.id,label:`${c.name} · ${(c.range/1000).toFixed(1)} KM`})),...visualAircraft().map(p=>({id:p.id,label:`${p.name} · ${Math.round(p.altitude)} M ALT`}))];  // The chosen target, else the selected contact, while it is in sight; manual aim otherwise.
   const wanted=gunTarget||selected||'';gunTarget=options.some(o=>o.id===wanted)?wanted:'';
   gunControl.ports.gunReading.send({ammo:String(s.gun.ammo),decoys:s.decoys+' LEFT',targets:options,target:gunTarget,openEnabled:able(gunOrders.open.enabled),decoyEnabled:able(gunOrders.decoy.enabled),handled:gunHandled});}
- $('mobile-engine').textContent=s.engine.toUpperCase();$('mobile-silent').classList.toggle('active',s.silent);$('mobile-stop').textContent='SUB STOP';
+ {const able=command=>canIssue(s,context())&&command.enabled();
+  mobileBoat.ports.subActionsReading.send({engine:s.engine.toUpperCase(),silent:s.silent,diesel:s.engine==='diesel',dieselMode:s.dieselMode,dieselModes:dieselModeOptions,
+   enabled:{engine:able(boatOrders.engine),silent:able(boatOrders.silent),stop:able(boatOrders.stop),decoy:able(boatOrders.decoy),repair:able(boatOrders.repair),diesel:able(boatOrders.dieselMode)}});}
+ sendFooter();
  resourcePanel.ports.resourceReading.send(resourceReading(s));
  footerStatus.ports.footerReading.send(footerReading(s,getSoundings(s).belowKeel));
  $('damage-flash').style.opacity=s.shock?String(s.shock*.2):'0';$('cracks').classList.toggle('hidden',!(drone?active&&s.drone.camera<65:view==='scope'&&active&&s.systems.periscope<=45));
@@ -1203,7 +1219,7 @@ function frame(now){
  if(view==='scope'&&feedActive(state,'scope'))drawScope();if(view==='gun'&&feedActive(state,'gun'))drawGun();if(view==='sonar'){drawSonar('tactical',false,renderClock);if(instrument==='bearings')drawHydrophones(renderClock);}if(view==='chart')drawChart();drawSonar('mini-sonar',true,renderClock);captureEvidence();
  if(now-lastUI>100){updateUI();sound.update();lastUI=now;}if(now-lastSave>8000&&!ctx.modal&&!paused){persist();lastSave=now;}scheduleFrame();
 }
-function openDrawer(next){drawer=next;document.body.dataset.drawer=next;$('drawer-backdrop').classList.remove('hidden');all('[data-panel]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.panel===next)));}
+function openDrawer(next){drawer=next;document.body.dataset.drawer=next;$('drawer-backdrop').classList.remove('hidden');sendFooter();}
 function renderSound(){
  const on=sound.on;$('sound').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5Z"/>${on?'<path d="M15 8a6 6 0 0 1 0 8m3-12a11 11 0 0 1 0 16"/>':'<path d="m16 9 6 6m0-6-6 6"/>'}</svg><span>${on?'ON':'OFF'}</span>`;$('sound').setAttribute('aria-label',on?'Disable sound':'Enable sound');$('sound').setAttribute('aria-pressed',String(on));
 }
@@ -1251,8 +1267,6 @@ function initializeExtras(){
   updateUI();
  });
  bindCommand('mobile-ping','click',doPing,()=>state.pingCooldown===0&&operatingFraction(state.systems.sonar)>0);
- bindCommand('mobile-decoy','click',()=>decoy(state).then(away=>{if(away){sound.tone('fire');toast('Noisemaker away. Turn and go quiet.');}}),()=>state.decoys>0);
- bindCommand('mobile-repair','click',assignDamageControl);
  bindCommand('monitor-recall','click',()=>recallDrone(state),()=>state.drone.mode==='remote');$('monitor-boat').onclick=()=>setView('chart');
  bindCommand('zoom-in','click',()=>changeZoom(1.3),()=>feedActive(state,view)&&zoom<opticalZoomLimit(view));bindCommand('zoom-out','click',()=>changeZoom(1/1.3),()=>feedActive(state,view)&&zoom>1);$('zoom-readout').onclick=()=>changeZoom(1);
  bindCommand('recon-place','click',beginReconArea);$('show-recon-chart').onclick=()=>{closeDrawer();setView('chart');if(!chart.reconArea&&!state.recon.area)beginReconArea();};

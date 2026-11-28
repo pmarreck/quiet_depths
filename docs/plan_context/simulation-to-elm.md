@@ -1591,3 +1591,26 @@ in the page under `?record` and gives the same order through the page's
 own controls, so the replay corpus covers both. New moments are added the
 same way: a function that plays to the moment, a name ending in the kind
 of moment, and its order in the test's table.
+
+## The phone's helm and drawers in Elm (2026-11-28)
+
+The last planned interface stage, in four Elm views: the vital figures
+(`MobileVitals`, built from strings before), the fixed helm (`MobileHelm`:
+the figures, the steps, the speed lever, the ROV's all-stop), the footer's
+drawer tabs and time rate (`MobileFooter`), and the sub drawer's actions
+(`MobileBoatActions`: engine, silent running, all stop, noisemaker, damage
+control, diesel routing). The page words them, says what may be used, and
+checks each order as a command when it arrives. It keeps three things:
+the held steps' pointer capture (an Elm view cannot capture a pointer;
+the listeners moved to the document, so they work Elm's buttons too), the
+drawers' opening and closing (the stylesheets follow the body's
+`data-drawer`), and the backdrop and close buttons. A group of drawer tabs
+under the stations that every stylesheet hid was removed.
+
+The first build crashed in the browser as it started: two of the new views
+declared ports already declared by other views (`boatReading`,
+`boatOrder`, `footerReading`). Each module compiles alone and nothing in
+Node loads the bundle, so the gate passed. `tests/elm-bundle.test.mjs`
+now fails when two views in the site bundle share a port. The panels check
+works every part at a phone's size; the ROV's variant of the helm is
+covered by the wiring test only.
