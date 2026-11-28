@@ -25,6 +25,23 @@ await page.evaluate(`document.getElementById('decoy').click()`);
 await pause(600);
 assert.equal(show('after a noisemaker', await gun()).decoys, '2 LEFT');
 assert.equal(await page.evaluate(`document.getElementById('toast').textContent`), 'Noisemaker deployed. Turn away and go quiet.');
+// The toast hides 4.5 s after it shows, but a newer one outlasts the older one's timer.
+const toastShown = () => page.evaluate(`document.getElementById('toast').classList.contains('show')`);
+assert.equal(await toastShown(), true, 'the noisemaker\'s toast shows');
+await pause(2500);
+await page.evaluate(`document.getElementById('decoy').click()`);
+const second = await page.evaluate(`document.getElementById('toast').textContent`);
+await pause(2500);
+assert.equal(show('a newer toast past the first one\'s 4.5 s', await toastShown()), true, second);
+await pause(2500);
+assert.equal(show('the newer toast after its own 4.5 s', await toastShown()), false);
+// The red beacon, the patrol notices and the orbit camera's pressure alarm.
+const alerts = show('alerts', await page.evaluate(`(() => { const b = document.getElementById('red-beacon'), t = document.getElementById('status-ticker'), p = document.getElementById('pressure-warning');
+  return {beacon: b.getAttribute('aria-label'), lit: b.classList.contains('lit'), role: b.getAttribute('role'), lens: !!b.querySelector('.beacon-lens'),
+    tickerHidden: t.hidden, notices: t.querySelectorAll('#ticker-items span').length, pressureHidden: p.hidden, pressureInViewport: p.parentElement.id === 'viewport'}; })()`));
+assert.ok(['Red alert off', 'Red alert', 'Red alert · Critical battery'].includes(alerts.beacon) && alerts.lit === (alerts.beacon !== 'Red alert off') && alerts.role === 'img' && alerts.lens);
+assert.equal(alerts.tickerHidden, alerts.notices === 0, 'the notices hide when there are none');
+assert.ok(alerts.pressureHidden && alerts.pressureInViewport, 'the pressure alarm stays hidden off the orbit camera, a child of the view');
 await page.evaluate(`document.getElementById('open-gun').click()`);
 await pause(600);
 assert.equal(show('after opening the sight', await gun()).station, 'gun');
@@ -78,6 +95,16 @@ const phone = show('phone gun station', await page.evaluate(`(() => {
   return {heading: display('.torpedo-control>.section-heading'), tubes: display('.torpedo-control>.tubes'), gun: display('.gun-control')};
 })()`));
 assert.deepEqual(phone, {heading: 'none', tubes: 'none', gun: 'block'});
+// The notices' page-through button shows exactly while they overflow, and pages them.
+await pause(1500);
+const ticker = show('phone notices', await page.evaluate(`(() => { const t = document.getElementById('status-ticker'), i = document.getElementById('ticker-items'), n = document.getElementById('ticker-next');
+  return {hidden: t.hidden, overflows: i.scrollWidth > t.clientWidth, next: !n.hidden}; })()`));
+assert.equal(ticker.next, !ticker.hidden && ticker.overflows, 'the button shows only while the notices overflow');
+if (ticker.next) {
+  await page.evaluate(`document.getElementById('ticker-next').click()`);
+  await pause(400);
+  assert.ok(await page.evaluate(`document.getElementById('ticker-items').scrollLeft > 0`), 'the button pages the notices');
+}
 
 console.log('console:', heardSince(page.heard));
 const noisy = page.heard.length > 0;

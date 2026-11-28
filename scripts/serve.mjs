@@ -22,4 +22,4 @@ http.createServer(async (req,res) => {
     res.setHeader('Cache-Control','no-store');
     res.end(await readFile(file));
   } catch {res.writeHead(404);res.end('Not found');}
-}).listen(4173,'127.0.0.1',()=>console.error('Preview at http://127.0.0.1:4173'));
+}).listen(Number(process.env.PORT??4173),'127.0.0.1',()=>console.error('Preview at http://127.0.0.1:'+(process.env.PORT??4173)));

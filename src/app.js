@@ -57,6 +57,9 @@ import {patrolKills,serviceRecord} from './service-record.js';
 import {extractionPrompt,partialCredit,partialSummary} from './early-end.js';
 const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// The brief message at the foot of the screen, an Elm view that hides it
+// after 4.5 seconds; started first, since the page may need it at once.
+const toastView=globalThis.Elm.Toast.init({node:$('toast-root')});let toastSeq=0;
 // `?record` records every simulation call for the replay tests, running the
 // TypeScript simulation (see play-recording.ts); in the console,
 // quietDepthsRecording.save() downloads the recording.
@@ -74,7 +77,7 @@ if(!playRecording&&new URLSearchParams(location.search).get('sim')!=='ts'){
  catch(e){console.error('The Elm simulation could not start; the TypeScript simulation runs this patrol.',e);worker.terminate();}
 }
 // Every simulation call resolves once its effect is on the patrol object; see simulation.ts.
-let state=await createGame(),view='scope',zoom=1,rate=1,paused=false,selected=null,last=performance.now(),lastUI=0,lastSave=0,lastToast='',resultShown=false,toastTimer,renderClock=0,presentationSeconds=0;
+let state=await createGame(),view='scope',zoom=1,rate=1,paused=false,selected=null,last=performance.now(),lastUI=0,lastSave=0,lastToast='',resultShown=false,renderClock=0,presentationSeconds=0;
 let chart={x:0,y:0,zoom:1,follow:true,reconArea:null},saved=null,patrolStarted=false;
 let installingBackup=false;
 let orderAxis=null,reconPlacement=false,photoKey='',lossStartedAt=0;const zooms={scope:1,tower:1,gun:1};let library=[];
@@ -111,7 +114,7 @@ const sound=new SoundSystem(()=>state,context,status=>{
  const el=$('sound');el.dataset.audioContext=status.context;el.dataset.engineSources=status.engines;el.dataset.effects=status.effects;
  if(status.last){el.dataset.lastAcoustic=status.last.type;el.dataset.lastDelay=status.last.delay.toFixed(3);el.dataset.lastGain=(status.last.currentGain??status.last.gain).toFixed(4);el.dataset.lastCutoff=(status.last.currentCutoff??status.last.cutoff).toFixed(0);}else{for(const key of ['lastAcoustic','lastDelay','lastGain','lastCutoff'])delete el.dataset[key];}
 });
-function toast(text){$('toast').textContent=text;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),4500);}
+function toast(text){toastView.ports.toastReading.send({text,seq:++toastSeq,show:true});}
 let saveStatusTimer,saveWarning='',saveStatus='LOCAL AUTOSAVE',timeHandled=0;
 function persist(){
  if(!patrolStarted||installingBackup)return;
@@ -250,7 +253,7 @@ async function start(setup=null,snapshot=null,station=null){
   if(addition.length){const combined={photoArchive:library};for(const p of addition)recordPhoto(combined,p);}
  }
  state.photoArchive=library.length?library:photoArchive(state);photoKey='';reconPlacement=false;document.body.classList.remove('loss');$('loss-layer').classList.add('hidden');
- chart={x:state.x,y:state.y,zoom:state.search&&!state.search.located?.4:1,follow:true,reconArea:state.recon.area};saved=null;resultShown=false;lastToast='';clearTimeout(toastTimer);$('toast').classList.remove('show');setRate(1);$('briefing').close();setView(scene?(isSurfaced(state)?'tower':'scope'):'sonar');setPaused(false);persist();
+ chart={x:state.x,y:state.y,zoom:state.search&&!state.search.located?.4:1,follow:true,reconArea:state.recon.area};saved=null;resultShown=false;lastToast='';toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});setRate(1);$('briefing').close();setView(scene?(isSurfaced(state)?'tower':'scope'):'sonar');setPaused(false);persist();
  if(station)applyStation(station);
 }
 const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
@@ -289,6 +292,8 @@ const resourcePanel=globalThis.Elm.ResourcePanel.init({node:$('resources-root')}
 const torpedoControl=globalThis.Elm.TorpedoControl.init({node:$('torpedo-control-root'),flags:{maxRun:MAX_RUN}});
 const gunControl=globalThis.Elm.GunControl.init({node:$('gun-control-root')});
 const contactsPanel=globalThis.Elm.ContactsPanel.init({node:$('contacts-panel-root')});
+// The alerts: the red beacon, the patrol notices and the orbit camera's pressure alarm.
+const redBeacon=globalThis.Elm.RedBeacon.init({node:$('red-beacon-root')}),statusTicker=globalThis.Elm.StatusTicker.init({node:$('status-ticker-root')}),pressureWarning=globalThis.Elm.PressureWarning.init({node:$('pressure-warning-root')});
 const viewHeader=globalThis.Elm.ViewHeader.init({node:$('view-header-root')}),viewHints=globalThis.Elm.ViewHints.init({node:$('view-hints-root')});
 const timeControls=globalThis.Elm.TimeControls.init({node:$('time-controls-root')});
 timeControls.ports.timeOrder.subscribe(({rate:chosen,seq})=>{timeHandled=Math.max(timeHandled,seq);if(view!=='orbit'&&canIssue(state,context()))setRate(chosen);sendTime();updateUI();});
@@ -789,19 +794,7 @@ window.addEventListener('keyup',e=>held.release('keyboard:'+e.code));
 window.addEventListener('blur',()=>{held.clear();if(patrolStarted&&!context().modal&&state.status==='patrol')setPaused(true);});
 document.addEventListener('visibilitychange',()=>{if(patrolStarted&&document.hidden){held.clear();setPaused(true);}});window.addEventListener('pagehide',persist);
 
-function updateTicker(notices){
- const ticker=$('status-ticker'),items=$('ticker-items'),next=$('ticker-next');
- ticker.hidden=!notices.length;
- reconcileKeyedChildren(items,notices,n=>n.id,()=>document.createElement('span'),(node,n)=>{
-  if(node.textContent!==n.text)node.textContent=n.text;
-  node.classList.toggle('critical',!!n.critical);
- });
- next.hidden=items.scrollWidth<=ticker.clientWidth;
-}
-$('ticker-next').onclick=()=>{
- const items=$('ticker-items');
- items.scrollLeft=items.scrollLeft+items.clientWidth<items.scrollWidth-1?items.scrollLeft+items.clientWidth:0;
-};
+function updateTicker(notices){statusTicker.ports.tickerReading.send(notices.map(n=>({id:n.id,text:n.text,critical:!!n.critical})));}
 let lastLogHead=null,lastLogCount=-1,logSequence=0;
 const logKeys=new WeakMap();
 const logKey=event=>{if(!logKeys.has(event))logKeys.set(event,++logSequence);return logKeys.get(event);};
@@ -834,9 +827,7 @@ function updateUI(){
   operationCard.ports.operationReading.send({...operationReading(s,objective.advice),startEnabled:able(operationOrders['start-rescue'].enabled),
    approachEnabled:able(operationOrders.approach.enabled),holdEnabled:able(operationOrders.hold.enabled)});}
  const limit=depthLimit(s),pressure=pressureLevel(s);
- $('pressure-warning').hidden=view!=='orbit'||!pressure||s.status!=='patrol';
- $('pressure-warning').classList.toggle('critical',pressure===2);
- $('pressure-warning').textContent=(pressure===2?'CRITICAL · IMPLOSION RISK':'PRESSURE ALARM')+' · Rise above '+limit+' m';
+ pressureWarning.ports.pressureReading.send({shown:view==='orbit'&&!!pressure&&s.status==='patrol',critical:pressure===2,text:(pressure===2?'CRITICAL · IMPLOSION RISK':'PRESSURE ALARM')+' · Rise above '+limit+' m'});
  document.querySelector('.top-coords b').textContent=String(s.patrol.seed);
  boatCondition.ports.boatReading.send(boatReading(s,limit,canIssue(s,context())));
  updatePatrolLog(s.events);
@@ -874,7 +865,7 @@ function updateUI(){
  $('gun-tools').classList.toggle('hidden',!gun);$('gun-trigger').disabled=!canIssue(s,context())||!active||s.gun.ammo<=0||!operatingFraction(s.systems.deckgun);$('gun-sight-status').textContent=!operatingFraction(s.systems.deckgun)?'DECK GUN OFFLINE':`${s.gun.ammo} ROUNDS · ELEV ${s.gun.elevation.toFixed(1)}°`;$('drone-photo').textContent=s.mission==='survey'?'SURVEY PHOTO':'PHOTO';
  $('drone-instruments').classList.toggle('hidden',!drone||!active);$('drone-instruments').innerHTML=`<b>ROV ${s.drone.mode.toUpperCase()}</b>${s.drone.nosePitch===null?'':'<span>NOSE '+Math.abs(Math.round(s.drone.nosePitch))+'° '+(s.drone.nosePitch<0?'DOWN':'UP')+'</span>'}<span>CHARGE ${Math.round(s.drone.battery)}% · HULL ${Math.round(s.drone.hull)}%</span><span>LINK ${Math.round(separation(s,s.drone))} / 100 M</span><span>MOBILITY ${Math.round(s.drone.mobility)}% · BUOYANCY ${Math.round(s.drone.buoyancy)}%</span>`;
  const batteryAlert=s.watchWarnings.battery===2,alertOn=batteryAlert||s.pressureAlarm>0||seriousRepairs(s)||threats(s).length>0;
- $('red-beacon').classList.toggle('lit',alertOn);$('red-beacon').setAttribute('aria-label',batteryAlert?'Red alert · Critical battery':alertOn?'Red alert':'Red alert off');
+ redBeacon.ports.beaconReading.send({lit:alertOn,label:batteryAlert?'Red alert · Critical battery':alertOn?'Red alert':'Red alert off'});
  updateTicker(patrolNotices(s,optical&&active,sound.on,view,rate,paused));
  $('hydrophones').hidden=view!=='sonar'||instrument!=='bearings'||!operatingFraction(s.systems.sonar);
  $('chart-tools').classList.toggle('hidden',view!=='chart');$('drone-tools').classList.toggle('hidden',view!=='drone');
