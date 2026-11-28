@@ -37,6 +37,10 @@ test('the page records in the format the replay reads, with the worker\'s orders
     assert.deepEqual(r.orderFields, ORDER_FIELDS, name + ' was recorded with these orders');
     assert.ok(r.calls.every(c => c.call !== 'step' || c.args[0] >= 0), name + ': no step goes back in time');
   }
+  // Every call the page can make to the simulation is in some recording.
+  const made = new Set(recordings.flatMap(name => read(name).calls.map(c => c.call)));
+  const calls = Object.keys(page).filter(k => !['useElmSimulation', 'elmSimulationActive', 'recordPlay'].includes(k));
+  assert.deepEqual(calls.filter(k => !made.has(k)), [], 'calls no recording makes');
 });
 
 for (const name of recordings) test('real play replays alike in both simulations: ' + name, async () => {

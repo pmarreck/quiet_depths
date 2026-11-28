@@ -1561,3 +1561,33 @@ unseen (the session now passes both). The fourth, the Elm restore's
 whole-number check on noisemakers, was dead code: the world decoder
 already reads them as an `Int`, so it is gone from the Elm, while the
 TypeScript, which has no decoder, keeps its check.
+
+## Scenario saves as fixtures (2026-11-28)
+
+The owner asked that tests start from saved game states. Until now the
+tests built their saves in code and the recordings began from fresh
+patrols, and the wider scripted sessions showed the cost: playing up to a
+rescue or an early end took minutes at 20x and still missed. A rescue
+needs its site found by a ping in range before the approach can be
+plotted, and an early end needs the boat surfaced inside the pickup
+circle.
+
+`scripts/make-scenario-saves.mjs` now writes `tests/saves/<scenario>.json`
+by playing the TypeScript simulation with the orders a player gives (the
+page's route, speed and depth orders and a ping), never by editing the
+patrol, so each save is a state the game can reach:
+
+- `surface-rescue-on-station`, `undersea-rescue-on-station`: the site
+  found, the approach plotted as the operation card plots it, all stop on
+  station.
+- `recon-at-pickup`, `shadow-at-pickup`: home plotted as PLOT EXTRACTION
+  plots it, surfaced inside the pickup circle, the early end offered.
+
+`tests/scenario-saves.test.mjs` restores each in both simulations, checks
+it is the moment it claims, and gives the order that moment is for (begin
+the rescue, end the patrol), holding the Elm, both ways, to the
+TypeScript's result and world. `scripts/record-play.mjs` resumes each save
+in the page under `?record` and gives the same order through the page's
+own controls, so the replay corpus covers both. New moments are added the
+same way: a function that plays to the moment, a name ending in the kind
+of moment, and its order in the test's table.
