@@ -1547,3 +1547,17 @@ the worker cannot start, the TypeScript runs the patrol. All twelve
 missions played with a quiet console under the new default in headless
 Chromium, and three under `?sim=ts`. The service worker caches every file
 of the site, the worker included, so the default works offline.
+
+### The replay and the restore bounds, mutation-checked (2026-11-28)
+
+`tests/mutants/replay.mutants` and `restore-bounds.mutants`, against
+ee2c71f: 27 of 31 killed at first. Three survivors were missing tests,
+now added to `tests/play-recording.test.mjs`: no recording held -0, NaN
+or an infinity, so reading them back unchanged went unseen (a round trip
+of each); a replay compared only digests could miss a call whose result
+differs (an oracle with a tampered result); and the recorded session
+passed no hooks, so recording a step's hooks along with its values went
+unseen (the session now passes both). The fourth, the Elm restore's
+whole-number check on noisemakers, was dead code: the world decoder
+already reads them as an `Int`, so it is gone from the Elm, while the
+TypeScript, which has no decoder, keeps its check.

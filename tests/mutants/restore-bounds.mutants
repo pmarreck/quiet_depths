@@ -1,0 +1,11 @@
+T="tests/sim-patrol-restore.test.mjs"; PR=typescript/patrol-restore.ts; RC=elm/Sim/RestoreChecks.elm
+m $PR 's/\[s.time, s.pingAge, s.pingCooldown, s.photoCooldown, s.shock, s.flood\].some\(v => v < 0\)/[s.time, s.pingAge, s.pingCooldown, s.photoCooldown, s.shock].some(v => v < 0)/' ts-flood "$T"
+m $PR 's/\[s.battery, s.oxygen, s.fuel, s.hull, s.alert\].some\(v => v < 0 \|\| v > 100\)/[s.battery, s.oxygen, s.fuel, s.hull, s.alert].some(v => v < 0 || v > 101)/' ts-full "$T"
+m $PR 's/\[s.battery, s.oxygen, s.fuel, s.hull, s.alert\].some\(v => v < 0 \|\| v > 100\)/[s.battery, s.oxygen, s.fuel, s.hull, s.alert].some(v => v > 100)/' ts-empty "$T"
+m $PR 's/      !Number.isInteger\(s.decoys\) \|\| s.decoys < 0\) return null;/      s.decoys < 0) return null;/' ts-whole-decoys "$T"
+m $PR 's/      !Number.isInteger\(s.decoys\) \|\| s.decoys < 0\) return null;/      !Number.isInteger(s.decoys)) return null;/' ts-no-debt "$T"
+m $RC 's/\[ "time", "pingAge", "pingCooldown", "photoCooldown", "shock", "flood" \]/[ "time", "pingAge", "pingCooldown", "photoCooldown", "shock" ]/' elm-flood "$T"
+m $RC 's/List.all \(\\key -> inRange key 0 100\)/List.all (\\key -> inRange key 0 101)/' elm-full "$T"
+m $RC 's/List.all \(\\key -> inRange key 0 100\)/List.all (\\key -> inRange key -1 100)/' elm-empty "$T"
+m $RC 's/Maybe.map \(\\n -> integer n && 0 <= n\) \|> Maybe.withDefault False\)\n        && field "bottomed"/Maybe.map (\\n -> 0 <= n) |> Maybe.withDefault False)\n        \&\& field "bottomed"/' elm-whole-decoys "$T"
+m $RC 's/Maybe.map \(\\n -> integer n && 0 <= n\) \|> Maybe.withDefault False\)\n        && field "bottomed"/Maybe.map (\\n -> integer n) |> Maybe.withDefault False)\n        \&\& field "bottomed"/' elm-no-debt "$T"

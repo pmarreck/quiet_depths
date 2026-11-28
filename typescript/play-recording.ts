@@ -99,7 +99,8 @@ const sorted = (v: unknown): unknown => {
   if (Array.isArray(v)) return v.map(sorted);
   if (!v || typeof v !== 'object') return v;
   const o = v as Fields;
-  return Object.fromEntries(Object.keys(o).filter(k => o[k] !== undefined).sort().map(k => [k, sorted(o[k])]));
+  // exactJson leaves out keys whose value is undefined, as JSON does.
+  return Object.fromEntries(Object.keys(o).sort().map(k => [k, sorted(o[k])]));
 };
 
 // Names this engine's transcendental functions by their results on fixed

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import * as page from '../src/simulation.js';
 import {save} from '../src/sim.js';
 import {elmSimulation} from '../src/elm-simulation.js';
-import {playRecorder, checkReplay, fromExactJson, mathFingerprint} from '../src/play-recording.js';
+import {playRecorder, checkReplay, exactJson, fromExactJson, mathFingerprint} from '../src/play-recording.js';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
 
 // Plays a short session through the page's module while `recorder` records it.
@@ -18,7 +18,10 @@ async function session(recorder) {
     const s = await page.createGame('wolf-in-the-henhouse', 31);
     Object.assign(s, {targetSpeed: 6, targetHeading: 80, newYearWatch: 2});
     s.gun.angle = 40;
-    for (let i = 0; i < 40; i++) await page.step(s, .3, {timeRate: 4, observation: 'scope', look: s.heading});
+    // The page's hooks run but are not recorded.
+    let ticks = 0;
+    for (let i = 0; i < 40; i++) await page.step(s, .3, {timeRate: 4, observation: 'scope', look: s.heading, afterTick: () => { ticks++; }, beforeTicks: () => {}});
+    assert.ok(ticks > 0);
     await page.ping(s);
     delete s.newYearWatch;
     s.targetDepth = 30;
@@ -68,6 +71,10 @@ test('a replay that parts from the oracle says where', async () => {
   const shown = recording.calls.findIndex((c, k) => k > i && k in recording.oracles[mathFingerprint()].digests);
   const parted = await checkReplay(recording, page);
   assert.deepEqual([parted.i, parted.call], [shown, recording.calls[shown].call + ' digests']);
+  // A result that differs is caught as well as a world that does.
+  const fired = fromExactJson(recorder.text()), at = fired.calls.findIndex(c => c.call === 'fire');
+  fired.oracles[mathFingerprint()].results[at] = true;
+  assert.deepEqual(await checkReplay(fired, page), {i: at, call: 'fire results', expected: true, got: false});
   recording.oracles = {};
   assert.equal(await checkReplay(recording, page), undefined, 'no oracle for this engine');
 });
@@ -93,4 +100,12 @@ test('a call that fails is recorded failing, and the page cannot record the Elm'
   } finally { page.recordPlay(null); }
   page.useElmSimulation(await elmSimulation(transport(), strict));
   try { assert.throws(() => page.recordPlay(playRecorder('Node')), /only with the TypeScript/); } finally { page.useElmSimulation(null); }
+});
+
+test('a recording keeps every number exactly', () => {
+  const values = [-0, 0, NaN, Infinity, -Infinity, 1.5, -(2 ** -1074), 'text', null, [-0, {deep: -Infinity}]];
+  const back = fromExactJson(exactJson(values));
+  assert.equal(back.length, values.length);
+  values.forEach((v, i) => assert.ok(Object.is(back[i], v) || JSON.stringify(back[i]) === JSON.stringify(v), String(v)));
+  assert.ok(Object.is(back[9][0], -0) && back[9][1].deep === -Infinity);
 });

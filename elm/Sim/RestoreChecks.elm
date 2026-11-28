@@ -84,11 +84,11 @@ boat f =
             number key f |> Maybe.map (\v -> low <= v && v <= high) |> Maybe.withDefault False
     in
     -- Values the simulation can never reach: below zero for what counts down
-    -- to zero or up from it, above 100 for what fills to 100 at most, and a
-    -- fraction of a noisemaker.
+    -- to zero or up from it, and above 100 for what fills to 100 at most.
     List.all (\key -> inRange key 0 (1 / 0)) [ "time", "pingAge", "pingCooldown", "photoCooldown", "shock", "flood" ]
         && List.all (\key -> inRange key 0 100) [ "battery", "oxygen", "fuel", "hull", "alert" ]
-        && (number "decoys" f |> Maybe.map (\n -> integer n && 0 <= n) |> Maybe.withDefault False)
+        -- The decoder already holds noisemakers to whole numbers.
+        && (number "decoys" f |> Maybe.map (\n -> 0 <= n) |> Maybe.withDefault False)
         && field "bottomed" D.bool f
         /= Nothing
         && inRange "outerHull" 0 100
