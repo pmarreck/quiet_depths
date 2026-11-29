@@ -31,7 +31,11 @@ Until the simulation cutover to Elm, every gameplay feature or fix that touches 
 	- [ ] Build the owner's number rules as types in both languages, for the partial operations (division, sqrt, acos, asin, log, powers) and stored world fields while +, - and * stay on Float (owner, 2026-11-28) (non-negative, unit-range and non-zero types with total operations, saturation to ±MAX and ±MIN, no negative zero, saves rejecting saturated values), piloted on one module, then the mirrored modules, with a check rejecting raw partial operations in simulation code, and multiplicative fades ending by an explicit threshold rather than by underflow reaching zero (context: docs/plan_context/numerics.md); taken up once the TypeScript is deleted, so the rules are written once rather than in both languages (agent's sequencing, 2026-11-28).
 	- [ ] Port sim.ts, then switch the game loop and saves (context: docs/plan_context/simulation-to-elm.md, "The switch").
 		- [ ] After the owner playtests the Elm default, delete the TypeScript simulation and the dual-change rule; before deleting, remind the owner (asked 2026-11-28 16:45 EST) that a session of their own under ?record, using photographs, the drone, the deck gun, recon, a rescue and an early end, joins the replay corpus, that ?record runs the TypeScript so it is not the Elm playtest, and that recording stops working once the TypeScript is gone.
-- [ ] Migrate app.js, the last first-party browser script, to strict TypeScript as its UI moves to Elm; its replay frames must then satisfy the scene's World parameter, which today they meet only at run time.
+- [ ] Migrate app.js, the last first-party browser script, to strict TypeScript as its UI moves to Elm; its replay frames must then satisfy the scene's World parameter, which today they meet only at run time (context: docs/plan_context/simulation-to-elm.md, "app.js to strict TypeScript, in stages").
+	- [ ] The canvases: the sonar display and the chart as a typed module given the page state they read.
+	- [ ] Save transfers and slots as a typed module.
+	- [ ] Input: pointer steering, shortcuts and held keys as a typed module.
+	- [ ] The frame loop and updateUI's readings, leaving a small typed entry module; settle the replay frames' World shape.
 
 ## Optional follow-ups, independent of the Elm migration
 

@@ -2193,3 +2193,25 @@ Every control and every worded part of the interface is now an Elm view
 worked by a browser check, which closes the stage "Move the remaining game
 UI to Elm". Next on the plan: app.js to strict TypeScript, now that it
 mostly wires views to the simulation.
+
+## app.js to strict TypeScript, in stages (planned 2026-11-29)
+
+With the interface in Elm, app.js (about 1,280 code lines, over the
+fleet's 500-line limit) mostly wires views to the simulation and draws
+the page's canvases. It moves to strict TypeScript a part at a time, each
+part a typed module of its own under `typescript/` with its `src/` shim,
+taking the page state it reads as parameters rather than reaching for
+module globals, each stage worked by the browser checks before it lands:
+
+1. The canvases: the sonar display and the chart (`drawSonar`,
+   `drawChart`, `visualAircraft` and their helpers), given the patrol, the
+   chart's camera, the zoom, the selection and the instrument.
+2. Save transfers and slots: importing, applying, refreshing the slots,
+   restoring a backup.
+3. Input: pointer steering, the keyboard's shortcuts and held keys.
+4. The frame loop and `updateUI`'s readings, which then leave a small
+   typed entry module that starts the views and wires their orders.
+
+The tests that read app.js's source text follow the code they pin to its
+new module. The replay frames' World shape (the original item) is settled
+when the frame loop is typed, in stage 4.
