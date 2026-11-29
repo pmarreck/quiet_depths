@@ -2158,3 +2158,11 @@ start, which unregisters service workers while the first page was still
 registering its own. The service record's element is drawn while the
 briefing is closed, so the check now reads it after the one clear in the
 seeded start, and passed 40 of 40.
+
+A regression of mine, found while surveying the next stage and fixed: the
+recon stage's page patch (commit 890939d) replaced the photo click
+handler's line with a copy of the next line, the loop that makes the loss
+layer's bubbles, instead of with nothing, so the loss layer made 72
+bubbles rather than 36. The status check now counts them (it showed 72 on
+that build and 36 on this one), and a static test requires the loop once.
+No other adjacent line in the page repeats.

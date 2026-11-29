@@ -3,7 +3,8 @@
 // offline message when the mast is lowered (naming the key that raises it,
 // and the new key once it is rebound), and the phone's boat resources. The
 // instant replay's event line needs a hit to replay and is left to
-// tests/status-lines.test.mjs. Prints each reading and exits nonzero on the
+// tests/status-lines.test.mjs. It also counts the loss layer's bubbles, which
+// a page patch once made twice (2026-11-29). Prints each reading and exits nonzero on the
 // first that is wrong or if the console was not quiet. Each reading after an
 // action waits for the page's answer; the patrol has a fixed seed.
 //   node scripts/browser-status-check.mjs CDP_URL SITE_URL [QUERY]
@@ -20,7 +21,7 @@ const status = () => page.evaluate(`(() => {
   return {pause: $('pause').textContent, pauseTitle: $('pause').title, pauseLabel: $('pause').getAttribute('aria-label'), pauseShort: $('pause').dataset.short,
     paused: document.body.classList.contains('paused'), engine: $('engine-status').textContent, helm: $('helm-status').textContent,
     message: message.classList.contains('hidden') ? null : message.innerText.replace(/\\s+/g, ' ').trim(), resources: $('mobile-boat-resources').textContent,
-    service: $('service-record').textContent};
+    service: $('service-record').textContent, bubbles: $('loss-bubbles').children.length};
 })()`);
 
 await page.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
@@ -31,6 +32,7 @@ await beginSeededPatrol(page, url, 'recon', 1972);
 // The service record sits in the briefing, drawn while it is closed too.
 show('on patrol', await eventually(status, s => {
   assert.equal(s.service, '0 ships sunk · 0 submarines sunk · 0 two-submarine patrols');
+  assert.equal(s.bubbles, 36, 'the loss layer holds its 36 bubbles, made once');
   assert.deepEqual([s.pause, s.pauseTitle, s.pauseShort, s.paused], ['PAUSE · ESC', 'Pause or resume [Esc]', 'Pause', false]);
   assert.equal(s.engine, 'BATTERY POWER');
   assert.ok(s.helm.length > 0, 'the helm status says something');

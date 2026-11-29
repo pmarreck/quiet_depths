@@ -57,3 +57,7 @@ test('the page sends the lines once a frame, and at once when the service record
   assert.ok(app.includes('status.replay=replayLabels[clip.event.kind];sendStatus();'));
   assert.ok(app.includes('for(const line of statusViews)line.ports.statusPause.subscribe(()=>setPaused(!paused));'));
 });
+
+test('the loss layer\'s bubbles are made once', () => {
+  assert.equal([...app.matchAll(/\$\('loss-bubbles'\)\.appendChild\(bubble\)/g)].length, 1, 'a page patch once duplicated the loop (2026-11-29)');
+});
