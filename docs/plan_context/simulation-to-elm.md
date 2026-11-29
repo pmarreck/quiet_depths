@@ -1734,3 +1734,17 @@ settings let a player rebind Fire deck gun; rebound to Y, it still said
 J. It now shows the bound key. The convoy defense offers the sight no
 target at its start, so the browser check confirms the aim stays
 disabled without one and leaves the aim command to the wiring tests.
+
+Update (2026-11-28 21:00 EST): the browser scripts now keep their own
+complete log of every run, in `logs/browser-checks/` (ignored by git, the
+newest 200 kept, older ones moved to the Trash), so capturing the message
+no longer depends on how a run is invoked. `scripts/cdp.mjs`, which every
+browser script imports, writes each line as it happens: all the script
+prints, every page console message and exception in full with its time
+(info-level messages too), the stack of a failure that ends the run, and
+its exit code; each run prints the log's path on exit. A control proved it
+before use: a script that planted a 500-character console error and a
+page exception, then failed, had its output cut to one line by `head -1`;
+its log still held both messages untruncated, the lines printed after the
+cut, the failure's stack and the exit code. The owner agreed to keep
+watching for a recurrence rather than stop work (2026-11-28 20:52 EST).

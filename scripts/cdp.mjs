@@ -4,6 +4,34 @@
 // Start Chromium with --remote-debugging-port (headless is fine; WebGL
 // needs --use-angle=swiftshader --enable-unsafe-swiftshader there) and
 // serve a built site with scripts/serve.mjs before running them.
+//
+// Every run keeps its own complete log in logs/browser-checks/ (ignored by
+// git; the newest 200 are kept): all the script prints, every console
+// message and exception from the page in full with its time, and the stack
+// of a failure that ends the run. Each line is written as it happens, so a
+// run that dies, or whose output a shell filtered, loses nothing.
+import {appendFileSync, mkdirSync, readdirSync, renameSync} from 'node:fs';
+import {basename} from 'node:path';
+import {homedir} from 'node:os';
+
+const LOGS = new URL('../logs/browser-checks/', import.meta.url);
+mkdirSync(LOGS, {recursive: true});
+export const runLog = new URL(`${basename(process.argv[1] ?? 'script', '.mjs')}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`, LOGS);
+const record = (tag, text) => appendFileSync(runLog, `${new Date().toISOString()} ${tag} ${text}\n`);
+record('run', process.argv.slice(1).join(' '));
+for (const level of ['log', 'error']) {
+  const write = console[level].bind(console);
+  console[level] = (...args) => { record(level, args.map(a => typeof a === 'string' ? a : String(a?.stack ?? JSON.stringify(a))).join(' ')); write(...args); };
+}
+process.on('uncaughtExceptionMonitor', error => record('failed', String(error?.stack ?? error)));
+process.on('exit', code => { record('exit', String(code)); process.stderr.write(`full log: ${runLog.pathname}\n`); });
+// The oldest logs past the newest 200 go to the Trash, recoverably.
+const logs = readdirSync(LOGS).filter(f => f.endsWith('.log')).sort();
+if (logs.length > 200) {
+  const trash = homedir() + '/.Trash';
+  mkdirSync(trash, {recursive: true});
+  for (const old of logs.slice(0, logs.length - 200)) renameSync(new URL(old, LOGS), `${trash}/quiet-depths-${old}`);
+}
 
 export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -22,10 +50,17 @@ export async function openPage(cdp) {
       if (m.error) reject(new Error(m.error.message)); else resolve(m.result);
       return;
     }
-    if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning', 'assert'].includes(m.params.type))
-      heard.push(m.params.type + ': ' + m.params.args.map(a => a.value ?? a.description ?? a.type).join(' ').slice(0, 300));
-    if (m.method === 'Runtime.exceptionThrown') heard.push('exception: ' + (m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text).slice(0, 400));
-    if (m.method === 'Log.entryAdded' && ['error', 'warning'].includes(m.params.entry.level)) heard.push('log ' + m.params.entry.level + ': ' + m.params.entry.text.slice(0, 300));
+    // The page's console in full goes to the run's log; its warnings, errors and exceptions are also heard.
+    const hear = (said, limit) => { record('page', said); heard.push(said.slice(0, limit)); };
+    if (m.method === 'Runtime.consoleAPICalled') {
+      const said = m.params.type + ': ' + m.params.args.map(a => a.value ?? a.description ?? a.type).join(' ');
+      if (['error', 'warning', 'assert'].includes(m.params.type)) hear(said, 300); else record('page', said);
+    }
+    if (m.method === 'Runtime.exceptionThrown') hear('exception: ' + (m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text), 400);
+    if (m.method === 'Log.entryAdded') {
+      const said = 'log ' + m.params.entry.level + ': ' + m.params.entry.text + (m.params.entry.url ? ' (' + m.params.entry.url + ')' : '');
+      if (['error', 'warning'].includes(m.params.entry.level)) hear(said, 300); else record('page', said);
+    }
     if (m.method === 'Page.loadEventFired' && loaded) { loaded(); loaded = null; }
   };
   const send = (method, params = {}) => new Promise((resolve, reject) => {
