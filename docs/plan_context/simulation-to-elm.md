@@ -1653,3 +1653,31 @@ patrol's elapsed time, the depth limit) is an Elm view, `WatchStrip`; the
 page words the three figures each frame and sends them. The panels check
 reads it at a phone's size (shown, the date as `12 JUN 1972 0600Z`, the
 elapsed time running, the limit in meters).
+
+## The periscope's tools in Elm (2026-11-28)
+
+The periscope's three groups (the alignment options; the mast's raise or
+lower and photograph; the magnification, which the tower's binoculars
+share) are drawn by one Elm view, `PeriscopeTools`, which the page starts
+three times with the group's name as its flags; the page still moves each
+group by its id between the phone's station actions and the view, and a
+name the view does not know is drawn as an error rather than as some
+other group. The alignment options' open state now lives in the view.
+
+Two bugs found while moving them, both fixed here, each first shown red in
+headless Chromium on the build before the change:
+
+- The photograph button's key was fixed markup (`<kbd>F</kbd>`), though
+  settings let a player rebind Photograph; after a rebind to Y the button
+  still said F. It now shows the bound key, as the mast's button did.
+- The magnification readout was a button whose click called
+  `changeZoom(1)`, multiplying the magnification by one: it did nothing.
+  Nothing records what it was meant to do; it now returns the optics to
+  their lowest magnification, the usual meaning of tapping a camera's zoom
+  readout (agent's choice, 2026-11-28, easily reversed if the owner meant
+  otherwise).
+
+`scripts/browser-station-tools-check.mjs` works the tools at desktop and
+phone sizes: the mast, the magnification to its limit and back, the
+alignment options, a photograph and its recharge, the rebound key, and
+which groups show at the sonar and the tower.

@@ -297,6 +297,20 @@ const contactsPanel=globalThis.Elm.ContactsPanel.init({node:$('contacts-panel-ro
 // The alerts: the red beacon, the patrol notices and the orbit camera's pressure alarm.
 const mobileVitals=globalThis.Elm.MobileVitals.init({node:$('mobile-vitals-root')}),mobileHelm=globalThis.Elm.MobileHelm.init({node:$('mobile-fixed-helm-root')});
 const mobileFooter=globalThis.Elm.MobileFooter.init({node:$('mobile-footer-root')}),mobileBoat=globalThis.Elm.MobileBoatActions.init({node:$('mobile-boat-actions-root')}),patrolReportView=globalThis.Elm.PatrolReport.init({node:$('patrol-report-root')}),watchStrip=globalThis.Elm.WatchStrip.init({node:$('watch-strip-root')});
+// The periscope's tools, each order checked as the command it is when it arrives. The
+// readout returns the optics to their lowest magnification.
+const periscopeOrders={
+ mast:{enabled:()=>operatingFraction(state.systems.periscope)>0,run:scopeToggle},
+ photo:{enabled:()=>feedActive(state,'scope')&&state.photoCooldown===0&&!scopeWashed(state),run:takePhoto},
+ center:{enabled:()=>feedActive(state,'scope'),run:()=>alignScope(state,context(),'center')},
+ steer:{enabled:()=>feedActive(state,'scope'),run:()=>alignScope(state,context(),'helm-to-scope')},
+ zoomIn:{enabled:()=>feedActive(state,view)&&zoom<opticalZoomLimit(view),run:()=>changeZoom(1.3)},
+ zoomOut:{enabled:()=>feedActive(state,view)&&zoom>1,run:()=>changeZoom(1/1.3)},
+ zoomReset:{enabled:()=>feedActive(state,view),run:()=>changeZoom(1/zoom)},
+};
+// One view draws the three groups the page places separately.
+const periscopeTools=[['alignment','scope-alignment-root'],['mast','scope-tools-root'],['zoom','zoom-tools-root']].map(([group,node])=>globalThis.Elm.PeriscopeTools.init({node:$(node),flags:group}));
+for(const tools of periscopeTools)tools.ports.periscopeOrder.subscribe(kind=>{const command=periscopeOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();updateUI();});
 // The report's only order: another patrol, from the briefing.
 patrolReportView.ports.reportOrder.subscribe(()=>{$('result-dialog').close();openBriefing();});
 // A drawer's tab opens it, or closes it if open; the rate steps 1×, 5×, 20× and back.
@@ -550,11 +564,8 @@ function takePhoto(){
 }
 function doPing(){if(!canIssue(state,context()))return;ping(state).then(pinged=>{if(pinged){sound.tone('ping');setRate(1);}else toast(operatingFraction(state.systems.sonar)?'Sonar capacitors recharging.':'Sonar array offline.');updateUI();});}
 function silent(forceBoat=false){if(!canIssue(state,context())||view==='drone'&&!forceBoat)return;state.silent=!state.silent;if(state.silent){state.targetSpeed=clamp(state.targetSpeed,-3,3);log(state,'Rig for silent running. Maximum three knots.');}updateUI();}
-$('scope-align-toggle').onclick=()=>{const open=$('scope-alignment').classList.toggle('open');$('scope-align-toggle').setAttribute('aria-expanded',String(open));};
-bindCommand('center-scope','click',()=>{alignScope(state,context(),'center');$('scope-alignment').classList.remove('open');$('scope-align-toggle').setAttribute('aria-expanded','false');},()=>feedActive(state,'scope'));
-bindCommand('steer-scope','click',()=>{alignScope(state,context(),'helm-to-scope');$('scope-alignment').classList.remove('open');$('scope-align-toggle').setAttribute('aria-expanded','false');},()=>feedActive(state,'scope'));
 bindCommand('aim-gun','click',()=>{const id=gunTarget,c=state.contacts.find(c=>c.id===id),air=state.aircraft.find(p=>p.id===id);if(air&&visualAircraft().some(v=>v.id===id)){aimGunAt(state,{...air,vx:Math.sin(rad(air.heading))*air.speed,vy:Math.cos(rad(air.heading))*air.speed});return;}if(c?.range){const e=estimateAt(c,state.time);aimGunAt(state,{x:e.x,y:e.y,vx:c.fix?.vx||0,vy:c.fix?.vy||0,altitude:2});}},()=>view==='gun'&&feedActive(state,'gun')&&!!gunTarget);
-bindCommand('scope-toggle','click',scopeToggle,()=>operatingFraction(state.systems.periscope)>0);bindCommand('photo','click',takePhoto,()=>feedActive(state,'scope')&&state.photoCooldown===0&&!scopeWashed(state));bindCommand('ping','click',doPing,()=>state.pingCooldown===0&&operatingFraction(state.systems.sonar)>0);
+bindCommand('ping','click',doPing,()=>state.pingCooldown===0&&operatingFraction(state.systems.sonar)>0);
 function routeDieselPower(mode){
  if(!isDieselMode(mode))return;
  state.dieselMode=mode;
@@ -889,7 +900,11 @@ function updateUI(){
  $('tactical').style.display=view==='sonar'||view==='chart'?'block':'none';$('scope-overlay').style.display=(view==='scope'||gun)&&active?'block':'none';$('scope-overlay').style.opacity='1';
  $('view-message').classList.toggle('hidden',!optical||active);
  $('view-message').innerHTML=gun?'DECK GUN OFFLINE<br><small>Surface fully to aim and fire the deck gun.</small>':tower?'CONNING TOWER OFFLINE<br><small>Surface to view from the top of the conning tower.</small>':view==='scope'?`PERISCOPE OFFLINE<br><small>${!operatingFraction(s.systems.periscope)?'Flooded optics. The scope needs 20% condition to operate.':s.depth>15?'Rise to 15 meters or less to look.':'The mast is lowered. <span class="key-only">Press P to raise it.</span><span class="touch-hint">Choose Raise Scope to raise it.</span>'}</small>`:s.drone.mode==='lost'?'DRONE LOST<br><small>'+esc(s.drone.lostReason)+'</small>':['remote','return'].includes(s.drone.mode)?'ROV CAMERA OFFLINE<br><small>Remote helm and recall remain available.</small>':'DRONE STOWED<br><small>'+esc(droneDeployReason(s)||'Deploy at ≤3 knots, down to 280 meters. Keep within 100 m.')+'</small>';
- $('zoom-tools').classList.toggle('binoculars',tower&&active);$('scope-tools').classList.toggle('hidden',view!=='scope');$('zoom-tools').classList.toggle('hidden',!['scope','tower','gun'].includes(view));$('zoom-readout').textContent=(view==='scope'?6*zoom:zoom).toFixed(zoom<2?1:0)+'×';$('scope-alignment').classList.toggle('hidden',view!=='scope');
+ {const able=command=>canIssue(s,context())&&command.enabled();
+  const reading={atScope:view==='scope',alignEnabled:able(periscopeOrders.center),
+   mast:{raised:!!s.scope,key:keyLabel(bindings.KeyP),enabled:able(periscopeOrders.mast),photoKey:keyLabel(bindings.KeyF),photoEnabled:able(periscopeOrders.photo)},
+   zoom:{shown:['scope','tower','gun'].includes(view),readout:(view==='scope'?6*zoom:zoom).toFixed(zoom<2?1:0)+'×',inEnabled:able(periscopeOrders.zoomIn),outEnabled:able(periscopeOrders.zoomOut),binoculars:tower&&active}};
+  for(const tools of periscopeTools)tools.ports.periscopeReading.send(reading);}
  $('gun-tools').classList.toggle('hidden',!gun);$('gun-trigger').disabled=!canIssue(s,context())||!active||s.gun.ammo<=0||!operatingFraction(s.systems.deckgun);$('gun-sight-status').textContent=!operatingFraction(s.systems.deckgun)?'DECK GUN OFFLINE':`${s.gun.ammo} ROUNDS · ELEV ${s.gun.elevation.toFixed(1)}°`;$('drone-photo').textContent=s.mission==='survey'?'SURVEY PHOTO':'PHOTO';
  $('drone-instruments').classList.toggle('hidden',!drone||!active);$('drone-instruments').innerHTML=`<b>ROV ${s.drone.mode.toUpperCase()}</b>${s.drone.nosePitch===null?'':'<span>NOSE '+Math.abs(Math.round(s.drone.nosePitch))+'° '+(s.drone.nosePitch<0?'DOWN':'UP')+'</span>'}<span>CHARGE ${Math.round(s.drone.battery)}% · HULL ${Math.round(s.drone.hull)}%</span><span>LINK ${Math.round(separation(s,s.drone))} / 100 M</span><span>MOBILITY ${Math.round(s.drone.mobility)}% · BUOYANCY ${Math.round(s.drone.buoyancy)}%</span>`;
  const batteryAlert=s.watchWarnings.battery===2,alertOn=batteryAlert||s.pressureAlarm>0||seriousRepairs(s)||threats(s).length>0;
@@ -897,7 +912,6 @@ function updateUI(){
  updateTicker(patrolNotices(s,optical&&active,sound.on,view,rate,paused));
  $('hydrophones').hidden=view!=='sonar'||instrument!=='bearings'||!operatingFraction(s.systems.sonar);
  $('chart-tools').classList.toggle('hidden',view!=='chart');$('drone-tools').classList.toggle('hidden',view!=='drone');
- $('scope-toggle').innerHTML=(s.scope?'LOWER SCOPE':'RAISE SCOPE')+' <kbd>'+esc(keyLabel(bindings.KeyP))+'</kbd>';$('scope-toggle').dataset.short=s.scope?'Lower':'Raise';
  if(drone)$('rov-key-hint').textContent=rovKeyHint();
  const hint=stationHint(view,active,photoArchive(s).length);
  const range=drone?(active?`HDG ${deg(v.heading)}° · ${v.speed.toFixed(1)} KN · ${v.depth.toFixed(0)} M`:''):view==='chart'?`ZOOM ${chart.zoom.toFixed(1)}×`:'VISIBILITY '+(env.opticalRange/1000).toFixed(1)+' KM';
@@ -1237,7 +1251,6 @@ function initializeExtras(){
  });
  bindCommand('mobile-ping','click',doPing,()=>state.pingCooldown===0&&operatingFraction(state.systems.sonar)>0);
  bindCommand('monitor-recall','click',()=>recallDrone(state),()=>state.drone.mode==='remote');$('monitor-boat').onclick=()=>setView('chart');
- bindCommand('zoom-in','click',()=>changeZoom(1.3),()=>feedActive(state,view)&&zoom<opticalZoomLimit(view));bindCommand('zoom-out','click',()=>changeZoom(1/1.3),()=>feedActive(state,view)&&zoom>1);$('zoom-readout').onclick=()=>changeZoom(1);
  bindCommand('recon-place','click',beginReconArea);$('show-recon-chart').onclick=()=>{closeDrawer();setView('chart');if(!chart.reconArea&&!state.recon.area)beginReconArea();};
  bindCommand('request-recon','click',()=>requestRecon(state,chart.reconArea).then(queued=>{if(queued){setRate(1);toast('Recon task queued. Radio uplink needs 15 m or less; reception holds below 30 m.');persist();}}),()=>!!chart.reconArea&&reconStatus(state).canRequest);
  $('close-photo').onclick=()=>$('photo-dialog').close();$('photo-gallery').onclick=e=>{const button=e.target.closest('[data-photo]');if(!button)return;const photo=photoArchive(state).find(p=>String(p.id)===button.dataset.photo);if(!photo)return;$('photo-full').src=photo.image;$('photo-title').textContent=photo.caption;$('photo-meta').textContent=photoMetadata(photo);$('photo-dialog').showModal();updateUI();sound.update();};
