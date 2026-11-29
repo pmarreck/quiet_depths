@@ -8,7 +8,7 @@ import {readFile} from 'node:fs/promises';
 import {parsePatrolSeed} from '../src/mission-panel.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SeedEntry.elm', 'flake.nix'].map(read));
+const [page, app, elm, field, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SeedEntry.elm', 'elm/TypedField.elm', 'flake.nix'].map(read));
 
 test('the seed is drawn by its Elm view where the page drew it, before Begin Mission', () => {
   assert.match(page, /<div id="seed-root"><\/div><button id="start"/);
@@ -19,9 +19,16 @@ test('the seed is drawn by its Elm view where the page drew it, before Begin Mis
 });
 
 test('the field keeps what the player typed until the page has handled it', () => {
-  assert.match(elm, /value \(Maybe\.withDefault model\.reading\.text model\.typed\)/);
-  assert.match(elm, /Typed typed ->\n\s+\( \{ model \| seq = model\.seq \+ 1, typed = Just typed \}, seedOrder \{ kind = "typed", text = typed, seq = model\.seq \+ 1 \} \)/);
-  assert.match(elm, /if not model\.focused && caughtUp model r then\n\s+Nothing/, 'a reading clears the typing only once it reports every edit handled');
+  assert.match(elm, /value \(TypedField\.shown model\.reading\.text model\.field\)/);
+  assert.match(elm, /TypedField\.typed text model\.field\n\s+in\n\s+\( \{ model \| field = field \}, seedOrder \{ kind = "typed", text = text, seq = field\.seq \} \)/);
+  assert.match(elm, /Read r ->\n\s+\( \{ model \| reading = r, field = TypedField\.read r\.handled model\.field \}, Cmd\.none \)/);
+  assert.match(elm, /Blurred ->\n\s+\( \{ model \| field = TypedField\.blur model\.reading\.handled model\.field \}, Cmd\.none \)/);
+  // The shared field: a reading clears the typing only once the field has lost focus and
+  // the reading reports every edit handled; each edit counts.
+  assert.match(field, /read handled field =\n\s+if not field\.focused && handled >= field\.seq then\n\s+\{ field \| typed = Nothing \}\n\n\s+else\n\s+field/);
+  assert.match(field, /typed text field =\n\s+\{ field \| seq = field\.seq \+ 1, typed = Just text \}/);
+  assert.match(field, /blur handled field =\n\s+read handled \{ field \| focused = False \}/);
+  assert.match(field, /shown pageText field =\n\s+Maybe\.withDefault pageText field\.typed/);
   assert.ok(app.includes("if(kind==='typed'){seedHandled=Math.max(seedHandled,seq);seedText=text;seedField()?.setCustomValidity('');reportSeed('');}"));
 });
 

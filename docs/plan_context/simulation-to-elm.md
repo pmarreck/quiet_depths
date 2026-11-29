@@ -2039,3 +2039,13 @@ drawn the trimmed text. The check passed 30 of 30 runs against the build.
 The same rule showed a glitch in the settings view: when the inversion's
 order was held, any redraw before the page's reading put the checkbox
 back for a frame. The view now takes the new state at once.
+
+The captain's entry is an Elm view, `CaptainEntry`: the name field
+(offering the captains who have served), and the records of the captain
+named and of all captains, which the page words from the name it holds.
+Its field keeps the player's typing by the same rule as the seed's, now
+one shared module, `TypedField`, which both views use. Beginning a patrol,
+a game backup and a restored backup read and write the page's name and
+suggestion; beginning a patrol now refreshes the records at once rather
+than at the next briefing. The briefing check passed 30 of 30 runs
+against the build.

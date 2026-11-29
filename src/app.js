@@ -175,17 +175,20 @@ function renderServiceRecord(){
  renderCaptainRecords();
 }
 let captainRoster={captains:new Map(),fleet:{completed:0,succeeded:0,partial:0,failed:0}};
+// The commanding officer is an Elm view; the page holds the name typed and a suggested one, and
+// words the service records of the captain named and of all captains.
+const captainEntry=globalThis.Elm.CaptainEntry.init({node:$('captain-root')});
+let captainText='',captainPlaceholder='',captainHandled=0;
 function showCaptainRecord(){
- const name=captainName($('captain-name').value)||$('captain-name').placeholder;
+ const name=captainName(captainText)||captainPlaceholder;
  const row=captainRoster.captains.get(name.toLowerCase());
  const counts=r=>`${r?.completed??0} completed · ${r?.succeeded??0} succeeded${r?.partial?' · '+r.partial+' partial':''} · ${r?.failed??0} failed`;
- $('captain-record').textContent='Captain '+name+' · '+counts(row);
- $('captain-stars').textContent=starLabel(serviceCredit(row))||'First service star at 5 successes.';
- $('fleet-record').textContent='All captains · '+counts(captainRoster.fleet);
+ captainEntry.ports.captainReading.send({text:captainText,placeholder:captainPlaceholder,roster:Array.from(captainRoster.captains.values(),r=>r.name),
+  record:'Captain '+name+' · '+counts(row),stars:starLabel(serviceCredit(row))||'First service star at 5 successes.',fleet:'All captains · '+counts(captainRoster.fleet),handled:captainHandled});
 }
+captainEntry.ports.captainTyped.subscribe(({text,seq})=>{captainHandled=Math.max(captainHandled,seq);captainText=text;showCaptainRecord();});
 function renderCaptainRecords(){
  try{captainRoster=captainRecords(localStorage);}catch{}
- $('captain-roster').replaceChildren(...Array.from(captainRoster.captains.values(),r=>new Option(r.name,r.name)));
  showCaptainRecord();
 }
 const briefingPatrol=()=>patrolStarted?state:saved;
@@ -221,10 +224,10 @@ async function start(setup=null,snapshot=null,station=null){
   seedInput.setCustomValidity('');
   starting=true;
   try{state=await createGame(setup.mission,seed??randomSeed(),{...setup.conditions,difficulty});}finally{starting=false;}
-  const chosen=captainName($('captain-name').value);
-  state.captain=chosen||$('captain-name').placeholder;
+  const chosen=captainName(captainText);
+  state.captain=chosen||captainPlaceholder;
   try{localStorage.setItem(captainPreference,JSON.stringify(chosen));}catch{}
-  $('captain-name').value=chosen;$('captain-name').placeholder=humorousName(randomSeed());
+  captainText=chosen;captainPlaceholder=humorousName(randomSeed());showCaptainRecord();
   selected=null;
   newSeed();
  }
@@ -245,9 +248,8 @@ async function start(setup=null,snapshot=null,station=null){
  if(station)applyStation(station);
 }
 const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
-$('captain-name').placeholder=humorousName(randomSeed());
-try{$('captain-name').value=captainName(JSON.parse(localStorage.getItem(captainPreference)));}catch{}
-$('captain-name').addEventListener('input',showCaptainRecord);
+captainPlaceholder=humorousName(randomSeed());
+try{captainText=captainName(JSON.parse(localStorage.getItem(captainPreference)));}catch{}
 // The new patrol's seed is an Elm view; the page holds its text and status, and refuses a seed
 // that is not a number when a patrol begins, on the field the view draws.
 const seedEntry=globalThis.Elm.SeedEntry.init({node:$('seed-root')}),seedField=()=>document.getElementById('patrol-seed');
@@ -554,7 +556,7 @@ missionPicker.ports.transferFile.subscribe(async command=>{
    input.onchange=()=>{const file=input.files[0];if(file)importSelection(file,command,request).catch(error=>showTransferNotice(error.message));};input.click();return;
   }
   if(command.action==='export-state'){
-   const current=portableCurrent(),setup={...command.setup,seed:seedText,captain:$('captain-name').value,defaultCaptain:$('captain-name').placeholder};
+   const current=portableCurrent(),setup={...command.setup,seed:seedText,captain:captainText,defaultCaptain:captainPlaceholder};
    const name=current?patrolCaptain(current.patrol):captainName(setup.captain)||setup.defaultCaptain;
    const slots=await Promise.all((await allSlotEntries()).map(unpackSlot)),storage=readStorage(localStorage);
    downloadJson(transferFilename(name),stateDocument({slots,localStorage:storage,current,started:patrolStarted,setup}));
@@ -580,7 +582,7 @@ async function resumeImportedBackup(){
    openBriefing();
   }else if(current){saved=current.patrol;openBriefing();}
   missionPicker.ports.selectSetup.send(setup);
-  seedText=String(setup.seed??'');showSeed();$('captain-name').value=setup.captain;$('captain-name').placeholder=setup.defaultCaptain;
+  seedText=String(setup.seed??'');showSeed();captainText=setup.captain;captainPlaceholder=setup.defaultCaptain;showCaptainRecord();
   renderServiceRecord();showTransferNotice('Game backup restored.');
   await importedSession(token,true);sessionStorage.removeItem(transferTokenKey);
  }catch(error){showTransferNotice('Could not reopen the imported session. '+error.message);}

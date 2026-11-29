@@ -21,7 +21,7 @@ Until the simulation cutover to Elm, every gameplay feature or fix that touches 
 	- [x] Order sheet: the phone's exact helm order sheet as an Elm view worded by a tested orderSheetReading; the field keeps the player's typing (the browser check caught a first version erasing a typed decimal); worked in headless Chromium against a baseline on the build before (context: docs/plan_context/simulation-to-elm.md, "The order sheet in Elm"; done 2026-11-29 00:16 EST).
 	- [ ] Briefing, a part at a time (context: docs/plan_context/simulation-to-elm.md, "The briefing in Elm, a part at a time").
 		- [x] Seed: the field, Copy, New Seed and the status as an Elm view; the field keeps the player's typing until the page has handled it, and Begin Mission refuses on the parser's verdict; a new briefing check, baselined on the build before, passed 30 of 30 runs (done 2026-11-29 02:24 EST).
-		- [ ] Captain: the name field, the roster and the service records.
+		- [x] Captain: the name field, the roster and the service records as an Elm view, its typing kept by a TypedField module the seed's view now shares; the briefing check passed 30 of 30 runs (done 2026-11-29 02:45 EST).
 		- [ ] Current patrol: its captain and seed, copying the seed, reusing the setup, resuming.
 		- [ ] Transfer: the notice and the replace confirmation.
 	- [x] Settings and shortcuts: the settings dialog's contents and the top bar's sound toggle as Elm views (the toggle's reading tested; its SVG icon through elm/virtual-dom, already a dependency of elm/html); a new browser check works both, baselined on the build before (context: docs/plan_context/simulation-to-elm.md, "Settings and the sound toggle in Elm"; done 2026-11-29 00:57 EST).

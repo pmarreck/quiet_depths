@@ -2,20 +2,15 @@ port module SeedEntry exposing (Model, Msg, Order, Reading, main)
 
 {-| The new patrol's seed in the briefing: the field, Copy, New Seed and the
 status line. The page holds the seed's text, words the status, refuses a
-seed that is not a number when a patrol begins, and copies the seed.
-
-Elm writes an input's value whenever it differs from the live field, so
-the field shows exactly what the player typed while they type, and keeps
-showing it until a reading reports that edit handled: an order can reach
-the page a timer after it is sent, and a reading from before it would
-otherwise put back the old text.
-
+seed that is not a number when a patrol begins, and copies the seed. The
+field keeps the player's typing until the page has it (`TypedField`).
 -}
 
 import Browser
 import Html exposing (Html, button, div, input, label, small, text)
 import Html.Attributes exposing (attribute, class, for, id, pattern, type_, value)
 import Html.Events exposing (onBlur, onClick, onFocus, onInput)
+import TypedField exposing (Field)
 
 
 type alias Reading =
@@ -36,7 +31,7 @@ port seedOrder : Order -> Cmd msg
 
 
 type alias Model =
-    { reading : Reading, seq : Int, typed : Maybe String, focused : Bool }
+    { reading : Reading, field : Field }
 
 
 type Msg
@@ -47,50 +42,28 @@ type Msg
     | Give String
 
 
-{-| Whether the page has handled every edit sent.
--}
-caughtUp : Model -> Reading -> Bool
-caughtUp model r =
-    r.handled >= model.seq
-
-
 update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         Read r ->
-            ( { model
-                | reading = r
-                , typed =
-                    if not model.focused && caughtUp model r then
-                        Nothing
-
-                    else
-                        model.typed
-              }
-            , Cmd.none
-            )
+            ( { model | reading = r, field = TypedField.read r.handled model.field }, Cmd.none )
 
         Focused ->
-            ( { model | focused = True }, Cmd.none )
+            ( { model | field = TypedField.focus model.field }, Cmd.none )
 
         Blurred ->
-            ( { model
-                | focused = False
-                , typed =
-                    if caughtUp model model.reading then
-                        Nothing
+            ( { model | field = TypedField.blur model.reading.handled model.field }, Cmd.none )
 
-                    else
-                        model.typed
-              }
-            , Cmd.none
-            )
-
-        Typed typed ->
-            ( { model | seq = model.seq + 1, typed = Just typed }, seedOrder { kind = "typed", text = typed, seq = model.seq + 1 } )
+        Typed text ->
+            let
+                field : Field
+                field =
+                    TypedField.typed text model.field
+            in
+            ( { model | field = field }, seedOrder { kind = "typed", text = text, seq = field.seq } )
 
         Give kind ->
-            ( model, seedOrder { kind = kind, text = "", seq = model.seq } )
+            ( model, seedOrder { kind = kind, text = "", seq = model.field.seq } )
 
 
 view : Model -> Html Msg
@@ -104,7 +77,7 @@ view model =
                 , pattern "[0-9]*"
                 , attribute "autocomplete" "off"
                 , attribute "aria-label" "New patrol seed"
-                , value (Maybe.withDefault model.reading.text model.typed)
+                , value (TypedField.shown model.reading.text model.field)
                 , onFocus Focused
                 , onBlur Blurred
                 , onInput Typed
@@ -121,7 +94,7 @@ view model =
 main : Program () Model Msg
 main =
     Browser.element
-        { init = \_ -> ( { reading = { text = "", status = "", handled = 0 }, seq = 0, typed = Nothing, focused = False }, Cmd.none )
+        { init = \_ -> ( { reading = { text = "", status = "", handled = 0 }, field = TypedField.init }, Cmd.none )
         , update = update
         , view = view
         , subscriptions = \_ -> seedReading Read
