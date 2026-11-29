@@ -38,7 +38,7 @@ import {environmentAt,WEATHER,TIMES,scopeWashed} from './environment.js';
 import {wrapHeading,relativeBearing,scopeBearing,alignScope,canIssue,feedActive,helmFor,setHelmOrder,nudgeHelm,throttleDetent,applyHelmKeys,steerDrone,initialOrbit,orbitDrag,chartTransform,chartWorldAt,panChart,zoomChart,opticalZoomLimit} from './controls.js';
 import {affiliation} from './fleet-action.js';
 import {isSurfaced,droneStatus} from './vehicle-status.js';
-import {deg,depthPresets,orderSheetReading,headingReading,depthReading,speedReading,soundingsReading,boatReading,droneBayReading,stationReading,logReading,missionReading,operationReading,footerReading,resourceReading,torpedoReading,stationHint} from './panel-readings.js';
+import {deg,depthPresets,orderSheetReading,soundToggleReading,headingReading,depthReading,speedReading,soundingsReading,boatReading,droneBayReading,stationReading,logReading,missionReading,operationReading,footerReading,resourceReading,torpedoReading,stationHint} from './panel-readings.js';
 import {reconcileKeyedChildren,patrolNotices,hydrophoneStrength,sonarLayout,SONAR_RANGES,sonarRangeFraction} from './ui.js';
 import {photoArchive,recordPhoto,recordExposure,restorePhotos,validPhoto} from './photos.js';
 import {captureOptics,captureSatellite,captureSlotPortrait} from './photo-capture.js';
@@ -110,10 +110,10 @@ const held=new HeldInput(),keys=held.keys,commandControls=[];let drawer=null;
 const context=()=>({view,cameraDepth:scene?.listener?.view===view?scene.listener.depth:undefined,invertRovPitch,paused:!patrolStarted||paused||!!replay,modal:!!document.querySelector('dialog[open]')});
 const pilotEnabled=()=>view!=='orbit'&&(view!=='drone'||state.drone.mode==='remote');
 const compactLayout=matchMedia('(max-width:1100px)');
-const sound=new SoundSystem(()=>state,context,status=>{
- const el=$('sound');el.dataset.audioContext=status.context;el.dataset.engineSources=status.engines;el.dataset.effects=status.effects;
- if(status.last){el.dataset.lastAcoustic=status.last.type;el.dataset.lastDelay=status.last.delay.toFixed(3);el.dataset.lastGain=(status.last.currentGain??status.last.gain).toFixed(4);el.dataset.lastCutoff=(status.last.currentCutoff??status.last.cutoff).toFixed(0);}else{for(const key of ['lastAcoustic','lastDelay','lastGain','lastCutoff'])delete el.dataset[key];}
-});
+// The sound toggle is an Elm view; the page keeps the latest audio status for it.
+const soundToggle=globalThis.Elm.SoundToggle.init({node:$('sound-root')});let audioStatus=null;
+soundToggle.ports.soundOrder.subscribe(kind=>{if(kind==='toggle'){sound.toggle();renderSound();}});
+const sound=new SoundSystem(()=>state,context,status=>{audioStatus=status;renderSound();});
 function toast(text){toastView.ports.toastReading.send({text,seq:++toastSeq,show:true});}
 let saveStatusTimer,saveWarning='',saveStatus='LOCAL AUTOSAVE',timeHandled=0;
 function persist(){
@@ -586,7 +586,7 @@ bindBriefingNavigation($('briefing'),()=>missionPicker.ports.beginPatrol.send(nu
 });
 $('choose-mission').onclick=openBriefing;
 
-$('sound').onclick=()=>{sound.toggle();renderSound();};$('pause').onclick=()=>setPaused(!paused);$('guide').onclick=()=>{held.clear();$('help-dialog').showModal();updateUI();};$('close-help').onclick=()=>{$('help-dialog').close();updateUI();};$('new-patrol').onclick=()=>{$('help-dialog').close();openBriefing();};document.querySelector('.brand').onclick=e=>{e.preventDefault();openBriefing();};
+$('pause').onclick=()=>setPaused(!paused);$('guide').onclick=()=>{held.clear();$('help-dialog').showModal();updateUI();};$('close-help').onclick=()=>{$('help-dialog').close();updateUI();};$('new-patrol').onclick=()=>{$('help-dialog').close();openBriefing();};document.querySelector('.brand').onclick=e=>{e.preventDefault();openBriefing();};
 all('dialog').forEach(d=>d.addEventListener('close',()=>{held.clear();updateUI();}));
 all('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 $('open-orbit').onclick=changeOrbit;$('orbit-exit').onclick=changeOrbit;$('orbit-pause').onclick=()=>setPaused(!paused);
@@ -820,33 +820,33 @@ function rovKeyHint(){
  const up=invertRovPitch?'rovPitchDown':'rovPitchUp',down=invertRovPitch?'rovPitchUp':'rovPitchDown';
  return label(up)+'/'+label(down)+' nose up/down · '+label('rovLeft')+'/'+label('rovRight')+' turn · '+label('rovFaster')+'/'+label('rovSlower')+' thrust · '+label('rovStop')+' all stop';
 }
-function showShortcuts(){
- $('invert-rov-pitch').checked=invertRovPitch;
- $('shortcut-list').replaceChildren(...Object.entries(shortcutActions).map(([action,label])=>{
-  const button=document.createElement('button');button.type='button';button.dataset.shortcut=action;
-  const name=document.createElement('span'),key=document.createElement('kbd');name.textContent=label;key.textContent=keyLabel(bindings[action]);
-  button.append(name,key);return button;
- }));
-}
+// The settings dialog's contents are an Elm view; the page keeps the status, listens for the
+// replacement key while a shortcut is chosen, and sends each shortcut with its key.
+const settingsPanel=globalThis.Elm.SettingsPanel.init({node:$('settings-root')});
+let shortcutStatus='Select a shortcut, then press the replacement key.';
+function showShortcuts(){settingsPanel.ports.settingsReading.send({invert:invertRovPitch,status:shortcutStatus,shortcuts:Object.entries(shortcutActions).map(([action,label])=>({action,label,key:keyLabel(bindings[action])}))});}
+function setShortcutStatus(text){shortcutStatus=text;showShortcuts();}
+settingsPanel.ports.settingsOrder.subscribe(({kind,action,on})=>{
+ if(kind==='choose'&&shortcutActions[action]){remapping=action;setShortcutStatus('Press a key for '+shortcutActions[action]+'.');}
+ else if(kind==='invert'){setPitchInversion(on);showShortcuts();updateUI();}
+ else if(kind==='reset'){remapping=null;bindings=shortcutBindings();setPitchInversion(false);saveShortcuts();setShortcutStatus('Default shortcuts restored.');updateUI();}
+ else if(kind==='close')$('settings-dialog').close();
+});
 function setPitchInversion(inverted){
  invertRovPitch=inverted;
  try{localStorage.setItem('quiet-depths-invert-rov-pitch',String(inverted));}catch{}
 }
-$('invert-rov-pitch').onchange=e=>{setPitchInversion(e.target.checked);updateUI();};
 function openSettings(){held.clear();remapping=null;showShortcuts();$('settings-dialog').showModal();}
 $('open-settings').onclick=openSettings;$('briefing-settings').onclick=openSettings;
-$('close-settings').onclick=()=>$('settings-dialog').close();
-$('reset-shortcuts').onclick=()=>{remapping=null;bindings=shortcutBindings();setPitchInversion(false);saveShortcuts();showShortcuts();updateUI();$('shortcut-status').textContent='Default shortcuts restored.';};
-$('shortcut-list').onclick=event=>{const button=event.target.closest('[data-shortcut]');if(!button)return;remapping=button.dataset.shortcut;$('shortcut-status').textContent='Press a key for '+shortcutActions[remapping]+'.';};
 $('settings-dialog').addEventListener('keydown',event=>{
  if(!remapping||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.code==='Tab')return;
  event.preventDefault();event.stopPropagation();
- const key=event.code;if(!allowedShortcut(key)){$('shortcut-status').textContent='Choose a letter, number, arrow, Space, Esc, bracket, minus or equals.';return;}
+ const key=event.code;if(!allowedShortcut(key)){setShortcutStatus('Choose a letter, number, arrow, Space, Esc, bracket, minus or equals.');return;}
  const other=shortcutConflict(bindings,remapping,key);
- if(other){$('shortcut-status').textContent=keyLabel(key)+' is already assigned to '+shortcutActions[other]+'.';return;}
+ if(other){setShortcutStatus(keyLabel(key)+' is already assigned to '+shortcutActions[other]+'.');return;}
  const action=remapping;bindings[action]=key;remapping=null;saveShortcuts();showShortcuts();updateUI();
- $('shortcut-list').querySelector(`[data-shortcut="${action}"]`).focus();
- $('shortcut-status').textContent=shortcutActions[action]+' set to '+keyLabel(key)+'.';
+ document.querySelector(`#shortcut-list [data-shortcut="${action}"]`).focus();
+ setShortcutStatus(shortcutActions[action]+' set to '+keyLabel(key)+'.');
 });
 const helmKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','KeyC','KeyJ','rovPitchUp','rovPitchDown','rovLeft','rovRight','rovFaster','rovSlower','rovStop']);
 window.addEventListener('keydown',e=>{
@@ -1244,7 +1244,7 @@ function frame(now){
 }
 function openDrawer(next){drawer=next;document.body.dataset.drawer=next;$('drawer-backdrop').classList.remove('hidden');sendFooter();}
 function renderSound(){
- const on=sound.on;$('sound').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5Z"/>${on?'<path d="M15 8a6 6 0 0 1 0 8m3-12a11 11 0 0 1 0 16"/>':'<path d="m16 9 6 6m0-6-6 6"/>'}</svg><span>${on?'ON':'OFF'}</span>`;$('sound').setAttribute('aria-label',on?'Disable sound':'Enable sound');$('sound').setAttribute('aria-pressed',String(on));
+ soundToggle.ports.soundReading.send(soundToggleReading(sound.on,audioStatus));
 }
 function launchSelected(){
  const target=state.contacts.find(c=>c.id===selected);if(!target)return;

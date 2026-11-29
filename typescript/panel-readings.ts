@@ -13,6 +13,7 @@ import {firingBearing} from './combat.ts';
 import {operatingFraction} from './equipment.ts';
 import {throttlePercent, SURFACE_KNOTS} from './power-plant.ts';
 import type {World} from './sim.ts';
+import type {AudioStatus} from './audio.ts';
 
 /** A heading as three whole degrees, 000 to 359. */
 export const deg = (n: number) => String(Math.round(wrapHeading(n)) % 360).padStart(3, '0');
@@ -211,4 +212,16 @@ export function orderSheetReading(axis: OrderAxis | null, v: Helm, drone: boolea
   return {open: true, axis, title: throttle ? 'SUB THROTTLE (%)' : (drone ? 'ROV ' : 'SUB ') + axis.toUpperCase() + ' ORDER',
     min: throttle ? -100 : limits.min, max: throttle ? 100 : limits.max, step: throttle ? 1 : limits.step, requested,
     actual: 'ACTUAL ' + v[axis].toFixed(1) + (throttle ? ' kn · THROTTLE ' + requested + '%' : ' · REQUESTED ' + requested.toFixed(1)), presets: axis === 'speed'};
+}
+
+export interface SoundToggleReading { on: boolean; audio: {name: string; value: string}[] }
+// The sound toggle: on or off, and the audio status it carries as data attributes for
+// inspection (the audio context's state, the engines and effects playing, and the last
+// sound received, when there is one). A receipt without a type leaves that attribute off.
+export function soundToggleReading(on: boolean, status: AudioStatus | null): SoundToggleReading {
+  if (!status) return {on, audio: []};
+  const audio: [string, string | undefined][] = [['audio-context', status.context], ['engine-sources', String(status.engines)], ['effects', String(status.effects)]];
+  const last = status.last;
+  if (last) audio.push(['last-acoustic', last.type], ['last-delay', last.delay.toFixed(3)], ['last-gain', (last.currentGain ?? last.gain).toFixed(4)], ['last-cutoff', (last.currentCutoff ?? last.cutoff).toFixed(0)]);
+  return {on, audio: audio.flatMap(([name, value]) => value === undefined ? [] : [{name, value}])};
 }

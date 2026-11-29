@@ -12,7 +12,7 @@ import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {browserChecks} from './browser-check-list.mjs';
+import {browserChecks, slowestWaits} from './browser-check-list.mjs';
 
 // Every browser check, found by name; each takes CDP_URL SITE_URL and its own arguments.
 const CHECKS = browserChecks();
@@ -89,7 +89,11 @@ for (const {script: check, args} of checks) {
   const code = await new Promise(ok => child.on('exit', (c, s) => ok(c ?? s)));
   clearTimeout(timer);
   const seconds = ((Date.now() - t0) / 1000).toFixed(0);
-  if (code === 0) { console.log(`${check}: passed in ${seconds} s`); continue; }
+  if (code === 0) {
+    const waits = existsSync(log) ? slowestWaits(readFileSync(log, 'utf8')) : [];
+    console.log(`${check}: passed in ${seconds} s` + (waits.length ? '; longest waits: ' + waits.map(w => `${w.seconds.toFixed(1)} s before "${w.before}"`).join(', ') : ''));
+    continue;
+  }
   failed.push(check);
   console.error(`${check}: FAILED (${code}) after ${seconds} s; its log:\n` + (existsSync(log) ? readFileSync(log, 'utf8') : '(no log)'));
 }

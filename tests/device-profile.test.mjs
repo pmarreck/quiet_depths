@@ -7,6 +7,7 @@ const page=await readFile(new URL('../src/index.html',import.meta.url),'utf8');
 const app=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
 const picker=await readFile(new URL('../elm/MissionPicker.elm',import.meta.url),'utf8');
 const rovTools=await readFile(new URL('../elm/RovTools.elm',import.meta.url),'utf8');
+const settingsPanel=await readFile(new URL('../elm/SettingsPanel.elm',import.meta.url),'utf8');
 const css=(await Promise.all(['style.css','controls.css','interface.css','mobile.css','operations.css','warfare.css','atmosphere.css']
  .map(name=>readFile(new URL('../src/'+name,import.meta.url),'utf8')))).join('\n');
 const element=(html,open,close)=>{const start=html.indexOf(open);assert.ok(start>=0,'missing '+open);const end=html.indexOf(close,start);assert.ok(end>start,'unclosed '+open);return html.slice(start,end+close.length);};
@@ -54,11 +55,15 @@ test('keyboard-only markup is marked so touch-only devices hide it',()=>{
  assert.match(rovTools,/span \[ id "rov-key-hint", class "key-only" \]/,'the ROV key hint, drawn by its Elm view, is keyboard-only');
  assert.match(page,/<button id="briefing-settings" type="button">Settings<\/button>/);
 
- const settings=element(page,'<dialog id="settings-dialog"','</dialog>');
- assert.match(settings,/<h2 id="settings-title">Settings<\/h2>/);
- const keyboard=element(settings,'<section class="key-only"','</section>');
- for(const id of ['shortcut-status','shortcut-list','reset-shortcuts'])assert.ok(keyboard.includes('id="'+id+'"'),id+' belongs to the keyboard section');
- assert.ok(settings.includes('id="invert-rov-pitch"')&&!keyboard.includes('id="invert-rov-pitch"'),'ROV inversion also applies to touch');
+ // The settings dialog's contents are drawn by its Elm view: the keyboard section, which
+ // touch-only devices hide, and the ROV pitch inversion outside it, which applies to touch.
+ assert.match(element(page,'<dialog id="settings-dialog"','</dialog>'),/^<dialog id="settings-dialog" aria-labelledby="settings-title"><div id="settings-root"><\/div><\/dialog>$/);
+ const part=name=>element(settingsPanel,'\n'+name+' r =\n','\n\n\n');
+ const keyboard=part('keyboardSection'),inversion=part('invertLabel'),view=part('view');
+ assert.match(keyboard,/section \[ class "key-only", attribute "aria-labelledby" "shortcuts-title" \]/);
+ for(const id of ['shortcut-status','shortcut-list','reset-shortcuts'])assert.ok(keyboard.includes('id "'+id+'"'),id+' belongs to the keyboard section');
+ assert.ok(inversion.includes('id "invert-rov-pitch"')&&!keyboard.includes('invert-rov-pitch'),'ROV inversion also applies to touch');
+ assert.match(view,/h2 \[ id "settings-title" \] \[ text "Settings" \]\n\s+, invertLabel r\n\s+, keyboardSection r\n/);
 
  // Strip what touch-only devices hide; the field guide must not mention keys.
  const guide=element(page,'<dialog id="help-dialog"','</dialog>')

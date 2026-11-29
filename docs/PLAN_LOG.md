@@ -243,3 +243,4 @@ Publication evidence: the first public release commit, 7fe8e4d4300d0354bbc721a32
 ## Retired 2026-11-29
 
 - [x] [Elm migration › Move the remaining game UI to Elm in stages, each played in …] Watch strip: the watch's date and time, the elapsed patrol and the depth limit as an Elm view, worded by the page; worked in headless Chromium at a phone's size (context: docs/plan_context/simulation-to-elm.md, "The watch strip in Elm"; done 2026-11-28 19:25 EST).
+- [x] [Elm migration › Move the remaining game UI to Elm in stages, each played in … › Station tools, a part at a time (context: docs/plan_context/…] Periscope: the mast, photograph, magnification and alignment as one Elm view started per group; the photograph button now shows its rebound key, and the magnification readout, which did nothing, returns to the lowest magnification (agent's choice); worked in headless Chromium at desktop and phone sizes (done 2026-11-28 19:45 EST).

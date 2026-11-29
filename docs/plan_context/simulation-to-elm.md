@@ -1929,3 +1929,49 @@ overwrite them. The view now shows exactly what the field last reported
 while it has focus (a number field reports a half-typed `12.` as empty,
 and the view, holding that empty value, leaves it alone) and the reading
 once it loses focus.
+
+## Settings and the sound toggle in Elm (2026-11-29)
+
+The settings dialog's contents are an Elm view, `SettingsPanel`: the ROV
+pitch inversion, which applies to touch too, and the keyboard section
+(the status line, each shortcut with its key, and resetting them), which
+touch-only devices hide. `tests/device-profile.test.mjs` now reads those
+two parts from the view. The page keeps the dialog itself, words the
+status, and listens for the replacement key while a shortcut is chosen;
+its checks of a key (allowed, already taken) are unchanged.
+
+The sound toggle in the top bar is an Elm view, `SoundToggle`, worded by
+`soundToggleReading` in `typescript/panel-readings.ts` (tested). Its icon
+is SVG, which needs the SVG namespace; the project has no `elm/svg`, so
+the view uses `VirtualDom.nodeNS` from `elm/virtual-dom`, which `elm/html`
+already depends on: `elm install` moved it from indirect to direct at the
+same version (and rewrote `elm.json` in its own four-space style), so
+nothing new is fetched or bundled. The audio status the toggle carries as
+data attributes for inspection comes in its reading. The old code wrote
+the string `undefined` into `data-last-acoustic` when a received sound had
+no type (`Receipt.type` is optional); the reading leaves that attribute
+off instead.
+
+`scripts/browser-settings-check.mjs`, a new browser check, works both, run
+first on the build before as a baseline: choosing a shortcut, a key
+already taken, a key not allowed, a key rebound (focus returning to its
+shortcut, the binding kept across a reload), the inversion, resetting,
+closing; then, on patrol, the sound toggle pressed with real clicks, so
+the browser lets the page start audio (the audio context reports
+`running`, with engines playing). The station tools check's rebinding
+helper now waits for the drawn shortcut before choosing it: Elm draws the
+list on the next animation frame, before the next paint, where the page
+had built it at once.
+
+The station tools check took 88, 43 and 95 s in three builds that night,
+against 16 to 23 s before, while the panels check held at 17 s. Run
+locally (alone, after the settings check, as all four in sequence, and
+with no audio server, as in the sandbox) it took 18 to 21 s even at a
+load of 130. The slow builds ran while other projects' Zig builds, also
+Nix builds, held the load at 78 to 150; the browser checks run inside the
+build and share its CPU with them, and the station check renders the most
+in software (periscope, ROV, deck gun). The next build, at a load of 40,
+took 17 s. The runner now prints a passing check's longest waits from its
+own log (`slowestWaits` in `scripts/browser-check-list.mjs`), so a check
+that becomes slow says where, in the build and in CI, where its log does
+not survive.

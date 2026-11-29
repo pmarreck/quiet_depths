@@ -20,9 +20,11 @@ const [cdp, site, query = ''] = process.argv.slice(2);
 if (!cdp || !site) { console.error('usage: node scripts/browser-station-tools-check.mjs CDP_URL SITE_URL [QUERY]'); process.exit(2); }
 const url = site + query, page = await openPage(cdp), show = (what, value) => { console.log(what + ':', JSON.stringify(value)); return value; };
 const click = selector => page.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
-// Rebinds a shortcut in settings to Y and closes them.
+// Rebinds a shortcut in settings to Y and closes them. The settings view draws its list
+// on the next frame, so the shortcut is chosen once it is there.
 const rebindToY = async (action, said) => {
   await click('#open-settings');
+  await page.until(`!!document.querySelector('#shortcut-list [data-shortcut="${action}"]')`);
   await click(`[data-shortcut="${action}"]`);
   await page.send('Input.dispatchKeyEvent', {type: 'keyDown', code: 'KeyY', key: 'y', windowsVirtualKeyCode: 89});
   await page.send('Input.dispatchKeyEvent', {type: 'keyUp', code: 'KeyY', key: 'y', windowsVirtualKeyCode: 89});
