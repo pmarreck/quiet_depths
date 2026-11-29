@@ -1814,3 +1814,28 @@ step was added, and never on the sixteen reruns in the same browser. The
 check now sets storage from a blank page on the site's origin that the
 DevTools connection itself serves (`setStorage`, with an inline icon);
 the same fresh-profile runs pass, two of two.
+
+## The chart's tools in Elm (2026-11-28)
+
+The chart's tools (zoom in and out, center on the sub, clear the route,
+plot home, place the recon area) are an Elm view, `ChartTools`, which the
+page still moves by its id. Clearing the route, plotting home and placing
+the recon area are commands, checked when they arrive; zoom and centering
+move only the chart's view, as before. The station tools check gains the
+chart, run first on the build before the change as a baseline: the zoom
+read from the header (1.0x, 1.4x, back), plotting home and clearing the
+route read from their toasts, and the recon area's placement prompt on a
+patrol with satellite support.
+
+### The first CI build with the browser checks failed (2026-11-28, open)
+
+GitHub's runner failed `e606af8`: in the all-missions check, after seven
+missions each began in about a second, the page did not show the briefing
+for the eighth (undersea-rescue) within 30 s, with nothing logged: no
+console message, no exception, and only Chromium's start-up D-Bus noise.
+The panels and station tools checks passed on the same runner. It did not
+reproduce here, in the build or with Chromium on one contended core
+(146 s, passed). `until` used to swallow what the page showed, so
+`scripts/cdp.mjs` now reports a renderer crash (`Inspector.targetCrashed`)
+and, on a timeout, the last evaluation error and the page's address,
+ready state, open dialogs and body classes. The next CI run carries them.

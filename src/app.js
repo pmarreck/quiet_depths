@@ -339,6 +339,21 @@ for(const tools of rovTools)tools.ports.rovOrder.subscribe(kind=>{
  else{const command=rovOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();}
  updateUI();
 });
+// The chart's tools. Clearing the route, plotting home and placing the recon area are
+// commands, checked when they arrive; zoom and centering move only the chart's view.
+const chartOrders={
+ clear:{enabled:()=>true,run:()=>{state.route=null;toast('Waypoint cleared. Holding ordered heading.');}},
+ home:{enabled:()=>!state.convoy&&(state.mission!=='tiebreaker'||state.phase==='extract'),run:()=>{state.route={...state.home};state.targetSpeed=6;state.silent=false;toast(state.mission==='sneaky-seamen'?'Gate B plotted. Cross at any depth.':'Extraction plotted. Surface inside the pickup circle to finish.');}},
+ recon:{enabled:()=>!!state.difficulty.satellite,run:beginReconArea},
+};
+const chartTools=globalThis.Elm.ChartTools.init({node:$('chart-tools-root')});
+chartTools.ports.chartToolsOrder.subscribe(kind=>{
+ const command=chartOrders[kind];
+ if(command){if(view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();}
+ else if(kind==='zoomIn'||kind==='zoomOut'){const r=$('viewport').getBoundingClientRect();zoomChart(chart,kind==='zoomIn'?1.4:1/1.4,r.width/2,r.height/2,r.width,r.height,state);}
+ else if(kind==='center')chart.follow=true;
+ updateUI();
+});
 for(const tools of periscopeTools)tools.ports.periscopeOrder.subscribe(kind=>{const command=periscopeOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();updateUI();});
 // The report's only order: another patrol, from the briefing.
 patrolReportView.ports.reportOrder.subscribe(()=>{$('result-dialog').close();openBriefing();});
@@ -684,10 +699,6 @@ operationCard.ports.operationOrder.subscribe(kind=>{
  if(!command||view==='orbit'||!canIssue(state,context())||!command.enabled())return;
  command.run();updateUI();
 });
-bindCommand('clear-route','click',()=>{state.route=null;toast('Waypoint cleared. Holding ordered heading.');});
-bindCommand('plot-home','click',()=>{state.route={...state.home};state.targetSpeed=6;state.silent=false;toast(state.mission==='sneaky-seamen'?'Gate B plotted. Cross at any depth.':'Extraction plotted. Surface inside the pickup circle to finish.');},()=>!state.convoy&&(state.mission!=='tiebreaker'||state.phase==='extract'));
-$('center-chart').onclick=()=>{chart.follow=true;updateUI();};
- for(const [id,factor] of [['chart-zoom-in',1.4],['chart-zoom-out',1/1.4]])$(id).onclick=()=>{const r=$('viewport').getBoundingClientRect();zoomChart(chart,factor,r.width/2,r.height/2,r.width,r.height,state);updateUI();};
 $('drawer-backdrop').onclick=closeDrawer;
 
  // A step that acts while held, wherever it is drawn (the fixed helm's are
@@ -888,13 +899,10 @@ function updateUI(){
  $('pause').title='Pause or resume ['+keyLabel(bindings.Escape)+']';
  $('open-orbit').title='Toggle external camera ['+keyLabel(bindings.KeyV)+']';
  $('orbit-tools').hidden=view!=='orbit';$('orbit-pause').textContent=paused?'Resume':'Pause';
- $('recon-place').classList.toggle('hidden',!s.difficulty.satellite);
  document.querySelector('[data-view=drone]').classList.toggle('hidden',!s.difficulty.drone);
  $('show-recon-chart').classList.toggle('hidden',!s.difficulty.satellite);
  $('recon-panel').classList.toggle('hidden',!s.difficulty.satellite);
  missionBlock.ports.missionReading.send(missionReading(s,m,objective,extract,pickup));
- $('plot-home').hidden=!!s.convoy;
- $('plot-home').textContent=s.mission==='sneaky-seamen'?'PLOT GATE B':s.mission==='tiebreaker'&&!extract?'AWAIT FLEET CLEARANCE':'PLOT EXTRACTION';
  {const able=enabled=>canIssue(s,context())&&enabled();
   operationCard.ports.operationReading.send({...operationReading(s,objective.advice),startEnabled:able(operationOrders['start-rescue'].enabled),
    approachEnabled:able(operationOrders.approach.enabled),holdEnabled:able(operationOrders.hold.enabled)});}
@@ -943,7 +951,10 @@ function updateUI(){
  redBeacon.ports.beaconReading.send({lit:alertOn,label:batteryAlert?'Red alert · Critical battery':alertOn?'Red alert':'Red alert off'});
  updateTicker(patrolNotices(s,optical&&active,sound.on,view,rate,paused));
  $('hydrophones').hidden=view!=='sonar'||instrument!=='bearings'||!operatingFraction(s.systems.sonar);
- $('chart-tools').classList.toggle('hidden',view!=='chart');
+ {const able=command=>canIssue(s,context())&&command.enabled();
+  chartTools.ports.chartToolsReading.send({shown:view==='chart',clearEnabled:able(chartOrders.clear),
+   home:{shown:!s.convoy,label:s.mission==='sneaky-seamen'?'PLOT GATE B':s.mission==='tiebreaker'&&!extract?'AWAIT FLEET CLEARANCE':'PLOT EXTRACTION',enabled:able(chartOrders.home)},
+   recon:!!s.difficulty.satellite,reconEnabled:able(chartOrders.recon)});}
  const hint=stationHint(view,active,photoArchive(s).length);
  const range=drone?(active?`HDG ${deg(v.heading)}° · ${v.speed.toFixed(1)} KN · ${v.depth.toFixed(0)} M`:''):view==='chart'?`ZOOM ${chart.zoom.toFixed(1)}×`:'VISIBILITY '+(env.opticalRange/1000).toFixed(1)+' KM';
  const clock=new Date(Math.floor(env.hour*3600)*1000).toISOString().slice(11,16).replace(':','');
@@ -1267,7 +1278,7 @@ function initializeExtras(){
  all('[data-close-drawer]').forEach(b=>b.onclick=closeDrawer);all('[data-order]').forEach(b=>b.onclick=()=>openOrder(b.dataset.order));$('close-order').onclick=()=>{orderAxis=null;$('order-sheet').classList.add('hidden');};
  bindCommand('order-number','input',e=>{if(orderAxis)order(orderAxis,orderAxis==='speed'&&view!=='drone'?throttleOrder(e.target.valueAsNumber):e.target.valueAsNumber);},pilotEnabled);
  bindOrderRange('order-slider',()=>orderAxis);
- bindCommand('recon-place','click',beginReconArea);$('show-recon-chart').onclick=()=>{closeDrawer();setView('chart');if(!chart.reconArea&&!state.recon.area)beginReconArea();};
+ $('show-recon-chart').onclick=()=>{closeDrawer();setView('chart');if(!chart.reconArea&&!state.recon.area)beginReconArea();};
  bindCommand('request-recon','click',()=>requestRecon(state,chart.reconArea).then(queued=>{if(queued){setRate(1);toast('Recon task queued. Radio uplink needs 15 m or less; reception holds below 30 m.');persist();}}),()=>!!chart.reconArea&&reconStatus(state).canRequest);
  $('close-photo').onclick=()=>$('photo-dialog').close();$('photo-gallery').onclick=e=>{const button=e.target.closest('[data-photo]');if(!button)return;const photo=photoArchive(state).find(p=>String(p.id)===button.dataset.photo);if(!photo)return;$('photo-full').src=photo.image;$('photo-title').textContent=photo.caption;$('photo-meta').textContent=photoMetadata(photo);$('photo-dialog').showModal();updateUI();sound.update();};
  for(let i=0;i<36;i++){const bubble=document.createElement('i');bubble.style.setProperty('--x',((i*61.803)%100)+'%');bubble.style.setProperty('--size',(7+i%8*4)+'px');bubble.style.setProperty('--duration',(5+i%7*.7)+'s');bubble.style.setProperty('--delay',(-i%13*.47)+'s');$('loss-bubbles').appendChild(bubble);}

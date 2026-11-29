@@ -83,6 +83,7 @@ export async function openPage(cdp) {
       const said = m.params.type + ': ' + m.params.args.map(a => a.value ?? a.description ?? a.type).join(' ');
       if (['error', 'warning', 'assert'].includes(m.params.type)) hear(said, 300); else record('page', said);
     }
+    if (m.method === 'Inspector.targetCrashed') hear('crash: the page\'s renderer crashed', 300);
     if (m.method === 'Runtime.exceptionThrown') hear('exception: ' + (m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text), 400);
     if (m.method === 'Log.entryAdded') {
       const said = 'log ' + m.params.entry.level + ': ' + m.params.entry.text + (m.params.entry.url ? ' (' + m.params.entry.url + ')' : '');
@@ -101,9 +102,15 @@ export async function openPage(cdp) {
     return r.result.value;
   };
   // Waits until `expression` is true in the page.
+  // Waits until `expression` is true; a timeout reports what the page showed instead.
   const until = async (expression, ms = 30000) => {
-    for (const t0 = Date.now(); Date.now() - t0 < ms; await pause(150)) if (await evaluate(expression).catch(() => false)) return;
-    throw new Error('timed out waiting for ' + expression);
+    let last = 'false';
+    for (const t0 = Date.now(); Date.now() - t0 < ms; await pause(150)) {
+      try { if (await evaluate(expression)) return; last = 'false'; } catch (error) { last = 'error: ' + error.message; }
+    }
+    const seen = await evaluate(`JSON.stringify({href: location.href, ready: document.readyState, open: [...document.querySelectorAll('dialog[open]')].map(d => d.id), body: document.body?.className})`)
+      .catch(error => 'the page could not answer: ' + error.message);
+    throw new Error(`timed out waiting for ${expression}\n  last: ${last}\n  the page: ${seen}`);
   };
   const load = async url => {
     const done = new Promise(resolve => { loaded = resolve; });
@@ -113,6 +120,7 @@ export async function openPage(cdp) {
   await send('Runtime.enable');
   await send('Log.enable');
   await send('Page.enable');
+  await send('Inspector.enable');
   return {
     send, evaluate, until, load, heard,
     // Starts from nothing: no service worker, caches or storage from earlier runs.

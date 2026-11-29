@@ -2,7 +2,8 @@
 // checks what they show: the periscope's mast, photograph, magnification
 // and alignment, including a photograph key rebound in settings; the
 // sonar's ping, plot ranges and imaging controls; the ROV's launch,
-// instruments, monitor, photograph and recall; the deck gun's trigger,
+// instruments, monitor, photograph and recall; the chart's zoom, plotting
+// home, clearing the route and the recon area; the deck gun's trigger,
 // held, its aim and its sight, and its fire key rebound. Prints
 // each reading and exits nonzero on the first that is wrong or if the
 // console was not quiet. Each reading after an action waits for its
@@ -145,6 +146,37 @@ await click('[data-view="drone"]');
 await rebindToY('KeyF', 'Photograph set to Y.');
 show('ROV photo key after the rebind', await eventually(rov, r => assert.equal(r.photo, 'PHOTO Y', 'the button keeps its key, rebound')));
 await click('#reset-shortcuts');
+
+// The chart: zoom in and out, plot home, clear the route, and the recon area when
+// the patrol has satellite support. Toasts are read from the page's own record,
+// since another may follow one at once.
+await page.evaluate(`window.toastSeen = []; new MutationObserver(() => window.toastSeen.push(document.getElementById('toast').textContent))
+  .observe(document.getElementById('toast'), {childList: true, characterData: true, subtree: true});`);
+const toasted = text => eventually(() => page.evaluate(`window.toastSeen`), seen => assert.ok(seen.some(t => t.startsWith(text)), 'toasted: ' + text));
+const chartTools = () => page.evaluate(`(() => {
+  const $ = id => document.getElementById(id);
+  return {shown: !$('chart-tools').classList.contains('hidden'), zoom: $('view-range').textContent, clear: !$('clear-route').disabled,
+    home: $('plot-home').hidden ? null : {label: $('plot-home').textContent, enabled: !$('plot-home').disabled}, recon: !$('recon-place').classList.contains('hidden')};
+})()`);
+await click('[data-view="chart"]');
+const atChart = show('chart tools', await eventually(chartTools, c => {
+  assert.deepEqual([c.shown, c.clear, c.home], [true, true, {label: 'PLOT EXTRACTION', enabled: true}]);
+  assert.match(c.zoom, /^ZOOM \d+\.\d×$/, 'the header reads the chart\'s zoom');
+}));
+await click('#chart-zoom-in');
+show('chart zoomed in', await eventually(chartTools, c => assert.equal(c.zoom, `ZOOM ${(parseFloat(atChart.zoom.slice(5)) * 1.4).toFixed(1)}×`)));
+await click('#chart-zoom-out');
+show('chart zoomed out', await eventually(chartTools, c => assert.equal(c.zoom, atChart.zoom)));
+await click('#center-chart');
+await click('#plot-home');
+await toasted('Extraction plotted. Surface inside the pickup circle to finish.');
+await click('#clear-route');
+await toasted('Waypoint cleared. Holding ordered heading.');
+if (atChart.recon) {
+  await click('#recon-place');
+  await toasted('Tap the chart to center a 10 km reconnaissance square.');
+}
+show('chart toasts', await page.evaluate(`window.toastSeen`));
 
 // On a phone the page moves the three groups into the station actions, where they still work.
 await page.send('Emulation.setDeviceMetricsOverride', {width: 393, height: 852, deviceScaleFactor: 3, mobile: true});
