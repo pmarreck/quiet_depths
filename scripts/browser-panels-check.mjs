@@ -18,21 +18,16 @@ if (!cdp || !site) { console.error('usage: node scripts/browser-panels-check.mjs
 // patrol's page, whose toasts show for QUICK_TOAST_MS (set by ?toast-ms=). tests/alerts.test.mjs
 // pins the real time.
 const QUICK_TOAST_MS = 100, QUICK_TOAST_GAP = 90;
-const url = site + query, quickToasts = (() => { const u = new URL(url); u.searchParams.set('toast-ms', String(QUICK_TOAST_MS)); return u.href; })(), page = await openPage(cdp), show = (what, value) => { console.log(what + ':', JSON.stringify(value)); return value; };
+// Every page here offers the test clock (?test-clock), held for the presses that need no time
+// to pass, so the game cannot drop time compression underneath one (tests/test-clock.test.mjs).
+const url = (() => { const u = new URL(site + query); u.searchParams.set('test-clock', ''); return u.href; })(), quickToasts = (() => { const u = new URL(url); u.searchParams.set('toast-ms', String(QUICK_TOAST_MS)); return u.href; })(), page = await openPage(cdp), show = (what, value) => { console.log(what + ':', JSON.stringify(value)); return value; };
 const click = selector => page.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
-// The game drops time compression to 1× itself when it logs an event or raises a toast
-// (a new contact, damage), which can overtake a press of a rate. Each press is judged
-// against what the page showed just before it; one the game overtook is pressed again.
-const gameSaid = () => page.evaluate(`(document.querySelector('#log li')?.textContent ?? '') + '|' + document.getElementById('log-count').textContent + '|' + document.getElementById('toast').textContent`);
-async function pressFor(what, press, read, expected) {
-  for (let k = 0; k < 10; k++) {
-    const before = await read(), said = await gameSaid(), want = expected(before);
-    await press();
-    const after = await eventually(async () => ({shown: await read(), said: await gameSaid()}), a => assert.ok(a.shown === want || a.said !== said, `${what}: ${want} after a press from ${before}`));
-    if (after.shown === want) return {before, after: want};
-    console.log(`${what}: the game intervened (${after.said}), pressing again`);
-  }
-  assert.fail(`${what}: ten presses were each overtaken by the game`);
+// Holds the patrol's clock still around presses that need no time to pass, and checks it held.
+async function withClockHeld(work) {
+  const heldAt = await page.evaluate('window.quietDepthsTestClock.hold()');
+  const result = await work();
+  assert.equal(await page.evaluate('window.quietDepthsTestClock.release()'), heldAt, 'the patrol\'s clock held still');
+  return result;
 }
 await page.clear(url);
 await page.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
@@ -92,7 +87,10 @@ assert.equal(seen.chart.range, 'ZOOM 1.0×');
 // The time controls, then pausing.
 const time = () => page.evaluate(`({active: [...document.querySelectorAll('.time-controls [data-time].active')].map(b => b.textContent),
   disabled: [...document.querySelectorAll('.time-controls [data-time]')].map(b => b.disabled), save: document.getElementById('save-status').textContent})`);
-show('after 5x', await pressFor('5x', () => click('.time-controls [data-time="5"]'), () => time().then(t => t.active.join()), () => '5×'));
+await withClockHeld(async () => {
+  await click('.time-controls [data-time="5"]');
+  show('after 5x', await eventually(time, t => assert.equal(t.active.join(), '5×')));
+});
 await click('#pause');
 show('paused', await eventually(time, t => assert.deepEqual(t.disabled, [true, true, true])));
 await click('#pause');
@@ -255,11 +253,15 @@ show('after the engine', await eventually(boat, b => {
 }));
 await click('[data-panel="boat"]');
 // The phone's rate steps 1×, 5×, 20× and back to 1×: each step must be seen.
-const NEXT = {'1×': '5×', '5×': '20×', '20×': '1×'}, steps = new Set();
-for (let k = 0; k < 12 && steps.size < 3; k++) {
-  const {before, after} = await pressFor('phone rate', () => click('#mobile-time'), () => page.evaluate(`document.getElementById('mobile-time').textContent`), rate => NEXT[rate]);
-  steps.add(`${before}→${after}`);
-}
+const NEXT = {'1×': '5×', '5×': '20×', '20×': '1×'}, steps = [];
+const phoneRate = () => page.evaluate(`document.getElementById('mobile-time').textContent`);
+await withClockHeld(async () => {
+  for (let k = 0; k < 3; k++) {
+    const before = await phoneRate();
+    await click('#mobile-time');
+    steps.push(`${before}→${await eventually(phoneRate, after => assert.equal(after, NEXT[before], `one press from ${before}`))}`);
+  }
+});
 assert.deepEqual(show('phone rate steps', [...steps].sort()), ['1×→5×', '20×→1×', '5×→20×']);
 // The notices' page-through button shows exactly while they overflow, and pages them.
 const ticker = show('phone notices', await eventually(() => page.evaluate(`(() => { const t = document.getElementById('status-ticker'), i = document.getElementById('ticker-items'), n = document.getElementById('ticker-next');

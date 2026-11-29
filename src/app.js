@@ -58,7 +58,7 @@ import {actionForKey,shortcutConflict,allowedShortcut,keyLabel,shortcutActions,s
 import {serviceRecord} from './service-record.js';
 import {extractionPrompt,partialCredit} from './early-end.js';
 import {patrolReport} from './patrol-report.js';
-import {toastMilliseconds} from './timing-settings.js';
+import {toastMilliseconds,testClockAllowed} from './timing-settings.js';
 const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)];
 // The brief message at the foot of the screen, an Elm view that hides it after 4.5 seconds
 // (a check shortens that with ?toast-ms=); started first, since the page may need it at once.
@@ -1217,7 +1217,15 @@ function stepNotices(prior){
 }
 // The simulation takes one step at a time; while one is in flight, each
 // frame's time waits to join the next, so the patrol keeps real time.
-let stepping=false,unsteppedTime=0,gunFiring=false;
+let stepping=false,unsteppedTime=0,gunFiring=false,stepInFlight=null,clockHeld=false;
+// Under ?test-clock a check may hold the patrol's clock still: no step starts and no frame time
+// is saved up while it is held. hold() answers once a step already in flight has landed (its
+// events may still change the time rate), with the patrol's time; release() answers with it too,
+// so the check can see the clock did not move.
+if(testClockAllowed(location.search))window.quietDepthsTestClock={
+ hold(){clockHeld=true;return Promise.resolve(stepInFlight).then(()=>state.time,()=>state.time);},
+ release(){clockHeld=false;return state.time;},
+};
 function frame(now){
  frameRequest=null;
  if(!patrolStarted||$('briefing').open)return;
@@ -1232,10 +1240,10 @@ function frame(now){
  }
  if(canIssue(state,ctx)){
   applyHelmKeys(state,ctx,keys,realDt);if(view==='gun'&&keys.has('KeyJ')&&feedActive(state,'gun')&&!gunFiring){gunFiring=true;fireDeckGun(state,{bearing:wrapHeading(state.heading+state.gun.angle),elevation:state.gun.elevation}).then(fired=>{if(fired)setRate(1);}).finally(()=>{gunFiring=false;});}const observation=['scope','gun','tower','drone'].includes(view)&&feedActive(state,view)?view:null;
-  unsteppedTime+=realDt*rate;
-  if(!stepping){
+  if(!clockHeld)unsteppedTime+=realDt*rate;
+  if(!stepping&&!clockHeld){
    const patrol=state,dt=unsteppedTime;let sampleTime=state.time,prior=null;unsteppedTime=0;stepping=true;
-   step(patrol,dt,{timeRate:rate,lampInView:scene?.lampView===view?scene.lampSource:null,beforeTicks:s=>{prior=stepReadings(s);},afterTick:s=>{
+   stepInFlight=step(patrol,dt,{timeRate:rate,lampInView:scene?.lampView===view?scene.lampSource:null,beforeTicks:s=>{prior=stepReadings(s);},afterTick:s=>{
     const quality=operatingFraction(s.systems.sonar);
     if(quality>0)for(const mode of instruments){
      const profile=s.imagers[mode];if(profile)currentPaper(mode,profile).advance(s,s.time-sampleTime,quality);

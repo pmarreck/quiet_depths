@@ -10,3 +10,10 @@ export function toastMilliseconds(search: string): number {
   const ms = Number(asked);
   return ms >= 1 && ms <= 60000 ? ms : TOAST_MS;
 }
+
+// `?test-clock` lets a check hold the patrol's clock still while it works controls that need no
+// time to pass (window.quietDepthsTestClock), so nothing the game does on its own, such as
+// dropping time compression on a new contact, can overtake a press. Play never sees it.
+export function testClockAllowed(search: string): boolean {
+  return new URLSearchParams(search).has('test-clock');
+}

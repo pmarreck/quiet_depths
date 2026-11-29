@@ -2316,3 +2316,22 @@ The owner's answers to the two questions: hold the game clock still during
 the button-only steps (in progress), and leave the main browser check's
 fixed play as a sanity check during this higher-risk phase, marked as a
 future optimization.
+
+### The clock held still for button-only presses (2026-11-29)
+
+Your answer, built: `?test-clock` (`testClockAllowed` in
+`typescript/timing-settings.ts`, tested) lets a check hold the patrol's
+clock. While held, the frame loop starts no step and saves up no frame
+time, so releasing it does not land one long step. `hold()` answers once a
+step already in flight has landed, since its events may still drop the
+time rate, and gives the patrol's time; `release()` gives it again. The
+panels check holds the clock around the desktop's 5× press and the phone's
+three rate presses, judges each press once, and requires the patrol's time
+unchanged across the hold. The conditioned re-press, up to ten presses
+whenever the page showed the game had acted, is gone.
+
+30 of 30 runs passed. A page whose hold does nothing fails the check ("the
+patrol's clock held still": 3.27 s before, 3.93 s after). A first attempt
+at that broken page removed only the step guard and still passed: with no
+frame time saved up, the steps it started were empty, so the clock stood
+still anyway. Both guards hold it, each alone enough.
