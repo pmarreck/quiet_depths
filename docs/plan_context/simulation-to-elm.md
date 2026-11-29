@@ -2215,3 +2215,32 @@ module globals, each stage worked by the browser checks before it lands:
 The tests that read app.js's source text follow the code they pin to its
 new module. The replay frames' World shape (the original item) is settled
 when the frame loop is typed, in stage 4.
+
+### Stage 1 paused on a question (2026-11-29 06:05 EST)
+
+A first pass moved the canvases (`drawSonar`, `drawHydrophones`,
+`drawChart`, `drawScope`, `drawGun`, about 160 lines, plus
+`drawReconArea`, which the chart calls) into `typescript/page-canvas.ts`
+verbatim, the page state each reads passed in a `CanvasScene`. Strict
+TypeScript then found 25 real disagreements, nearly all one kind: the
+modules the drawing calls each declare their own contact shape
+(`track-estimates.ts`'s `Contact` has `side?: string`, `fleet-action.ts`'s
+`affiliation` wants `'friendly' | 'hostile'`, `signal-lamp.ts` and
+`contact-readings.ts` have theirs), and the patrol the page draws comes
+from the Elm simulation's adapter, not from any of them. Typing the
+canvases honestly means choosing the one world shape the page is typed
+against, and several of those modules belong to the TypeScript
+simulation that is deleted after the owner's playtest. The pass was
+reverted, unlanded (the draft is kept, ignored, under
+`logs/canvas-stage-draft/`).
+
+The plan for proving the move stands: draw with the old functions (from
+the commit before, through `git show`) and the new module on the same
+patrol states into a recording 2D context, and require the same draw
+calls, which is the same pixels.
+
+Question for the owner: type the page against a page-facing world type
+of its own (the shape the Elm adapter returns, which the presentation
+helpers would then accept), or wait until the TypeScript simulation is
+deleted and type against what remains? The first can start now; the
+second avoids typing modules that are about to go.
