@@ -139,9 +139,20 @@
           runHook postInstall
         '';
         doInstallCheck = true;
+        # The browser checks play the built site in headless Chromium (scripts/browser-checks.mjs).
+        # nixpkgs has Chromium only for Linux; elsewhere the build says they did not run.
         installCheckPhase = ''
           runHook preInstallCheck
           node tests/site-artifact.mjs "$out"
+          ${if pkgs.stdenv.hostPlatform.isLinux then ''
+            (
+              export HOME="$TMPDIR/browser-home" FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}
+              mkdir -p -m 700 "$HOME"
+              BROWSER_CHECK_LOGS="$TMPDIR/browser-logs" CHROMIUM=${pkgs.chromium}/bin/chromium node scripts/browser-checks.mjs "$out"
+            )
+          '' else ''
+            echo "Browser checks: NOT RUN on ${system}, which has no Chromium in nixpkgs; run node scripts/browser-checks.mjs SITE_DIR on Linux."
+          ''}
           runHook postInstallCheck
         '';
       };

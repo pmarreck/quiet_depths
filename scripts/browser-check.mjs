@@ -1,7 +1,9 @@
 // Plays every mission in a real browser: begins each patrol, plays it at 1x
 // and then at 20x, and reports the patrol's saved time and status (or its
 // patrol report, if it ended) and every console warning, error and uncaught
-// exception. Under the Elm simulation (the default; ?sim=ts runs the
+// exception. Each patrol's own clock must have run (it fails if not; the
+// autosave read for the report may not be written yet after a short play).
+// Under the Elm simulation (the default; ?sim=ts runs the
 // TypeScript) it then times a step through the Web Worker on
 // each patrol's save. Exits nonzero if the console was not quiet.
 //   node scripts/browser-check.mjs CDP_URL SITE_URL [QUERY] [SECONDS_1X] [SECONDS_20X] [MISSIONS]
@@ -32,9 +34,11 @@ for (const mission of missions) {
   await page.evaluate(`document.querySelector('[data-time="20"]').click()`);
   await pause(+twentyX * 1000);
   const at20 = await patrol();
+  await page.until(`document.getElementById('result-dialog').open || document.getElementById('watch-elapsed').textContent !== '00:00'`, 60000);
+  const clock = await page.evaluate(`document.getElementById('watch-elapsed').textContent`);
   saves[mission] = await page.evaluate('localStorage.getItem("quiet-depths-v1")');
   noisy ||= page.heard.length > from;
-  console.log(mission.padEnd(22), '1x:', JSON.stringify(at1), '| 20x:', JSON.stringify(at20), '| console:', heardSince(page.heard, from));
+  console.log(mission.padEnd(22), 'patrol clock', clock, '| 1x:', JSON.stringify(at1), '| 20x:', JSON.stringify(at20), '| console:', heardSince(page.heard, from));
 }
 
 if (elm) {

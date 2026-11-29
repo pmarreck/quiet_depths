@@ -497,3 +497,10 @@ plant's cubes. Those would need replacing too and add to the count, so the
 per-call budget is better taken as about 1 µs. The rendering's math
 (Three.js, the sea, the sky) needs no sameness and is outside the
 question.
+
+Owner, 2026-11-28 21:20 EST: PDEA's math functions will not be considered
+for this until they are fast enough. A side agent noted that one exact
+PDEA addition took about 2 µs at the last timing, twice the per-call
+budget above, and a `sin` needs many such steps. Functions built from
+`+`, `-`, `*`, `/` and `sqrt` remain the open option; the question stays
+the owner's.

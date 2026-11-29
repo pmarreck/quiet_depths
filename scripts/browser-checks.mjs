@@ -1,0 +1,88 @@
+// Runs the browser checks against a built site with a headless Chromium of
+// its own: serves the site and starts the browser on free ports, runs each
+// check in turn, prints a failing check's full log, and stops both. The site
+// build runs it after installing (flake.nix), so ./test and CI run every
+// check against the exact site they built.
+//   node scripts/browser-checks.mjs SITE_DIR [CHECK...]
+// CHROMIUM names the browser (default: chromium on PATH); BROWSER_CHECK_LOGS
+// names where the runs' logs go (default: logs/browser-checks/).
+import {spawn} from 'node:child_process';
+import {existsSync, mkdirSync, mkdtempSync, openSync, readFileSync} from 'node:fs';
+import {createServer} from 'node:net';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {browserChecks} from './browser-check-list.mjs';
+
+// Every browser check, found by name; each takes CDP_URL SITE_URL and its own arguments.
+const CHECKS = browserChecks();
+const LIMIT_MS = 15 * 60 * 1000;
+const here = fileURLToPath(new URL('.', import.meta.url));
+const [site, ...wanted] = process.argv.slice(2);
+if (!site || !existsSync(join(site, 'index.html'))) { console.error('usage: node scripts/browser-checks.mjs SITE_DIR [CHECK...]'); process.exit(2); }
+const unknown = wanted.filter(c => !CHECKS.some(k => k.script === c));
+if (unknown.length) { console.error('no such browser check: ' + unknown.join(', ')); process.exit(2); }
+const checks = wanted.length ? CHECKS.filter(k => wanted.includes(k.script)) : CHECKS;
+const logs = resolve(process.env.BROWSER_CHECK_LOGS ?? join(here, '../logs/browser-checks'));
+mkdirSync(logs, {recursive: true});
+const work = mkdtempSync(join(tmpdir(), 'quiet-depths-browser-'));
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const freePort = () => new Promise((ok, fail) => { const s = createServer().once('error', fail).listen(0, '127.0.0.1', () => { const {port} = s.address(); s.close(() => ok(port)); }); });
+// Waits until `ready` gives a value, or fails naming `what`.
+const until = async (ready, what, ms = 60000) => {
+  for (const t0 = Date.now(); Date.now() - t0 < ms; await pause(100)) { const v = await ready().catch(() => null); if (v) return v; }
+  throw new Error('timed out waiting for ' + what);
+};
+
+const children = [];
+const start = (what, command, args, options) => {
+  const child = spawn(command, args, {detached: true, ...options});
+  children.push({what, child});
+  return child;
+};
+// Stops the server and the browser, with each one's process group.
+const stopAll = () => {
+  for (const {what, child} of children) if (child.exitCode === null && child.signalCode === null) {
+    console.error(`stopping ${what} (pid ${child.pid})`);
+    try { process.kill(-child.pid, 'SIGTERM'); } catch {}
+  }
+};
+process.on('exit', stopAll);
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(130));
+
+const sitePort = await freePort();
+start('the site server', process.execPath, [join(here, 'serve.mjs'), site], {env: {...process.env, PORT: String(sitePort)}, stdio: ['ignore', 'ignore', 'ignore']});
+const siteUrl = `http://127.0.0.1:${sitePort}/`;
+await until(() => fetch(siteUrl).then(r => r.ok), 'the site server');
+
+const profile = join(work, 'profile'), browserLog = join(logs, `chromium-${new Date().toISOString().replace(/[:.]/g, '-')}.log`);
+const out = openSync(browserLog, 'a');
+start('Chromium', process.env.CHROMIUM ?? 'chromium', [
+  '--headless=new', '--no-sandbox', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
+  '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+  '--disable-backgrounding-occluded-windows', '--disable-dev-shm-usage', '--mute-audio', '--noerrdialogs', '--ozone-platform=headless',
+  '--ozone-override-screen-size=800,600', 'about:blank',
+], {stdio: ['ignore', out, out]});
+const port = await until(() => Promise.resolve(existsSync(join(profile, 'DevToolsActivePort')) && readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]), 'Chromium\'s DevTools port');
+const cdp = `http://127.0.0.1:${port}`;
+await until(() => fetch(cdp + '/json/version').then(r => r.ok), 'Chromium\'s DevTools');
+console.log(`browser checks: ${(await (await fetch(cdp + '/json/version')).json()).Browser} on ${siteUrl}`);
+
+const failed = [];
+for (const {script: check, args} of checks) {
+  const log = join(logs, `${check.replace(/\.mjs$/, '')}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`);
+  const t0 = Date.now();
+  const child = spawn(process.execPath, [join(here, check), cdp, siteUrl, ...args], {env: {...process.env, BROWSER_CHECK_LOG: log}, stdio: ['ignore', 'ignore', 'inherit']});
+  const timer = setTimeout(() => { console.error(`${check}: over ${LIMIT_MS / 60000} minutes, stopping it`); child.kill('SIGKILL'); }, LIMIT_MS);
+  const code = await new Promise(ok => child.on('exit', (c, s) => ok(c ?? s)));
+  clearTimeout(timer);
+  const seconds = ((Date.now() - t0) / 1000).toFixed(0);
+  if (code === 0) { console.log(`${check}: passed in ${seconds} s`); continue; }
+  failed.push(check);
+  console.error(`${check}: FAILED (${code}) after ${seconds} s; its log:\n` + (existsSync(log) ? readFileSync(log, 'utf8') : '(no log)'));
+}
+if (failed.length) {
+  console.error('Chromium\'s own output:\n' + readFileSync(browserLog, 'utf8').split('\n').slice(-40).join('\n'));
+  process.exit(1);
+}
+process.exit(0);

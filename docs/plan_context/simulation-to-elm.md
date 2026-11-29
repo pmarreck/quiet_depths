@@ -1748,3 +1748,69 @@ page exception, then failed, had its output cut to one line by `head -1`;
 its log still held both messages untruncated, the lines printed after the
 cut, the failure's stack and the exit code. The owner agreed to keep
 watching for a recurrence rather than stop work (2026-11-28 20:52 EST).
+
+## The browser checks run in the build (2026-11-28)
+
+Until now the browser checks, which play the built site in headless
+Chromium and prove each interface stage, ran only when started by hand;
+`./test` and CI ran text-matching wiring tests that could not see a
+button fail, and a port clash once crashed the page while `./test`
+passed. They now run in the site package's `installCheckPhase`, against
+the exact `$out` just built, so `./test`, `nix build` and CI all run them
+(side agent and owner, 2026-11-28 20:58 EST).
+
+- `scripts/browser-checks.mjs SITE_DIR` serves the site and starts a
+  headless Chromium (`CHROMIUM`, the pinned nixpkgs build, 157, in the
+  build) on free ports with a fresh profile, runs each check, prints a
+  failing check's full log and Chromium's own output, and stops both by
+  process group. `scripts/browser-check-list.mjs` finds the checks by name
+  (`browser-check.mjs`, `browser-<name>-check.mjs`), so a new check cannot
+  be left out; `browser-check.mjs`, which plays every mission, runs for
+  2 s at 1x and 4 s at 20x per mission there, and now fails unless each
+  patrol's own clock ran (its autosave readings stay at time 0 after so
+  short a play).
+- The build gives Chromium a fonts configuration (DejaVu), since the
+  notices' overflow check measures text. nixpkgs has Chromium only for
+  Linux; elsewhere the build prints that the browser checks did NOT RUN.
+- Cost: about three minutes more per build (every mission 156 s, the
+  panels 18 s, the station tools 14 s in the sandbox), and Chromium in the
+  build's closure.
+
+To keep a busy CI machine from flaking them, the interface checks no
+longer wait fixed times. With the simulation answering from a worker and
+Elm drawing on the next animation frame, a fixed pause is a guess; under
+load (Chromium pinned to one core shared with a busy loop) both checks
+failed within seconds. Every reading after an action now waits for its
+expected answer (`eventually` in `scripts/cdp.mjs`: the same exact
+assertion, retried until it passes or a bound runs out with its own
+complaint), and `beginPatrol` waits for the chosen mission before
+starting. Two cases needed more:
+
+- The toast's timer is timed by the page's own clock: a MutationObserver
+  records when the toast shows and hides, the second noisemaker is ordered
+  from the page 1 s into the first toast, and the toast must stay up at
+  least 5.2 s from its first showing (the first toast's own timer is
+  4.5 s). Load can only delay the hiding, which cannot fail it.
+- The game drops time compression to 1x itself when it logs a contact or
+  damage (a "New contact" at 00:03 in both the convoy defense and the
+  survey), which the old fixed pauses had dodged by luck. A rate press is
+  judged against the rate shown just before it, and one the game's log or
+  a toast shows was overtaken is pressed again; each of the phone's steps
+  (1x to 5x, 5x to 20x, 20x to 1x) must still be seen.
+
+After the change both checks passed four of four runs under the same
+one-core load, and a unit test (`tests/browser-checks.test.mjs`) fails if
+an interface check uses a fixed pause again or if a check script is not
+found (both controlled by planting the fault).
+
+### The intermittent console message, found (2026-11-28, closed)
+
+The runner's fresh profile reproduced it every time (two of two): the
+panels check set the scenario save from `build-provenance.json`, a page
+of the site with no icon, so Chromium asked for `/favicon.ico`, which the
+site does not have, and logged the 404. A long-lived profile remembers the
+failed icon, which is why it showed once, on the first run after that
+step was added, and never on the sixteen reruns in the same browser. The
+check now sets storage from a blank page on the site's origin that the
+DevTools connection itself serves (`setStorage`, with an inline icon);
+the same fresh-profile runs pass, two of two.
