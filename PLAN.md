@@ -3,6 +3,12 @@
 Completed work and QA evidence are in the [plan log](docs/PLAN_LOG.md).
 Until the simulation cutover to Elm, every gameplay feature or fix that touches a ported module must be made in both the TypeScript and the Elm; remind the owner whenever they request one (context: docs/plan_context/simulation-to-elm.md).
 
+## Fast, deterministic checks (owner, 2026-11-29)
+
+- [x] Prove the toast's timing in milliseconds instead of waiting out 4.5 s: ?toast-ms= sets the display time (tested), the Elm toast shows each message's number, and the panels check judges two waypoint toasts 150 ms apart at 200 ms by rules that hold at any frame rate; this restores the upper bound an earlier loosening dropped. 30 of 30 runs passed, three broken toasts each fail it, and a flake on the way (a frame gap longer than the toast) was traced and designed out (context: docs/plan_context/simulation-to-elm.md, "The toast's timing, proved in milliseconds"; done 2026-11-29 09:30 EST).
+- [ ] Question for the owner: the panels check presses a time rate again when the game itself drops compression to 1x on a new contact (up to ten times, only when the page shows the game acted). Recommended: a test setting that holds the simulation's clock for the control-only steps, so nothing can intervene and one press is judged; or keep the conditioned re-press (context: docs/plan_context/simulation-to-elm.md, "The toast's timing, proved in milliseconds").
+- [ ] Question for the owner: the main browser check plays each of the 12 missions for a fixed 2 s at 1x and 4 s at 20x (about 72 s of its 100 to 120 s); replace the fixed pauses with waits for an amount of patrol time, and decide how much play counts as coverage (context: docs/plan_context/simulation-to-elm.md, "The toast's timing, proved in milliseconds").
+
 ## Playtest fixes (owner feedback 2026-11-27)
 
 

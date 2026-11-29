@@ -58,10 +58,11 @@ import {actionForKey,shortcutConflict,allowedShortcut,keyLabel,shortcutActions,s
 import {serviceRecord} from './service-record.js';
 import {extractionPrompt,partialCredit} from './early-end.js';
 import {patrolReport} from './patrol-report.js';
+import {toastMilliseconds} from './timing-settings.js';
 const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)];
-// The brief message at the foot of the screen, an Elm view that hides it
-// after 4.5 seconds; started first, since the page may need it at once.
-const toastView=globalThis.Elm.Toast.init({node:$('toast-root')});let toastSeq=0;
+// The brief message at the foot of the screen, an Elm view that hides it after 4.5 seconds
+// (a check shortens that with ?toast-ms=); started first, since the page may need it at once.
+const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:toastMilliseconds(location.search)});let toastSeq=0;
 // `?record` records every simulation call for the replay tests, running the
 // TypeScript simulation (see play-recording.ts); in the console,
 // quietDepthsRecording.save() downloads the recording.

@@ -2244,3 +2244,49 @@ of its own (the shape the Elm adapter returns, which the presentation
 helpers would then accept), or wait until the TypeScript simulation is
 deleted and type against what remains? The first can start now; the
 second avoids typing modules that are about to go.
+
+## The toast's timing, proved in milliseconds (2026-11-29)
+
+A side agent noted that an earlier change of mine loosened the toast check:
+to survive a busy machine it required only that the toast stay up at least
+5.2 s, then waited up to 30 s for it to hide, so a toast stuck for 20 s
+would have passed. You set the direction: shorten the delay through test
+configuration and prove the behavior, rather than wait seconds because the
+game was configured to; a test should run as fast as it can.
+
+- `?toast-ms=N` sets the toast's display time (`typescript/timing-settings.ts`,
+  tested: whole milliseconds from 1 to 60000, anything else the real
+  4.5 s). The Elm toast takes it as its flags and shows each message's
+  number as `data-seq`, so two messages of the same words are told apart.
+- The panels check loads the page with 200 ms. Two waypoints are plotted
+  on the chart 150 ms apart, from inside the page; the page's pointer
+  handler raises each toast at once. The second plot's timer is set before
+  the first plot, so the newer toast always arrives while the older one is
+  up. By construction, at any load: nothing hides the toast from the first
+  plot until 200 ms after the second; every toast drawn is hidden, or
+  replaced, by the first frame after its own timer (a probe set after the
+  toast's timer waits 200 ms and a frame, and Elm draws first in that
+  frame); and when a frame falls after the older toast's timer and before
+  the newer one's, the newer toast is still shown there.
+- A flake on the way, run down before going on: one run failed "the
+  noisemaker's toast shows". `scripts/frame-gap-probe.mjs` measured the
+  checks' browser drawing a frame every 117 to 133 ms (median), 467 ms at
+  worst, under a load of 82 (the 3D world renders on the CPU through
+  SwiftShader), and in 1 of 6 runs the noisemaker's 120 ms toast arrived and
+  expired between two frames: its words drawn, never shown. The game is
+  right; the check had assumed a frame within 120 ms. Every rule above holds
+  at any frame rate, the noisemaker's words are required drawn (shown or
+  not), and the display time is 200 ms with the plots 150 ms apart, so a
+  frame usually falls in the window where an early hide would show.
+- Results: 30 of 30 runs passed, and the direct check of the newer toast ran
+  in all 30. Three broken toasts each fail it: an older timer hiding a newer
+  toast, a toast ignoring the configured time, and a toast that never
+  hides; the unbroken bundle built the same way passes. The build before
+  this change fails it too (it ignores the setting). The panels check went
+  from 18 s to 13 s; its longest wait, 5.5 s on the toast, is gone.
+
+Two findings for the owner, not changed here: the time-rate presses in the
+same check press again when the game itself drops compression to 1× on a
+new contact (a retry conditioned on the page showing the game acted, up to
+ten times), and the main browser check plays each of the 12 missions for a
+fixed 2 s at 1× and 4 s at 20×, about 72 s of its 100 to 120 s.
