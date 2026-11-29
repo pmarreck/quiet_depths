@@ -1,6 +1,7 @@
 // Works each station's tools in a real browser, as a player would, and
 // checks what they show: the periscope's mast, photograph, magnification
-// and alignment, including a photograph key rebound in settings. Prints
+// and alignment, including a photograph key rebound in settings; the
+// sonar's ping, plot ranges and imaging controls. Prints
 // each reading and exits nonzero on the first that is wrong or if the
 // console was not quiet.
 //   node scripts/browser-station-tools-check.mjs CDP_URL SITE_URL [QUERY]
@@ -67,6 +68,44 @@ await click('[data-view="sonar"]', 500);
 assert.deepEqual(show('at sonar', (await periscope()).shown), {tools: false, zoom: false, alignment: false});
 await click('[data-view="tower"]', 500);
 assert.deepEqual(show('at the tower', (await periscope()).shown), {tools: false, zoom: true, alignment: false});
+// The sonar's tools: the ping and the plot's ranges, or an imaging sonar's controls.
+const sonar = () => page.evaluate(`(() => {
+  const $ = id => document.getElementById(id), tools = $('sonar-tools');
+  return {shown: !tools.classList.contains('hidden'), imaging: !$('imager-controls').hidden, ping: $('mobile-ping').textContent, pingHidden: $('mobile-ping').hidden,
+    pingDisabled: $('mobile-ping').disabled, rangesHidden: tools.querySelector('.sonar-ranges').hidden,
+    ranges: [...tools.querySelectorAll('[data-sonar-range]')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
+    profile: $('imager-profile').value, transmit: $('imager-transmit').textContent, pressed: $('imager-transmit').getAttribute('aria-pressed'),
+    clear: !$('imager-clear').hidden, live: !$('imager-live').hidden};
+})()`);
+const tab = name => page.evaluate(`[...document.querySelectorAll('.sonar-tabs button')].find(b => b.textContent === ${JSON.stringify(name)}).click()`).then(() => pause(400));
+await click('[data-view="sonar"]', 600);
+let so = show('sonar', await sonar());
+assert.deepEqual([so.shown, so.imaging, so.pingHidden, so.rangesHidden, so.ping, so.pingDisabled], [true, false, false, false, 'ACTIVE PING', false]);
+assert.deepEqual(so.ranges, ['1.5 km', '3 km', '6 km*']);
+await click('[data-sonar-range="1500"]');
+assert.deepEqual(show('range 1.5 km', (await sonar()).ranges), ['1.5 km*', '3 km', '6 km']);
+await click('#mobile-ping');
+so = show('pinged', await sonar());
+assert.ok(/^PING · \d+ s$/.test(so.ping) && so.pingDisabled, 'the sonar recharges after a ping');
+await tab('Scribbler');
+so = show('scribbler', await sonar());
+assert.deepEqual([so.imaging, so.pingHidden, so.rangesHidden, so.transmit, so.pressed, so.clear, so.live], [true, true, true, 'Start scan', 'false', true, false]);
+await page.evaluate(`(() => { const p = document.getElementById('imager-profile'); p.value = 'detail'; p.dispatchEvent(new Event('change', {bubbles: true})); })()`);
+await pause(300);
+assert.equal(show('detail profile', (await sonar()).profile), 'detail');
+await click('#imager-transmit');
+so = show('scanning', await sonar());
+assert.deepEqual([so.transmit, so.pressed, so.profile], ['Stop scan', 'true', 'detail']);
+await click('#imager-transmit');
+assert.deepEqual(show('scan stopped', [(await sonar()).transmit, (await sonar()).pressed]), ['Start scan', 'false']);
+await tab('Painter');
+so = show('painter', await sonar());
+assert.deepEqual([so.imaging, so.clear, so.profile], [true, false, 'survey'], 'each imaging sonar keeps its own profile');
+await tab('Bearings');
+so = show('bearings', await sonar());
+assert.deepEqual([so.imaging, so.pingHidden, so.rangesHidden, so.ranges[0]], [false, false, false, '1.5 km*'], 'the chosen range stays');
+await click('[data-view="chart"]', 500);
+assert.equal(show('sonar tools at the chart', (await sonar()).shown), false);
 // On a phone the page moves the three groups into the station actions, where they still work.
 await page.send('Emulation.setDeviceMetricsOverride', {width: 393, height: 852, deviceScaleFactor: 3, mobile: true});
 await pause(600);

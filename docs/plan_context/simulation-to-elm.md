@@ -1681,3 +1681,18 @@ headless Chromium on the build before the change:
 phone sizes: the mast, the magnification to its limit and back, the
 alignment options, a photograph and its recharge, the rebound key, and
 which groups show at the sonar and the tower.
+
+## The sonar's tools in Elm (2026-11-28)
+
+The sonar station's tools (the active ping and the plot's ranges, or an
+imaging sonar's profile, scan, and the Scribbler's clear and live
+controls) are an Elm view, `SonarTools`. The ping and the scan are
+commands, checked when they arrive; the profile, the strip and the range
+are the operator's choices, as before, now each checked against what it
+may be (a known profile on an imaging sonar, a range from `SONAR_RANGES`,
+the strip controls on the Scribbler). The range buttons are drawn from
+`SONAR_RANGES`, so a new range appears without new markup. The hydrophone
+display is a canvas the page draws and stays there. The station tools
+check was run on the build before the change as a baseline, then after:
+the same readings, the console quiet. The Scribbler's Live control, shown
+only while browsing an old strip, is covered by the wiring test alone.

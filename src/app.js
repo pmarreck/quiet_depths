@@ -310,6 +310,22 @@ const periscopeOrders={
 };
 // One view draws the three groups the page places separately.
 const periscopeTools=[['alignment','scope-alignment-root'],['mast','scope-tools-root'],['zoom','zoom-tools-root']].map(([group,node])=>globalThis.Elm.PeriscopeTools.init({node:$(node),flags:group}));
+// The sonar's tools. The ping and the scan are commands, checked when they arrive; the
+// profile, the strip and the plot's range are the operator's choices.
+const sonarCommands={
+ ping:{enabled:()=>state.pingCooldown===0&&operatingFraction(state.systems.sonar)>0,run:doPing},
+ transmit:{enabled:()=>instrument!=='bearings'&&(state.imagers[instrument]||operatingFraction(state.systems.sonar)>0),run:()=>{state.imagers[instrument]=state.imagers[instrument]?null:selectedProfiles[instrument];persist();}},
+};
+const sonarTools=globalThis.Elm.SonarTools.init({node:$('sonar-tools-root')});
+sonarTools.ports.sonarToolsOrder.subscribe(({kind,value})=>{
+ const command=sonarCommands[kind];
+ if(command){if(view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();}
+ else if(kind==='profile'&&instrument!=='bearings'&&['survey','detail'].includes(value)){selectedProfiles[instrument]=value;if(state.imagers[instrument])state.imagers[instrument]=value;}
+ else if(kind==='clear'&&instrument==='scribbler')currentPaper().clear();
+ else if(kind==='live'&&instrument==='scribbler')currentPaper().showLive();
+ else if(kind==='range'&&SONAR_RANGES.includes(Number(value))){sonarRange=Number(value);sonarZoomDelta=0;}
+ updateUI();
+});
 for(const tools of periscopeTools)tools.ports.periscopeOrder.subscribe(kind=>{const command=periscopeOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();updateUI();});
 // The report's only order: another patrol, from the briefing.
 patrolReportView.ports.reportOrder.subscribe(()=>{$('result-dialog').close();openBriefing();});
@@ -1237,19 +1253,6 @@ function initializeExtras(){
  all('[data-close-drawer]').forEach(b=>b.onclick=closeDrawer);all('[data-order]').forEach(b=>b.onclick=()=>openOrder(b.dataset.order));$('close-order').onclick=()=>{orderAxis=null;$('order-sheet').classList.add('hidden');};
  bindCommand('order-number','input',e=>{if(orderAxis)order(orderAxis,orderAxis==='speed'&&view!=='drone'?throttleOrder(e.target.valueAsNumber):e.target.valueAsNumber);},pilotEnabled);
  bindOrderRange('order-slider',()=>orderAxis);
- $('imager-profile').onchange=e=>{
-  selectedProfiles[instrument]=e.target.value;
-  if(state.imagers[instrument])state.imagers[instrument]=e.target.value;
-  updateUI();
- };
- $('imager-clear').onclick=()=>{currentPaper().clear();updateUI();};
- $('imager-live').onclick=()=>{currentPaper().showLive();updateUI();};
- bindCommand('imager-transmit','click',()=>{state.imagers[instrument]=state.imagers[instrument]?null:selectedProfiles[instrument];persist();},()=>instrument!=='bearings'&&(state.imagers[instrument]||operatingFraction(state.systems.sonar)>0));
- all('[data-sonar-range]').forEach(button=>button.onclick=()=>{
-  sonarRange=Number(button.dataset.sonarRange);sonarZoomDelta=0;
-  updateUI();
- });
- bindCommand('mobile-ping','click',doPing,()=>state.pingCooldown===0&&operatingFraction(state.systems.sonar)>0);
  bindCommand('monitor-recall','click',()=>recallDrone(state),()=>state.drone.mode==='remote');$('monitor-boat').onclick=()=>setView('chart');
  bindCommand('recon-place','click',beginReconArea);$('show-recon-chart').onclick=()=>{closeDrawer();setView('chart');if(!chart.reconArea&&!state.recon.area)beginReconArea();};
  bindCommand('request-recon','click',()=>requestRecon(state,chart.reconArea).then(queued=>{if(queued){setRate(1);toast('Recon task queued. Radio uplink needs 15 m or less; reception holds below 30 m.');persist();}}),()=>!!chart.reconArea&&reconStatus(state).canRequest);
@@ -1276,16 +1279,12 @@ function updateExtras(s,env,v){
  const transmitting=!!s.imagers[instrument];
  const orbitalNotice=transmissionNotice(s.imagers,operatingFraction(s.systems.sonar)>0);
  $('orbit-transmission').textContent=orbitalNotice;$('orbit-transmission').hidden=!orbitalNotice;
- if(imaging)$('imager-profile').value=selectedProfiles[instrument];
- $('imager-clear').hidden=instrument!=='scribbler';
- $('imager-live').hidden=instrument!=='scribbler'||!imaging||!currentPaper().browsing;
  $('viewport').dataset.imaging=String(imaging);
- $('imager-controls').hidden=!imaging;
- $('imager-transmit').textContent=transmitting?'Stop scan':'Start scan';
- $('imager-transmit').setAttribute('aria-pressed',String(transmitting));
- $('mobile-ping').hidden=imaging;$('sonar-tools').querySelector('.sonar-ranges').hidden=imaging;
- $('sonar-tools').classList.toggle('hidden',view!=='sonar');$('mobile-ping').textContent=s.pingCooldown>0?'PING · '+Math.ceil(s.pingCooldown)+' s':'ACTIVE PING';
- for(const button of all('[data-sonar-range]'))button.setAttribute('aria-pressed',String(Number(button.dataset.sonarRange)===sonarRange));
+ sonarTools.ports.sonarToolsReading.send({shown:view==='sonar',imaging,
+  imager:{profile:selectedProfiles[instrument]??'survey',transmitting,transmitEnabled:canIssue(s,context())&&!!sonarCommands.transmit.enabled(),
+   scribbler:instrument==='scribbler',browsing:instrument==='scribbler'&&imaging&&currentPaper().browsing},
+  ping:s.pingCooldown>0?'PING · '+Math.ceil(s.pingCooldown)+' s':'ACTIVE PING',pingEnabled:canIssue(s,context())&&sonarCommands.ping.enabled(),
+  ranges:SONAR_RANGES.map(value=>({value,label:value/1000+' km'})),range:sonarRange});
  $('mobile-boat-resources').textContent=`FUEL ${Math.round(s.fuel)}/${Math.floor(s.systems.fuelTank)}% · BATTERY ${Math.round(s.battery)}/${Math.floor(s.systems.batteryBank)}% · OXYGEN ${Math.round(s.oxygen)}% · ${$('engine-status').textContent} · ${(s.silent?Math.min(3,propulsion(s).ahead):propulsion(s).ahead).toFixed(1)} kn available`;
  mobileVitals.ports.vitalsReading.send(rov?{figures:[{label:'ROV',value:Math.round(s.drone.battery)+'%',danger:s.drone.battery<15},{label:'Hull',value:String(Math.round(s.drone.hull)),danger:false},{label:'Link',value:Math.round(ds.distance)+'/100m',danger:false}],sounding:{text:'Bottom '+Math.round(below)+'m',danger:below<10},suspicion:null}
   :{figures:[{label:'H',value:String(Math.round(s.hull)),danger:s.hull<45},{label:'Bat',value:String(Math.round(s.battery)),danger:s.battery<20},{label:'O₂',value:String(Math.round(s.oxygen)),danger:s.oxygen<20}],sounding:{text:'Keel '+Math.round(below)+'m',danger:below<10},
