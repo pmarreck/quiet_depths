@@ -1614,3 +1614,34 @@ Node loads the bundle, so the gate passed. `tests/elm-bundle.test.mjs`
 now fails when two views in the site bundle share a port. The panels check
 works every part at a phone's size; the ROV's variant of the helm is
 covered by the wiring test only.
+
+## The patrol report in Elm (2026-11-28)
+
+The result dialog's contents are an Elm view (`PatrolReport`), the
+ANOTHER PATROL button included, so the dialog holds only the view's mount
+and takes its accessible name from the view's heading. The wording, a
+long chain of special cases in `app.js`, moved word for word into
+`typescript/patrol-report.ts`, where `tests/patrol-report.test.mjs` reads
+it for patrols ended the ways a player ends them: early at the pickup
+(the scenario saves), by running out the clock deep and silent, by diving
+past the hull's limit, and by being hunted down at periscope depth. Moving
+it under strict types showed `debrief` was typed optional though create
+and restore always set it (now required), and that a survey's find can be
+missing (shown empty, as before). The page opens the dialog on the
+animation frame after Elm draws the report, so it opens on this report and
+its heading takes the focus; the panels check resumes the recon pickup
+save, ends the patrol, reads the report and asks for another patrol.
+
+### An intermittent console message (2026-11-28, open)
+
+One run of `scripts/browser-panels-check.mjs`, the first after the patrol
+report's check was added (under the Elm default, on a fresh build), ended
+with the console not quiet. The command that ran it filtered its output,
+so the message's text was lost. Sixteen runs since were quiet, including
+two run straight after rebuilds to repeat the conditions. Ruled out: the
+browser's HTTP cache (the preview server sends `Cache-Control: no-store`)
+and a stale service worker (each run clears the site's storage first).
+Candidates still open: a timing-dependent warning from the Elm adapter (a
+field written outside the orders), the report dialog's delayed opening
+meeting the briefing's reopen path, and the browser's own warnings under
+load. Every run now keeps its full log until the message recurs.

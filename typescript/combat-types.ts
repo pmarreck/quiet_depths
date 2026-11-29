@@ -40,6 +40,6 @@ export interface CombatWorld extends Point3 {
   systems: Record<string, number>; scope: boolean; scopeTravel?: number; torps: number; runSetting: number; tubeReadyAt: Record<'port' | 'starboard', number>;
   contacts: Contact[]; ships: Ship[]; projectiles: Torpedo[]; gunRounds: Round[]; impacts: Impact[]; aircraft: Aircraft[]; airSupport: AirSupport; blasts: Blast[];
   gun: {ammo: number; cooldown: number; shots: number; angle: number; elevation: number}; gunLoudUntil: number; weaponSequence: number;
-  soundSequence: number; acoustics: Sound[]; events: LogEntry[]; debrief?: DebriefEntry[]; reports: {id: string; text: string; time: number}[];
+  soundSequence: number; acoustics: Sound[]; events: LogEntry[]; debrief: DebriefEntry[]; reports: {id: string; text: string; time: number}[];
   crewQuietUntil: number; noisemaker?: Point3 & {time: number};
 }

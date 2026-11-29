@@ -21,7 +21,6 @@ import {seriousRepairs} from './red-alert.js';
 import {threats} from './torpedo-watch.js';
 import {operatingFraction} from './equipment.js';
 import {drawSonarGlass,lensFilter,signalOpacity} from './instrument-damage.js';
-import {disciplinaryFinding} from './patrol-reports.js';
 import {depthLimit,pressureLevel} from './pressure.js';
 import {bearing,delta,distance,rad,clamp,MISSIONS,getSoundings} from './sim.js';
 import {createGame,restore,step,ping,photograph,fire,decoy,deployDrone,recallDrone,log,fireDeckGun,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph,endPatrolEarly,useElmSimulation,recordPlay} from './simulation.js';
@@ -37,7 +36,7 @@ import {HeldInput} from './input.js';
 import {SoundSystem} from './audio.js';
 import {environmentAt,WEATHER,TIMES,scopeWashed} from './environment.js';
 import {wrapHeading,relativeBearing,scopeBearing,alignScope,canIssue,feedActive,helmFor,setHelmOrder,nudgeHelm,throttleDetent,applyHelmKeys,steerDrone,initialOrbit,orbitDrag,chartTransform,chartWorldAt,panChart,zoomChart,opticalZoomLimit} from './controls.js';
-import {affiliation,sidesAfloat} from './fleet-action.js';
+import {affiliation} from './fleet-action.js';
 import {isSurfaced,droneStatus} from './vehicle-status.js';
 import {deg,depthPresets,headingReading,depthReading,speedReading,soundingsReading,boatReading,droneBayReading,stationReading,logReading,missionReading,operationReading,footerReading,resourceReading,torpedoReading,stationHint} from './panel-readings.js';
 import {reconcileKeyedChildren,patrolNotices,hydrophoneStrength,sonarLayout,SONAR_RANGES,sonarRangeFraction} from './ui.js';
@@ -53,8 +52,9 @@ import {captainName,humorousName,patrolCaptain,legacyPatrolId,transferFilename,c
 import {readStorage,saveDocument,stateDocument,decodeFile,checkStation,downloadJson} from './patrol-transfer.js';
 import {difficultyPanel,patrolDifficulty} from './difficulty.js';
 import {actionForKey,shortcutConflict,allowedShortcut,keyLabel,shortcutActions,shortcutBindings} from './shortcuts.js';
-import {patrolKills,serviceRecord} from './service-record.js';
-import {extractionPrompt,partialCredit,partialSummary} from './early-end.js';
+import {serviceRecord} from './service-record.js';
+import {extractionPrompt,partialCredit} from './early-end.js';
+import {patrolReport} from './patrol-report.js';
 const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // The brief message at the foot of the screen, an Elm view that hides it
@@ -296,7 +296,9 @@ const gunControl=globalThis.Elm.GunControl.init({node:$('gun-control-root')});
 const contactsPanel=globalThis.Elm.ContactsPanel.init({node:$('contacts-panel-root')});
 // The alerts: the red beacon, the patrol notices and the orbit camera's pressure alarm.
 const mobileVitals=globalThis.Elm.MobileVitals.init({node:$('mobile-vitals-root')}),mobileHelm=globalThis.Elm.MobileHelm.init({node:$('mobile-fixed-helm-root')});
-const mobileFooter=globalThis.Elm.MobileFooter.init({node:$('mobile-footer-root')}),mobileBoat=globalThis.Elm.MobileBoatActions.init({node:$('mobile-boat-actions-root')});
+const mobileFooter=globalThis.Elm.MobileFooter.init({node:$('mobile-footer-root')}),mobileBoat=globalThis.Elm.MobileBoatActions.init({node:$('mobile-boat-actions-root')}),patrolReportView=globalThis.Elm.PatrolReport.init({node:$('patrol-report-root')});
+// The report's only order: another patrol, from the briefing.
+patrolReportView.ports.reportOrder.subscribe(()=>{$('result-dialog').close();openBriefing();});
 // A drawer's tab opens it, or closes it if open; the rate steps 1×, 5×, 20× and back.
 mobileFooter.ports.mobileFooterOrder.subscribe(({kind,panel})=>{
  if(kind==='panel'){if(drawer===panel)closeDrawer();else openDrawer(panel);}
@@ -526,7 +528,7 @@ bindBriefingNavigation($('briefing'),()=>missionPicker.ports.beginPatrol.send(nu
  else if(state.status!=='patrol')showResult();
 });
 $('choose-mission').onclick=openBriefing;
-$('another-patrol').onclick=()=>{$('result-dialog').close();openBriefing();};
+
 $('sound').onclick=()=>{sound.toggle();renderSound();};$('pause').onclick=()=>setPaused(!paused);$('guide').onclick=()=>{held.clear();$('help-dialog').showModal();updateUI();};$('close-help').onclick=()=>{$('help-dialog').close();updateUI();};$('new-patrol').onclick=()=>{$('help-dialog').close();openBriefing();};document.querySelector('.brand').onclick=e=>{e.preventDefault();openBriefing();};
 all('dialog').forEach(d=>d.addEventListener('close',()=>{held.clear();updateUI();}));
 all('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
@@ -1104,18 +1106,6 @@ function drawScope(){
  for(const q of focused){const d=delta(q.bearing,look);const x=clamp(cx+Math.tan(rad(d))/Math.tan(rad(19/zoom))*cx,105,w-105);c.fillStyle='#d8d9b5';c.font='14px IBM Plex Mono,monospace';c.fillText(q.name.toUpperCase(),x,h*.56);c.fillStyle='#bdc7b0';c.font='12px IBM Plex Mono,monospace';c.fillText((q.range/1000).toFixed(1)+' KM · '+affiliation(q),x,h*.56+19);}
 }
 function drawGun(){const {ctx:c,w,h}=canvasContext('scope-overlay');c.clearRect(0,0,w,h);const x=w/2,y=h/2;c.strokeStyle='#e3d4ab';c.lineWidth=1;c.beginPath();c.arc(x,y,11,0,Math.PI*2);c.moveTo(x-50,y);c.lineTo(x-15,y);c.moveTo(x+15,y);c.lineTo(x+50,y);c.moveTo(x,y-35);c.lineTo(x,y-15);c.moveTo(x,y+15);c.lineTo(x,y+35);c.stroke();}
-function patrolVictory(s){
- if(s.convoy)return 'The hunter is down. The surviving convoy can continue.';
- if(s.mission==='tiebreaker')return 'Your fleet earned a two-vessel lead. You brought your sub and crew home.';
- if(s.mission==='big-kahuna')return 'Solstice sank. You brought your sub and crew home.';
- if(s.mission==='sneaky-seamen')return 'Gate B reached. You crossed the patrol area and brought your crew through alive.';
- if(s.mission==='intercept')return 'The briefed freighter sank and your crew reached pickup.';
- if(s.mission==='seek-and-destroy')return 'All three military transports sank. The sub and crew made it home.';
- if(s.mission==='seek-and-destroy-sub')return 'You reached extraction alive. The sub and crew made it home.';
- if(!s.operation)return 'The intelligence is aboard. The crew is safe. Somewhere out there, the convoy sails on.';
- if(s.mission==='survey')return s.operation.find;
- return `${s.operation.rescued} survivors brought home. ${s.operation.dead} lost before recovery. The rescue crew is safely aboard.`;
-}
 function showResult(){
  if(resultShown)return;
  resultShown=true;
@@ -1124,28 +1114,9 @@ function showResult(){
  const win=state.status==='won',partial=state.status==='partial';
  renderCaptainRecords();
  const captain=patrolCaptain(state),stars=starLabel(serviceCredit(captainRoster.captains.get(captain.toLowerCase())));
- $('result-captain').textContent=['Captain '+captain,stars].filter(Boolean).join(' · ');
- $('result-title').textContent=win?'Home, quietly.':state.status==='compromised'?'A costly mistake.':state.status==='expired'?'The window has closed.':'The sea falls silent.';
- $('result-body').textContent=win?patrolVictory(state):state.cookoff?'A torpedo detonated aboard the submarine. The crew lost the sub.':state.imploded?'Your pressure hull collapsed at '+Math.round(state.depth)+' m.':state.status==='compromised'?'A neutral vessel was lost. Your patrol has been recalled. Identify a silhouette before trusting a seeker.':state.status==='expired'?(state.search?'The extended patrol window closed. Command recalled the sub.':'Command has recalled the patrol after 30 simulated minutes. Time compression is useful, but keep an eye on the clock.'):'Your sub could take no more. A quieter speed, a little more water under the keel, or one fewer look might change the next patrol.';
- if(state.status==='expired'&&state.unpoweredSince!==undefined&&(state.fuel===0||state.time-state.unpoweredSince>=120)){$('result-title').textContent='Power exhausted.';$('result-body').textContent='The sub could no longer power its systems. Command recalled the patrol.';}
- if(state.mission==='tiebreaker'&&state.status==='expired'&&sidesAfloat(state.ships).friendly<2){$('result-title').textContent='Fleet recalled.';$('result-body').textContent='Fewer than two friendly vessels survived to earn extraction clearance.';}
- if(state.convoy&&win)$('result-title').textContent='Convoy secured.';
- if(state.status==='convoy-lost'){$('result-title').textContent='Convoy broken.';$('result-body').textContent='Two more friendly ships went down after Plover.';}
- if(partial){$('result-title').textContent='Home, short of the goal.';$('result-body').textContent=partialSummary(state)+' The crew is safe. Recorded as a partial success.';}
- if(state.status==='withdrawn'){$('result-title').textContent='Home, empty-handed.';$('result-body').textContent='You ended the patrol at extraction before any part of the objective was met. The crew is safe.';}
- const kills=patrolKills(state),medals=$('patrol-medals');
- medals.hidden=kills.submarines===0;
- medals.textContent=kills.submarines>=2?'✦ Two-submarine patrol commendation':'✦ Submarine patrol commendation';
- const finding=disciplinaryFinding(state),stamp=$('discipline-stamp');stamp.hidden=!finding;
- if(finding){stamp.textContent=finding.title;stamp.style.setProperty('--stamp-angle',finding.angle+'deg');}
- const entries=[...state.debrief];
- if(state.mission==='tiebreaker'){const {friendly,hostile}=sidesAfloat(state.ships);entries.push({time:state.time,text:'Fleet action ended with '+friendly+' friendly and '+hostile+' hostile vessels afloat, excluding your sub.'});}if(finding)entries.push({time:state.time,text:finding.title+'. '+finding.reason});
- const debrief=$('patrol-debrief');debrief.hidden=!entries.length;
- $('debrief-entries').replaceChildren(...entries.map(event=>{
-  const entry=document.createElement('li');entry.textContent=`${Math.floor(event.time/60)}m ${Math.floor(event.time%60)}s · ${event.text}`;return entry;
- }));
- $('result-stats').innerHTML=`<span>PATROL<br>${Math.floor(state.time/60)}m ${Math.floor(state.time%60)}s</span><span>HULL<br>${Math.round(state.hull)}%</span><span>PHOTOS<br>${state.photos.length}</span><span>SUNK<br>${kills.ships} ships · ${kills.submarines} subs</span>`;
- $('result-dialog').showModal();
+ patrolReportView.ports.reportReading.send(patrolReport(state,['Captain '+captain,stars].filter(Boolean).join(' · ')));
+ // Elm draws on the next animation frame; this opens the dialog after that draw, on this report.
+ requestAnimationFrame(()=>$('result-dialog').showModal());
 }
 function scheduleFrame(){
  if(patrolStarted&&frameRequest===null&&!$('briefing').open)frameRequest=requestAnimationFrame(frame);

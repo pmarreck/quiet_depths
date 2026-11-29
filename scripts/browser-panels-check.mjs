@@ -6,6 +6,7 @@
 //   node scripts/browser-panels-check.mjs CDP_URL SITE_URL [QUERY]
 // See scripts/cdp.mjs for starting the browser and serving the site.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {openPage, beginPatrol, pause, heardSince} from './cdp.mjs';
 
 const [cdp, site, query = ''] = process.argv.slice(2);
@@ -85,6 +86,28 @@ await page.evaluate(`document.querySelector('#contacts .contact-row').click()`);
 await pause(400);
 const chosen = show('after selecting a contact', await contacts());
 assert.ok(!chosen.empty && chosen.active === 1 && chosen.hint !== 'Select a contact to set firing bearing.');
+
+// The patrol report: a patrol ended early at the pickup, resumed from its
+// scenario save. The save is set from a page of the site that is not the
+// game, so the game cannot save its own patrol over it.
+const pickup = readFileSync(new URL('../tests/saves/recon-at-pickup.json', import.meta.url), 'utf8').trim();
+await page.load(site + 'build-provenance.json');
+await page.evaluate(`localStorage.clear(); localStorage.setItem('quiet-depths-v1', ${JSON.stringify(pickup)})`);
+await page.load(url);
+await page.until(`document.getElementById('briefing').open && !document.getElementById('resume').classList.contains('hidden')`);
+await page.evaluate(`document.getElementById('resume').click()`);
+await page.until(`document.getElementById('end-mission-dialog').open`, 20000);
+await page.evaluate(`document.getElementById('end-mission-confirm').click()`);
+await page.until(`document.getElementById('result-dialog').open`, 10000);
+const report = show('patrol report', await page.evaluate(`({title: document.getElementById('result-title').textContent, body: document.getElementById('result-body').textContent,
+  captain: document.getElementById('result-captain').textContent, stats: [...document.querySelectorAll('#result-stats span')].map(s => s.innerText.replace(/\\s+/g, ' ')),
+  stamp: document.getElementById('discipline-stamp').hidden, focused: document.activeElement?.className})`));
+assert.deepEqual([report.title, report.body], ['Home, empty-handed.', 'You ended the patrol at extraction before any part of the objective was met. The crew is safe.']);
+assert.match(report.captain, /^Captain /);
+assert.deepEqual(report.stats.map(s => s.split(' ')[0]), ['PATROL', 'HULL', 'PHOTOS', 'SUNK']);
+assert.ok(report.stamp && report.focused === 'report-heading', 'no finding, and the report has focus as the dialog opens');
+await page.evaluate(`document.getElementById('another-patrol').click()`);
+await page.until(`!document.getElementById('result-dialog').open && document.getElementById('briefing').open`, 5000);
 
 // The phone layout: the gun station's contacts drawer shows the deck gun, not torpedo control's heading and tubes.
 await page.send('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 2, mobile: true});
