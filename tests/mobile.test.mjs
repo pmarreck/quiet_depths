@@ -33,7 +33,9 @@ test('the phone\'s fixed helm is drawn by its Elm view, its orders checked as co
  // The page holds the steps: its listeners are on the document, so the helm's buttons may be Elm's.
  assert.ok(app.includes("document.addEventListener('pointerdown',e=>{const button=e.target.closest?.('[data-key]');if(!button||button.disabled)return;"));
  assert.ok(app.includes("button.setPointerCapture(e.pointerId);held.press('touch:'+e.pointerId,button.dataset.key);"));
- assert.ok(app.includes("all('[data-key]:not(#mobile-fixed-helm [data-key])')"),'the page sets only the steps outside the helm itself');
+ // Every held control is an Elm view's, which shows it enabled and held from its reading; the page sets none itself.
+ assert.ok(!app.includes("all('[data-key]"),'the page no longer sets held controls directly');
+ assert.doesNotMatch(page,/data-key=/,'no held control stays in the page');
  assert.ok(app.includes("if(o.kind==='speed'&&pilotEnabled())order('speed',o.detent?throttleDetent(o.value):o.value);"));
  assert.ok(app.includes("else if(o.kind==='rovStop'&&view==='drone'&&pilotEnabled())applyHelmKeys(state,context(),new Set(['rovStop']),0);"));
  assert.ok(app.includes("stepsEnabled:canIssue(s,context())&&pilotEnabled(),held:[...keys],rovStop:rovTouch"));

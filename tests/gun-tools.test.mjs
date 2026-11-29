@@ -1,0 +1,26 @@
+// The deck gun's tools over its sight are an Elm view; the page's own
+// listeners work the trigger as a held control, and the aim is checked as
+// a command when it arrives.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/GunTools.elm', 'flake.nix'].map(read));
+
+test('the deck gun\'s tools are drawn by their Elm view, the trigger showing its bound key', () => {
+  assert.match(page, /<div id="gun-tools-root"><\/div>/);
+  assert.doesNotMatch(page, /id="(gun-tools|gun-trigger|aim-gun|gun-sight-status)"/);
+  assert.ok(!/\$\('(gun-tools|gun-trigger|aim-gun|gun-sight-status)'\)/.test(app), 'the page no longer reaches into them');
+  assert.ok(flake.includes('elm/GunTools.elm'));
+  assert.match(elm, /\[ id "gun-trigger"\n\s+, attribute "data-key" "KeyJ"/, 'the trigger is a held control the page\'s listeners find');
+  assert.match(elm, /\[ text "HOLD TO FIRE ", kbd \[\] \[ text r\.fireKey \] \]/);
+  assert.ok(app.includes("fireKey:keyLabel(bindings.KeyJ)"), 'the trigger shows the key bound to Fire deck gun');
+  assert.ok(app.includes("triggerEnabled:canIssue(s,context())&&gun&&active&&s.gun.ammo>0&&operatingFraction(s.systems.deckgun)>0,held:keys.has('KeyJ')"));
+  assert.match(elm, /classList \[ \( "held", r\.triggerEnabled && r\.held \) \]/, 'a disabled trigger never shows held');
+});
+
+test('the aim is checked as the command it was', () => {
+  assert.ok(app.includes("gunTools.ports.gunToolsOrder.subscribe(kind=>{const command=gunToolOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();updateUI();});"));
+  assert.ok(app.includes("aimEnabled:canIssue(s,context())&&gunToolOrders.aim.enabled()"));
+});

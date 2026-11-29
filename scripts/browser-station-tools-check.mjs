@@ -2,7 +2,8 @@
 // checks what they show: the periscope's mast, photograph, magnification
 // and alignment, including a photograph key rebound in settings; the
 // sonar's ping, plot ranges and imaging controls; the ROV's launch,
-// instruments, monitor, photograph and recall. Prints
+// instruments, monitor, photograph and recall; the deck gun's trigger,
+// held, its aim and its sight, and its fire key rebound. Prints
 // each reading and exits nonzero on the first that is wrong or if the
 // console was not quiet.
 //   node scripts/browser-station-tools-check.mjs CDP_URL SITE_URL [QUERY]
@@ -157,6 +158,41 @@ assert.equal(show('phone zoomed in', (await periscope()).zoom), '7.8×');
 await click('#scope-align-toggle');
 assert.deepEqual(show('phone alignment', (await periscope()).alignment), {open: true, expanded: 'true'});
 await click('#scope-align-toggle');
+
+// The deck gun, surfaced in the convoy defense: the trigger fires while held, the
+// aim waits for a target, the sight counts rounds, and the trigger shows its bound key.
+await page.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
+await beginPatrol(page, url, 'wolf-in-the-henhouse');
+await click('[data-view="gun"]', 1500);
+const gun = () => page.evaluate(`(() => {
+  const $ = id => document.getElementById(id);
+  return {shown: !$('gun-tools').classList.contains('hidden'), trigger: $('gun-trigger').innerText.replace(/\\s+/g, ' ').trim(), triggerEnabled: !$('gun-trigger').disabled,
+    held: $('gun-trigger').classList.contains('held'), aim: !$('aim-gun').disabled, sight: $('gun-sight-status').textContent};
+})()`);
+let g = show('deck gun', await gun());
+assert.deepEqual([g.shown, g.trigger, g.triggerEnabled, g.held], [true, 'HOLD TO FIRE J', true, false]);
+assert.match(g.sight, /^240 ROUNDS · ELEV -?\d+\.\d°$/);
+const trigger = await page.evaluate(`(() => { const r = document.getElementById('gun-trigger').getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; })()`);
+await page.send('Input.dispatchMouseEvent', {type: 'mousePressed', ...trigger, button: 'left', clickCount: 1});
+await pause(1200);
+const firing = show('trigger held', await gun());
+await page.send('Input.dispatchMouseEvent', {type: 'mouseReleased', ...trigger, button: 'left', clickCount: 1});
+await pause(500);
+g = show('trigger released', await gun());
+assert.ok(firing.held && !g.held, 'the trigger shows held only while held');
+assert.ok(Number(g.sight.split(' ')[0]) < 240, 'rounds were fired');
+// Nothing is in the sight's list at the convoy defense's start, so the gun cannot aim yet.
+assert.deepEqual(show('gun targets', await page.evaluate(`[...document.querySelectorAll('#gun-target option')].map(o => o.value)`)), ['']);
+assert.equal(g.aim, false, 'no target, no aim');
+await click('#open-settings');
+await click('[data-shortcut="KeyJ"]');
+await page.send('Input.dispatchKeyEvent', {type: 'keyDown', code: 'KeyY', key: 'y', windowsVirtualKeyCode: 89});
+await page.send('Input.dispatchKeyEvent', {type: 'keyUp', code: 'KeyY', key: 'y', windowsVirtualKeyCode: 89});
+await pause(200);
+assert.equal(show('rebound fire', await page.evaluate(`document.getElementById('shortcut-status').textContent`)), 'Fire deck gun set to Y.');
+await click('#close-settings', 600);
+assert.equal(show('trigger key after the rebind', (await gun()).trigger), 'HOLD TO FIRE Y');
+await click('#reset-shortcuts', 100);
 
 const said = heardSince(page.heard);
 console.log('console:', said);

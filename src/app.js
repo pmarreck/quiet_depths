@@ -593,7 +593,6 @@ function takePhoto(){
 }
 function doPing(){if(!canIssue(state,context()))return;ping(state).then(pinged=>{if(pinged){sound.tone('ping');setRate(1);}else toast(operatingFraction(state.systems.sonar)?'Sonar capacitors recharging.':'Sonar array offline.');updateUI();});}
 function silent(forceBoat=false){if(!canIssue(state,context())||view==='drone'&&!forceBoat)return;state.silent=!state.silent;if(state.silent){state.targetSpeed=clamp(state.targetSpeed,-3,3);log(state,'Rig for silent running. Maximum three knots.');}updateUI();}
-bindCommand('aim-gun','click',()=>{const id=gunTarget,c=state.contacts.find(c=>c.id===id),air=state.aircraft.find(p=>p.id===id);if(air&&visualAircraft().some(v=>v.id===id)){aimGunAt(state,{...air,vx:Math.sin(rad(air.heading))*air.speed,vy:Math.cos(rad(air.heading))*air.speed});return;}if(c?.range){const e=estimateAt(c,state.time);aimGunAt(state,{x:e.x,y:e.y,vx:c.fix?.vx||0,vy:c.fix?.vy||0,altitude:2});}},()=>view==='gun'&&feedActive(state,'gun')&&!!gunTarget);
 bindCommand('ping','click',doPing,()=>state.pingCooldown===0&&operatingFraction(state.systems.sonar)>0);
 function routeDieselPower(mode){
  if(!isDieselMode(mode))return;
@@ -628,6 +627,13 @@ function assignDamageControl(){
 // choice, which the gun sight's aim command reads, and the rest are checked
 // against the moment they arrive.
 let gunTarget='',gunHandled=0,contactsHandled=0;
+// The deck gun's tools over its sight. The aim is a command, checked when it arrives;
+// the trigger is a held control the page's own listeners work.
+const gunToolOrders={
+ aim:{enabled:()=>view==='gun'&&feedActive(state,'gun')&&!!gunTarget,run:()=>{const id=gunTarget,c=state.contacts.find(c=>c.id===id),air=state.aircraft.find(p=>p.id===id);if(air&&visualAircraft().some(v=>v.id===id)){aimGunAt(state,{...air,vx:Math.sin(rad(air.heading))*air.speed,vy:Math.cos(rad(air.heading))*air.speed});return;}if(c?.range){const e=estimateAt(c,state.time);aimGunAt(state,{x:e.x,y:e.y,vx:c.fix?.vx||0,vy:c.fix?.vy||0,altitude:2});}}},
+};
+const gunTools=globalThis.Elm.GunTools.init({node:$('gun-tools-root')});
+gunTools.ports.gunToolsOrder.subscribe(kind=>{const command=gunToolOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();updateUI();});
 const gunOrders={
  open:{enabled:()=>true,run:()=>setView('gun')},
  decoy:{enabled:()=>state.decoys>0,run:()=>decoy(state).then(away=>{if(away){sound.tone('fire');toast('Noisemaker deployed. Turn away and go quiet.');}})},
@@ -931,7 +937,8 @@ function updateUI(){
    mast:{raised:!!s.scope,key:keyLabel(bindings.KeyP),enabled:able(periscopeOrders.mast),photoKey:keyLabel(bindings.KeyF),photoEnabled:able(periscopeOrders.photo)},
    zoom:{shown:['scope','tower','gun'].includes(view),readout:(view==='scope'?6*zoom:zoom).toFixed(zoom<2?1:0)+'×',inEnabled:able(periscopeOrders.zoomIn),outEnabled:able(periscopeOrders.zoomOut),binoculars:tower&&active}};
   for(const tools of periscopeTools)tools.ports.periscopeReading.send(reading);}
- $('gun-tools').classList.toggle('hidden',!gun);$('gun-trigger').disabled=!canIssue(s,context())||!active||s.gun.ammo<=0||!operatingFraction(s.systems.deckgun);$('gun-sight-status').textContent=!operatingFraction(s.systems.deckgun)?'DECK GUN OFFLINE':`${s.gun.ammo} ROUNDS · ELEV ${s.gun.elevation.toFixed(1)}°`;
+ gunTools.ports.gunToolsReading.send({shown:gun,fireKey:keyLabel(bindings.KeyJ),triggerEnabled:canIssue(s,context())&&gun&&active&&s.gun.ammo>0&&operatingFraction(s.systems.deckgun)>0,held:keys.has('KeyJ'),
+  aimEnabled:canIssue(s,context())&&gunToolOrders.aim.enabled(),sight:!operatingFraction(s.systems.deckgun)?'DECK GUN OFFLINE':`${s.gun.ammo} ROUNDS · ELEV ${s.gun.elevation.toFixed(1)}°`});
  const batteryAlert=s.watchWarnings.battery===2,alertOn=batteryAlert||s.pressureAlarm>0||seriousRepairs(s)||threats(s).length>0;
  redBeacon.ports.beaconReading.send({lit:alertOn,label:batteryAlert?'Red alert · Critical battery':alertOn?'Red alert':'Red alert off'});
  updateTicker(patrolNotices(s,optical&&active,sound.on,view,rate,paused));
@@ -977,7 +984,6 @@ function updateUI(){
  $('viewport').dataset.paused=String(paused);$('viewport').dataset.station=view;
  for(const {el,enabled} of commandControls)el.disabled=!canIssue(s,context())||!enabled();
  sendTime();
- all('[data-key]:not(#mobile-fixed-helm [data-key])').forEach(b=>{b.disabled=!canIssue(s,context())||(b.dataset.key==='KeyJ'?view!=='gun'||!active||s.gun.ammo<=0||!operatingFraction(s.systems.deckgun):!pilotEnabled());if(b.disabled||!keys.has(b.dataset.key))b.classList.remove('held');});
 }
 
 function canvasContext(id){const c=$(id),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio,2);if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);}const ctx=c.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return{ctx,w:r.width,h:r.height};}

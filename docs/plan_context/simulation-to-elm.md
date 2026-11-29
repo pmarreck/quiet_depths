@@ -1716,3 +1716,21 @@ deck gun's trigger has the same fixed key label; the plan holds it as the
 deck gun's part of the station tools. The steering hint shows only on a
 touch phone with the ROV under remote control, which the browser check
 does not reach; the wiring test covers it.
+
+## The deck gun's tools in Elm (2026-11-28)
+
+The deck gun's tools over its sight (the trigger, the aim at the
+selected target and the sight's status) are an Elm view, `GunTools`. The
+trigger stays a held control: the page's document listeners find it by
+its `data-key` and capture the pointer, and the view shows it enabled and
+held from its reading. With the trigger drawn by Elm, every held control
+belongs to an Elm view, so the page's loop that set their `disabled` and
+`held` state directly is gone. The aim is a command, checked when it
+arrives.
+
+The bug the plan recorded, shown red in headless Chromium on the build
+before: the trigger's key was fixed markup (`<kbd>J</kbd>`), though
+settings let a player rebind Fire deck gun; rebound to Y, it still said
+J. It now shows the bound key. The convoy defense offers the sight no
+target at its start, so the browser check confirms the aim stays
+disabled without one and leaves the aim command to the wiring tests.
