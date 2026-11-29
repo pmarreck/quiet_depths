@@ -6,6 +6,7 @@ import {appleTouchDevice,isHardwareShortcut,offersInstall,showsKeyboardHints,TOU
 const page=await readFile(new URL('../src/index.html',import.meta.url),'utf8');
 const app=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
 const picker=await readFile(new URL('../elm/MissionPicker.elm',import.meta.url),'utf8');
+const rovTools=await readFile(new URL('../elm/RovTools.elm',import.meta.url),'utf8');
 const css=(await Promise.all(['style.css','controls.css','interface.css','mobile.css','operations.css','warfare.css','atmosphere.css']
  .map(name=>readFile(new URL('../src/'+name,import.meta.url),'utf8')))).join('\n');
 const element=(html,open,close)=>{const start=html.indexOf(open);assert.ok(start>=0,'missing '+open);const end=html.indexOf(close,start);assert.ok(end>start,'unclosed '+open);return html.slice(start,end+close.length);};
@@ -50,7 +51,7 @@ test('keyboard-only markup is marked so touch-only devices hide it',()=>{
  assert.match(page,/<script type="module" src="device-hints\.js"><\/script>/);
  assert.match(css,/\.touch-only kbd,\.touch-only \.key-only,\.touch-only \.key-guide\{display:none!important\}/);
  assert.match(css,/html:not\(\.touch-only\) \.touch-hint\{display:none\}/);
- assert.match(page,/<span id="rov-key-hint" class="key-only">/);
+ assert.match(rovTools,/span \[ id "rov-key-hint", class "key-only" \]/,'the ROV key hint, drawn by its Elm view, is keyboard-only');
  assert.match(page,/<button id="briefing-settings" type="button">Settings<\/button>/);
 
  const settings=element(page,'<dialog id="settings-dialog"','</dialog>');

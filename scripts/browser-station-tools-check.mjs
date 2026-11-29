@@ -1,7 +1,8 @@
 // Works each station's tools in a real browser, as a player would, and
 // checks what they show: the periscope's mast, photograph, magnification
 // and alignment, including a photograph key rebound in settings; the
-// sonar's ping, plot ranges and imaging controls. Prints
+// sonar's ping, plot ranges and imaging controls; the ROV's launch,
+// instruments, monitor, photograph and recall. Prints
 // each reading and exits nonzero on the first that is wrong or if the
 // console was not quiet.
 //   node scripts/browser-station-tools-check.mjs CDP_URL SITE_URL [QUERY]
@@ -106,6 +107,43 @@ so = show('bearings', await sonar());
 assert.deepEqual([so.imaging, so.pingHidden, so.rangesHidden, so.ranges[0]], [false, false, false, '1.5 km*'], 'the chosen range stays');
 await click('[data-view="chart"]', 500);
 assert.equal(show('sonar tools at the chart', (await sonar()).shown), false);
+// The ROV: launched once the sub is slow enough, its instruments and monitor, a
+// photograph, the monitor's way back to the chart, and its recall.
+const rov = () => page.evaluate(`(() => {
+  const $ = id => document.getElementById(id), shown = id => !$(id).classList.contains('hidden');
+  return {tools: shown('drone-tools'), deploy: !$('deploy-drone').disabled, recall: !$('recall-drone').disabled, photo: $('drone-photo').innerText.replace(/\\s+/g, ' ').trim(),
+    photoEnabled: !$('drone-photo').disabled, keyHint: $('rov-key-hint').textContent, instruments: shown('drone-instruments') ? [...$('drone-instruments').children].map(e => e.textContent) : null,
+    monitor: shown('drone-monitor') ? $('drone-monitor-text').textContent : null, monitorRecall: !$('monitor-recall').disabled, steering: !$('rov-steering-hint').hidden,
+    station: $('viewport').dataset.station};
+})()`);
+await click('[data-view="drone"]', 600);
+let r = show('ROV stowed', await rov());
+assert.deepEqual([r.tools, r.recall, r.photoEnabled, r.instruments, r.monitor, r.steering], [true, false, false, null, null, false]);
+await click('#mobile-stop');
+await page.until(`!document.getElementById('deploy-drone').disabled`, 40000);
+await click('#deploy-drone', 1500);
+await page.until(`!document.getElementById('drone-instruments').classList.contains('hidden')`, 20000);
+r = show('ROV deployed', await rov());
+assert.deepEqual([r.deploy, r.recall, r.photoEnabled, r.monitorRecall, r.station], [false, true, true, true, 'drone']);
+assert.ok(r.keyHint.length > 0, 'the key hint shows at the ROV');
+assert.equal(r.instruments[0], 'ROV REMOTE');
+assert.ok(r.instruments.some(l => /^CHARGE \d+% · HULL \d+%$/.test(l)) && r.instruments.some(l => /^LINK \d+ \/ 100 M$/.test(l)), 'the instruments read charge, hull and link');
+assert.match(r.monitor, /^ROV DEPLOYED · \d+ \/ 100 m · \d+% CHARGE$/);
+await click('#drone-photo');
+assert.equal(show('ROV photographed', (await rov()).photoEnabled), false, 'the camera recharges after a photograph');
+await click('#monitor-boat', 500);
+assert.equal(show('monitor to the sub helm', (await rov()).station), 'chart');
+await click('#monitor-recall', 500);
+assert.match(show('recalled', (await rov()).monitor), /^ROV RETURNING · /);
+await click('[data-view="drone"]', 500);
+await click('#open-settings');
+await click('[data-shortcut="KeyF"]');
+await page.send('Input.dispatchKeyEvent', {type: 'keyDown', code: 'KeyY', key: 'y', windowsVirtualKeyCode: 89});
+await page.send('Input.dispatchKeyEvent', {type: 'keyUp', code: 'KeyY', key: 'y', windowsVirtualKeyCode: 89});
+await pause(200);
+await click('#close-settings', 600);
+assert.equal(show('ROV photo key after the rebind', (await rov()).photo), 'PHOTO Y', 'the button keeps its key, rebound');
+await click('#reset-shortcuts', 100);
 // On a phone the page moves the three groups into the station actions, where they still work.
 await page.send('Emulation.setDeviceMetricsOverride', {width: 393, height: 852, deviceScaleFactor: 3, mobile: true});
 await pause(600);

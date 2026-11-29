@@ -326,6 +326,19 @@ sonarTools.ports.sonarToolsOrder.subscribe(({kind,value})=>{
  else if(kind==='range'&&SONAR_RANGES.includes(Number(value))){sonarRange=Number(value);sonarZoomDelta=0;}
  updateUI();
 });
+// The ROV's tools, each command checked when it arrives; the monitor's SUB HELM returns to the chart.
+const rovOrders={
+ deploy:{enabled:()=>!droneDeployReason(state),run:()=>deployDrone(state).then(launched=>{if(launched){setView('drone');if(!compactLayout.matches)toast(rovKeyHint());}else toast(droneDeployReason(state));})},
+ recall:{enabled:()=>state.drone.mode==='remote',run:()=>recallDrone(state)},
+ photo:{enabled:()=>view==='drone'&&feedActive(state,'drone')&&state.photoCooldown===0,run:takePhoto},
+};
+// One view draws the four groups the page places apart.
+const rovTools=[['tools','drone-tools-root'],['monitor','drone-monitor-root'],['instruments','drone-instruments-root'],['steering','rov-steering-hint-root']].map(([group,node])=>globalThis.Elm.RovTools.init({node:$(node),flags:group}));
+for(const tools of rovTools)tools.ports.rovOrder.subscribe(kind=>{
+ if(kind==='helm')setView('chart');
+ else{const command=rovOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();}
+ updateUI();
+});
 for(const tools of periscopeTools)tools.ports.periscopeOrder.subscribe(kind=>{const command=periscopeOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();updateUI();});
 // The report's only order: another patrol, from the briefing.
 patrolReportView.ports.reportOrder.subscribe(()=>{$('result-dialog').close();openBriefing();});
@@ -652,8 +665,6 @@ function visualAircraft(){const e=environmentAt(state);return isSurfaced(state)?
  // Selecting a contact in the Elm panel sets the target for torpedoes and the
  // deck gun, and turns a working periscope onto it.
  contactsPanel.ports.contactOrder.subscribe(({id,seq})=>{contactsHandled=Math.max(contactsHandled,seq);selected=id;gunTarget=selected;const c=state.contacts.find(c=>c.id===selected);if(c&&view==='scope'&&feedActive(state,'scope')&&canIssue(state,context())){state.scopeSteerBearing=null;state.scopeAngle=relativeBearing(c.bearing,state.heading);}updateUI();});
-bindCommand('deploy-drone','click',()=>deployDrone(state).then(launched=>{if(launched){setView('drone');if(!compactLayout.matches)toast(rovKeyHint());}else toast(droneDeployReason(state));}),()=>!droneDeployReason(state));
-bindCommand('drone-photo','click',takePhoto,()=>feedActive(state,'drone')&&state.photoCooldown===0);
 // The Elm operation card sends orders; each is checked against the moment it arrives.
 const operationOrders={
  'start-rescue':{enabled:()=>!!state.operation&&!state.operation.completed&&state.mission!=='survey'&&operationConditions(state).onStation,run:()=>{
@@ -667,7 +678,6 @@ operationCard.ports.operationOrder.subscribe(kind=>{
  if(!command||view==='orbit'||!canIssue(state,context())||!command.enabled())return;
  command.run();updateUI();
 });
-bindCommand('recall-drone','click',()=>recallDrone(state),()=>state.drone.mode==='remote');
 bindCommand('clear-route','click',()=>{state.route=null;toast('Waypoint cleared. Holding ordered heading.');});
 bindCommand('plot-home','click',()=>{state.route={...state.home};state.targetSpeed=6;state.silent=false;toast(state.mission==='sneaky-seamen'?'Gate B plotted. Cross at any depth.':'Extraction plotted. Surface inside the pickup circle to finish.');},()=>!state.convoy&&(state.mission!=='tiebreaker'||state.phase==='extract'));
 $('center-chart').onclick=()=>{chart.follow=true;updateUI();};
@@ -921,14 +931,12 @@ function updateUI(){
    mast:{raised:!!s.scope,key:keyLabel(bindings.KeyP),enabled:able(periscopeOrders.mast),photoKey:keyLabel(bindings.KeyF),photoEnabled:able(periscopeOrders.photo)},
    zoom:{shown:['scope','tower','gun'].includes(view),readout:(view==='scope'?6*zoom:zoom).toFixed(zoom<2?1:0)+'×',inEnabled:able(periscopeOrders.zoomIn),outEnabled:able(periscopeOrders.zoomOut),binoculars:tower&&active}};
   for(const tools of periscopeTools)tools.ports.periscopeReading.send(reading);}
- $('gun-tools').classList.toggle('hidden',!gun);$('gun-trigger').disabled=!canIssue(s,context())||!active||s.gun.ammo<=0||!operatingFraction(s.systems.deckgun);$('gun-sight-status').textContent=!operatingFraction(s.systems.deckgun)?'DECK GUN OFFLINE':`${s.gun.ammo} ROUNDS · ELEV ${s.gun.elevation.toFixed(1)}°`;$('drone-photo').textContent=s.mission==='survey'?'SURVEY PHOTO':'PHOTO';
- $('drone-instruments').classList.toggle('hidden',!drone||!active);$('drone-instruments').innerHTML=`<b>ROV ${s.drone.mode.toUpperCase()}</b>${s.drone.nosePitch===null?'':'<span>NOSE '+Math.abs(Math.round(s.drone.nosePitch))+'° '+(s.drone.nosePitch<0?'DOWN':'UP')+'</span>'}<span>CHARGE ${Math.round(s.drone.battery)}% · HULL ${Math.round(s.drone.hull)}%</span><span>LINK ${Math.round(separation(s,s.drone))} / 100 M</span><span>MOBILITY ${Math.round(s.drone.mobility)}% · BUOYANCY ${Math.round(s.drone.buoyancy)}%</span>`;
+ $('gun-tools').classList.toggle('hidden',!gun);$('gun-trigger').disabled=!canIssue(s,context())||!active||s.gun.ammo<=0||!operatingFraction(s.systems.deckgun);$('gun-sight-status').textContent=!operatingFraction(s.systems.deckgun)?'DECK GUN OFFLINE':`${s.gun.ammo} ROUNDS · ELEV ${s.gun.elevation.toFixed(1)}°`;
  const batteryAlert=s.watchWarnings.battery===2,alertOn=batteryAlert||s.pressureAlarm>0||seriousRepairs(s)||threats(s).length>0;
  redBeacon.ports.beaconReading.send({lit:alertOn,label:batteryAlert?'Red alert · Critical battery':alertOn?'Red alert':'Red alert off'});
  updateTicker(patrolNotices(s,optical&&active,sound.on,view,rate,paused));
  $('hydrophones').hidden=view!=='sonar'||instrument!=='bearings'||!operatingFraction(s.systems.sonar);
- $('chart-tools').classList.toggle('hidden',view!=='chart');$('drone-tools').classList.toggle('hidden',view!=='drone');
- if(drone)$('rov-key-hint').textContent=rovKeyHint();
+ $('chart-tools').classList.toggle('hidden',view!=='chart');
  const hint=stationHint(view,active,photoArchive(s).length);
  const range=drone?(active?`HDG ${deg(v.heading)}° · ${v.speed.toFixed(1)} KN · ${v.depth.toFixed(0)} M`:''):view==='chart'?`ZOOM ${chart.zoom.toFixed(1)}×`:'VISIBILITY '+(env.opticalRange/1000).toFixed(1)+' KM';
  const clock=new Date(Math.floor(env.hour*3600)*1000).toISOString().slice(11,16).replace(':','');
@@ -1253,7 +1261,6 @@ function initializeExtras(){
  all('[data-close-drawer]').forEach(b=>b.onclick=closeDrawer);all('[data-order]').forEach(b=>b.onclick=()=>openOrder(b.dataset.order));$('close-order').onclick=()=>{orderAxis=null;$('order-sheet').classList.add('hidden');};
  bindCommand('order-number','input',e=>{if(orderAxis)order(orderAxis,orderAxis==='speed'&&view!=='drone'?throttleOrder(e.target.valueAsNumber):e.target.valueAsNumber);},pilotEnabled);
  bindOrderRange('order-slider',()=>orderAxis);
- bindCommand('monitor-recall','click',()=>recallDrone(state),()=>state.drone.mode==='remote');$('monitor-boat').onclick=()=>setView('chart');
  bindCommand('recon-place','click',beginReconArea);$('show-recon-chart').onclick=()=>{closeDrawer();setView('chart');if(!chart.reconArea&&!state.recon.area)beginReconArea();};
  bindCommand('request-recon','click',()=>requestRecon(state,chart.reconArea).then(queued=>{if(queued){setRate(1);toast('Recon task queued. Radio uplink needs 15 m or less; reception holds below 30 m.');persist();}}),()=>!!chart.reconArea&&reconStatus(state).canRequest);
  $('close-photo').onclick=()=>$('photo-dialog').close();$('photo-gallery').onclick=e=>{const button=e.target.closest('[data-photo]');if(!button)return;const photo=photoArchive(state).find(p=>String(p.id)===button.dataset.photo);if(!photo)return;$('photo-full').src=photo.image;$('photo-title').textContent=photo.caption;$('photo-meta').textContent=photoMetadata(photo);$('photo-dialog').showModal();updateUI();sound.update();};
@@ -1271,8 +1278,6 @@ function updateExtras(s,env,v){
  document.body.classList.toggle('rov-touch-helm',rovTouch);
  $('speed-presets').disabled=!pilotEnabled()||!canIssue(s,context());
  $('speed-sheet-presets').hidden=orderAxis!=='speed';
- $('rov-steering-hint').textContent=(invertRovPitch?'Swipe up to pitch down':'Swipe up to pitch up')+' · swipe sideways to turn';
- $('rov-steering-hint').hidden=!(rovTouch&&s.drone.mode==='remote');
  const imaging=view==='sonar'&&instrument!=='bearings';
  if(imaging&&instrument==='scribbler')$('tactical').setAttribute('aria-describedby','scribbler-key');
  else $('tactical').removeAttribute('aria-describedby');
@@ -1289,8 +1294,15 @@ function updateExtras(s,env,v){
  mobileVitals.ports.vitalsReading.send(rov?{figures:[{label:'ROV',value:Math.round(s.drone.battery)+'%',danger:s.drone.battery<15},{label:'Hull',value:String(Math.round(s.drone.hull)),danger:false},{label:'Link',value:Math.round(ds.distance)+'/100m',danger:false}],sounding:{text:'Bottom '+Math.round(below)+'m',danger:below<10},suspicion:null}
   :{figures:[{label:'H',value:String(Math.round(s.hull)),danger:s.hull<45},{label:'Bat',value:String(Math.round(s.battery)),danger:s.battery<20},{label:'O₂',value:String(Math.round(s.oxygen)),danger:s.oxygen<20}],sounding:{text:'Keel '+Math.round(below)+'m',danger:below<10},
    suspicion:s.difficulty.showSuspicion?{text:suspicionLabel(s.alert,s.ships)+' '+Math.round(s.alert)+'%',danger:s.alert>40}:null});
- $('drone-monitor').classList.toggle('hidden',!ds.deployed||compact&&rov&&s.drone.mode==='remote'&&!ds.warning);$('drone-monitor').classList.toggle('danger',ds.outrunning);$('drone-monitor').classList.toggle('caution',!!ds.warning&&!ds.outrunning);
- $('drone-monitor-text').textContent=ds.warning||`ROV ${s.drone.mode==='return'?'RETURNING':'DEPLOYED'} · ${Math.round(ds.distance)} / 100 m · ${Math.round(s.drone.battery)}% CHARGE`;
+ {const able=command=>canIssue(s,context())&&command.enabled(),d=s.drone;
+  const reading={
+   tools:{shown:rov,deployEnabled:able(rovOrders.deploy),recallEnabled:able(rovOrders.recall),photoLabel:s.mission==='survey'?'SURVEY PHOTO':'PHOTO',photoKey:keyLabel(bindings.KeyF),photoEnabled:able(rovOrders.photo),keyHint:rov?rovKeyHint():''},
+   monitor:{shown:!!ds.deployed&&!(compact&&rov&&d.mode==='remote'&&!ds.warning),danger:!!ds.outrunning,caution:!!ds.warning&&!ds.outrunning,
+    text:ds.warning||`ROV ${d.mode==='return'?'RETURNING':'DEPLOYED'} · ${Math.round(ds.distance)} / 100 m · ${Math.round(d.battery)}% CHARGE`,recallEnabled:able(rovOrders.recall)},
+   instruments:{shown:rov&&feedActive(s,'drone'),mode:'ROV '+d.mode.toUpperCase(),
+    lines:[...(d.nosePitch===null?[]:['NOSE '+Math.abs(Math.round(d.nosePitch))+'° '+(d.nosePitch<0?'DOWN':'UP')]),`CHARGE ${Math.round(d.battery)}% · HULL ${Math.round(d.hull)}%`,`LINK ${Math.round(separation(s,d))} / 100 M`,`MOBILITY ${Math.round(d.mobility)}% · BUOYANCY ${Math.round(d.buoyancy)}%`]},
+   steering:{shown:rovTouch&&d.mode==='remote',text:(invertRovPitch?'Swipe up to pitch down':'Swipe up to pitch up')+' · swipe sideways to turn'}};
+  for(const tools of rovTools)tools.ports.rovReading.send(reading);}
  {const figure=(axis,n)=>axis==='heading'?deg(n)+'°':axis==='depth'?Math.round(n)+' m':n.toFixed(1)+' kn',axisReading=axis=>({actual:figure(axis,v[axis]),requested:axis==='speed'&&!rov?'THR '+Math.round(throttlePercent(v.targetSpeed))+'%':'REQ '+figure(axis,v['target'+axis[0].toUpperCase()+axis.slice(1)])});
   const min=rov?-3:-4,max=rov?10:17;
   mobileHelm.ports.helmReading.send({heading:axisReading('heading'),depth:axisReading('depth'),speed:axisReading('speed'),speedOrderLabel:rov?'Set ROV speed':'Set submarine throttle',

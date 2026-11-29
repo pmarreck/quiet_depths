@@ -1696,3 +1696,23 @@ display is a canvas the page draws and stays there. The station tools
 check was run on the build before the change as a baseline, then after:
 the same readings, the console quiet. The Scribbler's Live control, shown
 only while browsing an old strip, is covered by the wiring test alone.
+
+## The ROV's tools in Elm (2026-11-28)
+
+The ROV's four groups (the station's launch, return and photograph
+buttons with the key hint; the monitor that follows a launched ROV from
+any station; the instruments over its feed; the touch steering hint) are
+one Elm view, `RovTools`, started once per group like the periscope's.
+All four are worded in one reading sent from `updateExtras`. The launch,
+return and photograph are commands, checked when they arrive; the
+photograph also requires the ROV's station now, which its button already
+did by showing only there.
+
+A bug, shown red in headless Chromium on the build before: the page
+replaced the photograph button's whole text each frame (`SURVEY PHOTO` or
+`PHOTO`), deleting the `<kbd>` its markup held, so the button never showed
+its key, rebound or not. It now shows the label and the bound key. The
+deck gun's trigger has the same fixed key label; the plan holds it as the
+deck gun's part of the station tools. The steering hint shows only on a
+touch phone with the ROV under remote control, which the browser check
+does not reach; the wiring test covers it.
