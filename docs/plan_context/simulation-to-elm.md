@@ -2290,3 +2290,29 @@ same check press again when the game itself drops compression to 1× on a
 new contact (a retry conditioned on the page showing the game acted, up to
 ten times), and the main browser check plays each of the 12 missions for a
 fixed 2 s at 1× and 4 s at 20×, about 72 s of its 100 to 120 s.
+
+### Two tests, as the owner described (2026-11-29)
+
+You split the toast's proof in two: one test that it shows up, at a long
+display time, stopping the moment it is seen; and one that it goes away,
+with the time cut by test configuration and a look afterwards to make sure
+it is gone. The panels check now does exactly that:
+
+- It shows up: on the first patrol's page, at the real 4.5 s, the page
+  clicks the noisemaker and answers the moment the toast is drawn shown
+  (about 0.2 s in). A frame always falls inside 4.5 s, even at the 470 ms
+  worst frame gap measured under load.
+- It goes away: the survey patrol's page shows toasts for 100 ms
+  (`?toast-ms=100`), and the waypoint trial above runs there with the plots
+  90 ms apart. The look afterwards is at the first frame drawn after the
+  timeout, not at a fixed 0.2 s: on a busy machine a frame may not have
+  been drawn by then, and the screen would still show the toast.
+
+30 of 30 runs passed at a load of 15 to 23, and in 29 of them a frame fell
+after the older toast's time and before the newer one's, so the newer
+toast was seen still up there.
+
+The owner's answers to the two questions: hold the game clock still during
+the button-only steps (in progress), and leave the main browser check's
+fixed play as a sanity check during this higher-risk phase, marked as a
+future optimization.

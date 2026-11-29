@@ -5,9 +5,10 @@ Until the simulation cutover to Elm, every gameplay feature or fix that touches 
 
 ## Fast, deterministic checks (owner, 2026-11-29)
 
-- [x] Prove the toast's timing in milliseconds instead of waiting out 4.5 s: ?toast-ms= sets the display time (tested), the Elm toast shows each message's number, and the panels check judges two waypoint toasts 150 ms apart at 200 ms by rules that hold at any frame rate; this restores the upper bound an earlier loosening dropped. 30 of 30 runs passed, three broken toasts each fail it, and a flake on the way (a frame gap longer than the toast) was traced and designed out (context: docs/plan_context/simulation-to-elm.md, "The toast's timing, proved in milliseconds"; done 2026-11-29 09:30 EST).
-- [ ] Question for the owner: the panels check presses a time rate again when the game itself drops compression to 1x on a new contact (up to ten times, only when the page shows the game acted). Recommended: a test setting that holds the simulation's clock for the control-only steps, so nothing can intervene and one press is judged; or keep the conditioned re-press (context: docs/plan_context/simulation-to-elm.md, "The toast's timing, proved in milliseconds").
-- [ ] Question for the owner: the main browser check plays each of the 12 missions for a fixed 2 s at 1x and 4 s at 20x (about 72 s of its 100 to 120 s); replace the fixed pauses with waits for an amount of patrol time, and decide how much play counts as coverage (context: docs/plan_context/simulation-to-elm.md, "The toast's timing, proved in milliseconds").
+- [x] Prove the toast's timing in milliseconds instead of waiting out 4.5 s: ?toast-ms= sets the display time (tested), the Elm toast shows each message's number, and the panels check judges two waypoint toasts 150 ms apart at 200 ms by rules that hold at any frame rate; this restores the upper bound an earlier loosening dropped. 30 of 30 runs passed, three broken toasts each fail it, and a flake on the way (a frame gap longer than the toast) was traced and designed out; then split, as the owner described, into a shows-up test at the real 4.5 s that stops once the toast is drawn and a goes-away test at 100 ms that looks at the first frame after the timeout, 30 of 30 again (context: docs/plan_context/simulation-to-elm.md, "The toast's timing, proved in milliseconds"; done 2026-11-29 09:30 EST).
+- [x] Question for the owner: the panels check presses a time rate again when the game itself drops compression to 1x on a new contact; what should replace the conditioned re-press? Answer: hold the game clock still during the button-only steps, so nothing can intervene and one press is judged (owner, 2026-11-29 09:45 EST; context: docs/plan_context/simulation-to-elm.md, "Two tests, as the owner described"; done 2026-11-29 09:55 EST).
+- [ ] Hold the game clock still, by a test setting, during the panels check's button-only steps (the time rates on the desktop and the phone), and judge each press once (owner, 2026-11-29).
+- [x] Question for the owner: the main browser check plays each of the 12 missions for a fixed 2 s at 1x and 4 s at 20x (about 72 s of its 100 to 120 s); shorten it? Answer: not now; it stays as a sanity check during this higher-risk phase, marked as a future optimization (owner, 2026-11-29 09:45 EST; done 2026-11-29 09:55 EST).
 
 ## Playtest fixes (owner feedback 2026-11-27)
 
@@ -57,5 +58,7 @@ Until the simulation cutover to Elm, every gameplay feature or fix that touches 
 
 
 ## Future features
+
+- [ ] Future optimization (owner, 2026-11-29): the main browser check plays each mission for a fixed 2 s at 1x and 4 s at 20x, about 72 s; replace the fixed play with waits for an amount of patrol time once the higher-risk phase is over (context: docs/plan_context/simulation-to-elm.md, "The toast's timing, proved in milliseconds").
 
 - [ ] Explore co-op patrols across devices, including shared crew roles and who hosts the mission.
