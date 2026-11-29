@@ -36,3 +36,7 @@ test('every status the remap listener words reaches the view', () => {
     assert.ok(listener.includes(status), status);
   assert.ok(listener.includes('document.querySelector(`#shortcut-list [data-shortcut="${action}"]`).focus();'), 'focus returns to the shortcut just set');
 });
+
+test('the inversion checkbox keeps its new state while the page\'s reading is on its way', () => {
+  assert.match(elm, /\( if order\.kind == "invert" then\n\s+\{ model \| invert = order\.on \}/);
+});

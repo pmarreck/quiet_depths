@@ -199,7 +199,7 @@ function openBriefing(){
   $('current-seed').textContent='Seed '+current.patrol.seed;
   $('current-seed').setAttribute('aria-label','Copy patrol seed '+current.patrol.seed);
  }
- $('seed-status').textContent='';$('current-seed-status').textContent='';
+ seedStatus='';showSeed();$('current-seed-status').textContent='';
  $('briefing').showModal();
  if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null;}
  $('resume').classList.toggle('hidden',!resumablePatrol(current));
@@ -215,11 +215,10 @@ async function start(setup=null,snapshot=null,station=null){
   if(resumed!==state)selected=null;
   state=resumed;
  }else{
-  const seedInput=$('patrol-seed');
-  seedInput.value=seedInput.value.trim();
-  const seed=parsePatrolSeed(seedInput.value);
-  seedInput.setCustomValidity(seed===undefined?'Enter a whole number from 0 to 4294967295.':'');
-  if(!seedInput.reportValidity())return;
+  seedText=seedText.trim();showSeed();
+  const seed=parsePatrolSeed(seedText),seedInput=seedField();
+  if(seed===undefined){seedInput.setCustomValidity('Enter a whole number from 0 to 4294967295.');seedInput.reportValidity();return;}
+  seedInput.setCustomValidity('');
   starting=true;
   try{state=await createGame(setup.mission,seed??randomSeed(),{...setup.conditions,difficulty});}finally{starting=false;}
   const chosen=captainName($('captain-name').value);
@@ -249,22 +248,30 @@ const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 $('captain-name').placeholder=humorousName(randomSeed());
 try{$('captain-name').value=captainName(JSON.parse(localStorage.getItem(captainPreference)));}catch{}
 $('captain-name').addEventListener('input',showCaptainRecord);
+// The new patrol's seed is an Elm view; the page holds its text and status, and refuses a seed
+// that is not a number when a patrol begins, on the field the view draws.
+const seedEntry=globalThis.Elm.SeedEntry.init({node:$('seed-root')}),seedField=()=>document.getElementById('patrol-seed');
+let seedText='',seedStatus='',seedHandled=0;
+function showSeed(){seedEntry.ports.seedReading.send({text:seedText,status:seedStatus,handled:seedHandled});}
+const reportSeed=text=>{seedStatus=text;showSeed();};
 function newSeed(){
- const input=$('patrol-seed'),previous=parsePatrolSeed(input.value);
+ const previous=parsePatrolSeed(seedText);
  let next=randomSeed();if(next===previous)next=(next+1)>>>0;
- input.value=String(next);input.setCustomValidity('');$('seed-status').textContent='';
+ seedText=String(next);seedField()?.setCustomValidity('');reportSeed('');
 }
-async function copySeed(value,status=$('seed-status')){
- if(!Number.isInteger(value)){status.textContent='Enter a valid seed to copy.';return;}
- try{await navigator.clipboard.writeText(String(value));status.textContent='Copied seed '+value+'.';}
- catch{status.textContent='Select the number to copy it. '+value;}
+async function copySeed(value,report=reportSeed){
+ if(!Number.isInteger(value)){report('Enter a valid seed to copy.');return;}
+ try{await navigator.clipboard.writeText(String(value));report('Copied seed '+value+'.');}
+ catch{report('Select the number to copy it. '+value);}
 }
+seedEntry.ports.seedOrder.subscribe(({kind,text,seq})=>{
+ if(kind==='typed'){seedHandled=Math.max(seedHandled,seq);seedText=text;seedField()?.setCustomValidity('');reportSeed('');}
+ else if(kind==='copy')copySeed(parsePatrolSeed(seedText));
+ else if(kind==='copyField'){seedField()?.select();copySeed(parsePatrolSeed(seedText));}
+ else if(kind==='renew')newSeed();
+});
 newSeed();
-$('new-seed').onclick=newSeed;
-$('current-seed').onclick=()=>copySeed(briefingPatrol().patrol.seed,$('current-seed-status'));
-$('copy-seed').onclick=()=>copySeed(parsePatrolSeed($('patrol-seed').value));
-$('patrol-seed').onclick=event=>{event.target.select();copySeed(parsePatrolSeed(event.target.value));};
-$('patrol-seed').addEventListener('input',event=>{event.target.setCustomValidity('');$('seed-status').textContent='';});
+$('current-seed').onclick=()=>copySeed(briefingPatrol().patrol.seed,text=>{$('current-seed-status').textContent=text;});
 const conditionChoices=catalog=>Object.entries(catalog).map(([id,{name}])=>({id,name}));
 const telegraph=globalThis.Elm.EngineTelegraph.init({node:$('telegraph-root')});
 const compass=globalThis.Elm.HelmCompass.init({node:$('helm-compass-root')});
@@ -438,7 +445,7 @@ missionPicker.ports.patrolRequested.subscribe(start);
 $('reuse-patrol').onclick=()=>{
  const {seed,mission,options}=patrolSetup(briefingPatrol());
  missionPicker.ports.selectSetup.send({mission,conditions:{timeOfDay:options.timeOfDay,weather:options.weather,changing:options.changing}});
- $('patrol-seed').value=seed;$('patrol-seed').setCustomValidity('');
+ seedText=String(seed);seedField()?.setCustomValidity('');showSeed();
  difficulty=patrolDifficulty(options.difficulty);missionPicker.ports.showDifficulty.send(difficultyPanel(difficulty));
  $('current-seed-status').textContent='Original setup selected. Choose Begin Mission to replay.';
 };
@@ -547,7 +554,7 @@ missionPicker.ports.transferFile.subscribe(async command=>{
    input.onchange=()=>{const file=input.files[0];if(file)importSelection(file,command,request).catch(error=>showTransferNotice(error.message));};input.click();return;
   }
   if(command.action==='export-state'){
-   const current=portableCurrent(),setup={...command.setup,seed:$('patrol-seed').value,captain:$('captain-name').value,defaultCaptain:$('captain-name').placeholder};
+   const current=portableCurrent(),setup={...command.setup,seed:seedText,captain:$('captain-name').value,defaultCaptain:$('captain-name').placeholder};
    const name=current?patrolCaptain(current.patrol):captainName(setup.captain)||setup.defaultCaptain;
    const slots=await Promise.all((await allSlotEntries()).map(unpackSlot)),storage=readStorage(localStorage);
    downloadJson(transferFilename(name),stateDocument({slots,localStorage:storage,current,started:patrolStarted,setup}));
@@ -573,7 +580,7 @@ async function resumeImportedBackup(){
    openBriefing();
   }else if(current){saved=current.patrol;openBriefing();}
   missionPicker.ports.selectSetup.send(setup);
-  $('patrol-seed').value=setup.seed;$('captain-name').value=setup.captain;$('captain-name').placeholder=setup.defaultCaptain;
+  seedText=String(setup.seed??'');showSeed();$('captain-name').value=setup.captain;$('captain-name').placeholder=setup.defaultCaptain;
   renderServiceRecord();showTransferNotice('Game backup restored.');
   await importedSession(token,true);sessionStorage.removeItem(transferTokenKey);
  }catch(error){showTransferNotice('Could not reopen the imported session. '+error.message);}

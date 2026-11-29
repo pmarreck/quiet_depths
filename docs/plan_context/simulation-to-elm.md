@@ -2013,3 +2013,29 @@ run straight after under the same load, failed 5 of 60.
 The lesson for every check: after acting on an Elm control, wait for the
 page's answer (its wording, its stored state, a reading drawn back),
 never the control's own native state, before an action that depends on it.
+
+## The briefing in Elm, a part at a time (2026-11-29)
+
+`scripts/browser-briefing-check.mjs`, run first on the build before as a
+baseline, works the briefing's own parts as a player would: the captain's
+name typed and the records following it (two captains seeded into
+storage, one with a service star), the roster; the seed renewed, copied
+(the clipboard holds it; the check grants the clipboard permission so the
+copy cannot fall back), mistyped and refused at Begin Mission, then
+chosen; and, reopened mid-patrol, the current patrol (captain and seed),
+its seed copied, its setup reused, and resuming.
+
+The seed is an Elm view, `SeedEntry`. The page holds its text and status.
+Elm writes an input's value whenever it differs from the live field, and
+an order can reach the page a timer after it is sent ("A held order"), so
+the field shows exactly what the player typed and keeps showing it until a
+reading reports every edit handled (the sequence numbers the helm's
+sliders use), never an older reading. Begin Mission refuses on the
+parser's verdict (`parsePatrolSeed` accepts exactly what the field's
+`[0-9]*` pattern does once trimmed, now tested) and calls `reportValidity`
+only to show the browser's message, so it does not depend on Elm having
+drawn the trimmed text. The check passed 30 of 30 runs against the build.
+
+The same rule showed a glitch in the settings view: when the inversion's
+order was held, any redraw before the page's reading put the checkbox
+back for a frame. The view now takes the new state at once.

@@ -1,0 +1,102 @@
+// Works the briefing's own parts in a real browser, as a player would: the
+// captain's name, the roster and service records; the patrol seed (a new
+// one, copying it, one that is not a number refused at Begin Mission, one
+// chosen); and, when the briefing reopens mid-patrol, the current patrol
+// (its captain and seed, copying the seed, reusing its setup) and resuming
+// it. Prints each reading and exits nonzero on the first that is wrong or if
+// the console was not quiet. Each reading after an action waits for the
+// page's answer, since an order from an Elm view can reach the page a timer
+// later (scripts/elm-order-probe.mjs).
+//   node scripts/browser-briefing-check.mjs CDP_URL SITE_URL [QUERY]
+// scripts/browser-checks.mjs runs it with a browser and server of its own.
+import assert from 'node:assert/strict';
+import {openPage, eventually, heardSince} from './cdp.mjs';
+
+const [cdp, site, query = ''] = process.argv.slice(2);
+if (!cdp || !site) { console.error('usage: node scripts/browser-briefing-check.mjs CDP_URL SITE_URL [QUERY]'); process.exit(2); }
+const url = site + query, page = await openPage(cdp), show = (what, value) => { console.log(what + ':', JSON.stringify(value)); return value; };
+const click = selector => page.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+// Types into a field one character at a time, replacing what it held, as a player would.
+const typeInto = async (id, text) => {
+  await page.evaluate(`(() => { const e = document.getElementById(${JSON.stringify(id)}); e.focus(); e.select(); })()`);
+  for (const ch of text) { await page.send('Input.insertText', {text: ch}); await page.frames(2); }
+};
+const briefing = () => page.evaluate(`(() => {
+  const $ = id => document.getElementById(id);
+  return {open: $('briefing').open, seed: $('patrol-seed').value, seedStatus: $('seed-status').textContent, seedInvalid: $('patrol-seed').validationMessage,
+    captain: $('captain-name').value, placeholder: $('captain-name').placeholder, roster: [...$('captain-roster').options].map(o => o.value).sort(),
+    record: $('captain-record').textContent, stars: $('captain-stars').textContent, fleet: $('fleet-record').textContent,
+    current: !$('current-patrol').hidden, mission: $('current-mission').textContent, currentSeed: $('current-seed').textContent,
+    currentSeedLabel: $('current-seed').getAttribute('aria-label'), currentStatus: $('current-seed-status').textContent,
+    resume: !$('resume').classList.contains('hidden'), focused: document.activeElement?.id ?? ''};
+})()`);
+
+// Two captains have served: Nemo with five successes (a service star), Ahab with one loss.
+const outcome = (id, captain, won) => ['quiet-depths-patrol-outcome-v1:' + id, JSON.stringify({captain, won})];
+await page.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
+await page.clear(url);
+await page.setStorage(site, Object.fromEntries([...[1, 2, 3, 4, 5].map(n => outcome('n' + n, 'Nemo', true)), outcome('a1', 'Ahab', false)]));
+await page.send('Browser.grantPermissions', {origin: new URL(site).origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']});
+await page.load(url);
+await page.until(`document.getElementById('briefing').open && document.querySelector('[data-mission="recon"]')`);
+const fresh = show('fresh briefing', await eventually(briefing, b => {
+  assert.deepEqual([b.open, b.current, b.resume, b.captain, b.seedStatus], [true, false, false, '', '']);
+  assert.match(b.seed, /^\d+$/);
+  assert.ok(b.placeholder.length > 0, 'a suggested captain\'s name');
+  assert.deepEqual(b.roster, ['Ahab', 'Nemo']);
+  assert.equal(b.record, `Captain ${b.placeholder} · 0 completed · 0 succeeded · 0 failed`);
+  assert.equal(b.stars, 'First service star at 5 successes.');
+  assert.equal(b.fleet, 'All captains · 6 completed · 5 succeeded · 1 failed');
+}));
+
+// The captain's name, typed: the records follow it.
+await typeInto('captain-name', 'nemo');
+show('captain typed', await eventually(briefing, b => {
+  assert.equal(b.captain, 'nemo', 'the typing is kept as readings arrive');
+  assert.deepEqual([b.record, b.stars], ['Captain nemo · 5 completed · 5 succeeded · 0 failed', '★ 1 service star']);
+}));
+await typeInto('captain-name', 'Ahab');
+show('another captain', await eventually(briefing, b => assert.deepEqual([b.captain, b.record, b.stars], ['Ahab', 'Captain Ahab · 1 completed · 0 succeeded · 1 failed', 'First service star at 5 successes.'])));
+
+// The seed: a new one, then copied.
+await click('#new-seed');
+const renewed = show('new seed', await eventually(briefing, b => { assert.match(b.seed, /^\d+$/); assert.notEqual(b.seed, fresh.seed); }));
+await click('#copy-seed');
+show('seed copied', await eventually(briefing, b => assert.equal(b.seedStatus, `Copied seed ${renewed.seed}.`)));
+assert.equal(await page.evaluate('navigator.clipboard.readText()'), renewed.seed, 'the clipboard holds the seed');
+// A seed that is not a number: typing clears the status, and Begin Mission refuses it.
+await typeInto('patrol-seed', '12x');
+show('seed mistyped', await eventually(briefing, b => assert.deepEqual([b.seed, b.seedStatus], ['12x', ''])));
+await click('[data-mission="recon"]');
+await page.until(`document.querySelector('[data-mission="recon"]').getAttribute('aria-pressed') === 'true'`);
+await click('#start');
+show('begin refused', await eventually(briefing, b => assert.deepEqual([b.open, b.seedInvalid], [true, 'Enter a whole number from 0 to 4294967295.'])));
+// A seed chosen: typing clears the refusal, and the patrol begins with it.
+await typeInto('patrol-seed', '424242');
+show('seed chosen', await eventually(briefing, b => assert.deepEqual([b.seed, b.seedInvalid], ['424242', ''])));
+await click('#start');
+await page.until(`!document.getElementById('briefing').open`, 60000);
+
+// The briefing reopened mid-patrol shows the current patrol, keeps the captain's name and
+// offers a fresh seed for the next.
+await click('#choose-mission');
+const reopened = show('briefing reopened', await eventually(briefing, b => {
+  assert.deepEqual([b.open, b.current, b.resume], [true, true, true]);
+  assert.match(b.mission, /^Captain Ahab · ./);
+  assert.deepEqual([b.currentSeed, b.currentSeedLabel, b.currentStatus], ['Seed 424242', 'Copy patrol seed 424242', '']);
+  assert.equal(b.captain, 'Ahab');
+  assert.match(b.seed, /^\d+$/); assert.notEqual(b.seed, '424242');
+}));
+await click('#current-seed');
+show('current seed copied', await eventually(briefing, b => assert.equal(b.currentStatus, 'Copied seed 424242.')));
+await click('#reuse-patrol');
+show('setup reused', await eventually(briefing, b => assert.deepEqual([b.seed, b.currentStatus], ['424242', 'Original setup selected. Choose Begin Mission to replay.'])));
+await click('#resume');
+show('resumed', await eventually(briefing, b => assert.equal(b.open, false)));
+await click('#choose-mission');
+show('the same patrol', await eventually(briefing, b => assert.deepEqual([b.open, b.currentSeed, b.mission, b.currentStatus], [true, 'Seed 424242', reopened.mission, ''])));
+
+const said = heardSince(page.heard);
+console.log('console:', said);
+await page.close();
+if (said !== 'quiet') process.exit(1);

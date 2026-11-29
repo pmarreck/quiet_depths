@@ -49,7 +49,16 @@ update msg model =
             ( r, Cmd.none )
 
         Give order ->
-            ( model, settingsOrder order )
+            -- The checkbox shows its new state at once; Elm writes `checked` whenever it
+            -- differs from the live box, so the model takes it too rather than waiting for
+            -- the page's reading, which can come a timer later.
+            ( if order.kind == "invert" then
+                { model | invert = order.on }
+
+              else
+                model
+            , settingsOrder order
+            )
 
 
 give : String -> Msg
