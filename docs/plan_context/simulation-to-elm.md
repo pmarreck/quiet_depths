@@ -1908,3 +1908,24 @@ and names the directory (`QUIET_DEPTHS_COMPILED_ELM`); `elmSource` reads
 from it, and a program missing there fails at once rather than queuing.
 No test process in the build waits on the lock any more, and the gate
 runs faster (5 m 13 s, from 6 m 37 s).
+
+## The order sheet in Elm (2026-11-29)
+
+The exact helm order sheet the phone's helm opens is an Elm view,
+`OrderSheet`, worded by `orderSheetReading` in `typescript/panel-readings.ts`
+(tested per axis, sub and ROV): its title, the field's and slider's limits
+(the helm axes' own), the requested value in the sheet's units (the sub's
+speed as throttle percent) and the actual figure. Its orders go through the
+same conversions as before and are checked as commands; the page still
+places the speed presets in it on a phone.
+
+The field needed care, and the browser check (run first on the old build as
+a baseline: an exact depth typed key by key, `12.5` typed one character at
+a time while readings arrive) caught the first Elm version erasing the
+decimal. Elm sets an input's `value` whenever it differs from the live
+field, not only when its own virtual tree changes, so a view that showed
+the reading, or any value of its own, while the player typed would
+overwrite them. The view now shows exactly what the field last reported
+while it has focus (a number field reports a half-typed `12.` as empty,
+and the view, holding that empty value, leaves it alone) and the reading
+once it loses focus.

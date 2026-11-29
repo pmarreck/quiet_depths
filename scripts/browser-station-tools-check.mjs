@@ -3,7 +3,9 @@
 // and alignment, including a photograph key rebound in settings; the
 // sonar's ping, plot ranges and imaging controls; the ROV's launch,
 // instruments, monitor, photograph and recall; the chart's zoom, plotting
-// home, clearing the route and the recon area; the deck gun's trigger,
+// home, clearing the route and the recon area; the phone's order sheet
+// (an exact depth typed, a decimal kept while typing, the slider, the speed
+// sheet's presets); the deck gun's trigger,
 // held, its aim and its sight, and its fire key rebound. Prints
 // each reading and exits nonzero on the first that is wrong or if the
 // console was not quiet. Each reading after an action waits for its
@@ -190,6 +192,39 @@ show('phone zoomed in', await eventually(periscope, q => assert.equal(q.zoom, '7
 await click('#scope-align-toggle');
 show('phone alignment', await eventually(periscope, q => assert.deepEqual(q.alignment, {open: true, expanded: 'true'})));
 await click('#scope-align-toggle');
+// The phone's order sheet: an exact depth typed key by key, a decimal kept while it is
+// typed (readings keep arriving), the reading shown again once the field loses focus,
+// the slider, and the speed sheet with its presets.
+const sheet = () => page.evaluate(`(() => {
+  const $ = id => document.getElementById(id);
+  return {open: !$('order-sheet').classList.contains('hidden'), title: $('order-title').textContent, number: $('order-number').value, slider: $('order-slider').value,
+    actual: $('order-actual').textContent, presets: !$('speed-sheet-presets').hidden, presetsHeld: !!$('speed-sheet-presets').querySelector('#speed-presets'),
+    requested: $('mobile-depth-requested').textContent, focused: document.activeElement?.id ?? ''};
+})()`);
+const typeInto = async (id, text) => {
+  await page.evaluate(`(() => { const e = document.getElementById(${JSON.stringify(id)}); e.focus(); e.select(); })()`);
+  for (const ch of text) { await page.send('Input.insertText', {text: ch}); await page.frames(3); }
+};
+await click('#mobile-fixed-helm [data-order="depth"]');
+show('depth sheet', await eventually(sheet, s => {
+  assert.deepEqual([s.open, s.title, s.presets], [true, 'SUB DEPTH ORDER', false]);
+  assert.match(s.actual, /^ACTUAL \d+\.\d · REQUESTED \d+(\.\d)?$/);
+  assert.equal(s.number, s.slider, 'the field and the slider show the requested depth');
+}));
+await typeInto('order-number', '12.5');
+show('typed 12.5', await eventually(sheet, s => { assert.equal(s.number, '12.5', 'the decimal survives readings arriving mid-typing'); assert.match(s.requested, /12\.5|13/); assert.equal(s.focused, 'order-number'); }));
+await typeInto('order-number', '40');
+show('typed 40', await eventually(sheet, s => { assert.equal(s.number, '40'); assert.match(s.actual, /REQUESTED 40\.0$/); }));
+await page.evaluate(`document.getElementById('order-number').blur()`);
+show('field left', await eventually(sheet, s => assert.equal(s.number, '40', 'the reading shows once the field loses focus')));
+await page.evaluate(`(() => { const s = document.getElementById('order-slider'); s.value = '60'; s.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+show('slider to 60', await eventually(sheet, s => assert.match(s.actual, /REQUESTED 60\.0$/)));
+await click('#close-order');
+show('sheet closed', await eventually(sheet, s => assert.equal(s.open, false)));
+await click('#mobile-fixed-helm [data-order="speed"]');
+show('speed sheet', await eventually(sheet, s => assert.deepEqual([s.open, s.title, s.presets, s.presetsHeld], [true, 'SUB THROTTLE (%)', true, true])));
+await click('#close-order');
+await eventually(sheet, s => assert.equal(s.open, false));
 
 // The deck gun, surfaced in the convoy defense: the trigger fires while held, the
 // aim waits for a target, the sight counts rounds, and the trigger shows its bound key.

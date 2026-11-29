@@ -195,3 +195,20 @@ const STATION_HINTS: Record<Station, (active: boolean, archived: number) => stri
 export function stationHint(view: string, active: boolean, archived: number): string {
   return Object.hasOwn(STATION_HINTS, view) ? STATION_HINTS[view as Station](active, archived) : '';
 }
+
+export type OrderAxis = 'heading' | 'depth' | 'speed';
+export interface OrderSheetReading {
+  open: boolean; axis: string; title: string; min: number; max: number; step: number; requested: number; actual: string; presets: boolean;
+}
+// The exact helm order sheet for `axis`, or a closed one: its title, the limits of its
+// field and slider, the requested value in the sheet's units (the sub's speed as throttle
+// percent, the ROV's in knots), the actual figure, and whether it holds the speed presets.
+export function orderSheetReading(axis: OrderAxis | null, v: Helm, drone: boolean, noise: number): OrderSheetReading {
+  if (!axis) return {open: false, axis: '', title: 'HELM ORDER', min: 0, max: 0, step: 1, requested: 0, actual: '', presets: false};
+  const throttle = axis === 'speed' && !drone;
+  const limits = axis === 'heading' ? headingReading(v, true) : axis === 'depth' ? depthReading(v, drone, true) : speedReading(v, drone, noise, true);
+  const requested = throttle ? Math.round(throttlePercent(v.targetSpeed)) : {heading: v.targetHeading, depth: v.targetDepth, speed: v.targetSpeed}[axis];
+  return {open: true, axis, title: throttle ? 'SUB THROTTLE (%)' : (drone ? 'ROV ' : 'SUB ') + axis.toUpperCase() + ' ORDER',
+    min: throttle ? -100 : limits.min, max: throttle ? 100 : limits.max, step: throttle ? 1 : limits.step, requested,
+    actual: 'ACTUAL ' + v[axis].toFixed(1) + (throttle ? ' kn · THROTTLE ' + requested + '%' : ' · REQUESTED ' + requested.toFixed(1)), presets: axis === 'speed'};
+}

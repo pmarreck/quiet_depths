@@ -38,7 +38,7 @@ import {environmentAt,WEATHER,TIMES,scopeWashed} from './environment.js';
 import {wrapHeading,relativeBearing,scopeBearing,alignScope,canIssue,feedActive,helmFor,setHelmOrder,nudgeHelm,throttleDetent,applyHelmKeys,steerDrone,initialOrbit,orbitDrag,chartTransform,chartWorldAt,panChart,zoomChart,opticalZoomLimit} from './controls.js';
 import {affiliation} from './fleet-action.js';
 import {isSurfaced,droneStatus} from './vehicle-status.js';
-import {deg,depthPresets,headingReading,depthReading,speedReading,soundingsReading,boatReading,droneBayReading,stationReading,logReading,missionReading,operationReading,footerReading,resourceReading,torpedoReading,stationHint} from './panel-readings.js';
+import {deg,depthPresets,orderSheetReading,headingReading,depthReading,speedReading,soundingsReading,boatReading,droneBayReading,stationReading,logReading,missionReading,operationReading,footerReading,resourceReading,torpedoReading,stationHint} from './panel-readings.js';
 import {reconcileKeyedChildren,patrolNotices,hydrophoneStrength,sonarLayout,SONAR_RANGES,sonarRangeFraction} from './ui.js';
 import {photoArchive,recordPhoto,recordExposure,restorePhotos,validPhoto} from './photos.js';
 import {captureOptics,captureSatellite,captureSlotPortrait} from './photo-capture.js';
@@ -137,19 +137,6 @@ function bindCommand(element,event,action,enabled=()=>true){
  el.addEventListener(event,e=>{if(view==='orbit'||!canIssue(state,context())||!enabled())return;action(e);updateUI();});
 }
 function order(axis,value){return setHelmOrder(state,context(),axis,value);}
-function bindOrderRange(id,axisForInput){
- const input=$(id);
- let useDetent=true;
- input.addEventListener('pointerdown',()=>{useDetent=true;});
- input.addEventListener('keydown',()=>{useDetent=false;});
- bindCommand(input,'input',()=>{
-  const axis=axisForInput(),value=input.valueAsNumber;
-  const percent=id==='order-slider'&&axis==='speed'&&view!=='drone';
-  const lever=percent?throttleOrder(value):value;
-  const requested=axis==='speed'&&useDetent?throttleDetent(lever):lever;
-  if(axis&&order(axis,requested)&&requested!==lever)input.value=percent?throttlePercent(requested):requested;
- },pilotEnabled);
-}
 function closeDrawer(){drawer=null;document.body.removeAttribute('data-drawer');$('drawer-backdrop').classList.add('hidden');sendFooter();}
 function setRate(r){rate=r;sendTime();}
 // The phone's footer shows which drawer is open and the time rate.
@@ -157,7 +144,7 @@ function sendFooter(){mobileFooter.ports.mobileFooterReading.send({drawer:drawer
 // The Elm time controls show the rate, whether it may change now, and the autosave.
 function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(state,context()),save:saveStatus,handled:timeHandled});sendFooter();}
 function setPaused(p){paused=p;held.clear();drag=null;document.body.classList.toggle('paused',p);$('pause').setAttribute('aria-label',p?'Resume patrol':'Pause patrol');updateUI();sound.update();persist();}
-function setView(v){if(v==='drone'&&!state.difficulty.drone)return;zooms[view]=zoom;zoom=zooms[v]||1;orderAxis=null;$('order-sheet').classList.add('hidden');if(v==='scope'&&state.systems.periscope===0)v='tower';view=v;document.body.classList.toggle('orbiting',v==='orbit');held.clear();drag=null;closeDrawer();all('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-pressed',b.dataset.view===v);});updateUI();sound.update();}
+function setView(v){if(v==='drone'&&!state.difficulty.drone)return;zooms[view]=zoom;zoom=zooms[v]||1;orderAxis=null;if(v==='scope'&&state.systems.periscope===0)v='tower';view=v;document.body.classList.toggle('orbiting',v==='orbit');held.clear();drag=null;closeDrawer();all('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-pressed',b.dataset.view===v);});updateUI();sound.update();}
 function changeOrbit(){
  if(view==='orbit'){follow=NO_FOLLOW;if(orbit)delete orbit.focus;setView(previousView);$('open-orbit').focus();return;}
  if(!scene||!state.difficulty.orbitCamera||context().modal||!patrolStarted)return;
@@ -352,6 +339,18 @@ chartTools.ports.chartToolsOrder.subscribe(kind=>{
  if(command){if(view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();}
  else if(kind==='zoomIn'||kind==='zoomOut'){const r=$('viewport').getBoundingClientRect();zoomChart(chart,kind==='zoomIn'?1.4:1/1.4,r.width/2,r.height/2,r.width,r.height,state);}
  else if(kind==='center')chart.follow=true;
+ updateUI();
+});
+// The exact helm order sheet. Its values are orders, checked as the commands they were: the
+// sub's speed is set as throttle percent, and a dragged slider snaps it to its detents.
+const orderSheet=globalThis.Elm.OrderSheet.init({node:$('order-sheet-root')});let orderSheetHandled=0;
+orderSheet.ports.orderSheetOrder.subscribe(({kind,from,value,detent,seq})=>{
+ orderSheetHandled=Math.max(orderSheetHandled,seq);
+ if(kind==='close')orderAxis=null;
+ else if(kind==='set'&&orderAxis&&view!=='orbit'&&canIssue(state,context())&&pilotEnabled()){
+  const lever=orderAxis==='speed'&&view!=='drone'?throttleOrder(value):value;
+  order(orderAxis,from==='slider'&&orderAxis==='speed'&&detent?throttleDetent(lever):lever);
+ }
  updateUI();
 });
 for(const tools of periscopeTools)tools.ports.periscopeOrder.subscribe(kind=>{const command=periscopeOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();updateUI();});
@@ -1260,14 +1259,7 @@ function responsiveTools(){
  for(const id of ['scope-tools','scope-alignment','chart-tools','drone-tools','gun-tools','zoom-tools'])if($(id).parentElement!==host)host.appendChild($(id));
 }
 function openOrder(axis){
- if(!['heading','depth','speed'].includes(axis))return;closeDrawer();orderAxis=axis;const v=helmFor(state,view),range=$(axis);
- const throttle=axis==='speed'&&view!=='drone';
- $('order-title').textContent=throttle?'SUB THROTTLE (%)':(view==='drone'?'ROV ':'SUB ')+axis.toUpperCase()+' ORDER';
- for(const id of ['order-number','order-slider']){
-  const input=$(id);input.min=throttle?-100:range.min;input.max=throttle?100:range.max;input.step=throttle?1:range.step;
-  input.value=throttle?Math.round(throttlePercent(v.targetSpeed)):v['target'+axis[0].toUpperCase()+axis.slice(1)];
- }
- $('order-sheet').classList.remove('hidden');updateUI();
+ if(!['heading','depth','speed'].includes(axis))return;closeDrawer();orderAxis=axis;updateUI();
 }
 function beginReconArea(){
  if(!state.difficulty.satellite)return;
@@ -1275,9 +1267,7 @@ function beginReconArea(){
 }
 function initializeExtras(){
  renderSound();responsiveTools();window.addEventListener('resize',()=>{held.clear();drag=null;responsiveTools();updateUI();});
- all('[data-close-drawer]').forEach(b=>b.onclick=closeDrawer);all('[data-order]').forEach(b=>b.onclick=()=>openOrder(b.dataset.order));$('close-order').onclick=()=>{orderAxis=null;$('order-sheet').classList.add('hidden');};
- bindCommand('order-number','input',e=>{if(orderAxis)order(orderAxis,orderAxis==='speed'&&view!=='drone'?throttleOrder(e.target.valueAsNumber):e.target.valueAsNumber);},pilotEnabled);
- bindOrderRange('order-slider',()=>orderAxis);
+ all('[data-close-drawer]').forEach(b=>b.onclick=closeDrawer);all('[data-order]').forEach(b=>b.onclick=()=>openOrder(b.dataset.order));
  $('show-recon-chart').onclick=()=>{closeDrawer();setView('chart');if(!chart.reconArea&&!state.recon.area)beginReconArea();};
  bindCommand('request-recon','click',()=>requestRecon(state,chart.reconArea).then(queued=>{if(queued){setRate(1);toast('Recon task queued. Radio uplink needs 15 m or less; reception holds below 30 m.');persist();}}),()=>!!chart.reconArea&&reconStatus(state).canRequest);
  $('close-photo').onclick=()=>$('photo-dialog').close();$('photo-gallery').onclick=e=>{const button=e.target.closest('[data-photo]');if(!button)return;const photo=photoArchive(state).find(p=>String(p.id)===button.dataset.photo);if(!photo)return;$('photo-full').src=photo.image;$('photo-title').textContent=photo.caption;$('photo-meta').textContent=photoMetadata(photo);$('photo-dialog').showModal();updateUI();sound.update();};
@@ -1294,7 +1284,6 @@ function updateExtras(s,env,v){
  const rovTouch=rov&&compact&&!!scene;
  document.body.classList.toggle('rov-touch-helm',rovTouch);
  $('speed-presets').disabled=!pilotEnabled()||!canIssue(s,context());
- $('speed-sheet-presets').hidden=orderAxis!=='speed';
  const imaging=view==='sonar'&&instrument!=='bearings';
  if(imaging&&instrument==='scribbler')$('tactical').setAttribute('aria-describedby','scribbler-key');
  else $('tactical').removeAttribute('aria-describedby');
@@ -1326,7 +1315,7 @@ function updateExtras(s,env,v){
    slider:{min,max,value:v.targetSpeed,valueText:rov?`Actual ${v.speed.toFixed(1)}; requested ${v.targetSpeed.toFixed(1)} knots`:Math.round(throttlePercent(v.targetSpeed))+'% throttle, actual '+v.speed.toFixed(1)+' knots',
     label:rov?'Requested ROV speed':'Submarine throttle',vertical:!rovTouch,actual:clamp(((rov||v.speed<=0?v.speed:v.speed*17/SURFACE_KNOTS)-min)/(max-min)*100,0,100),title:rov?'Requested ROV speed':engineHint},
    stepsEnabled:canIssue(s,context())&&pilotEnabled(),held:[...keys],rovStop:rovTouch});}
- if(orderAxis){const cap=orderAxis[0].toUpperCase()+orderAxis.slice(1),throttle=orderAxis==='speed'&&!rov,requested=throttle?Math.round(throttlePercent(v.targetSpeed)):v['target'+cap];for(const id of ['order-number','order-slider'])if(document.activeElement!==$(id))$(id).value=requested;$('order-actual').textContent='ACTUAL '+v[orderAxis].toFixed(1)+(throttle?' kn · THROTTLE '+requested+'%':' · REQUESTED '+requested.toFixed(1));}
+ orderSheet.ports.orderSheetReading.send({...orderSheetReading(orderAxis,v,rov,s.noise),enabled:canIssue(s,context())&&pilotEnabled(),handled:orderSheetHandled});
  const rs=reconStatus(s);$('recon-title').textContent=rs.title.toUpperCase();$('recon-detail').textContent=rs.detail+(reconPlacement?' Tap the chart to place the square.':!chart.reconArea?' Select a search square first.':'')+(rs.cooldownRemaining>0&&['complete','idle'].includes(rs.phase)?' Next task in '+Math.ceil(rs.cooldownRemaining)+' s.':'');$('recon-link').textContent=rs.linkLabel+(rs.phase==='idle'?'':' · '+Math.round(rs.progress*100)+'%');$('recon-progress').style.width=rs.progress*100+'%';$('recon-progress').parentElement.setAttribute('aria-valuenow',String(Math.round(rs.progress*100)));$('recon-panel').classList.toggle('loading',!['idle','complete','failed'].includes(rs.phase));$('recon-panel').dataset.phase=rs.phase;
  $('photo-gallery').classList.toggle('hidden',view!=='photos'||!photoArchive(s).length);$('photo-empty').classList.toggle('hidden',view!=='photos'||!!photoArchive(s).length);updateGallery();
  if(view==='photos'){$('view-message').classList.add('hidden');$('scope-overlay').style.display='none';}
