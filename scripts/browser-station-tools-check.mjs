@@ -26,6 +26,8 @@ const rebindToY = async (action, said) => {
   await click('#open-settings');
   await page.until(`!!document.querySelector('#shortcut-list [data-shortcut="${action}"]')`);
   await click(`[data-shortcut="${action}"]`);
+  // The page listens for the key once it has the choice, which can come a timer after the click.
+  await eventually(() => page.evaluate(`document.getElementById('shortcut-status').textContent`), status => assert.match(status, /^Press a key for /));
   await page.send('Input.dispatchKeyEvent', {type: 'keyDown', code: 'KeyY', key: 'y', windowsVirtualKeyCode: 89});
   await page.send('Input.dispatchKeyEvent', {type: 'keyUp', code: 'KeyY', key: 'y', windowsVirtualKeyCode: 89});
   show('rebound', await eventually(() => page.evaluate(`document.getElementById('shortcut-status').textContent`), status => assert.equal(status, said)));

@@ -4,7 +4,9 @@
 // reload), the ROV pitch inversion, resetting, and closing; then, on patrol, the sound
 // toggle, pressed with real clicks so the browser lets the page start audio. Prints each
 // reading and exits nonzero on the first that is wrong or if the console was
-// not quiet. Each reading after an action waits for its expected answer.
+// not quiet. Each reading after an action waits for its expected answer: the page's,
+// not the control's own state, since an order from an Elm view can reach the page a
+// timer later (scripts/elm-order-probe.mjs).
 //   node scripts/browser-settings-check.mjs CDP_URL SITE_URL [QUERY]
 // scripts/browser-checks.mjs runs it with a browser and server of its own.
 import assert from 'node:assert/strict';
@@ -22,7 +24,7 @@ const settings = () => page.evaluate(`(() => {
   const $ = id => document.getElementById(id), keys = {};
   for (const b of document.querySelectorAll('#shortcut-list [data-shortcut]')) keys[b.dataset.shortcut] = b.querySelector('kbd')?.textContent;
   return {open: $('settings-dialog').open, status: $('shortcut-status').textContent, count: Object.keys(keys).length, photo: keys.KeyF, scope: keys.KeyP,
-    invert: $('invert-rov-pitch').checked, focused: document.activeElement?.dataset?.shortcut ?? document.activeElement?.id ?? '', briefing: $('briefing').open};
+    invert: $('invert-rov-pitch').checked, invertStored: localStorage.getItem('quiet-depths-invert-rov-pitch'), focused: document.activeElement?.dataset?.shortcut ?? document.activeElement?.id ?? '', briefing: $('briefing').open};
 })()`);
 const openSettings = async () => {
   await page.until(`document.getElementById('briefing').open`);
@@ -46,7 +48,8 @@ show('a key not allowed', await eventually(settings, s => assert.equal(s.status,
 await press('KeyY', 'y', 89);
 show('rebound', await eventually(settings, s => { assert.equal(s.status, 'Photograph set to Y.'); assert.equal(s.photo, 'Y'); assert.equal(s.focused, 'KeyF', 'focus returns to the shortcut just set'); }));
 await click('#invert-rov-pitch');
-show('pitch inverted', await eventually(settings, s => assert.equal(s.invert, true)));
+// The checkbox shows its new state at once; the page has it once it has stored it.
+show('pitch inverted', await eventually(settings, s => assert.deepEqual([s.invert, s.invertStored], [true, 'true'])));
 // Both settings survive a reload.
 await page.load(url);
 show('after a reload', await openSettings().then(() => eventually(settings, s => assert.deepEqual([s.photo, s.invert], ['Y', true]))));

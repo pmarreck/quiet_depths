@@ -1975,3 +1975,41 @@ took 17 s. The runner now prints a passing check's longest waits from its
 own log (`slowestWaits` in `scripts/browser-check-list.mjs`), so a check
 that becomes slow says where, in the build and in CI, where its log does
 not survive.
+
+### A held order: the settings check's flake (2026-11-29 01:25 EST, fixed)
+
+Preparing the push evidence rebuilt the settings stage's commit, and the
+new settings check failed: after the reload, the Photograph key was still
+Y but the ROV pitch inversion was off. Looping the unchanged check against
+the same build failed 8 of 60 runs, always the same way.
+
+`scripts/elm-order-probe.mjs` found the cause. It clicks the inversion and
+reads storage in the same instant: after the keyboard rebinding, the page
+had not stored it in 7 of 60 loads, though the checkbox's `change` event
+had fired, checked, on the same element. Exposing Elm's dispatch flags
+(served through a rewriting server, `logs/instr-serve.mjs`, not a copy of
+the build) showed them clear at the click; in those loads the order
+reached the page 4 to 35 ms later, exactly when the page's next zero-delay
+timer ran. elm/core's outgoing port manager returns `_Process_sleep(0)`
+after every batch of effects, so after any update of a view (here the
+reading the rebinding sends) each of its port managers sleeps until the
+next timer, and an order sent meanwhile waits in its mailbox. Nothing is
+lost: the next timer delivers it, in order.
+
+The check clicked the inversion, read the checkbox (which the browser
+flips at once), and reloaded; when the reload committed before the timer
+ran, the order went with the old page. For a player the wait is one timer
+between a click and the page acting on it, far below human reaction, so
+the design stays; the checks, which act faster than any player, now wait
+for the page's reply rather than a control's own state. The same probe
+showed the station check's `rebindToY` had the same latent race: choosing
+a shortcut and pressing a key at once missed the key in 13 of 40 loads,
+masked only by the polling before it. Fixed: the settings check waits for
+the inversion to be stored, `rebindToY` for "Press a key for", and the
+panels check for the order sheet to close. Proof: the fixed check passed
+60 of 60 runs against the same build and browser, and the unfixed check,
+run straight after under the same load, failed 5 of 60.
+
+The lesson for every check: after acting on an Elm control, wait for the
+page's answer (its wording, its stored state, a reading drawn back),
+never the control's own native state, before an action that depends on it.
