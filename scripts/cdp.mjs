@@ -62,7 +62,7 @@ export async function openPage(cdp) {
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
   let next = 0, loaded = null;
-  const pending = new Map(), heard = [];
+  const pending = new Map(), heard = [], listeners = [];
   ws.onmessage = event => {
     const m = JSON.parse(event.data);
     if (m.id && pending.has(m.id)) {
@@ -71,6 +71,7 @@ export async function openPage(cdp) {
       if (m.error) reject(new Error(m.error.message)); else resolve(m.result);
       return;
     }
+    for (const listener of listeners) listener(m);
     // The blank page setStorage opens on the site's origin, answered here rather than by the site.
     if (m.method === 'Fetch.requestPaused') {
       send('Fetch.fulfillRequest', {requestId: m.params.requestId, responseCode: 200, responseHeaders: [{name: 'Content-Type', value: 'text/html'}],
@@ -108,7 +109,8 @@ export async function openPage(cdp) {
     for (const t0 = Date.now(); Date.now() - t0 < ms; await pause(150)) {
       try { if (await evaluate(expression)) return; last = 'false'; } catch (error) { last = 'error: ' + error.message; }
     }
-    const seen = await evaluate(`JSON.stringify({href: location.href, ready: document.readyState, open: [...document.querySelectorAll('dialog[open]')].map(d => d.id), body: document.body?.className})`)
+    // How many missions the picker shows tells whether the game's script finished starting.
+    const seen = await evaluate(`JSON.stringify({href: location.href, ready: document.readyState, open: [...document.querySelectorAll('dialog[open]')].map(d => d.id), body: document.body?.className, missions: document.querySelectorAll('[data-mission]').length})`)
       .catch(error => 'the page could not answer: ' + error.message);
     throw new Error(`timed out waiting for ${expression}\n  last: ${last}\n  the page: ${seen}`);
   };
@@ -123,6 +125,8 @@ export async function openPage(cdp) {
   await send('Inspector.enable');
   return {
     send, evaluate, until, load, heard,
+    // Calls `fn` with every DevTools event the page sends (enable its domain first).
+    listen: fn => listeners.push(fn),
     // Starts from nothing: no service worker, caches or storage from earlier runs.
     clear: url => send('Storage.clearDataForOrigin', {origin: new URL(url).origin, storageTypes: 'all'}),
     // Waits for `n` animation frames: what the page sent its Elm views has been drawn.

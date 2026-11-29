@@ -4,11 +4,14 @@
 // `nix develop` provides them locally. Test files run in parallel processes
 // and Elm keeps its build state in the project's elm-stuff, so compilations
 // take turns behind an atomic lock directory, and each writes its output to a
-// private temporary directory.
+// private temporary directory. The Nix build compiles each program the tests
+// use once, before they run, and names where (QUIET_DEPTHS_COMPILED_ELM), so
+// its test processes never queue to compile; a program it did not compile
+// fails at once there rather than compiling.
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {basename, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import assert from 'node:assert/strict';
@@ -35,6 +38,8 @@ function exclusively(work) {
 // change `transform` makes to the compiled JavaScript.
 // The optimized JavaScript Elm compiles from `main`.
 export function elmSource(main) {
+  const precompiled = process.env.QUIET_DEPTHS_COMPILED_ELM;
+  if (precompiled) return readFileSync(join(precompiled, basename(main, '.elm') + '.js'), 'utf8');
   const dir = mkdtempSync(join(tmpdir(), 'quiet-depths-sim-'));
   try {
     const output = join(dir, 'compiled.js');

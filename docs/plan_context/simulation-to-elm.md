@@ -1839,3 +1839,72 @@ reproduce here, in the build or with Chromium on one contended core
 `scripts/cdp.mjs` now reports a renderer crash (`Inspector.targetCrashed`)
 and, on a timeout, the last evaluation error and the page's address,
 ready state, open dialogs and body classes. The next CI run carries them.
+
+### The runner filled the temp directory (2026-11-28 22:20 EST, fixed)
+
+`scripts/browser-checks.mjs` made a fresh Chromium profile in the system
+temp directory for every run and never removed it; after a day of runs,
+15 of them (about 1 GB) sat in `/tmp`, which is RAM on the owner's
+machines and shared by every agent, when that volume filled. They were
+listed in `logs/tmp-cleanup-2026-11-28.txt` and moved to the Trash. The
+runner now stops Chromium and the server, waits for them to exit (killing
+what lingers past 10 s), and removes its profile, on success and failure
+alike; a run since left none behind. (Most of the volume was other
+projects' scratchpads, reported to the owner, not touched.)
+
+#### Found: a canceled start, and the page now recovers (2026-11-28 23:20 EST)
+
+Ten all-missions runs on four cores, each with a fresh profile, failed two;
+the new report showed the page loaded (`ready: complete`) with no dialog
+open and no mission buttons: the game's script had never run, on the first
+load of a fresh profile as well as later ones, so no saved patrol was
+involved. `scripts/start-stall-probe.mjs` loads the game in fresh tabs until
+one stalls and reports why. In the stalled loads:
+
+- the simulation worker did not exist, so `app.js` never reached
+  `new Worker`; the page had fetched 83 of the 142 files a good start does,
+  everything missing being deeper in `app.js`'s imports;
+- the browser itself had canceled the requests for `app.js`'s imports
+  (`net::ERR_ABORTED`, `canceled: true`) 14 ms after they began, all at
+  once; Chromium does not log a cancellation, which is why nothing was
+  heard;
+- the server, logging every request, saw none of them: the offline service
+  worker the page installs (`typescript/install.ts`) served them from its
+  cache, so the cancellation happened in the browser's service worker path;
+- with DevTools bypassing the service worker, 800 of 800 loads started,
+  against four stalls in about 1,300 loads without the bypass;
+- the `app.js` script element fired an `error` event, and one more load
+  started normally.
+
+Why Chromium cancels them is inside Chromium (one fit: the worker's host
+process going away while it serves a page); a player reloading the game
+could meet the same thing and see a game that never starts, with nothing
+said. The page now recovers: `typescript/start-guard.ts`, a classic script
+placed first so it runs before the deferred modules, reloads the page once
+when `app.js` or `mission-picker.js` fails to load, remembering the retry in
+session storage; a second failure within 30 s, or no session storage, shows
+"The game could not load. Reload the page to try again." instead, so it
+cannot loop. `tests/start-guard.test.mjs` runs its own source against
+stand-ins for the page.
+
+Proof: the stall probe, run against the build with the guard for 1,500
+loads on four cores, saw every load start; the guard had recovered six
+of them (loads 411, 713, 896, 909, 1154 and 1407, the mark it leaves in
+session storage), each starting in under half a second. Without it those
+six would have been stalls, as four were in about 1,300 loads before. The
+CI failure on `e606af8` was one of these.
+
+### The gate failed under the machine's load (2026-11-28 23:35 EST, fixed)
+
+With other projects' builds driving the machine's load to 72, the gate
+failed nine Elm differential tests with "Could not compile
+elm/SimHarness.elm" after exactly 120 s each. The compile itself had no
+time limit: test files run in parallel processes, each compiled the Elm
+it needed behind a lock directory (Elm's build state is shared), and a
+waiter gave up after two minutes. Under load the queue was longer than
+that. The build now compiles each Elm program the tests run once, before
+they start (`SimHarness`, and the worker's raw output it already built),
+and names the directory (`QUIET_DEPTHS_COMPILED_ELM`); `elmSource` reads
+from it, and a program missing there fails at once rather than queuing.
+No test process in the build waits on the lock any more, and the gate
+runs faster (5 m 13 s, from 6 m 37 s).

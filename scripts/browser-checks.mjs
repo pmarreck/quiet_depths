@@ -7,7 +7,7 @@
 // CHROMIUM names the browser (default: chromium on PATH); BROWSER_CHECK_LOGS
 // names where the runs' logs go (default: logs/browser-checks/).
 import {spawn} from 'node:child_process';
-import {existsSync, mkdirSync, mkdtempSync, openSync, readFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync} from 'node:fs';
 import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
@@ -40,14 +40,26 @@ const start = (what, command, args, options) => {
   children.push({what, child});
   return child;
 };
-// Stops the server and the browser, with each one's process group.
+// Stops the server and the browser, with each one's process group, waits for them to exit
+// (killing what lingers past 10 s), then removes the run's own temporary browser profile,
+// which would otherwise fill a RAM-backed temp directory run by run.
+const running = () => children.filter(({child}) => child.exitCode === null && child.signalCode === null);
 const stopAll = () => {
-  for (const {what, child} of children) if (child.exitCode === null && child.signalCode === null) {
+  for (const {what, child} of running()) {
     console.error(`stopping ${what} (pid ${child.pid})`);
     try { process.kill(-child.pid, 'SIGTERM'); } catch {}
   }
 };
-process.on('exit', stopAll);
+const finish = async code => {
+  stopAll();
+  for (const t0 = Date.now(); running().length && Date.now() - t0 < 10000;) await pause(100);
+  for (const {what, child} of running()) { console.error(`killing ${what} (pid ${child.pid})`); try { process.kill(-child.pid, 'SIGKILL'); } catch {} }
+  await pause(200);
+  rmSync(work, {recursive: true, force: true});
+  process.exit(code);
+};
+// If the run ends any other way, the processes are still stopped and the profile removed if it can be.
+process.on('exit', () => { stopAll(); try { rmSync(work, {recursive: true, force: true}); } catch {} });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(130));
 
 const sitePort = await freePort();
@@ -81,8 +93,5 @@ for (const {script: check, args} of checks) {
   failed.push(check);
   console.error(`${check}: FAILED (${code}) after ${seconds} s; its log:\n` + (existsSync(log) ? readFileSync(log, 'utf8') : '(no log)'));
 }
-if (failed.length) {
-  console.error('Chromium\'s own output:\n' + readFileSync(browserLog, 'utf8').split('\n').slice(-40).join('\n'));
-  process.exit(1);
-}
-process.exit(0);
+if (failed.length) console.error('Chromium\'s own output:\n' + readFileSync(browserLog, 'utf8').split('\n').slice(-40).join('\n'));
+await finish(failed.length ? 1 : 0);

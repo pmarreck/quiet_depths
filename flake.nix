@@ -124,6 +124,12 @@
             export XDG_CACHE_HOME="$HOME/cache" XDG_STATE_HOME="$HOME/state"
             mkdir -p -m 700 "$HOME" "$XDG_RUNTIME_DIR"
             echo "Elm formatting and review passed: ${elmChecks}"
+            # Each Elm program the tests run, compiled once here (the worker's raw output is the
+            # build's own), so parallel test processes never queue behind a lock to compile.
+            mkdir -p "$TMPDIR/test-elm"
+            elm make elm/SimHarness.elm --optimize --output="$TMPDIR/test-elm/SimHarness.js" > /dev/null
+            cp sim-worker.stock.js "$TMPDIR/test-elm/SimWorker.js"
+            export QUIET_DEPTHS_COMPILED_ELM="$TMPDIR/test-elm"
             node --test tests/*.test.mjs
           )
           runHook postCheck
