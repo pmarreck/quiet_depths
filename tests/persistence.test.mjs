@@ -57,13 +57,14 @@ test('a failed patrol save leaves the previous patrol and archive recoverable',(
  assert.deepEqual([...store.values],before);
 });
 
-test('only explicit briefing commands begin or continue a patrol',async()=>{
+// Continuing a patrol is the current patrol view's order (tests/current-patrol.test.mjs).
+test('only explicit briefing commands begin a patrol',async()=>{
  const {bindBriefingNavigation}=await import('../src/briefing-navigation.js');
- const dialog=new EventTarget(),buttons=new Map(['#start','#resume','#close-briefing'].map(id=>[id,new EventTarget()]));
+ const dialog=new EventTarget(),buttons=new Map(['#start','#close-briefing'].map(id=>[id,new EventTarget()]));
  const actions=[];
  dialog.querySelector=id=>buttons.get(id);
  dialog.close=()=>actions.push('closed');
- bindBriefingNavigation(dialog,()=>actions.push('begin'),()=>actions.push('continue'),()=>actions.push('return'));
+ bindBriefingNavigation(dialog,()=>actions.push('begin'),()=>actions.push('return'));
 
  buttons.get('#close-briefing').dispatchEvent(new Event('click'));
  assert.deepEqual(actions.splice(0),['closed','return']);
@@ -73,9 +74,7 @@ test('only explicit briefing commands begin or continue a patrol',async()=>{
  assert.deepEqual(actions.splice(0),['closed','return']);
 
  buttons.get('#start').dispatchEvent(new Event('click'));
- assert.deepEqual(actions.splice(0),['begin']);
- buttons.get('#resume').dispatchEvent(new Event('click'));
- assert.deepEqual(actions,['continue']);
+ assert.deepEqual(actions,['begin']);
 });
 
 test('each ended patrol counts once for its captain, including losses with no sinkings',async()=>{

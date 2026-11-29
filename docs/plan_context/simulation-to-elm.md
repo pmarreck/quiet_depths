@@ -2049,3 +2049,13 @@ a game backup and a restored backup read and write the page's name and
 suggestion; beginning a patrol now refreshes the records at once rather
 than at the next briefing. The briefing check passed 30 of 30 runs
 against the build.
+
+The current patrol is an Elm view, `CurrentPatrol`: its captain and
+mission, its seed (pressing it copies the seed), reusing its setup,
+continuing it, and the status line. The page words it from the patrol
+the briefing shows each time the briefing opens. Continuing was bound by
+`bindBriefingNavigation` to the `#resume` element when the page started,
+which would have tied it to Elm never recreating that button; it is now
+the view's order, the briefing's only way to continue a patrol, and the
+navigation binds only Begin Mission, closing, and Escape. The briefing
+check passed 30 of 30 runs against the build.

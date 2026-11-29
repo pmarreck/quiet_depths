@@ -192,20 +192,27 @@ function renderCaptainRecords(){
  showCaptainRecord();
 }
 const briefingPatrol=()=>patrolStarted?state:saved;
+// The current patrol in the briefing is an Elm view; the page words it and acts on its orders.
+const currentPatrolView=globalThis.Elm.CurrentPatrol.init({node:$('current-patrol-root')});
+let currentStatus='';
+function showCurrentPatrol(){
+ const current=briefingPatrol();
+ currentPatrolView.ports.currentPatrolReading.send({shown:!!current,mission:current?'Captain '+patrolCaptain(current)+' · '+MISSIONS.find(m=>m.id===current.mission).name:'',
+  seed:current?String(current.patrol.seed):'',status:currentStatus,resumable:!!resumablePatrol(current)});
+}
+const reportCurrent=text=>{currentStatus=text;showCurrentPatrol();};
+currentPatrolView.ports.currentPatrolOrder.subscribe(kind=>{
+ const current=briefingPatrol();
+ if(kind==='copy'&&current)copySeed(current.patrol.seed,reportCurrent);
+ else if(kind==='reuse'&&current)reusePatrol();
+ else if(kind==='resume')start();
+});
 let briefingVisit=0,frameRequest=null;
 function openBriefing(){
  held.clear();persist();renderServiceRecord();briefingVisit++;
- const current=briefingPatrol();
- $('current-patrol').hidden=!current;
- if(current){
-  $('current-mission').textContent='Captain '+patrolCaptain(current)+' · '+MISSIONS.find(m=>m.id===current.mission).name;
-  $('current-seed').textContent='Seed '+current.patrol.seed;
-  $('current-seed').setAttribute('aria-label','Copy patrol seed '+current.patrol.seed);
- }
- seedStatus='';showSeed();$('current-seed-status').textContent='';
+ seedStatus='';showSeed();currentStatus='';showCurrentPatrol();
  $('briefing').showModal();
  if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null;}
- $('resume').classList.toggle('hidden',!resumablePatrol(current));
  refreshSlots();sound.update();
 }
 let starting=false;
@@ -273,7 +280,6 @@ seedEntry.ports.seedOrder.subscribe(({kind,text,seq})=>{
  else if(kind==='renew')newSeed();
 });
 newSeed();
-$('current-seed').onclick=()=>copySeed(briefingPatrol().patrol.seed,text=>{$('current-seed-status').textContent=text;});
 const conditionChoices=catalog=>Object.entries(catalog).map(([id,{name}])=>({id,name}));
 const telegraph=globalThis.Elm.EngineTelegraph.init({node:$('telegraph-root')});
 const compass=globalThis.Elm.HelmCompass.init({node:$('helm-compass-root')});
@@ -444,13 +450,13 @@ missionPicker.ports.difficultyChanged.subscribe(({id,value})=>{
  try{localStorage.setItem('quiet-depths-difficulty-v1',JSON.stringify(difficulty));}catch{}
 });
 missionPicker.ports.patrolRequested.subscribe(start);
-$('reuse-patrol').onclick=()=>{
+function reusePatrol(){
  const {seed,mission,options}=patrolSetup(briefingPatrol());
  missionPicker.ports.selectSetup.send({mission,conditions:{timeOfDay:options.timeOfDay,weather:options.weather,changing:options.changing}});
  seedText=String(seed);seedField()?.setCustomValidity('');showSeed();
  difficulty=patrolDifficulty(options.difficulty);missionPicker.ports.showDifficulty.send(difficultyPanel(difficulty));
- $('current-seed-status').textContent='Original setup selected. Choose Begin Mission to replay.';
-};
+ reportCurrent('Original setup selected. Choose Begin Mission to replay.');
+}
 let slotsRequest=0;
 async function refreshSlots(message=''){
  const request=++slotsRequest;
@@ -588,7 +594,7 @@ async function resumeImportedBackup(){
  }catch(error){showTransferNotice('Could not reopen the imported session. '+error.message);}
 }
 
-bindBriefingNavigation($('briefing'),()=>missionPicker.ports.beginPatrol.send(null),()=>start(),()=>{
+bindBriefingNavigation($('briefing'),()=>missionPicker.ports.beginPatrol.send(null),()=>{
  if(!patrolStarted)$('choose-mission').focus();
  else if(resultShown)$('result-dialog').showModal();
  else if(state.status!=='patrol')showResult();
