@@ -3,13 +3,20 @@
 // one, copying it, one that is not a number refused at Begin Mission, one
 // chosen); and, when the briefing reopens mid-patrol, the current patrol
 // (its captain and seed, copying the seed, reusing its setup) and resuming
-// it. Prints each reading and exits nonzero on the first that is wrong or if
+// it; then the save transfer: the patrol saved to a slot and exported,
+// imported into an empty slot (no question asked), then into the saved slot,
+// which asks first (canceled, replaced, and dropped when the briefing
+// closes). Importing opens a file chooser, which needs a real click; DevTools
+// answers it with the exported file. Prints each reading and exits nonzero on the first that is wrong or if
 // the console was not quiet. Each reading after an action waits for the
 // page's answer, since an order from an Elm view can reach the page a timer
 // later (scripts/elm-order-probe.mjs).
 //   node scripts/browser-briefing-check.mjs CDP_URL SITE_URL [QUERY]
 // scripts/browser-checks.mjs runs it with a browser and server of its own.
 import assert from 'node:assert/strict';
+import {mkdtempSync, readdirSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {openPage, eventually, heardSince} from './cdp.mjs';
 
 const [cdp, site, query = ''] = process.argv.slice(2);
@@ -95,6 +102,55 @@ await click('#resume');
 show('resumed', await eventually(briefing, b => assert.equal(b.open, false)));
 await click('#choose-mission');
 show('the same patrol', await eventually(briefing, b => assert.deepEqual([b.open, b.currentSeed, b.mission, b.currentStatus], [true, 'Seed 424242', reopened.mission, ''])));
+
+// The save transfer.
+const downloads = mkdtempSync(join(tmpdir(), 'quiet-depths-briefing-'));
+const transfer = () => page.evaluate(`(() => {
+  const $ = id => document.getElementById(id), exporter = document.querySelector('button[aria-label="Export slot 1"]');
+  return {notice: $('transfer-notice').hidden ? null : $('transfer-notice').textContent, confirm: !$('transfer-confirm').hidden, question: $('transfer-question').textContent,
+    focused: document.activeElement?.id ?? '', exportable: !!exporter && !exporter.disabled};
+})()`);
+const realClick = async selector => {
+  const {x, y} = await page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; })()`);
+  for (const type of ['mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', {type, x, y, button: 'left', clickCount: 1});
+};
+let chooser = null;
+page.listen(m => { if (m.method === 'Page.fileChooserOpened') chooser = m.params; });
+await page.send('Page.setInterceptFileChooserDialog', {enabled: true});
+await page.send('Page.setDownloadBehavior', {behavior: 'allow', downloadPath: downloads});
+const importInto = async (slot, file) => {
+  chooser = null;
+  await realClick(`button[aria-label="Import slot ${slot}"]`);
+  const opened = await eventually(() => Promise.resolve(chooser), c => assert.ok(c, 'the file chooser opened'));
+  await page.send('DOM.setFileInputFiles', {files: [file], backendNodeId: opened.backendNodeId});
+};
+// The slots are folded away until the player opens them.
+await realClick('#patrol-slots summary');
+await page.until(`document.getElementById('patrol-slots').open && !!document.querySelector('button[aria-label="Save slot 1"]')`);
+await click('button[aria-label="Save slot 1"]');
+await eventually(transfer, x => assert.equal(x.exportable, true, 'slot 1 holds the patrol'));
+await realClick('button[aria-label="Export slot 1"]');
+show('exported', await eventually(transfer, x => assert.deepEqual([x.notice, x.confirm], ['JSON file ready to save.', false])));
+const [exported] = await eventually(() => Promise.resolve(readdirSync(downloads).filter(name => name.endsWith('.json'))), names => assert.equal(names.length, 1, 'one file downloaded'));
+const file = join(downloads, exported);
+await importInto(2, file);
+show('imported into an empty slot', await eventually(transfer, x => assert.deepEqual([x.notice, x.confirm], [`${reopened.mission} imported into slot 2.`, false])));
+await importInto(1, file);
+show('asked before replacing', await eventually(transfer, x => assert.deepEqual([x.notice, x.confirm, x.question, x.focused], [null, true, `Replace slot 1 with ${reopened.mission}?`, 'cancel-transfer'])));
+await click('#cancel-transfer');
+show('canceled', await eventually(transfer, x => assert.deepEqual([x.notice, x.confirm], ['Import canceled.', false])));
+await importInto(1, file);
+await eventually(transfer, x => assert.equal(x.confirm, true));
+await click('#apply-transfer');
+show('replaced', await eventually(transfer, x => assert.deepEqual([x.notice, x.confirm], ['Imported into slot 1.', false])));
+await importInto(1, file);
+await eventually(transfer, x => assert.equal(x.confirm, true));
+await click('#close-briefing');
+// The dialog's close event, which drops the question, comes a task after it closes.
+show('dropped when the briefing closed', await eventually(transfer, x => assert.deepEqual([x.notice, x.confirm], [null, false])));
+await click('#choose-mission');
+show('still dropped when it reopens', await eventually(briefing, b => assert.equal(b.open, true)).then(transfer).then(x => { assert.deepEqual([x.notice, x.confirm], [null, false]); return x; }));
+rmSync(downloads, {recursive: true, force: true});
 
 const said = heardSince(page.heard);
 console.log('console:', said);

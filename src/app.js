@@ -510,13 +510,19 @@ function portableCurrent(){
  const patrol=withPhotos(current),label=MISSIONS.find(m=>m.id===patrol.mission).name;
  return {patrol,station:patrolStarted?stationSnapshot():null,image:'',label};
 }
-function showTransferNotice(message){
- const notice=$('transfer-notice');notice.hidden=!message;notice.textContent=message;
-}
+// The transfer's notice and its replace question are an Elm view; the page words them and acts
+// on the answer.
+const transferPrompt=globalThis.Elm.TransferPrompt.init({node:$('transfer-root')});
+let transferNotice='',transferQuestion='',transferAsking=false;
+function showTransferPrompt(){transferPrompt.ports.transferReading.send({notice:transferNotice,question:transferQuestion,asking:transferAsking});}
+function showTransferNotice(message){transferNotice=message;showTransferPrompt();}
+transferPrompt.ports.transferOrder.subscribe(kind=>{
+ if(kind==='cancel'){cancelTransfer();showTransferNotice('Import canceled.');}
+ else if(kind==='apply')applyTransfer();
+});
 let pendingTransfer=null,transferRequest=0;
 const transferTokenKey='quiet-depths-import-tab-v1';
-function cancelTransfer(){pendingTransfer=null;$('transfer-confirm').hidden=true;}
-$('cancel-transfer').onclick=()=>{cancelTransfer();showTransferNotice('Import canceled.');};
+function cancelTransfer(){pendingTransfer=null;transferAsking=false;showTransferPrompt();}
 $('briefing').addEventListener('close',()=>{
  if($('briefing').open)return;
  transferRequest++;cancelTransfer();showTransferNotice('');
@@ -533,10 +539,11 @@ async function importSelection(file,command,request){
  pendingTransfer={command,data};
  const question=full?'Replace this game’s current patrol, six slots, settings, photos and service records with this backup?':
   'Replace slot '+command.id+' with '+describePatrol(data.patrol)+'?';
- showTransferNotice('');$('transfer-question').textContent=question;$('transfer-confirm').hidden=false;
- $('cancel-transfer').focus();
+ transferNotice='';transferQuestion=question;transferAsking=true;showTransferPrompt();
+ // Cancel takes focus once the view has drawn the question, at the next frame.
+ requestAnimationFrame(()=>document.getElementById('cancel-transfer')?.focus());
 }
-$('apply-transfer').onclick=async()=>{
+async function applyTransfer(){
  if(!pendingTransfer)return;
  const {command,data}=pendingTransfer;cancelTransfer();
  try{
@@ -552,7 +559,7 @@ $('apply-transfer').onclick=async()=>{
   if(installingBackup)try{sessionStorage.removeItem(transferTokenKey);}catch{}
   installingBackup=false;showTransferNotice(error.message);
  }
-};
+}
 missionPicker.ports.transferFile.subscribe(async command=>{
  const request=++transferRequest;
  cancelTransfer();showTransferNotice('');

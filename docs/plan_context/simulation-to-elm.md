@@ -2059,3 +2059,26 @@ which would have tied it to Elm never recreating that button; it is now
 the view's order, the briefing's only way to continue a patrol, and the
 navigation binds only Begin Mission, closing, and Escape. The briefing
 check passed 30 of 30 runs against the build.
+
+The transfer's notice and its replace question are an Elm view,
+`TransferPrompt`, whose root takes no box (`display: contents`) so its two
+parts stand where the page had them. The page words both and acts on the
+answer; asking puts focus on Cancel at the next frame, once the view has
+drawn the question. The briefing check now also works the transfer,
+baselined on the build before: the patrol saved to a slot and exported
+(downloaded through DevTools), imported into an empty slot (no question),
+then into the saved slot, which asks first, with focus on Cancel
+(canceled, replaced, and dropped when the briefing closes). Importing
+opens a file chooser, which the browser shows only on a real click;
+DevTools intercepts it and answers with the exported file.
+
+Two things the check had to learn, both from the build before. The slots
+sit in a closed `<details>`: Chrome keeps layout boxes for its contents,
+so they measure, but neither paints nor hit-tests them; a script's
+`click()` works on them and a real click does not, so the check opens
+"Save slots and transfers" first, as a player would. And the dialog's
+`close` event, which drops a pending question, comes a task after the
+dialog closes, and the page's handler leaves the question if the briefing
+is open again by then; a check that reopens at once can outrun it, so the
+check waits for the question to go before reopening. The briefing check
+passed 30 of 30 runs against the build.
