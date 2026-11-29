@@ -2359,3 +2359,38 @@ equal to the recorder's `ORDER_FIELDS`), and calls run in the order made
    replays the recording through the TypeScript simulation and the worker,
    requiring the same results and digests; `scripts/record-play.mjs` then
    adds recordings made under Elm to `tests/recordings/`.
+
+### Recording under the Elm simulation, built (2026-11-29)
+
+Built as designed above, with one change found on the way. `?record` now
+records under the Elm simulation (`?record&sim=ts` keeps the TypeScript
+path); the page makes the adapter with the recorder as its `reports`.
+
+- The simulation module records both paths through one `run`, by the same
+  names and arguments a replay calls; the recorder's `callAsync` takes
+  the adapter's per-call order changes (`sent`) and the world as the
+  worker holds it once the reply lands (`landed`). A recorder under Elm
+  without the adapter's reports fails at the first call rather than
+  recording wrong orders.
+- An adapter fix, red first: a step that takes no time gets a reply with
+  no world, so the adapter never learned that the worker had taken that
+  call's orders, and sent them again with the next call. Re-recording real
+  play under Elm showed it as a `patrolId` order the TypeScript recording
+  lacks. The worker holds every order a call carries, so the adapter now
+  starts its record of the worker's orders from those sent; the re-recorded
+  play then matches the original call for call.
+- Why the reported world is computed rather than read off the page's
+  object: when a reply carries a world, the adapter makes the page's
+  object equal to it before laying the page's later orders back, so the
+  two agree; when a step takes no time there is no world, and the page's
+  object still holds orders written after the call. The test writes
+  orders around a zero-length 30th step and a ping; digesting the page's
+  object instead fails it, on both the page and the shipped worker.
+- Evidence: `tests/elm-recording.test.mjs` re-records the convoy mission's
+  real play under Elm (same 783 calls, arguments and orders; the TypeScript
+  reaches every world and result), tests the writes in flight, and pins the
+  page's wiring. In a real browser, `scripts/record-play.mjs` recorded the
+  recon mission under Elm (1,956 calls, 76 digests); the same browser
+  replayed it through both simulations without parting, the console quiet,
+  and Node's TypeScript replays it too. It joins the corpus as
+  `tests/recordings/recon-recorded-under-elm.json.gz`.

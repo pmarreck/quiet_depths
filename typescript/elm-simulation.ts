@@ -28,6 +28,7 @@ import {reportInvalidNumber, type InvalidNumber} from './invalid-numbers.ts';
 import {PAGE_FIELDS, restorePageFields} from './page-fields.ts';
 import type {StepInput} from './patrol-tick.ts';
 import type {World} from './patrol-world.ts';
+import type {CallReports} from './play-recording.ts';
 
 type Fields = Record<string, unknown>;
 type Announced = {replay: {time: number; event: ReplayEvent}[]; invalid: InvalidNumber[]};
@@ -73,7 +74,8 @@ const defined = (from: object) => pick(from as Fields, Object.keys(from));
 const plain = (v: unknown): unknown => Array.isArray(v) ? v.map(x => x === undefined ? null : plain(x))
   : isRecord(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, plain(x)])) : v;
 
-export interface Options {onStray?: (fields: string[]) => void}
+// `reports`, when play is recorded, hears each call's orders and world (see CallReports).
+export interface Options {onStray?: (fields: string[]) => void; reports?: CallReports}
 
 // Tells apart every value a reply can hold, -0, NaN and the infinities included.
 const key = (v: unknown): string => JSON.stringify(v, (_, x) =>
@@ -118,7 +120,7 @@ export async function elmSimulation(transport: Transport, options: Options = {})
 // reply left them.
 interface Track {base: unknown[]; logged: string[]; unreplied: Map<number, unknown>[]; replied: Map<string, string>}
 
-function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: string[]}, {onStray}: Options): ElmSimulation {
+function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: string[]}, {onStray, reports}: Options): ElmSimulation {
   // Every order's place on the patrol object: on the boat, its gun or its drone.
   const places = [...fields.boat.map(f => [null, f] as const), ...fields.gun.map(f => ['gun', f] as const), ...fields.drone.map(f => ['drone', f] as const)];
   const at = (s: object, [part, f]: readonly [string | null, string]) => {
@@ -177,6 +179,10 @@ function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: strin
   // call's changes, which the reply has applied.
   const landed = (s: World, t: Track, worlds: Changes[], own: Map<number, unknown>, before = () => {}, each: (index: number) => void = () => {}) => {
     if (t.unreplied[0] === own) t.unreplied.shift();
+    // The call carried every order, so the worker holds all it was sent, as
+    // the reply's worlds report them changed; a step with no tick reports no
+    // world, yet its orders stand (2026-11-29: they were sent again).
+    t.base = merged(t.base, [own]);
     const since = changed(s, t);
     before();
     for (const [i, world] of worlds.entries()) {
@@ -185,6 +191,7 @@ function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: strin
       t.replied = simulated(s);
       each(i);
     }
+    reports?.landed(s, withOrders(s, t.base));
     t.logged = merged(t.base, t.unreplied).map(key);
     const over = new Map([...t.unreplied.flatMap(c => [...c]), ...since]);
     if (!over.size || !worlds.length) return;
@@ -194,6 +201,16 @@ function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: strin
       (part ? w[part] as Fields : w)[f] = structuredClone(value);
     }
     t.replied = simulated(s);
+  };
+  // A copy of the patrol with these orders in place of the page's.
+  const withOrders = (s: World, values: unknown[]): World => {
+    const w = {...s} as unknown as Fields;
+    for (const part of ['gun', 'drone']) if (w[part]) w[part] = {...w[part] as Fields};
+    places.forEach(([part, f], i) => {
+      const target = (part ? w[part] ??= {} : w) as Fields;
+      if (values[i] === undefined) delete target[f]; else target[f] = values[i];
+    });
+    return w as unknown as World;
   };
   let held: object | null = null;
   // Loads a patrol the worker does not hold. Its orders do not matter: the
@@ -211,6 +228,7 @@ function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: strin
     const t = track(s);
     checked(s, t);
     const own = changed(s, t);
+    reports?.sent(own);
     for (const i of own.keys()) t.logged[i] = key(at(s, places[i]));
     t.unreplied.push(own);
     return jobs(async exchange => {

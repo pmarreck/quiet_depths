@@ -88,7 +88,9 @@ test('a restore\'s save is recorded without the page\'s own fields', async () =>
   assert.equal(restored[1].args[0], 'not a save', 'what is not a save is kept as it was');
 });
 
-test('a call that fails is recorded failing, and the page cannot record the Elm', async () => {
+// Play is recorded under either simulation (2026-11-29; until then only the
+// TypeScript's): tests/elm-recording.test.mjs records under the Elm.
+test('a call that fails is recorded failing, in either simulation', async () => {
   const recorder = playRecorder('Node');
   page.recordPlay(recorder);
   try {
@@ -96,10 +98,11 @@ test('a call that fails is recorded failing, and the page cannot record the Elm'
     assert.throws(() => recorder.call('ping', s, [], () => { throw new Error('the sonar caught fire'); }), /caught fire/);
     assert.equal(recorder.recording().oracles[mathFingerprint()].threw[1], 'the sonar caught fire');
     assert.throws(() => recorder.call('ping', {...s}, [], () => true), /did not see made/);
-    assert.throws(() => page.useElmSimulation({}), /only with the TypeScript/);
+    // The Elm adapter's call fails as a rejection, after reporting its orders.
+    await assert.rejects(recorder.callAsync('ping', s, [], () => { recorder.sent(new Map()); return Promise.reject(new Error('the array flooded')); }), /array flooded/);
+    assert.equal(recorder.recording().oracles[mathFingerprint()].threw[2], 'the array flooded');
+    await assert.rejects(recorder.callAsync('ping', {...s}, [], () => Promise.resolve(true)), /did not see made/);
   } finally { page.recordPlay(null); }
-  page.useElmSimulation(await elmSimulation(transport(), strict));
-  try { assert.throws(() => page.recordPlay(playRecorder('Node')), /only with the TypeScript/); } finally { page.useElmSimulation(null); }
 });
 
 test('a recording keeps every number exactly', () => {

@@ -146,12 +146,16 @@ export async function replayCalls(recording: Recording, sim: Simulation,
   return patrols;
 }
 
-// Fills an oracle with a call's outcome, as a recording keeps it.
-function observe(oracle: Oracle, i: number, c: RecordedCall, result: unknown, threw: string | undefined, world: World | null, steps: number) {
+// Whether a call's world is digested: after every action and every 30th step.
+const digested = (call: string, steps: number) => call !== 'step' || steps % STEP_DIGEST_EVERY === 0;
+
+// Fills an oracle with a call's outcome, as a recording keeps it; `digest`,
+// when given, is the world's digest taken earlier.
+function observe(oracle: Oracle, i: number, c: RecordedCall, result: unknown, threw: string | undefined, world: World | null, steps: number, digest?: string) {
   if (threw !== undefined) oracle.threw[i] = threw;
   else if (!MAKERS.has(c.call) && result !== undefined) oracle.results[i] = structuredClone(result);
   else if (MAKERS.has(c.call) && !world) oracle.results[i] = null;
-  if (world && (c.call !== 'step' || steps % STEP_DIGEST_EVERY === 0)) oracle.digests[i] = worldDigest(world);
+  if (world && digested(c.call, steps)) oracle.digests[i] = digest ?? worldDigest(world);
 }
 
 // Adds the oracle of this engine's math, replaying the recording through
@@ -182,9 +186,22 @@ export async function checkReplay(recording: Recording, sim: Simulation): Promis
   return first;
 }
 
-export interface PlayRecorder {
+// What the Elm simulation's adapter reports of each call to a recorder: the
+// order changes it sends for the call (by order place, as ORDER_FIELDS lists
+// them; undefined for one removed), at once as the page makes the call; and,
+// once the reply lands, the patrol as the worker holds it, before the page's
+// later orders are laid over it: the world a replay of the call produces.
+export interface CallReports {
+  sent(changes: ReadonlyMap<number, unknown>): void;
+  landed(s: World, held: World): void;
+}
+
+export interface PlayRecorder extends CallReports {
   // Records one call and runs it; `job` is the TypeScript simulation's call.
   call<T>(name: string, s: World | null, args: unknown[], job: () => T): T;
+  // Records one call of the Elm simulation and runs it; `job` is the
+  // adapter's call, which reports through `sent` and `landed`.
+  callAsync<T>(name: string, s: World | null, args: unknown[], job: () => Promise<T>): Promise<T>;
   recording(): Recording;
   text(): string;
   // Downloads the recording, gzipped, from the page.
@@ -215,14 +232,65 @@ export function playRecorder(engine: string): PlayRecorder {
   });
   const recording = (): Recording => ({format: RECORDING_FORMAT, orderFields: ORDER_FIELDS, calls, oracles: {[fingerprint]: oracle}});
   const text = () => exactJson(recording());
+  // A call as the recording keeps it: its arguments, and the patrol it acts on.
+  const begin = (name: string, s: World | null, args: unknown[]): RecordedCall => {
+    const entry: RecordedCall = {call: name, args: name === 'restore' ? [withoutPageFields(args[0])] : structuredClone(args)};
+    while (entry.args.length && entry.args.at(-1) === undefined) entry.args.pop();
+    if (s) {
+      const patrol = patrols.get(s);
+      if (patrol === undefined) throw new Error('The play recorder was handed a patrol it did not see made');
+      entry.patrol = patrol;
+    }
+    return entry;
+  };
+  // The Elm simulation's calls not yet ended, in the order made; the one the
+  // adapter is sending now, while its job starts.
+  const open: {entry: RecordedCall; s: World | null; steps: number; sent: boolean; landed: boolean; digest?: string}[] = [];
+  let sending: (typeof open)[number] | null = null;
   return {
+    async callAsync<T>(name: string, s: World | null, args: unknown[], job: () => Promise<T>): Promise<T> {
+      const entry = begin(name, s, args), i = calls.length;
+      calls.push(entry);
+      if (name === 'step') steps++;
+      const call: (typeof open)[number] = {entry, s, steps, sent: false, landed: false};
+      open.push(call);
+      const close = () => { const k = open.indexOf(call); if (k >= 0) open.splice(k, 1); };
+      let pending: Promise<T>;
+      sending = call;
+      try { pending = job(); } finally { sending = null; }
+      if (s && !call.sent) { close(); throw new Error('The Elm simulation did not report the orders of ' + name + ' to the play recorder'); }
+      let result: T;
+      try { result = await pending; } catch (e) {
+        close();
+        observe(oracle, i, entry, undefined, e instanceof Error ? e.message : String(e), s, call.steps);
+        throw e;
+      }
+      close();
+      const world = MAKERS.has(name) ? result as unknown as World | null : s;
+      if (MAKERS.has(name) && world) { entry.made = made; patrols.set(world, made++); }
+      if (!MAKERS.has(name) && world && digested(name, call.steps) && call.digest === undefined)
+        throw new Error('The Elm simulation did not report the world after ' + name + ' to the play recorder');
+      observe(oracle, i, entry, result, undefined, world, call.steps, call.digest);
+      return result;
+    },
+    sent(changes: ReadonlyMap<number, unknown>): void {
+      if (!sending) throw new Error('The Elm simulation reported orders outside a recorded call');
+      sending.sent = true;
+      const entry = sending.entry;
+      for (const [n, value] of changes) {
+        const [placeName] = PLACES[n];
+        if (value === undefined) (entry.unset ??= []).push(placeName); else (entry.orders ??= {})[placeName] = structuredClone(value);
+      }
+    },
+    landed(s: World, held: World): void {
+      const call = open.find(c => c.s === s && !c.landed);
+      if (!call) return;
+      call.landed = true;
+      if (digested(call.entry.call, call.steps)) call.digest = worldDigest(held);
+    },
     call<T>(name: string, s: World | null, args: unknown[], job: () => T): T {
-      const entry: RecordedCall = {call: name, args: name === 'restore' ? [withoutPageFields(args[0])] : structuredClone(args)}, i = calls.length;
-      while (entry.args.length && entry.args.at(-1) === undefined) entry.args.pop();
+      const entry = begin(name, s, args), i = calls.length;
       if (s) {
-        const patrol = patrols.get(s);
-        if (patrol === undefined) throw new Error('The play recorder was handed a patrol it did not see made');
-        entry.patrol = patrol;
         const before = logged.get(s)!, orders: Record<string, unknown> = {}, unset: string[] = [];
         keys(s).forEach((k, n) => {
           if (k === before[n]) return;

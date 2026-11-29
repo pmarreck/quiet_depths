@@ -63,20 +63,20 @@ const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)]
 // The brief message at the foot of the screen, an Elm view that hides it after 4.5 seconds
 // (a check shortens that with ?toast-ms=); started first, since the page may need it at once.
 const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:toastMilliseconds(location.search)});let toastSeq=0;
-// `?record` records every simulation call for the replay tests, running the
-// TypeScript simulation (see play-recording.ts); in the console,
-// quietDepthsRecording.save() downloads the recording.
+// `?record` records every simulation call for the replay tests, under
+// whichever simulation runs the patrol (see play-recording.ts); in the
+// console, quietDepthsRecording.save() downloads the recording.
 const playRecording=new URLSearchParams(location.search).has('record')?playRecorder(navigator.userAgent.match(/(Firefox|Chrome|Safari)\/\d+/)?.[0]??'a browser'):null;
 if(playRecording){recordPlay(playRecording);window.quietDepthsRecording=playRecording;console.info('Recording play for the replay tests: quietDepthsRecording.save() downloads it.');}
 // The Elm simulation runs the patrol, in a Web Worker. `?sim=ts` runs the
 // TypeScript simulation instead, until the owner has playtested the Elm and
-// the TypeScript is deleted; so does a recording. If the worker cannot
-// start, the TypeScript runs the patrol.
-if(!playRecording&&new URLSearchParams(location.search).get('sim')!=='ts'){
+// the TypeScript is deleted. If the worker cannot start, the TypeScript runs
+// the patrol. A recording hears each Elm call's orders and world from the adapter.
+if(new URLSearchParams(location.search).get('sim')!=='ts'){
  const worker=new Worker('sim-worker.js');
  const failed=new Promise((_,reject)=>worker.addEventListener('error',e=>reject(new Error(e.message||'the worker did not load')),{once:true}));
  // A field the page writes outside the orders would be lost; say which.
- try{useElmSimulation(await Promise.race([elmSimulation(workerTransport(worker),{onStray:fields=>console.warn('Elm simulation: the page wrote '+fields.join(', ')+', which only the simulation changes; the write is lost.')}),failed]));}
+ try{useElmSimulation(await Promise.race([elmSimulation(workerTransport(worker),{reports:playRecording??undefined,onStray:fields=>console.warn('Elm simulation: the page wrote '+fields.join(', ')+', which only the simulation changes; the write is lost.')}),failed]));}
  catch(e){console.error('The Elm simulation could not start; the TypeScript simulation runs this patrol.',e);worker.terminate();}
 }
 // Every simulation call resolves once its effect is on the patrol object; see simulation.ts.
