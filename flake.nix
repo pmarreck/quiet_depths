@@ -128,6 +128,7 @@
             # build's own), so parallel test processes never queue behind a lock to compile.
             mkdir -p "$TMPDIR/test-elm"
             elm make elm/SimHarness.elm --optimize --output="$TMPDIR/test-elm/SimHarness.js" > /dev/null
+            elm make elm/ToastHarness.elm --optimize --output="$TMPDIR/test-elm/ToastHarness.js" > /dev/null
             cp sim-worker.stock.js "$TMPDIR/test-elm/SimWorker.js"
             export QUIET_DEPTHS_COMPILED_ELM="$TMPDIR/test-elm"
             node --test tests/*.test.mjs

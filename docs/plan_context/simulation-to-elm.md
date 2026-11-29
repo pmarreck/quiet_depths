@@ -2336,6 +2336,75 @@ at that broken page removed only the step guard and still passed: with no
 frame time saved up, the steps it started were empty, so the clock stood
 still anyway. Both guards hold it, each alone enough.
 
+### The newer toast's rule, moved to Node under a fake clock (2026-11-29)
+
+A side agent noted that the goes-away trial's check of the newer toast
+counted only when the browser drew a frame inside the 90 ms between the
+older toast's time and the newer one's; otherwise it logged that no frame
+fell there and passed. The rule that nothing hid the toast early had the
+same hole without saying so: a wrong hide at the older toast's time, drawn
+only after the newer one's time was up, looks like a timely one. Neither
+can be made reliable in a page with short timings, since a busy browser
+draws a frame only every 100 to 500 ms. You said you prefer Node for this
+kind of determinism.
+
+Built:
+
+- `elm/Toast.elm` exposes its `init`, `update` and `subscriptions`, and its
+  `main` is made of them. `elm/ToastHarness.elm`, test-only like
+  `SimHarness`, runs the same three in a `Platform.worker` and, after every
+  update, reports what the view would draw: the words, whether they are
+  shown, and the message's number. The test build compiles it with
+  `SimHarness`.
+- `tests/toast-timing.test.mjs` drives it under `node:test`'s fake clock,
+  which moves only when the test ticks it. Five tests, about 1 ms each, no
+  real waiting: a toast is up at 99 ms and gone at 100 ms; 4.5 s from the
+  flags; an older toast's timer leaves a newer toast up for the newer one's
+  whole time; the same words again start their time over; a clear hides the
+  toast at once, and a cleared toast's timer leaves the next one up.
+- Elm's outgoing port manager sleeps 0 ms after each batch, so a port's
+  value arrives after a 0 ms timer. Under the fake clock, each reading
+  first runs the timers due now, which does not move the clock.
+- Three broken toasts each fail it: the timer's number check removed (3 of
+  5 tests fail), a fixed 4.5 s ignoring the flags (4 of 5), and a clear
+  that keeps the old number (1 of 5).
+- `tests/alerts.test.mjs` pins that the page's `main` is the same `init`,
+  `update` and `subscriptions` the harness runs, in place of the source
+  patterns the timing tests now prove by behavior.
+- The browser's goes-away trial plots one waypoint and keeps only the rule
+  that holds at any frame rate: at the first frame after its 100 ms, the
+  toast is gone or a newer one replaced it. My first version waited for
+  the toast to be drawn shown and timed out in the gate: under load a
+  100 ms toast can show and hide between two frames, and Elm then draws
+  only its new number, hidden. The probe starts on the number again, as
+  before. The shows-up test, at 4.5 s, is the one that proves a toast is
+  drawn shown.
+- Results: the gate passed (819 tests, all 8 browser checks; the panels
+  check took 12 s). The panels check passed 20 of 20 runs with the new
+  script and 10 of 10 against the new build, at loads of 13 to 24; in 7 of
+  those 30 the 100 ms toast was never drawn shown, and the rule still
+  judged it. A site whose page ignores `?toast-ms=` fails the trial.
+
+While auditing the browser checks for other checks that skip themselves, I
+found one more: the phone's notices paged only `if` they overflowed. In all
+20 runs they did, from the convoy's lamp hail ("Wren hails us. Hold her
+lamp in your scope or tower binoculars within 2.3 km."), which is too long
+for a phone. The game raises that hail once, near the patrol's start, holds
+its notice back for the 18 s its own report shows, and keeps it up until the
+lamp is read, which the check never does. Under load a frame advances the
+patrol by up to 0.5 s and frames come at most about 470 ms apart, so patrol
+time keeps up with real time. The check now requires the overflow, waiting
+up to 60 s for it, and always pages. The other conditions in the browser
+checks choose a mode or put a control in a known state; none skips a check.
+
+Why not jsdom: it would be a new dependency, and the harness needs no DOM,
+because the view is a one-line function of the model whose markup the
+static test pins and the browser check draws. jsdom has no layout and no
+WebGL, so checks that need a real page (sizes, overflow, the 3D views,
+pointer positions on the chart) would stay in the browser anyway. The
+pattern to follow: prove each timing rule against the view's own `update`
+under a fake clock in Node, and leave the browser only what needs one.
+
 ## Recording under the Elm simulation: the design (2026-11-29)
 
 `?record` runs the TypeScript simulation today, because the recorder wraps

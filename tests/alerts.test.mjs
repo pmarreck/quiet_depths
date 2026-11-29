@@ -30,9 +30,11 @@ test('the page decides and words each alert, and the toast hides itself',()=>{
  assert.ok(app.includes("toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});"),'a new patrol clears the toast');
  // The toast's view starts before the page's first possible toast.
  assert.ok(app.indexOf("const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:toastMilliseconds(location.search)});let toastSeq=0;")<app.indexOf("toast('WebGL unavailable"));
- assert.match(toast,/Process\.sleep model\.showFor \|> Task\.perform \(\\_ -> Expired r\.seq\)/);
- assert.match(toast,/init = \\showFor -> \( \{ text = "", shown = False, seq = 0, showFor = showFor \}, Cmd\.none \)/,'the display time is the page\'s, given as the flags');
- assert.match(toast,/Expired seq ->\n\s+if seq == model\.seq then/,'an older message\'s timer leaves a newer one shown');
+ // The page's toast runs the init, update and subscriptions that tests/toast-timing.test.mjs
+ // times under a fake clock: the display time from the flags, and an older toast's timer
+ // leaving a newer one shown.
+ assert.match(toast,/main =\n\s+Browser\.element\n\s+\{ init = init\n\s+, update = update\n\s+, view = view\n\s+, subscriptions = subscriptions\n\s+\}/);
+ assert.match(toast,/init showFor =\n\s+\( \{ text = "", shown = False, seq = 0, showFor = showFor \}, Cmd\.none \)/,'the display time is the page\'s, given as the flags');
  assert.match(ticker,/items\.scene\.width > ticker\.viewport\.width/,'the page-through button shows only while the notices overflow');
 });
 
