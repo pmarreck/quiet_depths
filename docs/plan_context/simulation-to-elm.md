@@ -2335,3 +2335,27 @@ patrol's clock held still": 3.27 s before, 3.93 s after). A first attempt
 at that broken page removed only the step guard and still passed: with no
 frame time saved up, the steps it started were empty, so the clock stood
 still anyway. Both guards hold it, each alone enough.
+
+## Recording under the Elm simulation: the design (2026-11-29)
+
+`?record` runs the TypeScript simulation today, because the recorder wraps
+a synchronous call. The Elm adapter (`typescript/elm-simulation.ts`)
+already has what a recording needs: each call's order changes, computed
+when the page makes the call (`own`, by the order places a test holds
+equal to the recorder's `ORDER_FIELDS`), and calls run in the order made
+(`jobs`).
+
+1. The recorder gets two halves, `begin(name, patrol, args, changes?)` and
+   `end(token, outcome)`; its synchronous `call`, used by the TypeScript
+   path, is built from them. Under Elm the changes are the adapter's own
+   per-call ones, not a diff the recorder takes.
+2. The adapter takes the recorder as an option. It begins each call when
+   the page makes it and ends it when the reply lands, digesting the
+   reply's world before the page's later, unsent orders are laid back
+   over it, which is the world a replay of that call produces.
+3. The page records under the Elm simulation by default; `?record&sim=ts`
+   keeps the TypeScript path while it exists.
+4. A test records play through the Elm adapter on the Node harness and
+   replays the recording through the TypeScript simulation and the worker,
+   requiring the same results and digests; `scripts/record-play.mjs` then
+   adds recordings made under Elm to `tests/recordings/`.
