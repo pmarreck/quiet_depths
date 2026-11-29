@@ -445,3 +445,55 @@ found the cause of the 90 GB compiles: a 0.19.4 regression in unifying two
 extensible records that each add a field, filed upstream as #2370 and fixed
 in the fork by `75340ed8`; its checks now compile quiet_depths. No message
 was sent, since it would only have asked for what is done.
+
+## What math functions of our own would cost (measured 2026-11-28 20:40 EST)
+
+The question: Chrome, Node, and probably Firefox and Safari compute `sin`,
+`exp`, `log` and the like differently in the last digit, so one seed and
+one set of inputs plays out differently in each engine (see
+`simulation-to-elm.md`, "Engines compute transcendental functions
+differently"); co-op across devices would drift. The owner's worry
+(2026-11-28): functions of our own would cost serious performance.
+
+Sameness across engines needs only that every engine run the same
+arithmetic. IEEE 754 makes `+`, `-`, `*`, `/` and `sqrt` exact to the last
+bit in every engine, so functions built from those alone give identical
+results everywhere. Correct rounding is a stronger, costlier property; its
+one extra gift here is that its results equal Chrome's today (Chrome was
+right in 199 of 199 checks), so recordings made in Chrome would keep their
+oracle.
+
+`scripts/math-cost.mjs` counts the simulation's calls to the
+engine-dependent `Math` functions per simulated second, then times 600 s
+patrols (TypeScript simulation, Node 24, at 4x with no feed open, deep and
+silent) with every such call made 4 and 10 times as costly:
+
+| Patrol | Calls per simulated second | Native | Each call 4x | Each call 10x |
+|---|---|---|---|---|
+| recon | 1083 (sin 512, cos 416, hypot 152) | 98 µs | 173 µs | 305 µs |
+| wolf-in-the-henhouse | 966 (sin 458, cos 367, hypot 137) | 106 µs | 167 µs | 280 µs |
+| surface-rescue | 1152 (sin 537, cos 431, hypot 180) | 115 µs | 203 µs | 351 µs |
+| tiebreaker | 1357 (sin 620, cos 495, hypot 237) | 141 µs | 236 µs | 396 µs |
+| big-kahuna | 797 (sin 384, cos 311, hypot 100) | 88 µs | 143 µs | 240 µs |
+
+The times are per simulated second. `sin`, `cos` and `hypot` are over 99%
+of the counted calls; `atan2` and `atan` are a handful. A native call
+costs about 20 ns. The slowed runs include the wrapper's own overhead, so
+they overstate the cost.
+
+What it means: the whole simulation step is a small part of a frame. At
+the fastest time compression (20x), the busiest patrol simulates 20 s per
+real second, about 2.8 ms of work per real second natively. With every
+engine-dependent call 10 times as costly it is about 7.9 ms per real
+second, about 0.13 ms per 60 Hz frame. As a budget: an implementation
+under about 2 µs per call keeps the added cost below 1 ms per frame at
+20x for the counted calls.
+
+Not counted: the `**` operator, which no wrapper can intercept, is also
+engine-dependent for exponents that are not small integers, and the
+simulation uses it for `exp`, `expm1` and `cbrt` (`sim-math.ts`), the sound
+fall-off powers (`acoustics.ts`, per contact per step) and the power
+plant's cubes. Those would need replacing too and add to the count, so the
+per-call budget is better taken as about 1 µs. The rendering's math
+(Three.js, the sea, the sky) needs no sameness and is outside the
+question.
