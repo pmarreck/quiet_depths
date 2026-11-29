@@ -2106,3 +2106,27 @@ it first failed 8 of 30 runs: the patrol had a random seed, and with some
 seeds no military contact showed within 30 s. It now types a fixed seed
 into the briefing (seed 1972; copying it shows the page has it) and
 passed 30 of 30 runs, and still passes against the build before.
+
+## Recon and photographs in Elm (2026-11-29)
+
+The recon panel, the photographs view and the photo dialog's contents are
+Elm views (`ReconPanel`, `PhotoGallery`, `PhotoDialog`), worded by the new
+`typescript/evidence-readings.ts` (tested: the panel's stage and what it
+needs next, a photograph's details by camera, the gallery newest first).
+`photoMetadata` moved there from the page unchanged. A recon request is
+checked as the command it was when it arrives. The gallery's cards are
+keyed by photograph, so a card keeps its element and loaded image as
+others arrive; since each card carries its image, the page sends the
+gallery only when the archive or the view changes, as it rebuilt it
+before. A photograph opens once the dialog view has drawn it.
+
+`scripts/browser-recon-check.mjs`, new and run first on the build before
+as a baseline, works them on a fixed seed (now `beginSeededPatrol` in
+`scripts/cdp.mjs`, which the orbit check shares): the panel at the start,
+choosing the square on the chart with a real click, requesting the task
+and its first stage, the photos view empty, a periscope photograph, its
+card, opening and closing it. Its first draft toggled the periscope,
+which this patrol begins with raised, and then waited on the old state
+before the toggle's order arrived, so the photograph was refused; the
+check now waits for the camera to be ready instead. It passed 30 of 30
+runs against the build.

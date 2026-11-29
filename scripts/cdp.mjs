@@ -158,5 +158,23 @@ export async function beginPatrol(page, url, mission) {
   await page.until(`!document.getElementById('briefing').open`, 60000);
 }
 
+// Begins `mission` with clear storage and a fixed `seed`, typed into the briefing as a player
+// would, so the patrol meets the same contacts every run. Copying the seed shows the page has
+// it before Begin Mission (the check grants the clipboard so the copy cannot fall back).
+export async function beginSeededPatrol(page, site, mission, seed) {
+  await page.clear(site);
+  await page.send('Browser.grantPermissions', {origin: new URL(site).origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']});
+  await page.load(site);
+  await page.until(`document.getElementById('briefing').open && document.querySelector('[data-mission="${mission}"]')`);
+  await page.evaluate(`(() => { const e = document.getElementById('patrol-seed'); e.focus(); e.select(); })()`);
+  await page.send('Input.insertText', {text: String(seed)});
+  await page.evaluate(`document.getElementById('copy-seed').click()`);
+  await page.until(`document.getElementById('seed-status').textContent === 'Copied seed ${seed}.'`);
+  await page.evaluate(`document.querySelector('[data-mission="${mission}"]').click()`);
+  await page.until(`document.querySelector('[data-mission="${mission}"]').getAttribute('aria-pressed') === 'true'`);
+  await page.evaluate(`document.getElementById('start').click()`);
+  await page.until(`!document.getElementById('briefing').open`, 60000);
+}
+
 // The page's console since `from`, or that it stayed quiet.
 export const heardSince = (heard, from = 0) => heard.length > from ? '\n    ' + [...new Set(heard.slice(from))].join('\n    ') : 'quiet';

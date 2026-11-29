@@ -11,7 +11,7 @@
 //   node scripts/browser-orbit-check.mjs CDP_URL SITE_URL [QUERY]
 // scripts/browser-checks.mjs runs it with a browser and server of its own.
 import assert from 'node:assert/strict';
-import {openPage, eventually, heardSince} from './cdp.mjs';
+import {openPage, beginSeededPatrol, eventually, heardSince} from './cdp.mjs';
 
 const [cdp, site, query = ''] = process.argv.slice(2);
 if (!cdp || !site) { console.error('usage: node scripts/browser-orbit-check.mjs CDP_URL SITE_URL [QUERY]'); process.exit(2); }
@@ -30,20 +30,7 @@ const orbit = () => page.evaluate(`(() => {
 })()`);
 
 await page.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
-await page.clear(url);
-await page.send('Browser.grantPermissions', {origin: new URL(site).origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']});
-await page.load(url);
-await page.until(`document.getElementById('briefing').open && document.querySelector('[data-mission="recon"]')`);
-// The seed typed into the briefing; copying it shows the page has it.
-const SEED = 1972;
-await page.evaluate(`(() => { const e = document.getElementById('patrol-seed'); e.focus(); e.select(); })()`);
-await page.send('Input.insertText', {text: String(SEED)});
-await click('#copy-seed');
-await page.until(`document.getElementById('seed-status').textContent === 'Copied seed ${SEED}.'`);
-await click('[data-mission="recon"]');
-await page.until(`document.querySelector('[data-mission="recon"]').getAttribute('aria-pressed') === 'true'`);
-await click('#start');
-await page.until(`!document.getElementById('briefing').open`, 60000);
+await beginSeededPatrol(page, url, 'recon', 1972);
 show('before orbit', await eventually(orbit, o => assert.deepEqual([o.open, o.title, o.tools, o.orbiting], [true, 'Toggle external camera [V]', false, false])));
 
 // Into orbit, pausing and resuming, and zooming.

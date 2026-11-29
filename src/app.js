@@ -39,8 +39,9 @@ import {environmentAt,WEATHER,TIMES,scopeWashed} from './environment.js';
 import {wrapHeading,relativeBearing,scopeBearing,alignScope,canIssue,feedActive,helmFor,setHelmOrder,nudgeHelm,throttleDetent,applyHelmKeys,steerDrone,initialOrbit,orbitDrag,chartTransform,chartWorldAt,panChart,zoomChart,opticalZoomLimit} from './controls.js';
 import {affiliation} from './fleet-action.js';
 import {isSurfaced,droneStatus} from './vehicle-status.js';
+import {reconPanelReading,photoCards,photoMetadata} from './evidence-readings.js';
 import {deg,depthPresets,orderSheetReading,soundToggleReading,headingReading,depthReading,speedReading,soundingsReading,boatReading,droneBayReading,stationReading,logReading,missionReading,operationReading,footerReading,resourceReading,torpedoReading,stationHint} from './panel-readings.js';
-import {reconcileKeyedChildren,patrolNotices,hydrophoneStrength,sonarLayout,SONAR_RANGES,sonarRangeFraction} from './ui.js';
+import {patrolNotices,hydrophoneStrength,sonarLayout,SONAR_RANGES,sonarRangeFraction} from './ui.js';
 import {photoArchive,recordPhoto,recordExposure,restorePhotos,validPhoto} from './photos.js';
 import {captureOptics,captureSatellite,captureSlotPortrait} from './photo-capture.js';
 import {reconStatus,reconAreaForDisplay} from './recon.js';
@@ -81,7 +82,7 @@ if(!playRecording&&new URLSearchParams(location.search).get('sim')!=='ts'){
 let state=await createGame(),view='scope',zoom=1,rate=1,paused=false,selected=null,last=performance.now(),lastUI=0,lastSave=0,lastToast='',resultShown=false,renderClock=0,presentationSeconds=0;
 let chart={x:0,y:0,zoom:1,follow:true,reconArea:null},saved=null,patrolStarted=false;
 let installingBackup=false;
-let orderAxis=null,reconPlacement=false,photoKey='',lossStartedAt=0;const zooms={scope:1,tower:1,gun:1};let library=[];
+let orderAxis=null,reconPlacement=false,galleryKey='',lossStartedAt=0;const zooms={scope:1,tower:1,gun:1};let library=[];
 let difficulty=patrolDifficulty();
 try{difficulty=patrolDifficulty(JSON.parse(localStorage.getItem('quiet-depths-difficulty-v1')));}catch{}
 let previousView='scope';
@@ -243,7 +244,7 @@ async function start(setup=null,snapshot=null,station=null){
   const images=new Set(library.map(p=>p.image)),addition=photoArchive(state).filter(p=>!images.has(p.image));
   if(addition.length){const combined={photoArchive:library};for(const p of addition)recordPhoto(combined,p);}
  }
- state.photoArchive=library.length?library:photoArchive(state);photoKey='';reconPlacement=false;document.body.classList.remove('loss');$('loss-layer').classList.add('hidden');
+ state.photoArchive=library.length?library:photoArchive(state);galleryKey='';reconPlacement=false;document.body.classList.remove('loss');$('loss-layer').classList.add('hidden');
  chart={x:state.x,y:state.y,zoom:state.search&&!state.search.located?.4:1,follow:true,reconArea:state.recon.area};saved=null;resultShown=false;lastToast='';toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});setRate(1);$('briefing').close();setView(scene?(isSurfaced(state)?'tower':'scope'):'sonar');setPaused(false);persist();
  if(station)applyStation(station);
 }
@@ -920,8 +921,6 @@ function updateUI(){
  $('pause').textContent=(paused?'RESUME':'PAUSE')+' · '+keyLabel(bindings.Escape).toUpperCase();
  $('pause').title='Pause or resume ['+keyLabel(bindings.Escape)+']';
  document.querySelector('[data-view=drone]').classList.toggle('hidden',!s.difficulty.drone);
- $('show-recon-chart').classList.toggle('hidden',!s.difficulty.satellite);
- $('recon-panel').classList.toggle('hidden',!s.difficulty.satellite);
  missionBlock.ports.missionReading.send(missionReading(s,m,objective,extract,pickup));
  {const able=enabled=>canIssue(s,context())&&enabled();
   operationCard.ports.operationReading.send({...operationReading(s,objective.advice),startEnabled:able(operationOrders['start-rescue'].enabled),
@@ -1289,16 +1288,26 @@ function beginReconArea(){
 function initializeExtras(){
  renderSound();responsiveTools();window.addEventListener('resize',()=>{held.clear();drag=null;responsiveTools();updateUI();});
  all('[data-close-drawer]').forEach(b=>b.onclick=closeDrawer);all('[data-order]').forEach(b=>b.onclick=()=>openOrder(b.dataset.order));
- $('show-recon-chart').onclick=()=>{closeDrawer();setView('chart');if(!chart.reconArea&&!state.recon.area)beginReconArea();};
- bindCommand('request-recon','click',()=>requestRecon(state,chart.reconArea).then(queued=>{if(queued){setRate(1);toast('Recon task queued. Radio uplink needs 15 m or less; reception holds below 30 m.');persist();}}),()=>!!chart.reconArea&&reconStatus(state).canRequest);
- $('close-photo').onclick=()=>$('photo-dialog').close();$('photo-gallery').onclick=e=>{const button=e.target.closest('[data-photo]');if(!button)return;const photo=photoArchive(state).find(p=>String(p.id)===button.dataset.photo);if(!photo)return;$('photo-full').src=photo.image;$('photo-title').textContent=photo.caption;$('photo-meta').textContent=photoMetadata(photo);$('photo-dialog').showModal();updateUI();sound.update();};
+ for(let i=0;i<36;i++){const bubble=document.createElement('i');bubble.style.setProperty('--x',((i*61.803)%100)+'%');bubble.style.setProperty('--size',(7+i%8*4)+'px');bubble.style.setProperty('--duration',(5+i%7*.7)+'s');bubble.style.setProperty('--delay',(-i%13*.47)+'s');$('loss-bubbles').appendChild(bubble);}
  for(let i=0;i<36;i++){const bubble=document.createElement('i');bubble.style.setProperty('--x',((i*61.803)%100)+'%');bubble.style.setProperty('--size',(7+i%8*4)+'px');bubble.style.setProperty('--duration',(5+i%7*.7)+'s');bubble.style.setProperty('--delay',(-i%13*.47)+'s');$('loss-bubbles').appendChild(bubble);}
 }
-function photoMetadata(p){const time=Math.floor(p.takenAt/60)+'m '+Math.floor(p.takenAt%60)+'s';return(p.source==='scope'?'PERISCOPE':p.source==='drone'?'ROV CAMERA':'ORBITAL RECON')+' · CAPTURE '+time+(Number.isFinite(p.receivedAt)?' · RECEIVED '+Math.floor(p.receivedAt/60)+'m '+Math.floor(p.receivedAt%60)+'s':'')+(p.source==='satellite'?' · '+Math.round(p.coverage*100)+'% COVERAGE'+(p.night?' · LIGHTS ONLY':''):' · '+deg(p.bearing||0)+'° · '+Math.round(p.depth||0)+' m');}
-function updateGallery(){
- const archive=photoArchive(state),key=archive.map(p=>p.id).join(',');if(key===photoKey)return;photoKey=key;
- reconcileKeyedChildren($('photo-gallery'),[...archive].reverse(),p=>p.id,()=>{const button=document.createElement('button');button.className='photo-card';button.appendChild(document.createElement('img'));button.appendChild(document.createElement('strong'));button.appendChild(document.createElement('small'));return button;},(button,p)=>{button.dataset.photo=p.id;button.children[0].src=p.image;button.children[0].alt=p.caption;button.children[0].loading='lazy';button.children[1].textContent=p.caption;button.children[2].textContent=photoMetadata(p);});
-}
+// The recon panel, the photographs and the photo dialog are Elm views; the page words them, checks
+// a recon request as the command it is, and opens and closes the photo dialog.
+const reconView=globalThis.Elm.ReconPanel.init({node:$('recon-root')});
+const reconRequest={enabled:()=>!!chart.reconArea&&reconStatus(state).canRequest,run:()=>requestRecon(state,chart.reconArea).then(queued=>{if(queued){setRate(1);toast('Recon task queued. Radio uplink needs 15 m or less; reception holds below 30 m.');persist();}})};
+reconView.ports.reconOrder.subscribe(kind=>{
+ if(kind==='request'&&view!=='orbit'&&canIssue(state,context())&&reconRequest.enabled())reconRequest.run();
+ else if(kind==='chart'){closeDrawer();setView('chart');if(!chart.reconArea&&!state.recon.area)beginReconArea();}
+ updateUI();
+});
+const galleryView=globalThis.Elm.PhotoGallery.init({node:$('gallery-root')}),photoView=globalThis.Elm.PhotoDialog.init({node:$('photo-dialog-root')});
+galleryView.ports.galleryOpen.subscribe(id=>{
+ const photo=photoArchive(state).find(p=>String(p.id)===id);if(!photo)return;
+ photoView.ports.photoReading.send({image:photo.image,title:String(photo.caption??''),details:photoMetadata(photo)});
+ // The dialog opens once the view has drawn the photograph, at the next frame.
+ requestAnimationFrame(()=>{$('photo-dialog').showModal();updateUI();sound.update();});
+});
+photoView.ports.photoClose.subscribe(()=>$('photo-dialog').close());
 function updateExtras(s,env,v){
  document.body.dataset.station=view;$('pause').dataset.short=paused?'Resume':'Pause';
  const compact=compactLayout.matches,ds=droneStatus(s),rov=view==='drone',below=getSoundings(s,rov&&ds.deployed).belowKeel;
@@ -1335,8 +1344,8 @@ function updateExtras(s,env,v){
     label:rov?'Requested ROV speed':'Submarine throttle',vertical:!rovTouch,actual:clamp(((rov||v.speed<=0?v.speed:v.speed*17/SURFACE_KNOTS)-min)/(max-min)*100,0,100),title:rov?'Requested ROV speed':engineHint},
    stepsEnabled:canIssue(s,context())&&pilotEnabled(),held:[...keys],rovStop:rovTouch});}
  orderSheet.ports.orderSheetReading.send({...orderSheetReading(orderAxis,v,rov,s.noise),enabled:canIssue(s,context())&&pilotEnabled(),handled:orderSheetHandled});
- const rs=reconStatus(s);$('recon-title').textContent=rs.title.toUpperCase();$('recon-detail').textContent=rs.detail+(reconPlacement?' Tap the chart to place the square.':!chart.reconArea?' Select a search square first.':'')+(rs.cooldownRemaining>0&&['complete','idle'].includes(rs.phase)?' Next task in '+Math.ceil(rs.cooldownRemaining)+' s.':'');$('recon-link').textContent=rs.linkLabel+(rs.phase==='idle'?'':' · '+Math.round(rs.progress*100)+'%');$('recon-progress').style.width=rs.progress*100+'%';$('recon-progress').parentElement.setAttribute('aria-valuenow',String(Math.round(rs.progress*100)));$('recon-panel').classList.toggle('loading',!['idle','complete','failed'].includes(rs.phase));$('recon-panel').dataset.phase=rs.phase;
- $('photo-gallery').classList.toggle('hidden',view!=='photos'||!photoArchive(s).length);$('photo-empty').classList.toggle('hidden',view!=='photos'||!!photoArchive(s).length);updateGallery();
+ reconView.ports.reconReading.send(reconPanelReading(s,reconPlacement,!!chart.reconArea,canIssue(s,context())&&reconRequest.enabled()));
+ {const archive=photoArchive(s),key=archive.map(p=>p.id).join(',')+'|'+(view==='photos');if(key!==galleryKey){galleryKey=key;galleryView.ports.galleryReading.send({shown:view==='photos',photos:photoCards(archive)});}}
  if(view==='photos'){$('view-message').classList.add('hidden');$('scope-overlay').style.display='none';}
  if(s.status==='lost'){const e=lossPresentation(s,(performance.now()-lossStartedAt)/1000,view);$('loss-layer').classList.toggle('hidden',!e.active);}
 }
@@ -1346,13 +1355,13 @@ function drawReconArea(c,sx,sy,k){
 }
 let reconCaptureAttempt=0;
 function expose(p){
- try{if(!scene)throw new Error('Camera unavailable');const r=vp.getBoundingClientRect();scene.resize(r.width,r.height);scene.render(state,p.source,zoom,state.time,undefined,presentationSeconds);const photo=recordExposure(state,p,()=>captureOptics(scene,p.source==='scope'?state.systems.periscope:state.drone.camera));if(photo){persist();photoKey='';toast('Photograph archived in Photos.');}else toast('Camera image unavailable. Exposure was not archived.');}catch(error){console.warn('Camera capture unavailable',error);toast('Camera capture failed. Try another exposure.');}
+ try{if(!scene)throw new Error('Camera unavailable');const r=vp.getBoundingClientRect();scene.resize(r.width,r.height);scene.render(state,p.source,zoom,state.time,undefined,presentationSeconds);const photo=recordExposure(state,p,()=>captureOptics(scene,p.source==='scope'?state.systems.periscope:state.drone.camera));if(photo){persist();galleryKey='';toast('Photograph archived in Photos.');}else toast('Camera image unavailable. Exposure was not archived.');}catch(error){console.warn('Camera capture unavailable',error);toast('Camera capture failed. Try another exposure.');}
 }
 function captureEvidence(){
  const r=state.recon;if(!scene||r.phase!=='complete'||!r.packet||state.reconArchivedSequence>=r.sequence||performance.now()<reconCaptureAttempt)return;
  const existing=photoArchive(state).some(p=>p.reconId===r.packet.id&&p.seed===state.patrol.seed&&p.takenAt===r.packet.capturedAt);if(existing){state.reconArchivedSequence=r.sequence;return;}
  reconCaptureAttempt=performance.now()+5000;
- try{const image=captureSatellite(scene,state,r.packet);if(image){recordPhoto(state,{source:'satellite',image,takenAt:r.packet.capturedAt,receivedAt:r.packet.receivedAt,caption:'CLASSIFIED · '+(r.packet.night?'Night lights':'Surface reconnaissance'),night:r.packet.night,coverage:r.packet.coverage,area:r.packet.area,reconId:r.packet.id,seed:state.patrol.seed,mission:state.mission});state.reconArchivedSequence=r.sequence;persist();photoKey='';toast('Reconnaissance image archived in Photos.');}}catch(error){console.warn('Reconnaissance camera unavailable',error);toast('Image rendering unavailable. The timestamped contact report is still on the chart.');}
+ try{const image=captureSatellite(scene,state,r.packet);if(image){recordPhoto(state,{source:'satellite',image,takenAt:r.packet.capturedAt,receivedAt:r.packet.receivedAt,caption:'CLASSIFIED · '+(r.packet.night?'Night lights':'Surface reconnaissance'),night:r.packet.night,coverage:r.packet.coverage,area:r.packet.area,reconId:r.packet.id,seed:state.patrol.seed,mission:state.mission});state.reconArchivedSequence=r.sequence;persist();galleryKey='';toast('Reconnaissance image archived in Photos.');}}catch(error){console.warn('Reconnaissance camera unavailable',error);toast('Image rendering unavailable. The timestamped contact report is still on the chart.');}
 }
 
 initializeExtras();
