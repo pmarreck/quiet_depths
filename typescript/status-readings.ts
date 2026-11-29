@@ -46,3 +46,9 @@ export function viewMessage(s: Boat & {depth: number; systems: {periscope: numbe
   if (['remote', 'return'].includes(s.drone.mode)) return say('ROV CAMERA OFFLINE', 'Remote helm and recall remain available.');
   return say('DRONE STOWED', droneDeployReason(s) || 'Deploy at ≤3 knots, down to 280 meters. Keep within 100 m.');
 }
+
+export interface PingReading {face: string; key: string; enabled: boolean}
+// The sonar's ping button: recharging with the seconds left, or ready with the key that pings.
+export function pingReading(cooldown: number, key: string, enabled: boolean): PingReading {
+  return cooldown > 0 ? {face: `RECHARGING ${Math.ceil(cooldown)}s`, key: '', enabled} : {face: 'ACTIVE PING ', key, enabled};
+}

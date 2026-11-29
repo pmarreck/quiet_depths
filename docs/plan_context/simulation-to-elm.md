@@ -2166,3 +2166,30 @@ layer's bubbles, instead of with nothing, so the loss layer made 72
 bubbles rather than 36. The status check now counts them (it showed 72 on
 that build and 36 on this one), and a static test requires the loop once.
 No other adjacent line in the page repeats.
+
+## The sonar's ping, and what stays the page's (2026-11-29)
+
+The sonar's ping button is an Elm view, `PingButton`, worded by
+`pingReading` (tested): ready with the key that pings, or recharging with
+the seconds left; a ping is checked as the command it is when it arrives.
+The status check, baselined on the build before, presses it. With the
+page no longer writing markup, its HTML-escaping helper went too (Elm
+escapes text).
+
+What the page still writes directly is not interface Elm should draw, and
+stays the page's by decision:
+
+- graphics surfaces the page renders every frame: the 3D world, the
+  tactical plot, the hydrophone trace, the periscope and lens overlays and
+  the damage flash (a canvas or WebGL surface is drawn, not described);
+- presentational effects with no interaction: the hull cracks, the loss
+  layer and its bubbles, the drawer's backdrop;
+- the speed presets' fieldset, a container the page moves between the
+  helm and the phone's sheet around the telegraph's own Elm view;
+- data attributes on the viewport (station, weather, lightning, the sim's
+  clock) that the stylesheets and the browser checks read.
+
+Every control and every worded part of the interface is now an Elm view
+worked by a browser check, which closes the stage "Move the remaining game
+UI to Elm". Next on the plan: app.js to strict TypeScript, now that it
+mostly wires views to the simulation.

@@ -40,7 +40,7 @@ import {wrapHeading,relativeBearing,scopeBearing,alignScope,canIssue,feedActive,
 import {affiliation} from './fleet-action.js';
 import {isSurfaced,droneStatus} from './vehicle-status.js';
 import {reconPanelReading,photoCards,photoMetadata} from './evidence-readings.js';
-import {pauseReading,powerStatus as powerLine,boatResources,serviceRecordText,viewMessage} from './status-readings.js';
+import {pauseReading,powerStatus as powerLine,boatResources,serviceRecordText,viewMessage,pingReading} from './status-readings.js';
 import {deg,depthPresets,orderSheetReading,soundToggleReading,headingReading,depthReading,speedReading,soundingsReading,boatReading,droneBayReading,stationReading,logReading,missionReading,operationReading,footerReading,resourceReading,torpedoReading,stationHint} from './panel-readings.js';
 import {patrolNotices,hydrophoneStrength,sonarLayout,SONAR_RANGES,sonarRangeFraction} from './ui.js';
 import {photoArchive,recordPhoto,recordExposure,restorePhotos,validPhoto} from './photos.js';
@@ -59,7 +59,6 @@ import {serviceRecord} from './service-record.js';
 import {extractionPrompt,partialCredit} from './early-end.js';
 import {patrolReport} from './patrol-report.js';
 const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)];
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // The brief message at the foot of the screen, an Elm view that hides it
 // after 4.5 seconds; started first, since the page may need it at once.
 const toastView=globalThis.Elm.Toast.init({node:$('toast-root')});let toastSeq=0;
@@ -640,7 +639,9 @@ function takePhoto(){
 }
 function doPing(){if(!canIssue(state,context()))return;ping(state).then(pinged=>{if(pinged){sound.tone('ping');setRate(1);}else toast(operatingFraction(state.systems.sonar)?'Sonar capacitors recharging.':'Sonar array offline.');updateUI();});}
 function silent(forceBoat=false){if(!canIssue(state,context())||view==='drone'&&!forceBoat)return;state.silent=!state.silent;if(state.silent){state.targetSpeed=clamp(state.targetSpeed,-3,3);log(state,'Rig for silent running. Maximum three knots.');}updateUI();}
-bindCommand('ping','click',doPing,()=>state.pingCooldown===0&&operatingFraction(state.systems.sonar)>0);
+// The sonar's ping button is an Elm view; a ping is checked as the command it is when it arrives.
+const pingView=globalThis.Elm.PingButton.init({node:$('ping-root')}),pingCommand={enabled:()=>state.pingCooldown===0&&operatingFraction(state.systems.sonar)>0};
+pingView.ports.pingOrder.subscribe(()=>{if(view!=='orbit'&&canIssue(state,context())&&pingCommand.enabled())doPing();updateUI();});
 function routeDieselPower(mode){
  if(!isDieselMode(mode))return;
  state.dieselMode=mode;
@@ -988,7 +989,7 @@ function updateUI(){
  $('viewport').dataset.visibleBolt=String(!!scene?.boltVisible);
  const droneSounding=view==='drone'&&['remote','return'].includes(s.drone.mode),seabed=getSoundings(s,droneSounding);
  soundingsStrip.ports.soundingsReading.send(soundingsReading(seabed,droneSounding,env.wind));
- $('ping').innerHTML=s.pingCooldown>0?`RECHARGING ${Math.ceil(s.pingCooldown)}s`:'ACTIVE PING <kbd>'+esc(keyLabel(bindings.KeyG))+'</kbd>';
+ pingView.ports.pingReading.send(pingReading(s.pingCooldown,keyLabel(bindings.KeyG),canIssue(s,context())&&pingCommand.enabled()));
  const lampContact=matchingBearing(s.convoy?.pin,s,s.time,s.contacts);
  const contactModels=s.contacts.map(c=>{const {range,bearing}=sonarReading(s,c);return{id:c.id,selected:selected===c.id,icon:c.identified?(c.kind==='escort'?'⌁':c.kind==='fishing'?'△':'◇'):c.kind==='sub'?'◆':'◌',title:c.label+(c.identified?' · '+c.name:''),detail:(c.fix?.source==='lamp'?'LAMP FIX · '+Math.round(s.time-c.fix.time)+' s old':c.id===lampContact?'POSSIBLE SUB · LAMP + PASSIVE':affiliation(c)||(c.kind==='sub'?'SUBMARINE':'UNCLASSIFIED'))+' · '+(range===null?'RANGE ?':(range/1000).toFixed(1)+' KM'),bearing:deg(relativeBearing(bearing,s.heading))+'° R'};});
  const tracks=s.torpedoTracks.map(t=>({id:String(t.id),text:'T'+t.id+' · Torpedo · '+Math.round(distance(s,t))+' m range · '+t.depth+' m depth · '+t.speed+' kn · '+(t.course===null?'Ping again for course':deg(t.course)+'° true')+(s.time-t.time>8?' · Last heard':'')}));

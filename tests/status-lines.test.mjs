@@ -61,3 +61,14 @@ test('the page sends the lines once a frame, and at once when the service record
 test('the loss layer\'s bubbles are made once', () => {
   assert.equal([...app.matchAll(/\$\('loss-bubbles'\)\.appendChild\(bubble\)/g)].length, 1, 'a page patch once duplicated the loop (2026-11-29)');
 });
+
+test('the ping button is ready with its key, or recharging with the seconds left, and a ping is checked when it arrives', async () => {
+  const {pingReading} = await import('../src/status-readings.js');
+  assert.deepEqual(pingReading(0, 'G', true), {face: 'ACTIVE PING ', key: 'G', enabled: true});
+  assert.deepEqual(pingReading(14.2, 'G', false), {face: 'RECHARGING 15s', key: '', enabled: false});
+  const page = await read('src/index.html'), view = await read('elm/PingButton.elm');
+  assert.match(page, /<div class="sonar-actions"><span id="ping-root"><\/span><small>Reveals range\. Reveals you\.<\/small><\/div>/);
+  assert.ok(app.includes("pingView.ports.pingOrder.subscribe(()=>{if(view!=='orbit'&&canIssue(state,context())&&pingCommand.enabled())doPing();updateUI();});"));
+  assert.match(view, /button \[ type_ "button", id "ping", attribute "data-command" "true", disabled \(not r\.enabled\), onClick Ping \]/);
+  assert.ok(flake.includes('elm/PingButton.elm'));
+});

@@ -1,5 +1,6 @@
 // Works the status lines in a real browser: the briefing's service record,
-// the pause button both ways, the power and helm status, the periscope's
+// the pause button both ways, the sonar's ping button (ready with its key,
+// then recharging), the power and helm status, the periscope's
 // offline message when the mast is lowered (naming the key that raises it,
 // and the new key once it is rebound), and the phone's boat resources. The
 // instant replay's event line needs a hit to replay and is left to
@@ -41,6 +42,12 @@ await click('#pause');
 show('paused', await eventually(status, s => assert.deepEqual([s.pause, s.pauseLabel, s.pauseShort, s.paused], ['RESUME · ESC', 'Resume patrol', 'Resume', true])));
 await click('#pause');
 show('resumed', await eventually(status, s => assert.deepEqual([s.pause, s.pauseLabel, s.pauseShort, s.paused], ['PAUSE · ESC', 'Pause patrol', 'Pause', false])));
+
+// The sonar's ping button: ready with its key, then recharging after a ping.
+const ping = () => page.evaluate(`(() => { const b = document.getElementById('ping'); return {face: b.innerText.replace(/\\s+/g, ' ').trim(), key: b.querySelector('kbd')?.textContent ?? null, disabled: b.disabled}; })()`);
+show('ping ready', await eventually(ping, p => assert.deepEqual(p, {face: 'ACTIVE PING G', key: 'G', disabled: false})));
+await click('#ping');
+show('pinged', await eventually(ping, p => { assert.match(p.face, /^RECHARGING \d+s$/); assert.deepEqual([p.key, p.disabled], [null, true]); }));
 
 // The periscope lowered: its view says so, and names the key that raises it.
 await click('[data-view="scope"]');
