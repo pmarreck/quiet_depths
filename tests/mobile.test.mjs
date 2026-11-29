@@ -57,3 +57,16 @@ test('the phone\'s drawer tabs, time rate and sub actions are drawn by Elm views
  assert.ok(app.includes("enabled:{engine:able(boatOrders.engine),silent:able(boatOrders.silent),stop:able(boatOrders.stop),decoy:able(boatOrders.decoy),repair:able(boatOrders.repair),diesel:able(boatOrders.dieselMode)}"));
  assert.ok(app.includes("function openDrawer(next){drawer=next;document.body.dataset.drawer=next;$('drawer-backdrop').classList.remove('hidden');sendFooter();}"),'the page still opens the drawers, which its stylesheets follow');
 });
+
+test('the phone\'s watch strip is drawn by its Elm view from the page\'s wording',async()=>{
+ const strip=await read('elm/WatchStrip.elm');
+ assert.match(page,/<div id="watch-strip-root"><\/div>/);
+ assert.doesNotMatch(page,/id="watch-(time|elapsed|limit)"|class="watch-strip"/);
+ assert.ok(!/\$\('watch-(time|elapsed|limit)'\)/.test(app),'the page no longer writes the strip');
+ assert.ok(flake.includes('elm/WatchStrip.elm'));
+ assert.ok(app.includes("watchStrip.ports.watchReading.send({time:env.date+' '+clock+'Z',elapsed:String(Math.floor(s.time/60)).padStart(2,'0')+':'+String(Math.floor(s.time%60)).padStart(2,'0'),limit:limit+' m'});"));
+ assert.match(strip,/div \[ class "watch-strip" \]/);
+ assert.match(strip,/node "time" \[ id "watch-time", attribute "aria-label" "Ship date and time in UTC" \] \[ text r\.time \]/);
+ assert.match(strip,/\[ text "Patrol ", node "time" \[ id "watch-elapsed" \] \[ text r\.elapsed \] \]/);
+ assert.match(strip,/\[ text "Depth limit ", b \[ id "watch-limit" \] \[ text r\.limit \] \]/);
+});

@@ -1645,3 +1645,11 @@ Candidates still open: a timing-dependent warning from the Elm adapter (a
 field written outside the orders), the report dialog's delayed opening
 meeting the briefing's reopen path, and the browser's own warnings under
 load. Every run now keeps its full log until the message recurs.
+
+## The watch strip in Elm (2026-11-28)
+
+The phone's strip under the top bar (the ship's date and time in UTC, the
+patrol's elapsed time, the depth limit) is an Elm view, `WatchStrip`; the
+page words the three figures each frame and sends them. The panels check
+reads it at a phone's size (shown, the date as `12 JUN 1972 0600Z`, the
+elapsed time running, the limit in meters).

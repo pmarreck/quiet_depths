@@ -122,6 +122,15 @@ assert.deepEqual(phone, {heading: 'none', tubes: 'none', gun: 'block'});
 const vitals = show('phone vitals', await page.evaluate(`[...document.querySelectorAll('#mobile-vitals > *')].map(e => e.textContent)`));
 assert.deepEqual(vitals.slice(0, 3).map(t => t.split(' ')[0]), ['H', 'Bat', 'O₂']);
 assert.match(vitals[3], /^Keel \d+m$/);
+// The watch strip: the ship's date and time, the patrol's elapsed time, which runs, and the depth limit.
+const watch = () => page.evaluate(`({shown: getComputedStyle(document.querySelector('.watch-strip')).display, time: document.getElementById('watch-time').textContent,
+  elapsed: document.getElementById('watch-elapsed').textContent, limit: document.getElementById('watch-limit').textContent})`);
+const watched = show('watch strip', await watch());
+assert.equal(watched.shown, 'flex');
+assert.match(watched.time, /^\d{1,2} [A-Z]{3} \d{4} \d{4}Z$/);
+assert.match(watched.elapsed, /^\d{2,}:\d{2}$/);
+assert.match(watched.limit, /^\d+ m$/);
+await page.until(`document.getElementById('watch-elapsed').textContent !== ${JSON.stringify(watched.elapsed)}`, 5000);
 // The fixed helm: its figures, a step held, the speed lever and the order sheet.
 const helm = () => page.evaluate(`({actual: document.getElementById('mobile-heading-actual').textContent, heading: document.getElementById('mobile-heading-requested').textContent,
   speed: document.getElementById('mobile-speed-requested').textContent, held: !!document.querySelector('#mobile-fixed-helm [data-key].held')})`);

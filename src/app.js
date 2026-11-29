@@ -296,7 +296,7 @@ const gunControl=globalThis.Elm.GunControl.init({node:$('gun-control-root')});
 const contactsPanel=globalThis.Elm.ContactsPanel.init({node:$('contacts-panel-root')});
 // The alerts: the red beacon, the patrol notices and the orbit camera's pressure alarm.
 const mobileVitals=globalThis.Elm.MobileVitals.init({node:$('mobile-vitals-root')}),mobileHelm=globalThis.Elm.MobileHelm.init({node:$('mobile-fixed-helm-root')});
-const mobileFooter=globalThis.Elm.MobileFooter.init({node:$('mobile-footer-root')}),mobileBoat=globalThis.Elm.MobileBoatActions.init({node:$('mobile-boat-actions-root')}),patrolReportView=globalThis.Elm.PatrolReport.init({node:$('patrol-report-root')});
+const mobileFooter=globalThis.Elm.MobileFooter.init({node:$('mobile-footer-root')}),mobileBoat=globalThis.Elm.MobileBoatActions.init({node:$('mobile-boat-actions-root')}),patrolReportView=globalThis.Elm.PatrolReport.init({node:$('patrol-report-root')}),watchStrip=globalThis.Elm.WatchStrip.init({node:$('watch-strip-root')});
 // The report's only order: another patrol, from the briefing.
 patrolReportView.ports.reportOrder.subscribe(()=>{$('result-dialog').close();openBriefing();});
 // A drawer's tab opens it, or closes it if open; the rate steps 1×, 5×, 20× and back.
@@ -902,9 +902,7 @@ function updateUI(){
  const hint=stationHint(view,active,photoArchive(s).length);
  const range=drone?(active?`HDG ${deg(v.heading)}° · ${v.speed.toFixed(1)} KN · ${v.depth.toFixed(0)} M`:''):view==='chart'?`ZOOM ${chart.zoom.toFixed(1)}×`:'VISIBILITY '+(env.opticalRange/1000).toFixed(1)+' KM';
  const clock=new Date(Math.floor(env.hour*3600)*1000).toISOString().slice(11,16).replace(':','');
- $('watch-time').textContent=env.date+' '+clock+'Z';
- $('watch-elapsed').textContent=String(Math.floor(s.time/60)).padStart(2,'0')+':'+String(Math.floor(s.time%60)).padStart(2,'0');
- $('watch-limit').textContent=limit+' m';
+ watchStrip.ports.watchReading.send({time:env.date+' '+clock+'Z',elapsed:String(Math.floor(s.time/60)).padStart(2,'0')+':'+String(Math.floor(s.time%60)).padStart(2,'0'),limit:limit+' m'});
  stationStrip.ports.stationReading.send(stationReading(s,env,clock));
  $('viewport').dataset.weather=env.weatherId;$('viewport').dataset.dayPhase=env.phase;$('viewport').dataset.lightningActive=String(env.flash>.1);$('viewport').dataset.simSeconds=s.time.toFixed(2);
  $('viewport').dataset.lastLightning=s.lightning.at(-1)?.id||'';$('viewport').dataset.heardThunder=s.acoustics.filter(a=>a.type==='thunder'&&a.heard).length;
