@@ -2130,3 +2130,31 @@ which this patrol begins with raised, and then waited on the old state
 before the toggle's order arrived, so the photograph was refused; the
 check now waits for the camera to be ready instead. It passed 30 of 30
 runs against the build.
+
+## Status lines in Elm (2026-11-29)
+
+The pause button, the power and helm status, the phone's boat resources,
+the service record, the instant replay's event and the message an optical
+station shows when its view is offline are one Elm view, `StatusLines`,
+started per group, worded by the new `typescript/status-readings.ts`
+(tested). The page keeps their latest words and sends them once a frame,
+or at once when the service record or the replay's event changes. The
+phone's resources line read the power status back out of the page's
+markup; it now takes the power status the page holds.
+
+A bug found on the way, shown red first: the lowered periscope's message
+said "Press P to raise it." whatever key the mast was bound to. The
+message now names the bound key. `scripts/browser-status-check.mjs`, new,
+failed on the build before at exactly that step (rebinding the mast to Y
+still said P) and passes on this one; it works the service record, the
+pause button both ways, the power and helm status, the offline message
+and its key, and the phone's resources line. The instant replay's event
+needs a hit to replay and is left to the wiring test.
+
+Looped, it failed 1 of 30 runs with a console warning: the offline
+worker's registration was aborted. The check had loaded the page once to
+read the service record and then cleared storage again for the seeded
+start, which unregisters service workers while the first page was still
+registering its own. The service record's element is drawn while the
+briefing is closed, so the check now reads it after the one clear in the
+seeded start, and passed 40 of 40.

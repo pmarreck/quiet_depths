@@ -1,0 +1,59 @@
+// The status lines: worded by typescript/status-readings.ts, drawn by
+// elm/StatusLines.elm started per group, the page sending them once a frame.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {pauseReading, powerStatus, boatResources, serviceRecordText, viewMessage} from '../src/status-readings.js';
+import {propulsion} from '../src/power-plant.js';
+import {createGame} from '../src/sim.js';
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/StatusLines.elm', 'flake.nix'].map(read));
+
+test('the pause button names its key, and what pressing it will do', () => {
+  assert.deepEqual(pauseReading(false, 'Esc'), {text: 'PAUSE · ESC', title: 'Pause or resume [Esc]', label: 'Pause patrol', short: 'Pause'});
+  assert.deepEqual(pauseReading(true, 'Q'), {text: 'RESUME · Q', title: 'Pause or resume [Q]', label: 'Resume patrol', short: 'Resume'});
+});
+
+test('the power status, the phone\'s resources and the service record read as before', () => {
+  const s = createGame('recon', 1972), plant = propulsion(s);
+  assert.equal(powerStatus(s, plant), 'BATTERY POWER');
+  assert.equal(powerStatus({...s, engine: 'diesel', depth: 30}, plant), 'INTAKE SUBMERGED');
+  assert.equal(powerStatus({...s, engine: 'diesel', depth: 0, fuel: 0}, plant), 'NO FUEL');
+  assert.match(boatResources(s, 'BATTERY POWER'), /^FUEL \d+\/\d+% · BATTERY \d+\/\d+% · OXYGEN \d+% · BATTERY POWER · \d+\.\d kn available$/);
+  assert.equal(boatResources({...s, silent: true}, 'X').split(' · ').at(-1), Math.min(3, propulsion(s).ahead).toFixed(1) + ' kn available', 'running silent caps the speed at 3 knots');
+  assert.equal(serviceRecordText({ships: 4, submarines: 1, doubleHunts: 0}), '4 ships sunk · 1 submarines sunk · 0 two-submarine patrols');
+});
+
+test('an offline view says why, and a lowered periscope names the key that raises it, even rebound', () => {
+  const s = createGame('recon', 1972);
+  assert.deepEqual(viewMessage({...s, depth: 12, systems: {...s.systems, periscope: 100}}, 'scope', true, 'Y'),
+    {shown: true, headline: 'PERISCOPE OFFLINE', detail: 'The mast is lowered. ', keyHint: 'Press Y to raise it.', touchHint: 'Choose Raise Scope to raise it.'});
+  assert.equal(viewMessage({...s, depth: 40}, 'scope', true, 'P').detail, 'Rise to 15 meters or less to look.');
+  assert.equal(viewMessage({...s, systems: {...s.systems, periscope: 10}}, 'scope', true, 'P').detail, 'Flooded optics. The scope needs 20% condition to operate.');
+  assert.deepEqual([viewMessage(s, 'gun', false, 'P').headline, viewMessage(s, 'tower', false, 'P').headline], ['DECK GUN OFFLINE', 'CONNING TOWER OFFLINE']);
+  assert.deepEqual(viewMessage({...s, drone: {...s.drone, mode: 'lost', lostReason: 'Tether <cut> & lost'}}, 'drone', true, 'P').detail, 'Tether <cut> & lost', 'the reason is text, which Elm escapes');
+  assert.equal(viewMessage({...s, drone: {...s.drone, mode: 'remote'}}, 'drone', true, 'P').headline, 'ROV CAMERA OFFLINE');
+  assert.equal(viewMessage(s, 'drone', true, 'P').headline, 'DRONE STOWED');
+});
+
+test('the lines are drawn by their Elm view, started per group where the page drew them', () => {
+  for (const group of ['pause', 'engine', 'helm', 'resources', 'service', 'replay', 'message']) {
+    assert.match(page, new RegExp(`id="status-${group}-root"`), group);
+    assert.ok(app.includes(`['${group}','status-${group}-root']`), group);
+  }
+  assert.doesNotMatch(page, /id="(pause|engine-status|helm-status|mobile-boat-resources|service-record|replay-event|view-message)"/);
+  assert.doesNotMatch(app, /\$\('(pause|engine-status|helm-status|mobile-boat-resources|service-record|replay-event|view-message)'\)/);
+  assert.ok(flake.includes('elm/StatusLines.elm'));
+  assert.match(elm, /small \[\] \(text reading\.message\.detail :: hints reading\.message\)/);
+  assert.match(elm, /\[ span \[ class "key-only" \] \[ text m\.keyHint \], span \[ class "touch-hint" \] \[ text m\.touchHint \] \]/);
+});
+
+test('the page sends the lines once a frame, and at once when the service record or the replay changes', () => {
+  assert.ok(app.includes(' updateExtras(s,env,v);sendStatus();'));
+  assert.ok(app.includes(' status.message=viewMessage(s,view,optical&&!active,keyLabel(bindings.KeyP));'));
+  assert.ok(app.includes(' status.resources=boatResources(s,status.engine);'), 'the resources line reads the power status the page holds, not the page\'s markup');
+  assert.ok(app.includes(' try{status.service=serviceRecordText(serviceRecord(localStorage));sendStatus();}catch{}'));
+  assert.ok(app.includes('status.replay=replayLabels[clip.event.kind];sendStatus();'));
+  assert.ok(app.includes('for(const line of statusViews)line.ports.statusPause.subscribe(()=>setPaused(!paused));'));
+});

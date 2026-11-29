@@ -8,6 +8,8 @@ const app=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
 const picker=await readFile(new URL('../elm/MissionPicker.elm',import.meta.url),'utf8');
 const rovTools=await readFile(new URL('../elm/RovTools.elm',import.meta.url),'utf8');
 const settingsPanel=await readFile(new URL('../elm/SettingsPanel.elm',import.meta.url),'utf8');
+const statusLines=await readFile(new URL('../elm/StatusLines.elm',import.meta.url),'utf8');
+const statusReadings=await readFile(new URL('../typescript/status-readings.ts',import.meta.url),'utf8');
 const css=(await Promise.all(['style.css','controls.css','interface.css','mobile.css','operations.css','warfare.css','atmosphere.css']
  .map(name=>readFile(new URL('../src/'+name,import.meta.url),'utf8')))).join('\n');
 const element=(html,open,close)=>{const start=html.indexOf(open);assert.ok(start>=0,'missing '+open);const end=html.indexOf(close,start);assert.ok(end>start,'unclosed '+open);return html.slice(start,end+close.length);};
@@ -70,7 +72,9 @@ test('keyboard-only markup is marked so touch-only devices hide it',()=>{
   .replace(/<span class="key-only">.*?<\/span>/g,'').replace(/<p class="key-guide">.*?<\/p>/g,'').replace(/<[^>]+>/g,' ');
  for(const phrase of [/\bEsc\b/,/\bSpace\b/,/\bW\/S\b/,/\bA\/D\b/,/arrows/,/\bor J\b/,/\bwith F\b/,/\bR limits\b/,/\bBy default W\b/])
   assert.doesNotMatch(guide,phrase);
- assert.ok(app.includes('<span class="key-only">Press P to raise it.</span><span class="touch-hint">Choose Raise Scope to raise it.</span>'));
+ // The lowered periscope's hint, drawn by elm/StatusLines.elm: its key for keyboards, rebound or not, its button for touch.
+ assert.match(statusLines,/\[ span \[ class "key-only" \] \[ text m\.keyHint \], span \[ class "touch-hint" \] \[ text m\.touchHint \] \]/);
+ assert.ok(statusReadings.includes("return say('PERISCOPE OFFLINE', 'The mast is lowered. ', `Press ${mastKey} to raise it.`, 'Choose Raise Scope to raise it.');"));
  // The briefing's first orders name the pause key from the current bindings.
  assert.match(picker,/Html\.strong \[ class "key-only" \] \[ text \(model\.pauseKey \+\+ " pauses the patrol\."\) \]/);
 });

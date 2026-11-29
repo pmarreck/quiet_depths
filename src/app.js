@@ -40,6 +40,7 @@ import {wrapHeading,relativeBearing,scopeBearing,alignScope,canIssue,feedActive,
 import {affiliation} from './fleet-action.js';
 import {isSurfaced,droneStatus} from './vehicle-status.js';
 import {reconPanelReading,photoCards,photoMetadata} from './evidence-readings.js';
+import {pauseReading,powerStatus as powerLine,boatResources,serviceRecordText,viewMessage} from './status-readings.js';
 import {deg,depthPresets,orderSheetReading,soundToggleReading,headingReading,depthReading,speedReading,soundingsReading,boatReading,droneBayReading,stationReading,logReading,missionReading,operationReading,footerReading,resourceReading,torpedoReading,stationHint} from './panel-readings.js';
 import {patrolNotices,hydrophoneStrength,sonarLayout,SONAR_RANGES,sonarRangeFraction} from './ui.js';
 import {photoArchive,recordPhoto,recordExposure,restorePhotos,validPhoto} from './photos.js';
@@ -117,6 +118,13 @@ const soundToggle=globalThis.Elm.SoundToggle.init({node:$('sound-root')});let au
 soundToggle.ports.soundOrder.subscribe(kind=>{if(kind==='toggle'){sound.toggle();renderSound();}});
 const sound=new SoundSystem(()=>state,context,status=>{audioStatus=status;renderSound();});
 function toast(text){toastView.ports.toastReading.send({text,seq:++toastSeq,show:true});}
+// The status lines are an Elm view started per group; the page keeps their latest words here and
+// sends them once a frame, or at once when the service record or the replay's event changes.
+const statusViews=[['pause','status-pause-root'],['engine','status-engine-root'],['helm','status-helm-root'],['resources','status-resources-root'],
+ ['service','status-service-root'],['replay','status-replay-root'],['message','status-message-root']].map(([group,node])=>globalThis.Elm.StatusLines.init({node:$(node),flags:group}));
+const status={pause:pauseReading(false,'Esc'),engine:'RUNNING ON BATTERIES',helm:'',resources:'',service:'',replay:'',message:{shown:false,headline:'',detail:'',keyHint:'',touchHint:''}};
+function sendStatus(){for(const line of statusViews)line.ports.statusReading.send(status);}
+for(const line of statusViews)line.ports.statusPause.subscribe(()=>setPaused(!paused));
 let saveStatusTimer,saveWarning='',saveStatus='LOCAL AUTOSAVE',timeHandled=0;
 function persist(){
  if(!patrolStarted||installingBackup)return;
@@ -145,7 +153,7 @@ function setRate(r){rate=r;sendTime();}
 function sendFooter(){mobileFooter.ports.mobileFooterReading.send({drawer:drawer??'',rate,timeEnabled:canIssue(state,context())});}
 // The Elm time controls show the rate, whether it may change now, and the autosave.
 function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(state,context()),save:saveStatus,handled:timeHandled});sendFooter();}
-function setPaused(p){paused=p;held.clear();drag=null;document.body.classList.toggle('paused',p);$('pause').setAttribute('aria-label',p?'Resume patrol':'Pause patrol');updateUI();sound.update();persist();}
+function setPaused(p){paused=p;held.clear();drag=null;document.body.classList.toggle('paused',p);updateUI();sound.update();persist();}
 function setView(v){if(v==='drone'&&!state.difficulty.drone)return;zooms[view]=zoom;zoom=zooms[v]||1;orderAxis=null;if(v==='scope'&&state.systems.periscope===0)v='tower';view=v;document.body.classList.toggle('orbiting',v==='orbit');held.clear();drag=null;closeDrawer();all('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-pressed',b.dataset.view===v);});updateUI();sound.update();}
 function changeOrbit(){
  if(view==='orbit'){follow=NO_FOLLOW;if(orbit)delete orbit.focus;setView(previousView);document.getElementById('open-orbit')?.focus();return;}
@@ -165,7 +173,7 @@ function followDigit(digit){
 const orbitMinimum=()=>follow.follow===null?37:8;
 function zoomOrbit(factor){orbit.distance=clamp(orbit.distance*factor,orbitMinimum(),120);}
 function renderServiceRecord(){
- try{const record=serviceRecord(localStorage);$('service-record').textContent=`${record.ships} ships sunk · ${record.submarines} submarines sunk · ${record.doubleHunts} two-submarine patrols`;}catch{}
+ try{status.service=serviceRecordText(serviceRecord(localStorage));sendStatus();}catch{}
  renderCaptainRecords();
 }
 let captainRoster={captains:new Map(),fleet:{completed:0,succeeded:0,partial:0,failed:0}};
@@ -602,7 +610,7 @@ bindBriefingNavigation($('briefing'),()=>missionPicker.ports.beginPatrol.send(nu
 });
 $('choose-mission').onclick=openBriefing;
 
-$('pause').onclick=()=>setPaused(!paused);$('guide').onclick=()=>{held.clear();$('help-dialog').showModal();updateUI();};$('close-help').onclick=()=>{$('help-dialog').close();updateUI();};$('new-patrol').onclick=()=>{$('help-dialog').close();openBriefing();};document.querySelector('.brand').onclick=e=>{e.preventDefault();openBriefing();};
+$('guide').onclick=()=>{held.clear();$('help-dialog').showModal();updateUI();};$('close-help').onclick=()=>{$('help-dialog').close();updateUI();};$('new-patrol').onclick=()=>{$('help-dialog').close();openBriefing();};document.querySelector('.brand').onclick=e=>{e.preventDefault();openBriefing();};
 all('dialog').forEach(d=>d.addEventListener('close',()=>{held.clear();updateUI();}));
 all('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 // The orbit camera's controls are an Elm view, started for the top bar's toggle and for the tools
@@ -736,7 +744,7 @@ function beginReplay(clip){
  replay=new ReplayPlayback(clip);returnFocus=document.activeElement;
  held.clear();drag=null;sound.update();persist();
  document.body.classList.add('orbiting','replaying');
- replayOverlay.hidden=false;$('replay-event').textContent=replayLabels[clip.event.kind];
+ replayOverlay.hidden=false;status.replay=replayLabels[clip.event.kind];sendStatus();
  $('world').setAttribute('aria-hidden','false');$('replay-exit').focus({preventScroll:true});
 }
 function exitReplay(){
@@ -918,8 +926,7 @@ function updateUI(){
  if(!patrolStarted||replay)return;
  const s=state,env=environmentAt(s),m=MISSIONS.find(m=>m.id===s.mission),extract=s.phase==='extract',pickup=(extract||['intercept','seek-and-destroy','big-kahuna'].includes(s.mission))&&distance(s,s.home)<400,objective=objectiveState(s);
  if(view==='scope'&&s.systems.periscope===0)view='tower';
- $('pause').textContent=(paused?'RESUME':'PAUSE')+' · '+keyLabel(bindings.Escape).toUpperCase();
- $('pause').title='Pause or resume ['+keyLabel(bindings.Escape)+']';
+ status.pause=pauseReading(paused,keyLabel(bindings.Escape));
  document.querySelector('[data-view=drone]').classList.toggle('hidden',!s.difficulty.drone);
  missionBlock.ports.missionReading.send(missionReading(s,m,objective,extract,pickup));
  {const able=enabled=>canIssue(s,context())&&enabled();
@@ -932,12 +939,10 @@ function updateUI(){
  updatePatrolLog(s.events);
  droneBay.ports.droneBayReading.send(droneBayReading(s));
  const plant=propulsion(s);
- const sourceStatus=s.engine==='diesel'?(s.depth>14?'INTAKE SUBMERGED':!s.fuel?'NO FUEL':!plant.generator?'GENERATOR / FUEL OFFLINE':s.depth<=1?'SURFACE DIESEL':'SNORKEL DIESEL'):batteryOutput(s)?'BATTERY POWER':'BATTERY UNAVAILABLE';
- const powerStatus=[sourceStatus,dieselRoutingStatus(s,plant)].filter(Boolean).join(' · ');
- $('engine-status').textContent=powerStatus;
+ const powerStatus=powerLine(s,plant);status.engine=powerStatus;
 
  const drone=view==='drone',v=helmFor(s,view);
- $('helm-status').textContent=helmStatusText(s,throttlePercent(s.targetSpeed));
+ status.helm=helmStatusText(s,throttlePercent(s.targetSpeed));
  {const reading=orbitToolsReading(s,view,paused,follow.follow,!!scene,keyLabel(bindings.KeyV));for(const tools of orbitViews)tools.ports.orbitReading.send(reading);}
  compass.ports.compassReading.send({heading:v.heading,requested:v.targetHeading});
  helmCaption.ports.helmCaptionReading.send({drone,mode:drone?String(v.mode):''});
@@ -957,8 +962,7 @@ function updateUI(){
  world.style.filter=active?lensFilter(lensHealth):'';
  $('lens-water').style.opacity=active&&view==='scope'?String(1-lensHealth/100):'0';
  $('tactical').style.display=view==='sonar'||view==='chart'?'block':'none';$('scope-overlay').style.display=(view==='scope'||gun)&&active?'block':'none';$('scope-overlay').style.opacity='1';
- $('view-message').classList.toggle('hidden',!optical||active);
- $('view-message').innerHTML=gun?'DECK GUN OFFLINE<br><small>Surface fully to aim and fire the deck gun.</small>':tower?'CONNING TOWER OFFLINE<br><small>Surface to view from the top of the conning tower.</small>':view==='scope'?`PERISCOPE OFFLINE<br><small>${!operatingFraction(s.systems.periscope)?'Flooded optics. The scope needs 20% condition to operate.':s.depth>15?'Rise to 15 meters or less to look.':'The mast is lowered. <span class="key-only">Press P to raise it.</span><span class="touch-hint">Choose Raise Scope to raise it.</span>'}</small>`:s.drone.mode==='lost'?'DRONE LOST<br><small>'+esc(s.drone.lostReason)+'</small>':['remote','return'].includes(s.drone.mode)?'ROV CAMERA OFFLINE<br><small>Remote helm and recall remain available.</small>':'DRONE STOWED<br><small>'+esc(droneDeployReason(s)||'Deploy at ≤3 knots, down to 280 meters. Keep within 100 m.')+'</small>';
+ status.message=viewMessage(s,view,optical&&!active,keyLabel(bindings.KeyP));
  {const able=command=>canIssue(s,context())&&command.enabled();
   const reading={atScope:view==='scope',alignEnabled:able(periscopeOrders.center),
    mast:{raised:!!s.scope,key:keyLabel(bindings.KeyP),enabled:able(periscopeOrders.mast),photoKey:keyLabel(bindings.KeyF),photoEnabled:able(periscopeOrders.photo)},
@@ -1010,7 +1014,7 @@ function updateUI(){
   bowShown:view==='scope'&&active,bearings:`BOW ${deg(s.heading)}° · VIEW ${deg(scopeBearing(s))}°`,relative:`${Math.abs(rel).toFixed(0)}° ${rel<0?'PORT':'STARBOARD'}`,turning:s.scopeSteerBearing!==null,
   compassShown:optical&&active,marks:[-2,-1,0,1,2].map(i=>deg(absLook+i*(drone?15:7.5/zoom))),look:deg(absLook)+'° TRUE'});
  viewHints.ports.hintsReading.send(imaging?{hint:instrument==='scribbler'?'Seafloor strip · newest returns at the top':'Forward sweep · elevation increases upward',range:''}:{hint,range});
- updateExtras(s,env,v);
+ updateExtras(s,env,v);sendStatus();
  $('viewport').dataset.paused=String(paused);$('viewport').dataset.station=view;
  for(const {el,enabled} of commandControls)el.disabled=!canIssue(s,context())||!enabled();
  sendTime();
@@ -1309,7 +1313,7 @@ galleryView.ports.galleryOpen.subscribe(id=>{
 });
 photoView.ports.photoClose.subscribe(()=>$('photo-dialog').close());
 function updateExtras(s,env,v){
- document.body.dataset.station=view;$('pause').dataset.short=paused?'Resume':'Pause';
+ document.body.dataset.station=view;
  const compact=compactLayout.matches,ds=droneStatus(s),rov=view==='drone',below=getSoundings(s,rov&&ds.deployed).belowKeel;
  const rovTouch=rov&&compact&&!!scene;
  document.body.classList.toggle('rov-touch-helm',rovTouch);
@@ -1324,7 +1328,7 @@ function updateExtras(s,env,v){
    scribbler:instrument==='scribbler',browsing:instrument==='scribbler'&&imaging&&currentPaper().browsing},
   ping:s.pingCooldown>0?'PING · '+Math.ceil(s.pingCooldown)+' s':'ACTIVE PING',pingEnabled:canIssue(s,context())&&sonarCommands.ping.enabled(),
   ranges:SONAR_RANGES.map(value=>({value,label:value/1000+' km'})),range:sonarRange});
- $('mobile-boat-resources').textContent=`FUEL ${Math.round(s.fuel)}/${Math.floor(s.systems.fuelTank)}% · BATTERY ${Math.round(s.battery)}/${Math.floor(s.systems.batteryBank)}% · OXYGEN ${Math.round(s.oxygen)}% · ${$('engine-status').textContent} · ${(s.silent?Math.min(3,propulsion(s).ahead):propulsion(s).ahead).toFixed(1)} kn available`;
+ status.resources=boatResources(s,status.engine);
  mobileVitals.ports.vitalsReading.send(rov?{figures:[{label:'ROV',value:Math.round(s.drone.battery)+'%',danger:s.drone.battery<15},{label:'Hull',value:String(Math.round(s.drone.hull)),danger:false},{label:'Link',value:Math.round(ds.distance)+'/100m',danger:false}],sounding:{text:'Bottom '+Math.round(below)+'m',danger:below<10},suspicion:null}
   :{figures:[{label:'H',value:String(Math.round(s.hull)),danger:s.hull<45},{label:'Bat',value:String(Math.round(s.battery)),danger:s.battery<20},{label:'O₂',value:String(Math.round(s.oxygen)),danger:s.oxygen<20}],sounding:{text:'Keel '+Math.round(below)+'m',danger:below<10},
    suspicion:s.difficulty.showSuspicion?{text:suspicionLabel(s.alert,s.ships)+' '+Math.round(s.alert)+'%',danger:s.alert>40}:null});
@@ -1346,7 +1350,7 @@ function updateExtras(s,env,v){
  orderSheet.ports.orderSheetReading.send({...orderSheetReading(orderAxis,v,rov,s.noise),enabled:canIssue(s,context())&&pilotEnabled(),handled:orderSheetHandled});
  reconView.ports.reconReading.send(reconPanelReading(s,reconPlacement,!!chart.reconArea,canIssue(s,context())&&reconRequest.enabled()));
  {const archive=photoArchive(s),key=archive.map(p=>p.id).join(',')+'|'+(view==='photos');if(key!==galleryKey){galleryKey=key;galleryView.ports.galleryReading.send({shown:view==='photos',photos:photoCards(archive)});}}
- if(view==='photos'){$('view-message').classList.add('hidden');$('scope-overlay').style.display='none';}
+ if(view==='photos')$('scope-overlay').style.display='none';
  if(s.status==='lost'){const e=lossPresentation(s,(performance.now()-lossStartedAt)/1000,view);$('loss-layer').classList.toggle('hidden',!e.active);}
 }
 function drawReconArea(c,sx,sy,k){
