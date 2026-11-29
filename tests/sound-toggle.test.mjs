@@ -30,7 +30,7 @@ test('a sound received without a type leaves that attribute off, rather than say
 });
 
 test('the toggle is drawn by its Elm view, its icon in the SVG namespace, and toggles the sound as before', () => {
-  assert.match(page, /<div class="top-actions"><span id="sound-root"><\/span><button id="open-orbit"/);
+  assert.match(page, /<div class="top-actions"><span id="sound-root"><\/span><span id="orbit-open-root"><\/span>/);
   assert.doesNotMatch(page, /id="sound"/);
   assert.ok(flake.includes('elm/SoundToggle.elm'));
   assert.ok(!/\$\('sound'\)/.test(app));

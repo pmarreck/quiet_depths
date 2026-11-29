@@ -49,7 +49,7 @@ test('the camera follows a torpedo, holds on its last position briefly, then ret
 });
 
 test('Orbit offers on-screen TorpedoCam buttons for touch screens',async()=>{
- const page=await readFile(new URL('../src/index.html',import.meta.url),'utf8');
- const tools=page.slice(page.indexOf('<div id="orbit-tools"'),page.indexOf('</div>',page.indexOf('<div id="orbit-tools"')));
- assert.match(tools,/<span id="torpedo-cam" class="torpedo-cam" role="group" aria-label="Camera follows" hidden><\/span>/);
+ // The orbit tools are drawn by elm/OrbitTools.elm (tests/orbit-tools.test.mjs).
+ const view=await readFile(new URL('../elm/OrbitTools.elm',import.meta.url),'utf8');
+ assert.match(view,/span \[ id "torpedo-cam", class "torpedo-cam", attribute "role" "group", attribute "aria-label" "Camera follows", hidden \(not reading\.followShown\) \]\n\s+\(List\.map followButton reading\.follows\)/);
 });

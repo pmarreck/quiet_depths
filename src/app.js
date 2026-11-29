@@ -5,7 +5,8 @@ setInvalidNumberReporter(warnOnInvalidNumber);
 import {stationLamp} from './convoy-watch.js';
 import {bindTwoFinger} from './view-gestures.js';
 import {ImagerPaper,ImagerDisplay} from './sonar-imager.js';
-import {instruments,transmissionNotice} from './sonar-transmitters.js';
+import {instruments} from './sonar-transmitters.js';
+import {orbitToolsReading} from './orbit-tools.js';
 import {wreckPlates} from './wreck-plates.js';
 import {suspicionLabel} from './suspicion.js';
 import {copyPercent,matchingBearing,reportRadius} from './signal-lamp.js';
@@ -16,7 +17,7 @@ import {bindBriefingNavigation} from './briefing-navigation.js';
 import {ReplayRecorder,ReplayPlayback,replayLabels} from './instant-replay.js';
 import {helmStatusText} from './helm-status.js';
 import {attachCompassSteering} from './compass-steering.js';
-import {followFocus,followForDigit,playerTorpedoes,torpedoCamActive} from './torpedo-cam.js';
+import {followFocus,followForDigit,torpedoCamActive} from './torpedo-cam.js';
 import {seriousRepairs} from './red-alert.js';
 import {threats} from './torpedo-watch.js';
 import {operatingFraction} from './equipment.js';
@@ -97,7 +98,7 @@ function currentPaper(mode=instrument,profile=selectedProfiles[mode]){
 let sonarRange=SONAR_RANGES.at(-1);
 let orbit=null,recorder=null,replay=null,returnFocus=null,lossSoundPlayed=false,extractionArmed=true;
 const NO_FOLLOW={follow:null,last:null,lostAt:null};
-let follow=NO_FOLLOW,followButtons='';
+let follow=NO_FOLLOW;
 let bindings=shortcutBindings(),remapping=null,invertRovPitch=false;
 try{invertRovPitch=localStorage.getItem('quiet-depths-invert-rov-pitch')==='true';}catch{}
 try{bindings=shortcutBindings(JSON.parse(localStorage.getItem('quiet-depths-shortcuts-v1')));}catch{}
@@ -146,26 +147,18 @@ function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(s
 function setPaused(p){paused=p;held.clear();drag=null;document.body.classList.toggle('paused',p);$('pause').setAttribute('aria-label',p?'Resume patrol':'Pause patrol');updateUI();sound.update();persist();}
 function setView(v){if(v==='drone'&&!state.difficulty.drone)return;zooms[view]=zoom;zoom=zooms[v]||1;orderAxis=null;if(v==='scope'&&state.systems.periscope===0)v='tower';view=v;document.body.classList.toggle('orbiting',v==='orbit');held.clear();drag=null;closeDrawer();all('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-pressed',b.dataset.view===v);});updateUI();sound.update();}
 function changeOrbit(){
- if(view==='orbit'){follow=NO_FOLLOW;if(orbit)delete orbit.focus;setView(previousView);$('open-orbit').focus();return;}
+ if(view==='orbit'){follow=NO_FOLLOW;if(orbit)delete orbit.focus;setView(previousView);document.getElementById('open-orbit')?.focus();return;}
  if(!scene||!state.difficulty.orbitCamera||context().modal||!patrolStarted)return;
  orbit??=initialOrbit(state);
- previousView=view;setView('orbit');$('orbit-pause').focus({preventScroll:true});
+ previousView=view;setView('orbit');
+ // Pause takes focus once the orbit tools are drawn, at the next frame.
+ requestAnimationFrame(()=>document.getElementById('orbit-pause')?.focus({preventScroll:true}));
 }
 function followDigit(digit){
  const target=followForDigit(digit,state.projectiles);
  if(target===undefined)return;
  if(target!==null&&follow.follow===null&&orbit)orbit.distance=Math.min(orbit.distance,18);
  follow={follow:target,last:null,lostAt:null};updateUI();
-}
-// Rebuild the follow buttons only when the torpedoes in the water change, so a press is never lost.
-function updateFollowButtons(s){
- const group=$('torpedo-cam'),shots=view==='orbit'&&torpedoCamActive(s.difficulty)?playerTorpedoes(s.projectiles):[];
- group.hidden=!shots.length&&follow.follow===null;
- const key=shots.map(p=>p.id).join(',')+'|'+follow.follow;
- if(key===followButtons)return;
- followButtons=key;
- const button=(digit,label,id)=>{const b=document.createElement('button');b.type='button';b.dataset.follow=String(digit);b.setAttribute('aria-pressed',String(follow.follow===id));b.append(label+' ');const k=document.createElement('kbd');k.textContent=String(digit);b.append(k);return b;};
- group.replaceChildren(button(0,'SUB',null),...shots.slice(0,9).map((p,i)=>button(i+1,'T'+(i+1),p.id)));
 }
 // A torpedo is small, so following one allows a much closer camera than the sub.
 const orbitMinimum=()=>follow.follow===null?37:8;
@@ -611,9 +604,18 @@ $('choose-mission').onclick=openBriefing;
 $('pause').onclick=()=>setPaused(!paused);$('guide').onclick=()=>{held.clear();$('help-dialog').showModal();updateUI();};$('close-help').onclick=()=>{$('help-dialog').close();updateUI();};$('new-patrol').onclick=()=>{$('help-dialog').close();openBriefing();};document.querySelector('.brand').onclick=e=>{e.preventDefault();openBriefing();};
 all('dialog').forEach(d=>d.addEventListener('close',()=>{held.clear();updateUI();}));
 all('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
-$('open-orbit').onclick=changeOrbit;$('orbit-exit').onclick=changeOrbit;$('orbit-pause').onclick=()=>setPaused(!paused);
-$('torpedo-cam').onclick=e=>{const b=e.target.closest('[data-follow]');if(b)followDigit(Number(b.dataset.follow));};
-$('orbit-in').onclick=()=>zoomOrbit(1/1.2);$('orbit-out').onclick=()=>zoomOrbit(1.2);
+// The orbit camera's controls are an Elm view, started for the top bar's toggle and for the tools
+// in orbit; the page words them and acts on each order. Elm keeps each follow button's element
+// while the torpedoes in the water change, so a press is never lost.
+const orbitViews=[['open','orbit-open-root'],['tools','orbit-tools-root']].map(([group,root])=>globalThis.Elm.OrbitTools.init({node:$(root),flags:group}));
+for(const tools of orbitViews)tools.ports.orbitOrder.subscribe(({kind,digit})=>{
+ if(kind==='toggle')changeOrbit();
+ else if(kind==='pause')setPaused(!paused);
+ else if(kind==='zoomIn'&&orbit)zoomOrbit(1/1.2);
+ else if(kind==='zoomOut'&&orbit)zoomOrbit(1.2);
+ else if(kind==='follow')followDigit(digit);
+ updateUI();
+});
 function scopeToggle(){if(!canIssue(state,context())||!operatingFraction(state.systems.periscope))return;if(state.depth>15){toast('Rise to 15 meters or less to raise the scope.');return;}orderScope(state,!state.scope).then(()=>{if(!state.scope)scene?.clear();updateUI();});}
 function takePhoto(){
  if(!canIssue(state,context())||state.photoCooldown>0)return;
@@ -915,11 +917,8 @@ function updateUI(){
  if(!patrolStarted||replay)return;
  const s=state,env=environmentAt(s),m=MISSIONS.find(m=>m.id===s.mission),extract=s.phase==='extract',pickup=(extract||['intercept','seek-and-destroy','big-kahuna'].includes(s.mission))&&distance(s,s.home)<400,objective=objectiveState(s);
  if(view==='scope'&&s.systems.periscope===0)view='tower';
- $('open-orbit').classList.toggle('hidden',!s.difficulty.orbitCamera||!scene);
  $('pause').textContent=(paused?'RESUME':'PAUSE')+' · '+keyLabel(bindings.Escape).toUpperCase();
  $('pause').title='Pause or resume ['+keyLabel(bindings.Escape)+']';
- $('open-orbit').title='Toggle external camera ['+keyLabel(bindings.KeyV)+']';
- $('orbit-tools').hidden=view!=='orbit';$('orbit-pause').textContent=paused?'Resume':'Pause';
  document.querySelector('[data-view=drone]').classList.toggle('hidden',!s.difficulty.drone);
  $('show-recon-chart').classList.toggle('hidden',!s.difficulty.satellite);
  $('recon-panel').classList.toggle('hidden',!s.difficulty.satellite);
@@ -940,7 +939,7 @@ function updateUI(){
 
  const drone=view==='drone',v=helmFor(s,view);
  $('helm-status').textContent=helmStatusText(s,throttlePercent(s.targetSpeed));
- updateFollowButtons(s);
+ {const reading=orbitToolsReading(s,view,paused,follow.follow,!!scene,keyLabel(bindings.KeyV));for(const tools of orbitViews)tools.ports.orbitReading.send(reading);}
  compass.ports.compassReading.send({heading:v.heading,requested:v.targetHeading});
  helmCaption.ports.helmCaptionReading.send({drone,mode:drone?String(v.mode):''});
  {const steer=canIssue(s,context())&&pilotEnabled();
@@ -1310,8 +1309,6 @@ function updateExtras(s,env,v){
  if(imaging&&instrument==='scribbler')$('tactical').setAttribute('aria-describedby','scribbler-key');
  else $('tactical').removeAttribute('aria-describedby');
  const transmitting=!!s.imagers[instrument];
- const orbitalNotice=transmissionNotice(s.imagers,operatingFraction(s.systems.sonar)>0);
- $('orbit-transmission').textContent=orbitalNotice;$('orbit-transmission').hidden=!orbitalNotice;
  $('viewport').dataset.imaging=String(imaging);
  sonarTools.ports.sonarToolsReading.send({shown:view==='sonar',imaging,
   imager:{profile:selectedProfiles[instrument]??'survey',transmitting,transmitEnabled:canIssue(s,context())&&!!sonarCommands.transmit.enabled(),

@@ -2082,3 +2082,27 @@ dialog closes, and the page's handler leaves the question if the briefing
 is open again by then; a check that reopens at once can outrun it, so the
 check waits for the question to go before reopening. The briefing check
 passed 30 of 30 runs against the build.
+
+## The orbit camera in Elm (2026-11-29)
+
+The orbit camera's controls are one Elm view, `OrbitTools`, started for the
+top bar's ORBIT toggle and for the tools shown in orbit (the transmission
+readout, TorpedoCam's follow buttons, leaving, pausing, zooming), worded by
+`orbitToolsReading` in the new `typescript/orbit-tools.ts` (tested: the
+follow buttons in launch order, only the player's running torpedoes, only
+in orbit with TorpedoCam on; the toggle's availability and key; the
+transmission wording). The page rebuilt the follow buttons only when the
+torpedoes in the water changed, so a press was never lost; Elm's diff keeps
+each button's element, which gives the same. Entering orbit puts focus on
+Pause at the next frame, once the tools are drawn.
+
+`scripts/browser-orbit-check.mjs`, new and run first on the build before
+as a baseline, works them as a player would: the toggle and its title,
+entering orbit (focus on Pause), pausing and resuming, zooming, the
+transmission readout while the Scribbler transmits, a torpedo fired at a
+military contact and followed by its button, back to the sub by the 0 key,
+leaving (focus back on ORBIT), and V both ways. Looped against the build,
+it first failed 8 of 30 runs: the patrol had a random seed, and with some
+seeds no military contact showed within 30 s. It now types a fixed seed
+into the briefing (seed 1972; copying it shows the page has it) and
+passed 30 of 30 runs, and still passes against the build before.

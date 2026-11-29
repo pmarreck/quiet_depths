@@ -25,7 +25,7 @@
  <a class="brand" href="#" aria-label="Quiet Depths briefing"><span class="brand-mark">⌖</span><span>QUIET DEPTHS<small>A SUBMARINE PATROL · 1972</small></span></a>
  <span id="red-beacon-root"></span>
  <div class="top-coords">NORTH ATLANTIC <span> / </span> SECTOR 07<span class="live-dot"></span> PATROL <b>01</b></div>
- <div class="top-actions"><span id="sound-root"></span><button id="open-orbit" class="hidden">ORBIT</button><button id="open-settings">SETTINGS</button><button id="guide">FIELD GUIDE <span>?</span></button><button id="pause" class="pause-button" title="Pause or resume [Esc]">PAUSE · ESC</button></div>
+ <div class="top-actions"><span id="sound-root"></span><span id="orbit-open-root"></span><button id="open-settings">SETTINGS</button><button id="guide">FIELD GUIDE <span>?</span></button><button id="pause" class="pause-button" title="Pause or resume [Esc]">PAUSE · ESC</button></div>
 </header>
 <main id="patrol-standby" aria-labelledby="standby-title">
  <h1 id="standby-title">No patrol underway.</h1>
@@ -47,7 +47,7 @@
    <canvas id="world" aria-label="Live ocean and underwater view"></canvas><div id="lens-water" aria-hidden="true"></div><canvas id="tactical" aria-label="Tactical station display"></canvas><figure id="hydrophones" hidden><figcaption>Hydrophones · peaks show contact bearing</figcaption><canvas id="hydrophone-trace" aria-label="Hydrophone signal by bearing"></canvas><div class="hydrophone-axis" aria-hidden="true"><span>Bow</span><span>Stbd</span><span>Stern</span><span>Port</span><span>Bow</span></div></figure><canvas id="scope-overlay" aria-hidden="true"></canvas>
    <div id="rov-steering-hint-root"></div>
    <div id="replay-overlay" hidden><div class="replay-caption"><strong>INSTANT REPLAY</strong><span id="replay-event"></span></div><button id="replay-exit" type="button">Exit replay</button></div>
-   <div id="orbit-tools" hidden><span id="orbit-transmission" role="status" hidden></span><span id="torpedo-cam" class="torpedo-cam" role="group" aria-label="Camera follows" hidden></span><button id="orbit-exit">Exit view</button><button id="orbit-pause">Pause</button><button id="orbit-out" aria-label="Zoom out">−</button><button id="orbit-in" aria-label="Zoom in">+</button></div>
+   <div id="orbit-tools-root"></div>
    <div id="sonar-navigation"><div id="sonar-tab-root"></div></div><div id="view-header-root"></div>
    <div id="photo-gallery" class="photo-gallery hidden" aria-label="Photographic evidence"></div><div id="photo-empty" class="photo-empty hidden">No photographs yet. Use the scope camera, ROV camera or orbital reconnaissance.</div><div id="order-sheet-root"></div><div id="drone-instruments-root"></div><div id="view-message" class="view-message hidden"></div>
    <div id="scope-alignment-root"></div><div id="scope-tools-root"></div>
