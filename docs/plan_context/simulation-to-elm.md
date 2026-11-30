@@ -2995,3 +2995,8 @@ record and token intact for recovery. Five public-path Node regressions use
 in-memory cloned storage and both real worker transports; four fail before
 the fix and all five pass afterward. The existing browser backup round trip
 remains required by the full gate.
+
+The corrected full ./test passes 843 Node tests and all eight browser checks,
+including the backup round trip that caught the failure. Elm formatting and
+review pass. Implementation: 33dff05. The general identity lesson is retained
+in MEMORIES/Cloned records need their runtime metadata restored.frontmatter.md.
