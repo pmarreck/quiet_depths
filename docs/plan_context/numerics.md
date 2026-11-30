@@ -640,3 +640,31 @@ Externally visible changes: PR and topic builds' status goes from
 `verified` to `branch`. Their labels stay, through `scripts/build.mjs`,
 the install check and the verify step. Whether to merge, and when, is
 Peter's or mechatron-prime's decision.
+
+### After the proof: a status-preserving alternative (2026-11-30, paper only)
+
+mechatron-prime verified the proof independently. It describes it as
+cross-runner construction and rebuild evidence with a simulated record,
+not a real primary event or a cache hit. It then asked for a comparison
+with a design that keeps `status` as it is today.
+
+That design adds `provenance: "primary-record" | "git-first-parent" |
+"none"` and has the deploy gate require `primary-record`. It is
+recommended over the `branch` status, for four reasons:
+
+- It is additive for every reader.
+- Deployment stays exactly as fail-closed. The gate rests on drv and
+  source equality, which no label can satisfy.
+- An enum names the kind of evidence, where `primary: true` could not
+  tell a validated record from Git metadata.
+- The `branch` design's only advantage, existing strict readers
+  tightening automatically, guards against mislabeling, not forgery,
+  and no such reader is known.
+
+The field changes every stamped drv once relative to today. The exact
+artifact is still one drv per commit, because Pages, opted-in Mechatron
+and `./build` all take the record path for a yolo tip.
+
+The fleet's provenance hold covers only difz. Extending it to quiet_depths
+needs a separate decision from Peter. Until then `provenance-proof` stays
+unmerged with nothing more pushed to it.
