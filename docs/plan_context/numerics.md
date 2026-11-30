@@ -698,3 +698,21 @@ merged up to yolo a9fc70e).
 - **Not yet measured:** CI time. Mechatron shares Thelio's store, which
   already holds the compiler. GitHub's runners would build it from source on
   every push, which a hosted run will measure once the review checks pass.
+
+### Merged at 6da8e0e1 (2026-11-30)
+
+The fork's second fix, 5618d89f, no longer takes an import of a type
+and of an alias to it as ambiguous. It was verified first on the
+published jfmengels/elm-review 2.16.6, and then the compiler project
+published main at 6da8e0e1. Pinned there:
+
+- **Gate:** the complete gate passed locally. That covers elm-format, every
+  program, elm-review with no errors, 849 Node tests and the 8 browser
+  checks.
+- **CI cost:** a hosted GitHub run of the same tree (46470062303)
+  passed in 9 minutes, inside yolo's usual 6 to 10. The runner built the
+  compiler from source in about 70 seconds, because its Haskell
+  dependencies all come from cache.nixos.org. So the fork costs GitHub
+  about a minute per push, and no project cache is needed for it.
+- **Merged:** yolo got branch `elm-fork-pin` as 34847e5, whose tree is
+  the tested branch tree.
