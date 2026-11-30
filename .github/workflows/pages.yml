@@ -26,13 +26,35 @@ jobs:
             experimental-features = nix-command flakes
       - name: Run the complete Nix gate and build
         run: ./test --out-link "$RUNNER_TEMP/quiet-depths-pages"
+      # A push to yolo must be the verified primary build; anything else may be a branch build,
+      # which keeps its revision label but never deploys.
       - name: Verify and record build revision
         run: |
-          revision=$(jq -er --arg commit "$GITHUB_SHA" \
-            'select(.status == "verified" and .commit == $commit) | .revision' \
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/yolo ]; then statuses='["verified"]'; else statuses='["verified","branch"]'; fi
+          revision=$(jq -er --arg commit "$GITHUB_SHA" --argjson statuses "$statuses" \
+            'select((.status as $s | $statuses | index($s)) and .commit == $commit) | .revision' \
             "$RUNNER_TEMP/quiet-depths-pages/build-provenance.json")
           printf 'Quiet Depths build `%s`\n' "$revision" >> "$GITHUB_STEP_SUMMARY"
+      - name: Refuse to deploy anything but the exact artifact of this push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/yolo'
+        run: |
+          scripts/deploy-gate "$GITHUB_SHA" "$RUNNER_TEMP/quiet-depths-pages" > "$RUNNER_TEMP/deploy-gate.txt"
+          { echo '```'; cat "$RUNNER_TEMP/deploy-gate.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # The topic-branch proof of the exact-artifact contract: a SIMULATED primary record, built
+      # and reported here, never deployed and never uploaded as a Pages artifact.
+      - name: Prove the exact artifact's derivation and output (simulated primary record)
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/provenance-proof'
+        run: |
+          scripts/provenance-proof "$GITHUB_SHA" > "$RUNNER_TEMP/provenance-proof-simulated.json"
+          { echo 'Provenance proof, SIMULATED primary record (not a real yolo tip):'; echo '```'; cat "$RUNNER_TEMP/provenance-proof-simulated.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the simulated proof's report
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/provenance-proof'
+        uses: actions/upload-artifact@v4
+        with:
+          name: provenance-proof-simulated
+          path: ${{ runner.temp }}/provenance-proof-simulated.json
       - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/yolo'
         with:
           path: ${{ runner.temp }}/quiet-depths-pages/
 

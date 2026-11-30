@@ -1,0 +1,43 @@
+#!/usr/bin/env sh
+# The exact artifact's two inputs, for a commit that is its own first-parent base on yolo: the
+# source as Git exports it, and the build-provenance/v1 record Mechatron Prime's collector writes
+# for that commit (scripts/provenance.bash in mechatron-prime), byte for byte, so Pages, ./build
+# and Mechatron evaluate one derivation. The caller establishes that the commit is a primary tip;
+# nix/build-provenance.nix checks the record against the source it is evaluated with.
+#   scripts/exact-artifact record COMMIT COUNT NAR_HASH   prints the record
+#   scripts/exact-artifact inputs COMMIT                  adds both to the store, prints their paths
+set -eu
+
+fail() { echo "exact-artifact: $*" >&2; exit 1; }
+matches() { printf '%s' "$1" | grep -Eqx "$2"; }
+
+record() {
+  [ $# -eq 3 ] || { echo 'usage: scripts/exact-artifact record COMMIT COUNT NAR_HASH' >&2; exit 2; }
+  matches "$1" '[0-9a-f]{40}' || fail "not a full commit: $1"
+  matches "$2" '[1-9][0-9]*' || fail "not a positive count: $2"
+  matches "$3" 'sha256-[A-Za-z0-9+/]{43}=' || fail "not an SRI SHA-256 NAR hash: $3"
+  short=$(printf '%s' "$1" | cut -c1-6)
+  printf '{"schema":"build-provenance/v1","available":true,"source_commit":"%s","primary_ref":"refs/heads/yolo","primary_tip":"%s","primary_base":"%s","primary_count":%s,"source_nar_hash":"%s","dirty":false,"revision":"r%s-%s"}\n' \
+    "$1" "$1" "$1" "$2" "$3" "$2" "$short"
+}
+
+inputs() {
+  [ $# -eq 1 ] || { echo 'usage: scripts/exact-artifact inputs COMMIT' >&2; exit 2; }
+  commit=$(git rev-parse --verify "$1^{commit}") || fail "no such commit: $1"
+  [ "$(git rev-parse --is-shallow-repository)" = false ] || fail 'the count needs complete history; this clone is shallow'
+  work=$(mktemp -d "${TMPDIR:-/tmp}/exact-artifact.XXXXXXXX")
+  trap 'rm -rf "$work"' EXIT
+  mkdir "$work/source" "$work/input"
+  git archive --format=tar "$commit" | tar -xf - -C "$work/source"
+  source=$(nix store add-path --name source "$work/source")
+  record "$commit" "$(git rev-list --count "$commit")" "$(nix hash path "$source")" > "$work/input/record.json"
+  printf 'source=%s\nrecord=%s\n' "$source" "$(nix store add-path "$work/input")"
+}
+
+[ $# -ge 1 ] || { echo 'usage: scripts/exact-artifact record COMMIT COUNT NAR_HASH | inputs COMMIT' >&2; exit 2; }
+command=$1; shift
+case $command in
+  record) record "$@" ;;
+  inputs) inputs "$@" ;;
+  *) echo 'usage: scripts/exact-artifact record COMMIT COUNT NAR_HASH | inputs COMMIT' >&2; exit 2 ;;
+esac

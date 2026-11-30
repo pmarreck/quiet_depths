@@ -1,0 +1,19 @@
+#!/usr/bin/env sh
+# The non-deploying proof of the exact-artifact contract (docs/plan_context/numerics.md, "One
+# derivation for Pages and Mechatron"): builds the exact artifact of COMMIT as a push to yolo
+# would, from the exported source and the record a yolo push would get. COMMIT is a topic commit,
+# not a real yolo tip, so the record is SIMULATED, and every line printed says so. Nothing here
+# deploys or publishes anything.
+#   scripts/provenance-proof COMMIT
+set -eu
+[ $# -eq 1 ] || { echo 'usage: scripts/provenance-proof COMMIT' >&2; exit 2; }
+commit=$(git rev-parse --verify "$1^{commit}")
+inputs=$(sh scripts/exact-artifact inputs "$commit")
+source=$(printf '%s\n' "$inputs" | sed -n 's/^source=//p')
+record=$(printf '%s\n' "$inputs" | sed -n 's/^record=//p')
+system=$(nix eval --impure --raw --expr builtins.currentSystem)
+attribute="path:$source#packages.$system.default"
+drv=$(nix eval --raw "$attribute.drvPath" --override-input build-provenance "path:$record" --no-write-lock-file)
+out=$(nix build --no-link --print-out-paths --print-build-logs "$attribute" --override-input build-provenance "path:$record" --no-write-lock-file)
+printf '{"simulated_primary_record":true,"commit":"%s","source":"%s","record_input":"%s","drvPath":"%s","outPath":"%s","narHash":"%s"}\n' \
+  "$commit" "$source" "$record" "$drv" "$out" "$(nix hash path "$out")"

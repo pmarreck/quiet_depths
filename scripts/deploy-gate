@@ -1,0 +1,28 @@
+#!/usr/bin/env sh
+# Control B: before Pages deploys a push to yolo, refuse anything but the exact artifact of that
+# commit. The built site must carry a verified primary stamp for it; the checkout's exported source
+# must be the very source GitHub serves for the commit (the one Mechatron Prime prefetches); and the
+# site must be the output of the derivation that source and the commit's record evaluate to.
+#   scripts/deploy-gate COMMIT SITE_DIR [OWNER/REPO]
+set -eu
+[ $# -ge 2 ] || { echo 'usage: scripts/deploy-gate COMMIT SITE_DIR [OWNER/REPO]' >&2; exit 2; }
+commit=$1 site=$2 repository=${3:-${GITHUB_REPOSITORY:-pmarreck/quiet_depths}}
+fail() { echo "deploy-gate: refusing to deploy: $*" >&2; exit 1; }
+
+count=$(git rev-list --count "$commit")
+jq -e --arg commit "$commit" --argjson count "$count" \
+  '.status == "verified" and .commit == $commit and .firstParentBase == $commit and .baseCommitCount == $count and .revision == ("r" + ($count | tostring) + "-" + $commit[0:6])' \
+  "$site/build-provenance.json" > /dev/null || fail "the site is not stamped as the verified primary build of $commit"
+
+inputs=$(sh scripts/exact-artifact inputs "$commit")
+source=$(printf '%s\n' "$inputs" | sed -n 's/^source=//p')
+record=$(printf '%s\n' "$inputs" | sed -n 's/^record=//p')
+served=$(nix flake prefetch --json "github:$repository/$commit" | jq -r .storePath)
+[ "$served" = "$source" ] || fail "the checkout's source ($source) is not the source GitHub serves for $commit ($served)"
+
+system=$(nix eval --impure --raw --expr builtins.currentSystem)
+expected=$(nix eval --raw "path:$served#packages.$system.default.drvPath" --override-input build-provenance "path:$record" --no-write-lock-file)
+built=$(readlink -f "$site")
+deriver=$(nix-store --query --deriver "$built")
+[ "$deriver" = "$expected" ] || fail "the site ($built) came from $deriver, not the exact artifact's derivation $expected"
+printf 'commit=%s\ndrvPath=%s\noutPath=%s\nnarHash=%s\n' "$commit" "$expected" "$built" "$(nix hash path "$built")"

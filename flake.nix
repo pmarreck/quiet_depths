@@ -2,7 +2,10 @@
   description = "Quiet Depths browser submarine game";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   inputs.performance-profile.url = "github:pmarreck/performance_profiling/ecf713b81a74a51f76719bf9debc44fe23a0b331";
-  outputs = { self, nixpkgs, performance-profile }: let
+  # The exact artifact's provenance record (nix/build-provenance.nix). This default says none was
+  # captured; ./build, the Pages deploy and Mechatron Prime's opt-in override it for a primary tip.
+  inputs.build-provenance = { url = "path:./nix/provenance-default"; flake = false; };
+  outputs = { self, nixpkgs, performance-profile, build-provenance }: let
     systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
     each = nixpkgs.lib.genAttrs systems;
     releaseVersion = (builtins.fromJSON (builtins.readFile ./package.json)).version;
@@ -84,15 +87,34 @@
         elm make elm/ExportPatrolMissions.elm --optimize --output=export-missions.js
         node ${./scripts/export-patrol-missions.mjs} export-missions.js > "$out"
       '';
+      # One stamp, whichever source gives its values: the exact artifact's record, which never
+      # reads self.rev, or ./build's first-parent base and count for every other build. A build
+      # whose commit is its own base is verified; any other labeled build is a branch build.
+      stamp = { commit, base, count }: {
+        inherit releaseVersion commit;
+        firstParentBase = base;
+        baseCommitCount = count;
+        status = if base == commit then "verified" else "branch";
+        revision = "r${toString count}-${builtins.substring 0 6 commit}";
+      };
+      recorded = import ./nix/build-provenance.nix {
+        record = builtins.fromJSON (builtins.readFile (build-provenance + "/record.json"));
+        sourceNarHash = self.narHash;
+      };
       build = { firstParentBase ? null, baseCommitCount ? null }: let
-        hasRevision = self ? rev && firstParentBase != null && baseCommitCount != null;
-        buildProvenance = {
-          inherit releaseVersion firstParentBase baseCommitCount;
-          status = if hasRevision then "verified" else if self ? dirtyRev then "dirty" else "unavailable";
-          commit = self.rev or null;
-          revision = if hasRevision then "r${toString baseCommitCount}-${builtins.substring 0 6 self.rev}" else null;
-        };
-      in pkgs.stdenvNoCC.mkDerivation {
+        overridden = firstParentBase != null && baseCommitCount != null;
+        buildProvenance =
+          if recorded != null then
+            (if overridden then throw "quiet_depths build provenance: a record and ./build's base together are ambiguous" else stamp recorded)
+          else if overridden && self ? rev then stamp { commit = self.rev; base = firstParentBase; count = baseCommitCount; }
+          else {
+            inherit releaseVersion firstParentBase baseCommitCount;
+            status = if self ? dirtyRev then "dirty" else "unavailable";
+            commit = self.rev or null;
+            revision = null;
+          };
+      in assert import ./nix/build-provenance-tests.nix { inherit (pkgs) lib; sourceNarHash = self.narHash; };
+      pkgs.stdenvNoCC.mkDerivation {
         pname = "quiet-depths";
         version = releaseVersion;
         src = self;

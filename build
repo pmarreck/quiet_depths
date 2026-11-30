@@ -24,6 +24,16 @@ commit=$(git rev-parse HEAD)
 primary_history=$(git rev-list --first-parent "$primary_ref")
 for base in $primary_history; do
   if git merge-base --is-ancestor "$base" "$commit"; then
+    # A commit that is its own yolo base builds the exact artifact: the derivation Pages deploys
+    # and Mechatron Prime builds, stamped from a record rather than from Git metadata.
+    if [ "$base" = "$commit" ]; then
+      inputs=$(sh scripts/exact-artifact inputs "$commit")
+      source=$(printf '%s\n' "$inputs" | sed -n 's/^source=//p')
+      record=$(printf '%s\n' "$inputs" | sed -n 's/^record=//p')
+      system=$(nix eval --impure --raw --expr builtins.currentSystem)
+      exec nix build "path:$source#packages.$system.default" \
+        --override-input build-provenance "path:$record" --no-write-lock-file "$@"
+    fi
     count=$(git rev-list --count "$base")
     # Use the exact Git snapshot even if the working tree changes during evaluation.
     exec nix build --impure --expr '

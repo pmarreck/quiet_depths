@@ -26,9 +26,10 @@ assert.equal(cover.readUInt16BE(0),0xffd8,'preview must be a JPEG');
 assert.equal(cover.readUInt16BE(cover.length-2),0xffd9,'preview must be complete');
 const badges=[...html.matchAll(/<span id="briefing-build"(?: title="([^"]*)")?>([^<]*)<\/span>/g)].map(match=>[match[2],match[1]]);
 assert.equal(info.releaseVersion,JSON.parse(await readFile(new URL('../package.json',import.meta.url))).version);
-if(info.status==='verified'){
+if(info.status==='verified'||info.status==='branch'){
  assert.match(info.commit,/^[a-f0-9]{40}$/);
  assert.match(info.firstParentBase,/^[a-f0-9]{40}$/);
+ assert.equal(info.status==='verified',info.firstParentBase===info.commit,'verified exactly when the commit is its own yolo base');
  assert.ok(Number.isSafeInteger(info.baseCommitCount)&&info.baseCommitCount>0);
  const expected='r'+info.baseCommitCount+'-'+info.commit.slice(0,6);
  assert.equal(info.revision,expected);
