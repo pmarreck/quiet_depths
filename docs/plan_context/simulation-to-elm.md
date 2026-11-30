@@ -2822,3 +2822,32 @@ What this means for the cutover:
   - the page adapter's and worker's own tests.
 - A `PLAN.md` item deletes the branch and its worktree once the cutover
   is complete.
+
+## Engine deletion, first increment (2026-11-30)
+
+The page now always installs the Elm worker. The TypeScript patrol barrel,
+creation, contacts/actions, tick, and restore implementations are removed,
+along with their browser stubs. A failed worker startup reports a visible
+message and aborts startup. Calling the disconnected adapter rejects.
+Storage writes JSON directly; renderer and controls import geometry directly.
+The page's soundings geometry has a small explicit presentation helper.
+
+The six comparison files that depend directly on the removed engine are
+retired. Their recorded inputs and TypeScript-verified answers remain on
+cutover-goldens, unmerged by the owner's decision. Remaining comparison tests
+continue protecting the TypeScript rules still called by the page until those
+readings move to the worker. This increment deliberately keeps their coverage.
+
+Adapter tests compare both asynchronous transports against the synchronous
+Elm harness, preserving order queues, in-flight writes, tick hooks, invalid
+numbers, identity and delta replies. This checks the boundary, not an
+independent implementation of the rules. The historical browser recordings
+still pin TypeScript-verified results and digests. Four scenario saves also
+pin before/after digests and results captured from the unchanged TypeScript
+worktree at 80f43cf, in tests/scenario-outcomes.json. Newly added recording
+oracles come from Elm and do not claim independent TypeScript verification.
+
+Remaining work: move the page's rule readings to worker replies and remove
+their TypeScript functions, transitive simulation helpers and comparison tests;
+then the dual-change rule ends. Deterministic math still waits on the owner's
+separate project.

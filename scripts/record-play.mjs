@@ -4,9 +4,9 @@
 // photographs, the drone, a contact and a torpedo, the deck gun and a
 // noisemaker, the time rates and pausing), then resumes each scenario save
 // (tests/saves) and gives the order its moment is for. Each recording is then replayed
-// in the same browser, through the TypeScript simulation, which shows the
+// in the same browser, through the Elm simulation, which shows the
 // recording missed nothing the page put in, and through the Elm worker;
-// both must reach the page's oracle. Node's oracle is added, and the
+// the worker must reach the page's oracle. Node's oracle is added, and the
 // recording written, gzipped, to OUTDIR/<mission>.json.gz. Exits nonzero
 // if the console was not quiet or a replay parted from the page.
 //   nix develop -c node --experimental-transform-types --no-warnings scripts/record-play.mjs CDP_URL SITE_URL OUTDIR [MISSIONS]
@@ -15,6 +15,9 @@ import {gzipSync} from 'node:zlib';
 import {mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {openPage, beginPatrol, pause, heardSince} from './cdp.mjs';
 import * as sim from '../src/simulation.js';
+import {elmSimulation} from '../src/elm-simulation.js';
+import {transport, strict} from '../tests/elm-simulation-harness.mjs';
+sim.useElmSimulation(await elmSimulation(transport(), strict));
 import {addOracle, exactJson, fromExactJson} from '../src/play-recording.js';
 
 const [cdp, site, out, only = ''] = process.argv.slice(2);
@@ -61,14 +64,13 @@ const tap = async selector => {
 // Whether the deck gun can be manned: the boat is surfaced.
 const surfaced = () => page.evaluate(`!!document.querySelector('#open-gun') && !document.querySelector('#open-gun').disabled`);
 
-// Replays a recording in the browser, through the TypeScript and through
-// the Elm worker: where each first parts from the page's oracle, or null.
+// Replays a recording in the browser, through a fresh Elm worker: where each first parts from the page's oracle, or null.
 const replayInBrowser = text => checker.evaluate(`(async () => {
   const sim = await import('/simulation.js'), rec = await import('/play-recording.js'), {elmSimulation, workerTransport} = await import('/elm-simulation.js');
   const recording = rec.fromExactJson(${JSON.stringify(text)});
-  const typed = await rec.checkReplay(recording, sim), worker = new Worker('/sim-worker.js');
+  const worker = new Worker('/sim-worker.js');
   sim.useElmSimulation(await elmSimulation(workerTransport(worker)));
-  try { return {typed, elm: await rec.checkReplay(recording, sim)}; } finally { sim.useElmSimulation(null); worker.terminate(); }
+  try { return {elm: await rec.checkReplay(recording, sim)}; } finally { sim.useElmSimulation(null); worker.terminate(); }
 })()`);
 
 let noisy = false, parted = false;
@@ -146,7 +148,7 @@ async function finish(name, from) {
   const gz = gzipSync(exactJson(recording), {level: 9});
   writeFileSync(`${out}/${name}.json.gz`, gz);
   noisy ||= page.heard.length > from;
-  parted ||= replayed.typed !== null || replayed.elm !== null || strange.length > 0;
+  parted ||= replayed.elm !== null || strange.length > 0;
   console.log(name.padEnd(26), JSON.stringify(summary), `| gzipped ${(gz.length / 1024).toFixed(0)} KB | replayed in the browser:`, JSON.stringify(replayed),
     strange.length ? `| THREW IN NODE at ${strange.join(', ')}: ${node.threw[strange[0]]}` : '', '| console:', heardSince(page.heard, from));
 }

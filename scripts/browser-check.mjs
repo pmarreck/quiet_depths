@@ -3,11 +3,10 @@
 // patrol report, if it ended) and every console warning, error and uncaught
 // exception. Each patrol's own clock must have run (it fails if not; the
 // autosave read for the report may not be written yet after a short play).
-// Under the Elm simulation (the default; ?sim=ts runs the
-// TypeScript) it then times a step through the Web Worker on
+// It then times a step through the Web Worker on
 // each patrol's save. Exits nonzero if the console was not quiet.
 //   node scripts/browser-check.mjs CDP_URL SITE_URL [QUERY] [SECONDS_1X] [SECONDS_20X] [MISSIONS]
-// for example: node scripts/browser-check.mjs http://127.0.0.1:9222 http://127.0.0.1:4173/ '?sim=ts'
+// for example: node scripts/browser-check.mjs http://127.0.0.1:9222 http://127.0.0.1:4173/
 // See scripts/cdp.mjs for starting the browser and serving the site.
 import {openPage, beginPatrol, pause, heardSince} from './cdp.mjs';
 
@@ -45,7 +44,7 @@ if (elm) {
   await page.load(url);
   await page.until('document.querySelectorAll("[data-mission]").length > 0');
   const bench = await page.evaluate(`(async () => {
-    const ts = await import('/sim.js'), {elmSimulation, workerTransport} = await import('/elm-simulation.js');
+    const {elmSimulation, workerTransport} = await import('/elm-simulation.js');
     const sim = await elmSimulation(workerTransport(new Worker('/sim-worker.js')));
     const saves = ${JSON.stringify(saves)}, out = {};
     const median = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
@@ -53,13 +52,13 @@ if (elm) {
     for (const [mission, text] of Object.entries(saves)) {
       if (!text || JSON.parse(text).status !== 'patrol') { out[mission] = 'ended'; continue; }
       const frame = (rate, f) => w => f(w, rate / 60, {timeRate: rate, observation: 'scope'});
-      out[mission] = {ts1: await perFrame(ts.restore(text), frame(1, ts.step), 200), elm1: await perFrame(await sim.restore(text), frame(1, sim.step), 200),
-        ts20: await perFrame(ts.restore(text), frame(20, ts.step), 200), elm20: await perFrame(await sim.restore(text), frame(20, sim.step), 200)};
+      out[mission] = {elm1: await perFrame(await sim.restore(text), frame(1, sim.step), 200),
+        elm20: await perFrame(await sim.restore(text), frame(20, sim.step), 200)};
     }
     return out;
   })()`);
   console.log('a step from call to its effect on the page, ms (median of 200; the browser times to 0.1 ms):');
-  for (const [mission, r] of Object.entries(bench)) console.log('  ' + mission.padEnd(22), typeof r === 'string' ? r : `TypeScript 1x ${r.ts1}, 20x ${r.ts20} | through the worker 1x ${r.elm1}, 20x ${r.elm20}`);
+  for (const [mission, r] of Object.entries(bench)) console.log('  ' + mission.padEnd(22), typeof r === 'string' ? r : `through the worker 1x ${r.elm1}, 20x ${r.elm20}`);
 }
 await page.close();
 process.exit(noisy ? 1 : 0);

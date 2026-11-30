@@ -26,7 +26,7 @@ import {refreshMirror, refreshChanged} from './world-mirror.ts';
 import {markReplay, type ReplayEvent} from './replay-events.ts';
 import {reportInvalidNumber, type InvalidNumber} from './invalid-numbers.ts';
 import {PAGE_FIELDS, restorePageFields} from './page-fields.ts';
-import type {StepInput} from './patrol-tick.ts';
+import type {Instrument, Profile} from './sonar-transmitters.ts';
 import type {World} from './patrol-world.ts';
 import type {CallReports} from './play-recording.ts';
 
@@ -55,7 +55,11 @@ export interface Action {kind: string; [argument: string]: unknown}
 
 // A frame's input: the simulation's, and a hook the page uses to look at the
 // patrol just before a step's reply changes it.
-export type FrameInput = StepInput & {beforeTicks?: (s: World) => void};
+export interface FrameInput {
+  paused?: boolean; modal?: boolean; afterTick?: (s: World) => void; beforeTicks?: (s: World) => void;
+  timeRate?: number; look?: number; observation?: string;
+  imaging?: {mode: Instrument; profile: Profile}; lampInView?: string | null;
+}
 
 export interface ElmSimulation {
   create(mission: string, seed: number, options?: Fields): Promise<World>;

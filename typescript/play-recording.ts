@@ -14,9 +14,8 @@
 // The page writes the oracle for its own engine, `addOracle` one for
 // another, and a replay is held to the oracle of its own engine's math.
 //
-// Only the TypeScript simulation records or makes an oracle, so they stay
-// the TypeScript's once its simulation is gone. The page records under
-// `?record`.
+// The page records Elm under `?record`. Historical TypeScript-verified
+// oracles stay unchanged; new recordings and additional oracles use Elm.
 import {PAGE_FIELDS} from './page-fields.ts';
 import type {World} from './patrol-world.ts';
 
@@ -55,10 +54,6 @@ const PLACES: readonly (readonly [string, 'gun' | 'drone' | null, string])[] = [
   ...ORDER_FIELDS.gun.map(f => ['gun.' + f, 'gun', f] as const),
   ...ORDER_FIELDS.drone.map(f => ['drone.' + f, 'drone', f] as const),
 ];
-const orderAt = (s: object, part: string | null, f: string): unknown => {
-  const w = s as Fields;
-  return part ? (w[part] as Fields | undefined)?.[f] : w[f];
-};
 const MAKERS = new Set(['createGame', 'restore']);
 
 // JSON that keeps every number exactly: -0, NaN and both infinities cross
@@ -197,8 +192,6 @@ export interface CallReports {
 }
 
 export interface PlayRecorder extends CallReports {
-  // Records one call and runs it; `job` is the TypeScript simulation's call.
-  call<T>(name: string, s: World | null, args: unknown[], job: () => T): T;
   // Records one call of the Elm simulation and runs it; `job` is the
   // adapter's call, which reports through `sent` and `landed`.
   callAsync<T>(name: string, s: World | null, args: unknown[], job: () => Promise<T>): Promise<T>;
@@ -224,12 +217,8 @@ function withoutPageFields(raw: unknown): unknown {
 // `engine` names the browser and its major version, nothing more.
 export function playRecorder(engine: string): PlayRecorder {
   const calls: RecordedCall[] = [], oracle: Oracle = {engine, results: {}, threw: {}, digests: {}};
-  const patrols = new WeakMap<object, number>(), logged = new WeakMap<object, (string | undefined)[]>(), fingerprint = mathFingerprint();
+  const patrols = new WeakMap<object, number>(), fingerprint = mathFingerprint();
   let made = 0, steps = 0;
-  const keys = (s: object) => PLACES.map(([, part, f]) => {
-    const v = orderAt(s, part, f);
-    return v === undefined ? undefined : exactJson(v);
-  });
   const recording = (): Recording => ({format: RECORDING_FORMAT, orderFields: ORDER_FIELDS, calls, oracles: {[fingerprint]: oracle}});
   const text = () => exactJson(recording());
   // A call as the recording keeps it: its arguments, and the patrol it acts on.
@@ -287,32 +276,6 @@ export function playRecorder(engine: string): PlayRecorder {
       if (!call) return;
       call.landed = true;
       if (digested(call.entry.call, call.steps)) call.digest = worldDigest(held);
-    },
-    call<T>(name: string, s: World | null, args: unknown[], job: () => T): T {
-      const entry = begin(name, s, args), i = calls.length;
-      if (s) {
-        const before = logged.get(s)!, orders: Record<string, unknown> = {}, unset: string[] = [];
-        keys(s).forEach((k, n) => {
-          if (k === before[n]) return;
-          const [placeName, part, f] = PLACES[n];
-          if (k === undefined) unset.push(placeName); else orders[placeName] = structuredClone(orderAt(s, part, f));
-        });
-        if (Object.keys(orders).length) entry.orders = orders;
-        if (unset.length) entry.unset = unset;
-      }
-      calls.push(entry);
-      if (name === 'step') steps++;
-      let result: T;
-      try { result = job(); } catch (e) {
-        observe(oracle, i, entry, undefined, e instanceof Error ? e.message : String(e), s, steps);
-        if (s) logged.set(s, keys(s));
-        throw e;
-      }
-      const world = MAKERS.has(name) ? result as unknown as World | null : s;
-      if (MAKERS.has(name) && world) { entry.made = made; patrols.set(world, made++); }
-      observe(oracle, i, entry, result, undefined, world, steps);
-      if (world) logged.set(world, keys(world));
-      return result;
     },
     recording,
     text,

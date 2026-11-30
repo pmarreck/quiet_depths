@@ -1,7 +1,7 @@
 import {hash01, type Environment} from './environment.ts';
 import {crewOnAlert, crewPeriod, messClips, messLine} from './mess-watch.ts';
 import {EveningRadio} from './evening-radio.ts';
-import type {World} from './sim.ts';
+import type {World} from './patrol-world.ts';
 export {crewPeriod};
 
 const clips = [...messClips, 'happy-new-year', 'merry-christmas', 'hit', 'hit-alt', 'leak', 'leak-alt', 'hit-quiet', 'leak-quiet'];

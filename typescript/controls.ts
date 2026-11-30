@@ -1,5 +1,6 @@
 import {operatingFraction} from './equipment.ts';
-import {clamp, rad, type World} from './sim.ts';
+import {clamp, rad} from './mechanics.ts';
+import type {World} from './patrol-world.ts';
 import {isSurfaced} from './vehicle-status.ts';
 import {changeNosePitch} from './rov-flight.ts';
 export {droneCameraPitch} from './rov-flight.ts';

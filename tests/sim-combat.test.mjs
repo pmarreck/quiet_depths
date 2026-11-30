@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, step, save, restore} from '../src/sim.js';
+import {createGame, step, save, restore} from './elm-sim.mjs';
 import {chargeAltitude, firingBearing, launchTorpedo, launchHostileTorpedo, restoreIncomingRun, restoreTorpedo, fireDeckGun, aimGunAt, updateCombat} from '../src/combat.js';
 import {putTorpedoInWater} from '../src/torpedo-run.js';
 import {floorSurface} from '../src/seafloor.js';

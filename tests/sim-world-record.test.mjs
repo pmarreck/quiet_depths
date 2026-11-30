@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, step, save, MISSIONS} from '../src/sim.js';
+import {createGame, step, save, MISSIONS} from './elm-sim.mjs';
 import {elm, sameResults, exact} from './sim-harness.mjs';
 
 // The page keeps the photo archive and the captain's name apart from the

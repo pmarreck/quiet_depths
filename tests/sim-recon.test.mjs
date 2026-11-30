@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, save, restore} from '../src/sim.js';
+import {createGame, save, restore} from './elm-sim.mjs';
 import {freshRecon, requestRecon, updateRecon, reconStatus, reconLink, reconAreaForDisplay, validateReconState} from '../src/recon.js';
 import {environmentAt} from '../src/environment.js';
 import {elm, sameResults, seeded, exact} from './sim-harness.mjs';

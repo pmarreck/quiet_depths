@@ -109,7 +109,7 @@ test('the Elm ROV nose, camera pitch and tether point match the TypeScript', asy
 });
 
 test('the Elm wake finds the same surface crossings and keeps the same trail as the TypeScript', async () => {
-  const wake = await import('../src/surface-wake.js'), {createGame, step} = await import('../src/sim.js'), {environmentAt} = await import('../src/environment.js'), random = seeded(65);
+  const wake = await import('../src/surface-wake.js'), {createGame, step} = await import('./elm-sim.mjs'), {environmentAt} = await import('../src/environment.js'), random = seeded(65);
   assert.equal((await elm('surfaceWake.wakeLifetime'))[0], wake.wakeLifetime);
   const sea = () => {
     const s = {waveScale: random() * 2.5, waveSpeed: .4 + random() * 1.2};

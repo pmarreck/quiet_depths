@@ -1,7 +1,7 @@
 // Play recorded under the Elm simulation: the page's simulation module keeps
 // each call by name and arguments, the adapter reports the orders it sends
 // for it and the world the worker holds once the reply lands, and the
-// recording replays alike in the TypeScript simulation, so real play can
+// recording replays alike in a fresh Elm worker simulation, so real play can
 // join the replay corpus once the TypeScript is gone.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
 
 const read = name => fromExactJson(gunzipSync(readFileSync(new URL('./recordings/' + name, import.meta.url))).toString());
 
-for (const [how, via] of SOURCES) test('real play recorded again under the Elm simulation keeps its calls and replays alike in the TypeScript, ' + how, async () => {
+for (const [how, via] of SOURCES) test('real play recorded again under the Elm simulation keeps its calls and replays alike in a fresh Elm worker, ' + how, async () => {
   const original = read('wolf-in-the-henhouse.json.gz'), recorder = playRecorder('node');
   page.useElmSimulation(await elmSimulation(transport(via), {...strict, reports: recorder}));
   page.recordPlay(recorder);
@@ -22,7 +22,8 @@ for (const [how, via] of SOURCES) test('real play recorded again under the Elm s
   const recording = recorder.recording();
   assert.equal(exactJson(recording.calls), exactJson(original.calls), 'the same calls, arguments and orders');
   assert.ok(Object.keys(Object.values(recording.oracles)[0].digests).length > 20, 'it digested the worlds');
-  assert.equal(await checkReplay(recording, page), null, 'the TypeScript reaches every world and result the Elm recorded');
+  page.useElmSimulation(await elmSimulation(transport(), strict));
+  try { assert.equal(await checkReplay(recording, page), null, 'the fresh worker reaches every recorded world and result'); } finally { page.useElmSimulation(null); }
 });
 
 for (const [how, via] of SOURCES) test('orders written while a call is in flight are recorded with the next call, not in the world the reply left, ' + how, async () => {
@@ -64,7 +65,8 @@ for (const [how, via] of SOURCES) test('orders written while a call is in flight
     [1, 'step', {targetSpeed: 8, photoCooldown: 3}, undefined], [31, 'ping', {targetDepth: 30}, undefined], [32, 'step', {photoCooldown: 4, route}, undefined]]);
   const {digests} = Object.values(recording.oracles)[0];
   assert.ok(digests[30] && digests[31], 'the 30th step\'s world and the ping\'s are digested');
-  assert.equal(await checkReplay(recording, page), null, 'each digested world is the worker\'s, without the orders written after its call');
+  page.useElmSimulation(await elmSimulation(transport(), strict));
+  try { assert.equal(await checkReplay(recording, page), null, 'each digest excludes later orders'); } finally { page.useElmSimulation(null); }
 });
 
 test('a recorder under the Elm simulation needs the adapter\'s reports', async () => {
@@ -79,6 +81,6 @@ test('a recorder under the Elm simulation needs the adapter\'s reports', async (
 
 test('the page records under the Elm simulation, the recorder hearing the adapter', async () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.ok(app.includes("if(new URLSearchParams(location.search).get('sim')!=='ts'){"), 'a recording no longer forces the TypeScript');
+  assert.ok(!app.includes("get('sim')"), 'there is one simulation');
   assert.ok(app.includes('elmSimulation(workerTransport(worker),{reports:playRecording??undefined,'), 'the recorder hears each call\'s orders and world');
 });

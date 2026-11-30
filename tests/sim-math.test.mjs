@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, readdirSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import * as shared from '../src/sim-math.js';
 import {elm, sameResults, seeded, exact} from './sim-harness.mjs';
 import {simulationModules} from './sim-modules.mjs';
@@ -118,7 +118,7 @@ test('the comparison tells NaN, both infinities, both zeros and null apart, and 
   assert.deepStrictEqual(Object.keys(copied.nested[0]), ['x']);
 });
 
-// Until the game loop switches to Elm, a gameplay change to a ported module
+// While the page still calls shared rules, a gameplay change to a ported module
 // must be made in both languages. Every TypeScript module the Elm harness
 // mirrors says so on its first line, and names its Elm twin, so nobody edits
 // one side unawares. The mirrored set comes from the harness itself.
@@ -128,11 +128,17 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
     for (const [, prefix] of readFileSync(new URL(file, harness), 'utf8').matchAll(/\n {8}"([a-zA-Z]+)\.\w+" ->/g)) prefixes.add(prefix);
   // Harness prefixes with no TypeScript module of their own, and those whose modules are named differently.
   const noModule = new Set(['text', 'ship', 'contact', 'sound', 'boat', 'world']), renamed = {math: ['sim-math', 'Math'], sim: ['sim', 'Patrol']};
+  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore']);
   const missing = [];
   for (const prefix of [...prefixes].filter(p => !noModule.has(p))) {
     const [file, elm] = renamed[prefix] ?? [prefix.replace(/[A-Z]/g, c => '-' + c.toLowerCase()), prefix[0].toUpperCase() + prefix.slice(1)];
-    const first = readFileSync(new URL(`../typescript/${file}.ts`, import.meta.url), 'utf8').split('\n')[0];
+    const source = new URL(`../typescript/${file}.ts`, import.meta.url);
     readFileSync(new URL(`../elm/Sim/${elm}.elm`, import.meta.url));
+    if (retired.has(prefix)) {
+      assert.equal(existsSync(source), false, file + ': the retired engine must stay absent');
+      continue;
+    }
+    const first = readFileSync(source, 'utf8').split('\n')[0];
     if (first !== `// Mirrored in elm/Sim/${elm}.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.`) missing.push(file);
   }
   assert.ok(prefixes.size > 20, 'the harness mirrors the ported modules');

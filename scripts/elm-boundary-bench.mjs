@@ -8,7 +8,7 @@ import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createGame, step, save} from '../src/sim.js';
+import {createGame, step, save} from '../tests/elm-sim.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), dir = mkdtempSync(join(tmpdir(), 'quiet-depths-bench-'));
 let source;

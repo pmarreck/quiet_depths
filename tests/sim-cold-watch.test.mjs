@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame} from '../src/sim.js';
+import {createGame} from './elm-sim.mjs';
 import {temperament, freshTraffic, encounterTime, resumeTraffic, encounterGroups, playerSignal, canAttackPlayer, advanceTraffic, validTraffic} from '../src/cold-watch.js';
 import {chartDepth} from '../typescript/coast.ts';
 import {DAY_SECONDS} from '../typescript/patrol-calendar.ts';

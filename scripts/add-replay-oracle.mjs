@@ -1,12 +1,14 @@
 // Adds to each recording the oracle for this engine's math, replaying it
-// through the TypeScript simulation: needed when Node's transcendental
-// functions change, while the TypeScript simulation exists (see
-// typescript/play-recording.ts). Refuses a recording whose replay throws
+// through Elm after the cutover. A newly added oracle is Elm-derived; existing
+// TypeScript-verified oracles are preserved (typescript/play-recording.ts). Refuses a recording whose replay throws
 // where the page's did not.
 //   nix develop -c node --experimental-transform-types --no-warnings scripts/add-replay-oracle.mjs tests/recordings/NAME.json.gz...
 import {readFileSync, writeFileSync} from 'node:fs';
 import {gunzipSync, gzipSync} from 'node:zlib';
 import * as sim from '../src/simulation.js';
+import {elmSimulation} from '../src/elm-simulation.js';
+import {transport, strict} from '../tests/elm-simulation-harness.mjs';
+sim.useElmSimulation(await elmSimulation(transport(), strict));
 import {addOracle, exactJson, fromExactJson, mathFingerprint} from '../src/play-recording.js';
 
 const files = process.argv.slice(2);

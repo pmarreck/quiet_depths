@@ -23,7 +23,7 @@ test('independent subs stop emitting at the waterline and replay rewinds clear f
  assert.equal(bubbles.update(0,[],sea),0);assert.equal(bubbles.update(.1,[{...leak,y:1}],sea),0);
 });
 test('replay frames preserve the player and other submarines’ active leaks separately from bilge water',async()=>{
- const {createGame}=await import('../src/sim.js'),{ReplayRecorder}=await import('../src/instant-replay.js');
+ const {createGame}=await import('./elm-sim.mjs'),{ReplayRecorder}=await import('../src/instant-replay.js');
  const s=createGame('wolf-in-the-henhouse',47),other=s.ships.find(v=>v.kind==='sub');
  s.flood=2;s.water=4;other.flood=3;const recorder=new ReplayRecorder(s);
  s.time=1;s.flood=0;recorder.capture(s);

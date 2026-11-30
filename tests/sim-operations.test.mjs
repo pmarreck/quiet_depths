@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, save, restore} from '../src/sim.js';
+import {createGame, save, restore} from './elm-sim.mjs';
 import {casualtyDepth, surfaceRescue} from '../src/rescue-operation.js';
 import {hash01} from '../src/environment.js';
 import {bottom} from '../src/mechanics.js';

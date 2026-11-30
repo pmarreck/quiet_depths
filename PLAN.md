@@ -1,7 +1,7 @@
 # PLAN
 
 Completed work and QA evidence are in the [plan log](docs/PLAN_LOG.md).
-Until the simulation cutover to Elm, every gameplay feature or fix that touches a ported module must be made in both the TypeScript and the Elm; remind the owner whenever they request one (context: docs/plan_context/simulation-to-elm.md).
+Elm now owns the patrol engine. Until page readings move into worker replies, changes to rules still called by the page must update both their TypeScript and Elm copies; presentation geometry stays paired (context: docs/plan_context/simulation-to-elm.md).
 
 ## Fast, deterministic checks (owner, 2026-11-29)
 
@@ -21,14 +21,15 @@ Until the simulation cutover to Elm, every gameplay feature or fix that touches 
 		- [x] Port the 54 behavior-test files to the facade: all 470 tests pass on Elm with each file's count unchanged, two assertions adapted to what the Elm world can show, three broken facades each caught (145, 15 and 100 failures); the owner's two playtest saves play two minutes identically on both simulations, pinned for Elm (context: docs/plan_context/simulation-to-elm.md, "Stage 2 built"; done 2026-11-30 14:50 EST).
 		- [x] Freeze the 40 comparison files into recorded inputs and TypeScript-verified answers, replayed against Elm. Answer: recorded on branch cutover-goldens (12b8545; 201 replay tests pass on Elm, about 30 MB); the owner chose to leave it unmerged on that branch (2026-11-30 16:02 EST), since the answers carry this Node's Math results and the owner's core_math_wasm will invalidate most of them; it can still check Elm locally during the cutover (context: docs/plan_context/simulation-to-elm.md, "The goldens stay on their branch"; done 2026-11-30 16:05 EST).
 		- [ ] Page readings from the worker: remove the page's calls into simulation rules.
-		- [ ] Delete the TypeScript simulation, the adapter's TypeScript mode and the dual-change rule; the owner's playtest recording joins the corpus first if they kept one.
+		- [ ] Finish deleting unused TypeScript rules and their original comparison tests as page readings move; the patrol engine and adapter fallback are removed. Delete the rest of the TypeScript simulation, the adapter's TypeScript mode and the dual-change rule; the owner's playtest recording joins the corpus first if they kept one.
 		- [x] After the owner playtests the Elm default, delete the TypeScript simulation and the dual-change rule. Answer: the owner playtested it (2026-11-30, "PLAYTEST: SUCCESSFUL!") and asked for the cutover, now the five stages above; no recording was kept, and the owner's two saves were added as tests/playtest-saves (done 2026-11-30 15:05 EST).
 		- [ ] Deterministic math functions for the simulation, so every engine plays a seed identically: the owner will build core_math_wasm (CORE-MATH compiled to WebAssembly, perhaps with matrix operations and a deterministic random generator) as a separate project (owner 2026-11-30 13:04 EST); this waits on it, with functions of our own built from + - * / and sqrt as the fallback (context: docs/plan_context/numerics.md, "What math functions of our own would cost").
 - [ ] Migrate app.js, the last first-party browser script, to strict TypeScript as its UI moves to Elm; its replay frames must then satisfy the scene's World parameter, which today they meet only at run time (context: docs/plan_context/simulation-to-elm.md, "app.js to strict TypeScript, in stages").
-	- [x] Pointer input (drags, chart clicks, touch, wheel, gestures, held step buttons) as typescript/page-pointer.ts, proven equal to the old handlers over 45,053 events and covered by tests/page-pointer.test.mjs; eight broken modules fail both (context: docs/plan_context/simulation-to-elm.md, "Stage 3a built"; done 2026-11-29 23:45 EST).
 	- [x] Keyboard input and shortcut remapping as typescript/page-keys.ts, proven equal to the old code over 41,774 events and covered by tests/page-keys.test.mjs (context: docs/plan_context/simulation-to-elm.md, "Stage 3b built"; done 2026-11-30 00:45 EST).
 	- [x] The contact list's reading as typescript/page-readings.ts, proven over 6,066 readings and covered by tests/page-readings.test.mjs; the page's world now declares the contacts' passive bearings (context: docs/plan_context/simulation-to-elm.md, "Stage 4, first slice"; done 2026-11-30 01:00 EST).
-	- [ ] The rest of updateUI's readings (view header and hints, station and watch strips, gun, torpedo and periscope tools, chart tools, boat actions), then the frame loop, leaving a small typed entry module; settle the replay frames' World shape. Waits on the owner's decision on the rules the page shares with the simulation: these readings call scopeWashed, stationLamp, copyPercent, environmentAt and objectiveState, whose source (worker or page) that decision sets.
+	- [ ] The rest of updateUI's readings (view header and hints, station and watch strips, gun, torpedo and periscope tools, chart tools, boat actions), then the frame loop, leaving a small typed entry module; settle the replay frames' World shape. Unblocked by answer A: move scopeWashed, stationLamp, copyPercent, environmentAt and objectiveState readings into worker replies before moving their page assembly.
+
+	- [x] Remove the TypeScript patrol engine and page fallback; keep replay oracles, pin scenario outcomes from the unchanged TypeScript worktree, and test both worker transports against the synchronous Elm core (done 2026-11-30 16:20 EST).
 
 ## Optional follow-ups, independent of the Elm migration
 

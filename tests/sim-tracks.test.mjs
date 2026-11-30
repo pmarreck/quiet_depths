@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, step, save} from '../src/sim.js';
+import {createGame, step, save} from './elm-sim.mjs';
 import {fixContact, applyReconPacket, chartContacts} from '../src/track-estimates.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 

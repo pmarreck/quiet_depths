@@ -1,5 +1,5 @@
 // Writes saved patrols that stand at a moment worth testing, to
-// tests/saves/<scenario>.json, each reached by playing the TypeScript
+// tests/saves/<scenario>.json, each reached by playing the Elm
 // simulation with the orders a player gives (the page's own: a route,
 // speed, depth, a ping), never by editing the patrol, so each is a state
 // the game can reach. Tests start from them (tests/scenario-saves.test.mjs),
@@ -7,7 +7,7 @@
 // player does there.
 //   nix develop -c node --experimental-transform-types --no-warnings scripts/make-scenario-saves.mjs [SCENARIO...]
 import {mkdirSync, writeFileSync} from 'node:fs';
-import {createGame, step, ping, save} from '../src/sim.js';
+import {createGame, step, ping, save} from '../tests/elm-sim.mjs';
 import {operationApproach, operationConditions} from '../src/operation.js';
 import {earlyEndOffered} from '../src/early-end.js';
 

@@ -22,7 +22,9 @@ import {threats} from './torpedo-watch.js';
 import {operatingFraction} from './equipment.js';
 import {lensFilter} from './instrument-damage.js';
 import {depthLimit,pressureLevel} from './pressure.js';
-import {bearing,distance,rad,clamp,MISSIONS,getSoundings} from './sim.js';
+import {bearing,distance,rad,clamp} from './mechanics.js';
+import {MISSIONS} from './missions.js';
+import {getSoundings} from './soundings-reading.js';
 import {createGame,restore,step,ping,photograph,fire,decoy,deployDrone,recallDrone,log,fireDeckGun,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph,endPatrolEarly,useElmSimulation,recordPlay} from './simulation.js';
 import {playRecorder} from './play-recording.js';
 import {elmSimulation,workerTransport} from './elm-simulation.js';
@@ -68,16 +70,13 @@ const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:toastMilli
 // console, quietDepthsRecording.save() downloads the recording.
 const playRecording=new URLSearchParams(location.search).has('record')?playRecorder(navigator.userAgent.match(/(Firefox|Chrome|Safari)\/\d+/)?.[0]??'a browser'):null;
 if(playRecording){recordPlay(playRecording);window.quietDepthsRecording=playRecording;console.info('Recording play for the replay tests: quietDepthsRecording.save() downloads it.');}
-// The Elm simulation runs the patrol, in a Web Worker. `?sim=ts` runs the
-// TypeScript simulation instead, until the owner has playtested the Elm and
-// the TypeScript is deleted. If the worker cannot start, the TypeScript runs
-// the patrol. A recording hears each Elm call's orders and world from the adapter.
-if(new URLSearchParams(location.search).get('sim')!=='ts'){
+// The Elm worker owns every patrol. Recordings hear its orders and replies.
+{
  const worker=new Worker('sim-worker.js');
  const failed=new Promise((_,reject)=>worker.addEventListener('error',e=>reject(new Error(e.message||'the worker did not load')),{once:true}));
  // A field the page writes outside the orders would be lost; say which.
  try{useElmSimulation(await Promise.race([elmSimulation(workerTransport(worker),{reports:playRecording??undefined,onStray:fields=>console.warn('Elm simulation: the page wrote '+fields.join(', ')+', which only the simulation changes; the write is lost.')}),failed]));}
- catch(e){console.error('The Elm simulation could not start; the TypeScript simulation runs this patrol.',e);worker.terminate();}
+ catch(e){worker.terminate();toast('The patrol could not start. Reload to try again.');throw e;}
 }
 // Every simulation call resolves once its effect is on the patrol object; see simulation.ts.
 let state=await createGame(),view='scope',zoom=1,rate=1,paused=false,selected=null,last=performance.now(),lastUI=0,lastSave=0,lastToast='',resultShown=false,renderClock=0,presentationSeconds=0;

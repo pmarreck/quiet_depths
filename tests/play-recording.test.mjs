@@ -1,18 +1,23 @@
 // The play recorder (typescript/play-recording.ts) through the page's own
 // simulation module: a session recorded in Node replays to the recorded
-// worlds through the TypeScript and through the Elm worker, both ways,
+// worlds through the Elm worker, both ways,
 // orders removed and set included; a restore's save is kept without the
 // page's own fields; a call that fails is recorded failing.
-import {test} from 'node:test';
+import {beforeEach, afterEach, test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as page from '../src/simulation.js';
-import {save} from '../src/sim.js';
+const save = JSON.stringify;
+let reports = null;
+const reporting = {sent: orders => reports?.sent(orders), landed: (s, held) => reports?.landed(s, held)};
+beforeEach(async () => page.useElmSimulation(await elmSimulation(transport(), {...strict, reports: reporting})));
+afterEach(() => { page.useElmSimulation(null); reports = null; });
 import {elmSimulation} from '../src/elm-simulation.js';
 import {playRecorder, checkReplay, exactJson, fromExactJson, mathFingerprint} from '../src/play-recording.js';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
 
 // Plays a short session through the page's module while `recorder` records it.
 async function session(recorder) {
+  reports = recorder;
   page.recordPlay(recorder);
   try {
     const s = await page.createGame('wolf-in-the-henhouse', 31);
@@ -34,10 +39,10 @@ async function session(recorder) {
     for (let i = 0; i < 31; i++) await page.step(resumed, .5, {timeRate: 1});
     assert.equal(await page.restore('not a save'), null);
     return {s, resumed};
-  } finally { page.recordPlay(null); }
+  } finally { page.recordPlay(null); reports = null; }
 }
 
-test('a session recorded through the page\'s module replays to its worlds in both simulations', async () => {
+test('a session recorded through the page\'s module replays to its worlds through both worker transports', async () => {
   const recorder = playRecorder('Node');
   await session(recorder);
   const recording = fromExactJson(recorder.text());
@@ -54,8 +59,7 @@ test('a session recorded through the page\'s module replays to its worlds in bot
   const stepsDigested = calls.map((c, i) => [c, i]).filter(([c, i]) => c.call === 'step' && i in oracle.digests).length;
   assert.equal(stepsDigested, 2);
   assert.ok(calls.every((c, i) => c.call === 'step' || i in oracle.digests || oracle.results[i] === null));
-  page.useElmSimulation(null);
-  assert.equal(await checkReplay(recording, page), null, 'the TypeScript');
+  assert.equal(await checkReplay(recording, page), null, 'the worker');
   for (const [how, via] of SOURCES) {
     page.useElmSimulation(await elmSimulation(transport(via), strict));
     try { assert.equal(await checkReplay(recording, page), null, 'the Elm, ' + how); } finally { page.useElmSimulation(null); }
@@ -95,14 +99,14 @@ test('a call that fails is recorded failing, in either simulation', async () => 
   page.recordPlay(recorder);
   try {
     const s = await page.createGame('recon', 32);
-    assert.throws(() => recorder.call('ping', s, [], () => { throw new Error('the sonar caught fire'); }), /caught fire/);
+    await assert.rejects(recorder.callAsync('ping', s, [], () => { recorder.sent(new Map()); return Promise.reject(new Error('the sonar caught fire')); }), /caught fire/);
     assert.equal(recorder.recording().oracles[mathFingerprint()].threw[1], 'the sonar caught fire');
-    assert.throws(() => recorder.call('ping', {...s}, [], () => true), /did not see made/);
+    await assert.rejects(recorder.callAsync('ping', {...s}, [], () => Promise.resolve(true)), /did not see made/);
     // The Elm adapter's call fails as a rejection, after reporting its orders.
     await assert.rejects(recorder.callAsync('ping', s, [], () => { recorder.sent(new Map()); return Promise.reject(new Error('the array flooded')); }), /array flooded/);
     assert.equal(recorder.recording().oracles[mathFingerprint()].threw[2], 'the array flooded');
     await assert.rejects(recorder.callAsync('ping', {...s}, [], () => Promise.resolve(true)), /did not see made/);
-  } finally { page.recordPlay(null); }
+  } finally { page.recordPlay(null); reports = null; }
 });
 
 test('a recording keeps every number exactly', () => {

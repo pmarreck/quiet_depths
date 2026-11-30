@@ -1,4 +1,5 @@
-import {save, type World} from './sim.ts';
+import type {World} from './patrol-world.ts';
+const save = JSON.stringify;
 import {photoArchive} from './photos.ts';
 import {saveServiceRecord} from './service-record.ts';
 import {recordOutcome} from './captain.ts';

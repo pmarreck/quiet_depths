@@ -17,7 +17,7 @@ await page.until('document.querySelectorAll("[data-mission]").length > 0');
 for (const rate of [1, 4, 6]) {
   await page.send('Emulation.setCPUThrottlingRate', {rate});
   const result = await page.evaluate(`(async () => {
-    const ts = await import('/sim.js'), {elmSimulation, workerTransport} = await import('/elm-simulation.js'), {refreshMirror, refreshChanged} = await import('/world-mirror.js');
+    const {elmSimulation, workerTransport} = await import('/elm-simulation.js'), {refreshMirror, refreshChanged} = await import('/world-mirror.js');
     const worker = new Worker('/sim-worker.js'), replies = [];
     // The worker as the adapter sees it, each reply also kept for timing.
     const seen = {postMessage: m => worker.postMessage(m), addEventListener: (type, l) => worker.addEventListener(type, e => { replies.push(e.data); l(e); })};
@@ -26,9 +26,9 @@ for (const rate of [1, 4, 6]) {
     const time = async (f, n) => { for (let i = 0; i < 20; i++) await f(); const t = []; for (let i = 0; i < n; i++) { const t0 = performance.now(); await f(); t.push(performance.now() - t0); } return +median(t).toFixed(2); };
     const out = {};
     for (const mission of ['recon', 'tiebreaker', 'wolf-in-the-henhouse']) {
-      const s = ts.createGame(mission, 4242, {}); s.scope = true; s.targetDepth = 12;
-      for (let t = 0; t < 1200; t++) ts.step(s, .25, {timeRate: 1, observation: 'scope'});
-      const text = ts.save(s), m = await sim.restore(text), mirror = JSON.parse(text), world = JSON.parse(text);
+      const s = await sim.create(mission, 4242, {}); s.scope = true; s.targetDepth = 12;
+      for (let t = 0; t < 1200; t++) await sim.step(s, .25, {timeRate: 1, observation: 'scope'});
+      const text = JSON.stringify(s), m = await sim.restore(text), mirror = JSON.parse(text), world = JSON.parse(text);
       replies.length = 0;
       for (let i = 0; i < 60; i++) await sim.step(m, 1 / 60, {timeRate: 1, observation: 'scope'});
       const ticks = replies.flatMap(r => r.ticks ?? []);

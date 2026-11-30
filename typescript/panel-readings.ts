@@ -12,7 +12,7 @@ import {torpedoTubes} from './torpedo-tubes.ts';
 import {firingBearing} from './combat.ts';
 import {operatingFraction} from './equipment.ts';
 import {throttlePercent, SURFACE_KNOTS} from './power-plant.ts';
-import type {World} from './sim.ts';
+import type {World} from './patrol-world.ts';
 import type {AudioStatus} from './audio.ts';
 
 /** A heading as three whole degrees, 000 to 359. */

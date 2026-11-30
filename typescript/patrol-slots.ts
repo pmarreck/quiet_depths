@@ -1,4 +1,5 @@
-import {save, type World} from './sim.ts';
+import type {World} from './patrol-world.ts';
+const save = JSON.stringify;
 import {restore} from './simulation.ts';
 import {slotCount, readStorage, replaceStorage, type Backup} from './patrol-transfer.ts';
 

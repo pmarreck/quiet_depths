@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, step, save, restore} from '../src/sim.js';
+import {createGame, step, save, restore} from './elm-sim.mjs';
 import {missions} from '../typescript/mission-catalog.ts';
 import {designation} from '../src/track-estimates.js';
 import {elm, sameResults} from './sim-harness.mjs';

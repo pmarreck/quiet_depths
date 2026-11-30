@@ -1,0 +1,26 @@
+{
+  "source": "TypeScript simulation at 80f43cf",
+  "math": "246qjmxb098",
+  "saves": {
+    "recon-at-pickup": {
+      "before": "18t1q4hwysh",
+      "result": "withdrawn",
+      "after": "18hl832ifsp"
+    },
+    "shadow-at-pickup": {
+      "before": "2dkzxwda0jp",
+      "result": "withdrawn",
+      "after": "1dn89rihxnp"
+    },
+    "surface-rescue-on-station": {
+      "before": "9eie2hey8b",
+      "result": true,
+      "after": "yccjoo7gk5"
+    },
+    "undersea-rescue-on-station": {
+      "before": "1p5sucaenqy",
+      "result": true,
+      "after": "25ig6vvovp6"
+    }
+  }
+}

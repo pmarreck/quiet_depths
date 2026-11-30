@@ -8,7 +8,7 @@ import {signalHail, stationLamp} from './convoy-watch.ts';
 import {threats, etaText} from './torpedo-watch.ts';
 import {bearing, delta, distance} from './mechanics.ts';
 import {depthLimit, pressureLevel} from './pressure.ts';
-import type {World} from './sim.ts';
+import type {World} from './patrol-world.ts';
 
 export interface Notice {id: string; text: string; critical?: boolean}
 

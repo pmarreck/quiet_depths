@@ -1,5 +1,5 @@
 // The switch: what a frame of play costs through the Elm worker and the
-// page's mirror, beside the TypeScript simulation's own step, on busy
+// page's mirror, beside the synchronous Elm core simulation's own step, on busy
 // patrols, at 1x (one tick a frame) and at 16x (about a quarter second, two
 // ticks). Each Elm frame includes the step, encoding the world after each
 // tick, and refreshing the page's patrol object, with the worker's program
@@ -7,7 +7,7 @@
 // which provides Elm:
 //   node --experimental-transform-types --no-warnings scripts/elm-frame-bench.mjs
 // A measurement, not a test: it prints timings and checks nothing.
-import {createGame, step, save} from '../src/sim.js';
+import {createGame, step, save} from '../tests/elm-sim.mjs';
 import {elmSimulation, portTransport} from '../src/elm-simulation.js';
 import {compiledElm} from '../tests/sim-harness.mjs';
 
@@ -21,7 +21,7 @@ async function perFrame(world, frame, n) {
   return median(times);
 }
 
-console.log('patrol (10 min in)      save KB | 1x: TypeScript   Elm  | 16x: TypeScript   Elm  | Elm share of a 60 Hz frame at 1x, 16x');
+console.log('patrol (10 min in)      save KB | 1x: synchronous Elm core   Elm  | 16x: synchronous Elm core   Elm  | Elm share of a 60 Hz frame at 1x, 16x');
 for (const mission of ['tiebreaker', 'big-kahuna', 'wolf-in-the-henhouse', 'seek-and-destroy', 'recon']) {
   const s = createGame(mission, 4242, {});
   s.scope = true; s.targetDepth = 12;

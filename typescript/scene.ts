@@ -6,7 +6,7 @@ import {makeCarrier} from './carrier-model.ts';
 import {damageWreck} from './wrecks.ts';
 import {founderingPose,isSurfaceShip,wreckVisible} from './foundering.ts';
 import * as T from './vendor/three.module.js';
-import {bottom,rad} from './sim.ts';
+import {bottom,rad} from './mechanics.ts';
 import {feedActive,cameraEuler,droneCameraPitch,orbitVerticalFov} from './controls.ts';
 import {environmentAt,wavePhaseAt,surfaceHeight,scopePosition,boatSurfacePose,hash01} from './environment.ts';
 import {SEA_SAMPLE_GLSL,waterColumnLight} from './sea-shading.ts';

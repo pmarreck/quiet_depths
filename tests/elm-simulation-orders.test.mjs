@@ -5,7 +5,7 @@
 // Each matches the TypeScript game played in program order.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, save, step, ping, log} from '../src/sim.js';
+import {createGame, save, step, ping, log} from './elm-sim.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
 import {sameResults} from './sim-harness.mjs';
 import {transport, SOURCES, strict, pageless} from './elm-simulation-harness.mjs';

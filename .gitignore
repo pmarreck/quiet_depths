@@ -8,3 +8,4 @@ elm-stuff/
 _site/
 HANDOFF*
 logs/
+.claude/

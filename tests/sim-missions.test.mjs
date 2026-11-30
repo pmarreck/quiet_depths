@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, save, restore} from '../src/sim.js';
+import {createGame, save, restore} from './elm-sim.mjs';
 import {MISSIONS, randomizePatrol, objectiveComplete, updateFleetBattle} from '../src/missions.js';
 import {listenForReplayEvents} from '../src/replay-events.js';
 import {collectInvalidNumbers} from '../src/invalid-numbers.js';

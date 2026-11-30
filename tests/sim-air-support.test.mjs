@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame} from '../src/sim.js';
+import {createGame} from './elm-sim.mjs';
 import {raiseCarrierAlarm, requestSupport, updateAircraft} from '../src/air-support.js';
 import {elm, sameResults, seeded, exact} from './sim-harness.mjs';
 

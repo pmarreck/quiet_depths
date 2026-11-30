@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, step, save, restore} from '../src/sim.js';
+import {createGame, step, save, restore} from './elm-sim.mjs';
 import {missions} from '../typescript/mission-catalog.ts';
 import {droneDeployReason, deployDrone, recallDrone, loseDrone, damageSystem, hurt, damageDrone} from '../src/systems.js';
 import {listenForReplayEvents} from '../src/replay-events.js';

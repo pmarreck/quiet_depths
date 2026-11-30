@@ -7,7 +7,7 @@ import {CrewAmbience} from './crew-ambience.ts';
 import {shapeImpulse} from './impulse-sound.ts';
 import {interiorStation, stationMix, weatherMix} from './station-audio.ts';
 import {slice} from './world-slice.ts';
-import type {World} from './sim.ts';
+import type {World} from './patrol-world.ts';
 export {weatherMix};
 
 type Perceived = {distance: number; delay: number; pan: number; gain: number; cutoff: number};

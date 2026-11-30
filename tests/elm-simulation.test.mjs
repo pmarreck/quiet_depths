@@ -1,11 +1,13 @@
+import * as core from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, save, restore, step, MISSIONS, ping, photograph, fire, decoy, deployDrone, recallDrone, log} from '../src/sim.js';
-import {fireDeckGun, aimGunAt} from '../src/combat.js';
-import {orderScope} from '../src/periscope.js';
-import {requestRecon} from '../src/recon.js';
-import {startRescue, dronePhotograph} from '../src/operation.js';
-import {endPatrolEarly} from '../src/early-end.js';
+import {createGame, save, restore, step, ping, photograph, fire, decoy, deployDrone, recallDrone, log} from './elm-sim.mjs';
+import {MISSIONS} from '../src/missions.js';
+import {fireDeckGun, aimGunAt} from './elm-sim.mjs';
+import {orderScope} from './elm-sim.mjs';
+import {requestRecon} from './elm-sim.mjs';
+import {startRescue, dronePhotograph} from './elm-sim.mjs';
+import {endPatrolEarly} from './elm-sim.mjs';
 import {listenForReplayEvents} from '../src/replay-events.js';
 import {setInvalidNumberReporter} from '../src/invalid-numbers.js';
 import {elmSimulation, workerTransport} from '../src/elm-simulation.js';
@@ -15,8 +17,8 @@ import {program, shippedWorker, transport, worker, SOURCES, strict, pageless} fr
 
 const pick = (random, list) => list[Math.floor(random() * list.length)];
 
-// Each page action as the TypeScript game runs it.
-const TYPESCRIPT = {
+// Each page action as the synchronous Elm core runs it.
+const CORE = {
   ping: w => ping(w), photograph: (w, a) => photograph(w, a.look), fire: (w, a) => fire(w, a.id), decoy: w => decoy(w), deployDrone: w => deployDrone(w),
   recallDrone: w => recallDrone(w), fireDeckGun: (w, a) => fireDeckGun(w, {bearing: a.bearing, elevation: a.elevation}), aimGunAt: (w, a) => aimGunAt(w, {x: a.x, y: a.y}),
   orderScope: (w, a) => orderScope(w, a.raised), requestRecon: (w, a) => requestRecon(w, a.area), startRescue: w => startRescue(w), dronePhotograph: w => dronePhotograph(w),
@@ -46,17 +48,17 @@ test('the worker answers each command after the call, and refuses one without a 
 });
 
 // The shipped worker file, posted to as the page posts, plays patrols as
-// the TypeScript does, with every action and a long frame.
-test('the shipped worker file plays a patrol as the TypeScript does', async () => {
+// the Elm core does, with every action and a long frame.
+test('the shipped worker file plays a patrol as the Elm core does', async () => {
   const sim = await elmSimulation(workerTransport(shippedWorker()), strict);
   let stepped = 0;
   for (const [mission, seed] of [['recon', 41], ['intercept', 42], ['surface-rescue', 43]]) {
     const t = createGame(mission, seed), m = await sim.create(mission, seed);
-    for (const [k, kind] of Object.keys(TYPESCRIPT).entries()) {
+    for (const [k, kind] of Object.keys(CORE).entries()) {
       const action = {kind, look: 30, id: t.contacts[0]?.id ?? 'nobody', bearing: 90, elevation: 5, x: t.x + 400, y: t.y, raised: k % 2 === 0,
         area: {x: t.x + 1500, y: t.y + 2500, size: 10000}, text: 'Captain to the bridge.'};
       for (const s of [t, m]) s.targetSpeed = k % 5;
-      const expected = TYPESCRIPT[kind](t, action), got = await sim.act(m, action);
+      const expected = CORE[kind](t, action), got = await sim.act(m, action);
       sameResults([exact({result: got ?? null, world: pageless(m)})], [exact({result: expected ?? null, world: pageless(t)})]);
       const ticks = [], expectedTicks = [];
       step(t, 20, {timeRate: 4, observation: null, afterTick: s => expectedTicks.push(s.time)});
@@ -70,7 +72,7 @@ test('the shipped worker file plays a patrol as the TypeScript does', async () =
 });
 
 // The page's patrol object refreshed from a reply keeps its identity, its
-// ships by id, and its unchanged log lines, as the TypeScript's in-place
+// ships by id, and its unchanged log lines, as the Elm core's in-place
 // changes did.
 test('a refreshed mirror keeps the identities the page relies on', () => {
   const mirror = {time: 1, ships: [{id: 'a', x: 1, parley: {level: 1}}, {id: 'b', x: 2}], events: [{t: 1, text: 'old'}], keepMe: 'page', gone: 1};
@@ -94,12 +96,12 @@ test('a refreshed mirror keeps the sign of a zero', () => {
 });
 
 // Every mission, short and long, played continuously both ways: the
-// TypeScript game's patrol, and the page's mirror of the Elm worker's. The
+// synchronous Elm core's patrol, and the page's mirror of the Elm worker's. The
 // same orders are written on both, the same actions taken, the same frames
 // played; after each, the two must match, with every tick the per-tick hook
 // sees, every replay mark and every invalid number.
-for (const [how, via] of SOURCES) test('the page played through the Elm worker matches the TypeScript game, ' + how, async () => {
-  const sim = await elmSimulation(transport(via), strict), random = seeded(911), kinds = Object.keys(TYPESCRIPT), written = new Set();
+for (const [how, via] of SOURCES) test('the page played through the Elm worker matches the synchronous Elm core, ' + how, async () => {
+  const sim = await elmSimulation(transport(via), strict), random = seeded(911), kinds = Object.keys(CORE), written = new Set();
   let turn = 0, frames = 0, ticks = 0;
   for (const [n, {id}] of MISSIONS.entries()) for (const longPatrol of [false, true]) {
     const seed = 900 + 2 * n + Number(longPatrol), options = exact({difficulty: {longPatrol}, weather: pick(random, [undefined, 'storm', 'fog'])});
@@ -134,7 +136,7 @@ for (const [how, via] of SOURCES) test('the page played through the Elm worker m
       const kind = kinds[turn++ % kinds.length], target = t.ships[0] ?? t;
       const action = {kind, look: Math.floor(random() * 360), id: t.contacts[0]?.id ?? 'nobody', bearing: 90, elevation: 5, x: target.x, y: target.y, raised: random() < .5,
         area: {x: t.x + 1500, y: t.y + 2500, size: 10000}, text: 'Captain to the bridge.'};
-      const a = await announced(t, tMarks, () => TYPESCRIPT[kind](t, action)), b = await announced(m, mMarks, () => sim.act(m, action));
+      const a = await announced(t, tMarks, () => CORE[kind](t, action)), b = await announced(m, mMarks, () => sim.act(m, action));
       sameResults([exact({result: b.result ?? null, replay: b.replay, invalid: b.invalid, world: pageless(m)})], [exact({result: a.result ?? null, replay: a.replay, invalid: a.invalid, world: pageless(t)})]);
       const before = t;
       const dt = pick(random, [1 / 60, .25, 1, 5, 30, 90]), input = exact({timeRate: pick(random, [undefined, 1, 4, 16]), observation: pick(random, [undefined, null, 'scope', 'tower']),
@@ -178,13 +180,13 @@ for (const [how, via] of SOURCES) test('the page can go back to a patrol the wor
 });
 
 // The page imports its simulation from one module, which routes to the
-// TypeScript or, once handed the adapter, to the Elm worker.
-test('the page-side simulation routes to the Elm worker and back', async () => {
+// installed Elm worker.
+test('the page-side simulation connects to and disconnects from the Elm worker', async () => {
   const page = await import('../src/simulation.js');
-  const typed = await page.createGame('survey', 12);
-  await page.step(typed, 30, {timeRate: 4});
-  await page.ping(typed);
-  await page.log(typed, 'Damage control assigned.');
+  const typed = createGame('survey', 12);
+  step(typed, 30, {timeRate: 4});
+  ping(typed);
+  log(typed, 'Damage control assigned.');
   assert.equal(page.elmSimulationActive(), false);
   page.useElmSimulation(await elmSimulation(worker(), strict));
   try {
@@ -200,43 +202,44 @@ test('the page-side simulation routes to the Elm worker and back', async () => {
   } finally {
     page.useElmSimulation(null);
   }
+  await assert.rejects(page.createGame(), /has not started/);
 });
 
 // Every function the page imports from its simulation module, called the
-// same way in both modes on a patrol where each can take effect, gives the
+// same way in the worker and its synchronous core on a patrol where each can take effect, gives the
 // same result and leaves the same patrol; a refused save leaves the patrol
 // being played in place.
-test('every routed function matches the TypeScript', async () => {
+test('every routed function matches the Elm core', async () => {
   const page = await import('../src/simulation.js');
-  const calls = s => {
+  const calls = (s, api) => {
     const target = s.ships.find(v => v.kind === 'merchant') ?? {x: s.x + 500, y: s.y};
     return [
-      ['ping', () => page.ping(s)], ['photograph', () => page.photograph(s, 40)], ['deployDrone', () => page.deployDrone(s)], ['recallDrone', () => page.recallDrone(s)],
-      ['decoy', () => page.decoy(s)], ['aimGunAt', () => page.aimGunAt(s, {x: target.x, y: target.y, vx: 1, vy: 2, altitude: 4})],
-      ['fireDeckGun', () => page.fireDeckGun(s, {bearing: 45, elevation: 6})], ['orderScope', () => page.orderScope(s, false)],
-      ['requestRecon', () => page.requestRecon(s, {x: s.x + 1500, y: s.y + 2500, size: 10000})], ['fire', () => page.fire(s, s.contacts[0]?.id ?? 'nobody')],
-      ['startRescue', () => page.startRescue(s)], ['dronePhotograph', () => page.dronePhotograph(s)], ['log', () => page.log(s, 'Hull stress.', 'damage')],
-      ['refused save', () => page.restore('{"version": 2}')], ['step', () => page.step(s, 20, {timeRate: 4, observation: 'scope'})], ['endPatrolEarly', () => page.endPatrolEarly(s)],
+      ['ping', () => api.ping(s)], ['photograph', () => api.photograph(s, 40)], ['deployDrone', () => api.deployDrone(s)], ['recallDrone', () => api.recallDrone(s)],
+      ['decoy', () => api.decoy(s)], ['aimGunAt', () => api.aimGunAt(s, {x: target.x, y: target.y, vx: 1, vy: 2, altitude: 4})],
+      ['fireDeckGun', () => api.fireDeckGun(s, {bearing: 45, elevation: 6})], ['orderScope', () => api.orderScope(s, false)],
+      ['requestRecon', () => api.requestRecon(s, {x: s.x + 1500, y: s.y + 2500, size: 10000})], ['fire', () => api.fire(s, s.contacts[0]?.id ?? 'nobody')],
+      ['startRescue', () => api.startRescue(s)], ['dronePhotograph', () => api.dronePhotograph(s)], ['log', () => api.log(s, 'Hull stress.', 'damage')],
+      ['refused save', () => api.restore('{"version": 2}')], ['step', () => api.step(s, 20, {timeRate: 4, observation: 'scope'})], ['endPatrolEarly', () => api.endPatrolEarly(s)],
     ];
   };
-  // Each setup changes a saved patrol, which both modes then restore.
-  const play = async (mission, setup) => {
+  // Each setup changes a saved patrol, which the worker and its synchronous core then restore.
+  const play = async (mission, setup, api) => {
     const base = createGame(mission, 31, {timeOfDay: 'day', weather: 'clear'});
     setup(base);
-    const s = await page.restore(save(base));
-    await page.step(s, 30, {timeRate: 4});
+    const s = await api.restore(save(base));
+    await api.step(s, 30, {timeRate: 4});
     const out = [];
-    for (const [name, call] of calls(s)) out.push({name, result: exact(await call() ?? null), world: pageless(s)});
+    for (const [name, call] of calls(s, api)) out.push({name, result: exact(await call() ?? null), world: pageless(s)});
     return out;
   };
-  const playAll = async () => { const out = []; for (const [mission, setup] of setups) out.push(await play(mission, setup)); return out; };
+  const playAll = async api => { const out = []; for (const [mission, setup] of setups) out.push(await play(mission, setup, api)); return out; };
   const setups = [['surface-rescue', s => { s.ships = []; Object.assign(s, {x: s.site.x + 48, y: s.site.y, depth: 6, speed: 0, targetSpeed: 0}); }],
     ['recon', s => { Object.assign(s, {depth: 10, targetDepth: 10, speed: 2, targetSpeed: 2}); }],
     ['recon', s => { Object.assign(s, {x: s.home.x + 100, y: s.home.y, depth: 0, targetDepth: 0}); s.photos = ['p1']; }]];
-  const typed = await playAll();
+  const typed = await playAll(core);
   page.useElmSimulation(await elmSimulation(worker(), strict));
   try {
-    const routed = await playAll();
+    const routed = await playAll(page);
     for (const [n, steps] of typed.entries()) for (const [i, expected] of steps.entries()) sameResults([routed[n][i]], [expected]);
     assert.ok(typed.flat().some(c => c.name === 'endPatrolEarly' && c.result === 'partial') && typed.flat().some(c => c.name === 'startRescue' && c.result === true), 'the actions took effect');
   } finally {
@@ -306,9 +309,9 @@ test('the guard names a hook\'s stray write under orders laid over a reply', asy
   assert.deepEqual(heard, [['alert']]);
 });
 
-// Every function the page imports resolves asynchronously in both modes, and
-// a failing TypeScript call is delivered as a rejection, as the worker's is.
-test('the page-side simulation answers with promises in both modes', async () => {
+// Every function the page imports resolves asynchronously in the worker and its synchronous core, and
+// a failing call is delivered as a rejection, as the worker's is.
+test('the page-side simulation answers with promises in the worker and its synchronous core', async () => {
   const page = await import('../src/simulation.js');
   const exercise = async () => {
     const s = page.createGame('recon', 18);
@@ -322,7 +325,6 @@ test('the page-side simulation answers with promises in both modes', async () =>
     assert.equal(seen.length, 1, 'the hook before the step ran once');
     return w;
   };
-  await exercise();
   const typed = page.step(null, 1);
   assert.ok(typed instanceof Promise);
   await assert.rejects(typed);
@@ -330,7 +332,7 @@ test('the page-side simulation answers with promises in both modes', async () =>
   try { await exercise(); } finally { page.useElmSimulation(null); }
 });
 
-// An action's invalid numbers reach the reporter, as the TypeScript's do.
+// An action's invalid numbers reach the reporter, as the Elm core's do.
 for (const [how, via] of SOURCES) test('an action reports its invalid numbers, ' + how, async () => {
   const sim = await elmSimulation(transport(via), strict), m = await sim.create('recon', 21), t = createGame('recon', 21);
   const a = await announced(t, [], () => fireDeckGun(t, {bearing: NaN, elevation: 3}));
@@ -340,8 +342,8 @@ for (const [how, via] of SOURCES) test('an action reports its invalid numbers, '
 });
 
 // The adapter's restore checks and fills the page's own fields as the
-// TypeScript's does, refusing a save whose captain or photo numbering is bad.
-test('the adapter restores the page\'s own fields as the TypeScript does', async () => {
+// synchronous core's does, refusing a save whose captain or photo numbering is bad.
+test('the adapter restores the page\'s own fields as the Elm core does', async () => {
   const sim = await elmSimulation(worker(), strict), base = JSON.parse(save(createGame('recon', 22)));
   for (const patch of [{captain: 123}, {captain: 'x'.repeat(300)}, {photoSequence: -1}, {photoArchive: 'no'}])
     assert.equal(await sim.restore(JSON.stringify({...base, ...patch})), restore(JSON.stringify({...base, ...patch})), JSON.stringify(patch).slice(0, 40));

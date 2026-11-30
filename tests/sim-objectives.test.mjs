@@ -92,7 +92,7 @@ test('Elm rescue rules match the TypeScript for both rescues', async () => {
 });
 
 test('the Elm long patrol search matches the TypeScript on every mission and on saved search areas', async () => {
-  const search = await import('../src/patrol-search.js'), {createGame, MISSIONS} = await import('../src/sim.js'), random = seeded(56);
+  const search = await import('../src/patrol-search.js'), {createGame, MISSIONS} = await import('./elm-sim.mjs'), random = seeded(56);
   const setupOf = s => ({mission: s.mission, patrol: {seed: s.patrol.seed}, ships: s.ships, site: s.site ? {x: s.site.x, y: s.site.y} : null});
   const games = [];
   for (const m of MISSIONS) for (const seed of [1, 7, 42, 2 ** 31 + 3, 99991]) games.push(createGame(m.id, seed));
