@@ -556,3 +556,25 @@ differently; the fork keeps Elm's meanings by design (Int and Float never
 change meaning). The owner's number rules make NaN and negative zero
 impossible, so those emulations can go once the rules land, after the
 TypeScript is deleted; the plan records it.
+
+## The compiler's cache audit (2026-11-29, commit b3520eb)
+
+The orchestrator asked, for mechatron-prime, which Elm compiler each runner
+uses and whether the project's own cache should carry it. At b3520eb:
+
+- Pages (`./test` then `./build` on a hosted runner) and both Mechatron
+  targets reference one compiler derivation, nixpkgs' `elmPackages.elm`
+  0.19.2 at the locked nixpkgs. GitHub's log for 7fe750b shows it
+  fetched from cache.nixos.org, which holds all 46 paths of its runtime
+  closure. Pages builds only the project's own derivations, so a private
+  cache of the compiler would buy it nothing today.
+- The fork won't be on cache.nixos.org. So the proposed
+  `packages.elm-compiler` target (the flake's one `elm` binding, listed in
+  `.mechatron-prime/targets`, with a test that it equals the compiler
+  `checks.site` references) belongs with the pin. It must also be
+  published to a cache hosted runners can read.
+- CPU portability: the 0.19.2 binary holds AVX instructions behind
+  `cpuid` dispatch. It compiled the whole project, all 212 modules,
+  `--optimize`, from a clean cache under `qemu-x86_64 -cpu qemu64`, where
+  an AVX2 control dies with SIGILL. The fork will need the same check
+  before its output is published.
