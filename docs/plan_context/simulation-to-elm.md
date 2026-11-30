@@ -2924,3 +2924,41 @@ The approval question is pending. This holds only historical acceptance;
 independent migration work continues. Full ./test passes 842 Node tests and
 all eight browser checks. The extraction-reading implementation is commit
 3d8d371, pushed with exact-commit Mechatron CI passing.
+
+## Weapon readings from the worker
+
+The worker computes firing bearings for its current contacts, maximum torpedo
+run distance and arming time. The page selects a bearing by contact ID and
+formats it; run controls and running-torpedo labels read the worker's tuning.
+Readings stay outside saves and replay digests. Arrays preserve arbitrary
+contact IDs, including JavaScript object-property names.
+
+Before removing the TypeScript rules, 96 displayed bearings over twelve
+worlds were captured from the unchanged cutover worktree in
+`tests/combat-readings.json`. Both transports match those displays on load,
+and adapter tests cover create, restore and every tick. A page object carrying
+only intentionally different worker answers verifies that readers cannot
+recompute the rules. Charge-altitude remains per-frame renderer geometry;
+1,168 exhaustive palette and near-boundary cases retain exact Elm parity.
+
+The unused TypeScript combat engine and torpedo-run implementation are
+removed, with their two original comparison suites retired as planned. The
+existing torpedo, combat, deck-gun and save behavior suites stay on Elm.
+Their six historical mutation lists now target the retained suites and new
+reading/geometry checks; historical kill counts still describe the original
+comparison suites. The mirror check derives required coverage from every
+remaining harness module, replacing the obsolete minimum module count.
+
+The bounded growth probe counts actual optimized-Elm firing-bearing calls
+only during the worker's combat reading. At 32, 64, 128 and 256 contacts it
+counts exactly N calls, with five identical samples per size. A private VM
+control repeats calculations N times per contact, returns the same answers,
+and fails the growth bound. This measures those calls, not all CPU work.
+The existing extraction counts remain unchanged. `combat_bearings` history
+is UNBASELINED, observation 7e2699cc4268b3c2bc330643a0795047-combat_bearings;
+no new anchor was accepted. Its initialization needs owner approval too.
+
+Full ./test passes 841 Node tests and all eight browser checks, with Elm
+formatting and review clean. The focused reading, geometry and retained
+weapon behavior checks also pass. No simulation world, save, or replay
+oracle was re-recorded from Elm for this change.

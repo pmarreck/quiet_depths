@@ -90,6 +90,36 @@
         1.9,
         2.1
       ]
+    },
+    {
+      "name": "combat_bearings",
+      "definition": "combat-bearing-work-v1",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "nix",
+        "develop",
+        "--no-write-lock-file",
+        "-c",
+        "node",
+        "--experimental-transform-types",
+        "--no-warnings",
+        "tests/extraction-reading-probe.mjs",
+        "contacts",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        1.9,
+        2.1
+      ]
     }
   ]
 }

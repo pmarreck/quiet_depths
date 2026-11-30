@@ -82,7 +82,7 @@ const sent = s => {
 // Leaves out undefined values, which the harness's decoders take as absent.
 const defined = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 // Brings `s` up to the world the simulation returned, keeping the page's fields.
-export const refreshReadings = s => { rememberReadings(s, {extraction: call('earlyEnd.readings', sent(s))}); return s; };
+export const refreshReadings = s => { rememberReadings(s, call('sim.readings', sent(s))); return s; };
 export const adopt = (s, world) => { refreshMirror(s, world, PAGE_FIELDS); refreshReadings(s); };
 const announce = (s, {replay = [], invalid = []}) => {
   for (const m of replay) markReplay(s, m.time, m.event);

@@ -1,4 +1,4 @@
-import {createGame} from './elm-sim.mjs';
+import {createGame, heardContact, refreshReadings} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {SURFACE_DEPTH}=elmModules.vehicleStatus;
 import {test} from 'node:test';
@@ -154,6 +154,7 @@ test('the torpedo reading describes tubes, run, target and running torpedoes',as
  assert.deepEqual([r.torps,r.runText,r.target,r.running],[s.torps+' ABOARD',(s.runSetting/1000).toFixed(2)+' km',null,'']);
  s.systems.tubes=0;assert.equal(torpedoReading(s,undefined).tubes[0].offline,true);
  const target={id:'A1',bearing:47.6,side:'hostile',identified:1,military:0};
+ s.contacts=[heardContact({...target,identified:true,military:false})];refreshReadings(s);
  r=torpedoReading(s,target);
  assert.deepEqual(r.target,{side:'hostile',probableSide:'',identified:true,military:false,bearing:'048'});
  s.projectiles=[{owner:'player',age:2,heading:10},{owner:'enemy',age:9,heading:0},{owner:'player',age:6,lock:'A1',heading:359.6},{owner:'player',age:6,heading:90},{owner:'player',age:4,heading:180}];

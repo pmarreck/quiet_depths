@@ -19,3 +19,9 @@ brought up to date by writing a new one, as `async3` follows `async2`.
 The adapter's tests were split in two on 2026-11-28; the lists that named
 `tests/elm-simulation.test.mjs` now name `elm-simulation-orders.test.mjs`
 too, so a rerun has the coverage each list was first run with.
+
+The combat and torpedo comparison tests were retired with their TypeScript
+implementations during the cutover. Their six lists now target the retained
+Elm behavior suites, worker display fixtures and charge-altitude geometry
+parity. The historical kill counts still describe the original suites;
+they are not claims about these replacement targets.

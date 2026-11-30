@@ -1,18 +1,46 @@
-module Sim.PageReadings exposing (extraction, fields)
+module Sim.PageReadings exposing (encode, extraction, fields)
 
 {-| Rules the page displays, computed beside the patrol and sent separately
 from its save. The page holds only presentation state and chooses a reading.
 -}
 
 import Json.Encode as E
+import Sim.Combat as Combat
 import Sim.EarlyEnd as EarlyEnd
 import Sim.Extraction as Extraction
+import Sim.Torpedo as Torpedo
 import Sim.World exposing (World)
 
 
 fields : World -> List ( String, E.Value )
 fields s =
-    [ ( "readings", E.object [ ( "extraction", extraction (Extraction.fromWorld s) ) ] ) ]
+    [ ( "readings", encode s ) ]
+
+
+encode : World -> E.Value
+encode s =
+    E.object
+        [ ( "extraction", extraction (Extraction.fromWorld s) )
+        , ( "combat", combat s )
+        ]
+
+
+combat : World -> E.Value
+combat s =
+    E.object
+        [ ( "maxRun", E.float Torpedo.maxRun )
+        , ( "armingTime", E.float Torpedo.armingTime )
+        , ( "firingBearings"
+          , E.list
+                (\contact ->
+                    E.object
+                        [ ( "id", E.string contact.id )
+                        , ( "bearing", E.float (Combat.firingBearing s contact) )
+                        ]
+                )
+                s.contacts
+          )
+        ]
 
 
 extraction : EarlyEnd.Extraction s q ph o -> E.Value

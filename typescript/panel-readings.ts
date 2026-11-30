@@ -9,7 +9,7 @@ import {conditionLabel, SYSTEM_NAMES, DRONE_PARTS} from './equipment.ts';
 import {droneDeployReason} from './systems.ts';
 import {suspicionLabel} from './suspicion.ts';
 import {torpedoTubes} from './torpedo-tubes.ts';
-import {firingBearing} from './combat.ts';
+import {armingTime, firingBearing} from './combat.ts';
 import {operatingFraction} from './equipment.ts';
 import {throttlePercent, SURFACE_KNOTS} from './power-plant.ts';
 import type {World} from './patrol-world.ts';
@@ -176,7 +176,7 @@ export function torpedoReading(s: Parameters<typeof torpedoTubes>[0] & {systems:
   return {torps: s.torps + ' ABOARD', tubes: (['port', 'starboard'] as const).map(key => ({key, name: key === 'port' ? 'Port' : 'Starboard', offline, remaining: tubes[key]})),
     runSetting: Number(s.runSetting), runText: (s.runSetting / 1000).toFixed(2) + ' km',
     target: target ? {side: String(target.side ?? ''), probableSide: String(target.probableSide ?? ''), identified: !!target.identified, military: !!target.military, bearing: deg(firingBearing(s, target))} : null,
-    running: s.projectiles.filter(p => p.owner === 'player').map((p, i) => `TORP ${i + 1} · ${p.age < 4 ? 'ARMING' : p.lock ? 'SONAR TRACK' : 'SEARCHING'} · ${deg(p.heading)}°`).join(' / ')};
+    running: s.projectiles.filter(p => p.owner === 'player').map((p, i) => `TORP ${i + 1} · ${p.age < armingTime(s) ? 'ARMING' : p.lock ? 'SONAR TRACK' : 'SEARCHING'} · ${deg(p.heading)}°`).join(' / ')};
 }
 
 // The line under the view at each station, worded for that station: a

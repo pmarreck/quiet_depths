@@ -13,7 +13,7 @@ test('torpedo control is drawn only by its Elm view, beside the deck gun panel',
  for(const id of ['torp-count','run-limit','run-readout','fire','weapon-hint','torpedo-status'])assert.match(elm,new RegExp(`id "${id}"`),'the Elm view renders #'+id);
  assert.match(elm,/b \[ id \("tube-" \+\+ tube\.key\), classList \[ \( "ready", state == Ready \) \] \]/);
  assert.doesNotMatch(app,/(\$|bindCommand)\('(torp-count|tube-port|tube-starboard|run-limit|run-readout|fire|weapon-hint|torpedo-status)'/);
- assert.match(app,/globalThis\.Elm\.TorpedoControl\.init\(\{node:\$\('torpedo-control-root'\),flags:\{maxRun:MAX_RUN\}\}\)/);
+ assert.match(app,/globalThis\.Elm\.TorpedoControl\.init\(\{node:\$\('torpedo-control-root'\),flags:\{maxRun:maxRun\(state\)\}\}\)/);
 });
 
 test('every torpedo order has a guarded handler with the rule its control had',()=>{
@@ -22,7 +22,7 @@ test('every torpedo order has a guarded handler with the rule its control had',(
  const rules=Object.fromEntries([...table.matchAll(/^ (\w+):\{enabled:(.*?),run:(.*)\},?$/gm)].map(m=>[m[1],[m[2],m[3]]]));
  assert.deepEqual(rules,{
   fire:['()=>!!state.contacts.find(c=>c.id===selected)&&operatingFraction(state.systems.tubes)>0&&torpedoTubes(state).next!==null&&state.depth<=100','()=>launchSelected()'],
-  run:['()=>true','value=>{state.runSetting=clamp(value,100,MAX_RUN);}'],
+  run:['()=>true','value=>{state.runSetting=clamp(value,100,maxRun(state));}'],
  });
  const handler=app.match(/torpedoControl\.ports\.torpedoOrder\.subscribe\(\(\{kind,value,seq\}\)=>\{\n([\s\S]*?)\n\}\);/)[1].split('\n');
  assert.deepEqual(handler,[' torpedoHandled=Math.max(torpedoHandled,seq);',' const command=torpedoOrders[kind];',

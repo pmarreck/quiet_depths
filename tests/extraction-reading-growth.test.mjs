@@ -23,3 +23,12 @@ test('a quadratic lookup is rejected even when every reading is still correct', 
   const counts = [32, 64].map(n => measure(n, 31, 'ships'));
   assert.throws(() => linear(counts), /linear work/);
 });
+
+test('weapon readings visit each contact once and reject repeated unchanged calculations', () => {
+  const measure = createReadingProbe();
+  const counts = sizes.map(n => measure(n, 31, 'contacts'));
+  assert.deepEqual(counts, sizes);
+  linear(counts);
+  const repeated = createReadingProbe({quadraticControl: true});
+  assert.throws(() => linear([32, 64].map(n => repeated(n, 31, 'contacts'))), /linear work/);
+});

@@ -1,10 +1,12 @@
 // Worker-computed rules stay outside the saved patrol and replay digest.
-import {bool, nullable, record, str, validate} from './page-shape.ts';
+import {bool, list, nullable, num, record, str, validate} from './page-shape.ts';
 import type {TypeOf} from './page-shape.ts';
 const prompt = record({ask: bool, armed: bool});
 export const workerReadingsShape = record({extraction: record({
   whenArmed: prompt, whenDisarmed: prompt, offered: bool,
   partialCredit: bool, partialSummary: nullable(str),
+}), combat: record({maxRun: num, armingTime: num,
+  firingBearings: list(record({id: str, bearing: num})),
 })});
 export type WorkerReadings = TypeOf<typeof workerReadingsShape>;
 const readings = new WeakMap<object, WorkerReadings>();

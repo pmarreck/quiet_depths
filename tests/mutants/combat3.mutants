@@ -1,2 +1,2 @@
-T=tests/sim-combat.test.mjs; CB=elm/Sim/Combat.elm; GR=elm/Sim/GunRounds.elm; SD=elm/Sim/ShipDamage.elm; TV=elm/Sim/TorpedoSaves.elm
-m $CB 's/launched.runSetting \+ 50\)/launched.runSetting + 0)/' launch-serious-margin $T
+T="tests/torpedo-runout.test.mjs tests/torpedo-saves.test.mjs tests/combat-1972.test.mjs tests/deck-gun.test.mjs tests/combat-readings.test.mjs tests/charge-altitude-parity.test.mjs"; CB=elm/Sim/Combat.elm; GR=elm/Sim/GunRounds.elm; SD=elm/Sim/ShipDamage.elm; TV=elm/Sim/TorpedoSaves.elm
+m $CB 's/launched.runSetting \+ 50\)/launched.runSetting + 0)/' launch-serious-margin "$T"

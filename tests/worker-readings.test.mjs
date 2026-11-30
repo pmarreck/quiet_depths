@@ -11,13 +11,14 @@ import {rememberReadings, readingsOf} from '../src/worker-readings.js';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
 
 const fixtures = JSON.parse(readFileSync(new URL('./extraction-readings.json', import.meta.url), 'utf8')).cases;
+const combat = {maxRun: 4320, armingTime: 4, firingBearings: []};
 const patrol = fixture => Object.assign(createGame(fixture.mission, fixture.seed), structuredClone(fixture.patch));
 
 test('page extraction readers use only worker answers and their dialog latch', () => {
   assert.equal(fixtures.length, 108);
   for (const f of fixtures) {
     const page = {mission: f.mission};
-    rememberReadings(page, {extraction: f.expected});
+    rememberReadings(page, {extraction: f.expected, combat});
     assert.deepEqual(extractionPrompt(true, page), f.expected.whenArmed);
     assert.deepEqual(extractionPrompt(false, page), f.expected.whenDisarmed);
     assert.equal(earlyEndOffered(page), f.expected.offered);
@@ -40,7 +41,7 @@ for (const [how, via] of SOURCES) test('the worker sends TypeScript-verified ext
   for (const f of fixtures) {
     const reply = await exchange({kind: 'load', world: patrol(f)});
     assert.ok(!reply.error, reply.error);
-    assert.deepEqual(reply.readings, {extraction: f.expected}, f.mission + ': ' + f.name);
+    assert.deepEqual(reply.readings.extraction, f.expected, f.mission + ': ' + f.name);
     const world = reply.world ?? reply.changes.set;
     assert.ok(!('readings' in world), 'derived readings stay outside saves and world digests');
   }
@@ -52,10 +53,10 @@ for (const [how, via] of SOURCES) test('every mission starts and restores with w
   assert.equal(initial.length, 12);
   for (const f of initial) {
     const world = await sim.create(f.mission, f.seed);
-    assert.deepEqual(readingsOf(world), {extraction: f.expected});
+    assert.deepEqual(readingsOf(world).extraction, f.expected);
     const restored = await sim.restore(JSON.stringify(world));
     assert.ok(restored);
-    assert.deepEqual(readingsOf(restored), {extraction: f.expected});
+    assert.deepEqual(readingsOf(restored).extraction, f.expected);
   }
 });
 

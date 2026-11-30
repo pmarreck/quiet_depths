@@ -33,7 +33,7 @@ import {separation} from './mechanics.js';
 import {operationApproach,operationConditions} from './missions.js';
 import {objectiveState,parsePatrolSeed,patrolSetup} from './mission-panel.js';
 import {OceanScene} from './scene.js';
-import {MAX_RUN} from './combat.js';
+import {maxRun} from './combat.js';
 import {HeldInput} from './input.js';
 import {SoundSystem} from './audio.js';
 import {environmentAt,WEATHER,TIMES,scopeWashed} from './environment.js';
@@ -294,7 +294,7 @@ const missionBlock=globalThis.Elm.MissionBlock.init({node:$('mission-block-root'
 const operationCard=globalThis.Elm.OperationCard.init({node:$('operation-card-root')});
 const footerStatus=globalThis.Elm.FooterStatus.init({node:$('footer-status-root')});
 const resourcePanel=globalThis.Elm.ResourcePanel.init({node:$('resources-root')});
-const torpedoControl=globalThis.Elm.TorpedoControl.init({node:$('torpedo-control-root'),flags:{maxRun:MAX_RUN}});
+const torpedoControl=globalThis.Elm.TorpedoControl.init({node:$('torpedo-control-root'),flags:{maxRun:maxRun(state)}});
 const gunControl=globalThis.Elm.GunControl.init({node:$('gun-control-root')});
 const contactsPanel=globalThis.Elm.ContactsPanel.init({node:$('contacts-panel-root')});
 // The alerts: the red beacon, the patrol notices and the orbit camera's pressure alarm.
@@ -592,7 +592,7 @@ endMission.ports.endMissionOrder.subscribe(answer=>{
 });
 const torpedoOrders={
  fire:{enabled:()=>!!state.contacts.find(c=>c.id===selected)&&operatingFraction(state.systems.tubes)>0&&torpedoTubes(state).next!==null&&state.depth<=100,run:()=>launchSelected()},
- run:{enabled:()=>true,run:value=>{state.runSetting=clamp(value,100,MAX_RUN);}},
+ run:{enabled:()=>true,run:value=>{state.runSetting=clamp(value,100,maxRun(state));}},
 };
 let torpedoHandled=0;
 torpedoControl.ports.torpedoOrder.subscribe(({kind,value,seq})=>{
