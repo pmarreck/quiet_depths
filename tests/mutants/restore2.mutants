@@ -1,4 +1,4 @@
-T="--test-name-pattern=current|any.field|older|bounds tests/sim-patrol-restore.test.mjs"; SF=elm/Sim/SaveFields.elm; RF=elm/Sim/RestoreFields.elm; RS=elm/Sim/RestoreStores.elm; RC=elm/Sim/RestoreChecks.elm; PR=elm/Sim/PatrolRestore.elm
+T="tests/save-fields.test.mjs tests/route-saves.test.mjs tests/route-site-saves.test.mjs tests/mission-fields-saves.test.mjs tests/operation-saves.test.mjs tests/recon-saves.test.mjs tests/ship-depth-saves.test.mjs tests/blast-saves.test.mjs tests/torpedo-saves.test.mjs tests/owner-saves.test.mjs tests/elm-simulation.test.mjs"; SF=elm/Sim/SaveFields.elm; RF=elm/Sim/RestoreFields.elm; RS=elm/Sim/RestoreStores.elm; RC=elm/Sim/RestoreChecks.elm; PR=elm/Sim/PatrolRestore.elm
 m $RF 's/absentOr "scopeTravel" \(\\v -> 0 <= v && v <= 1\)/absentOr "scopeTravel" (\\v -> 0 <= v \&\& v <= 2)/' rf-scope-travel "$T"
 m $RF 's/text "phase" f == Just "objective" && //' rf-partial-phase "$T"
 m $RF 's/M.notLess \(t \+ 0.001\) v/M.notLess (t + 1) v/' rf-imaging-time "$T"

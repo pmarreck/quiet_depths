@@ -1,7 +1,7 @@
 import type {Sound} from './acoustics.ts';
 import type {LogEntry} from './mechanics.ts';
 import type {DebriefEntry} from './debrief.ts';
-import type {Report} from './hostile-tracks.ts';
+import type {Report} from './hunter-types.ts';
 import type {Contact} from './track-estimates.ts';
 import type {EnvironmentConfig} from './environment.ts';
 

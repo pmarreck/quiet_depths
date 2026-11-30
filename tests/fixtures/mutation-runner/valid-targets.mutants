@@ -1,0 +1,1 @@
+m elm/Sim/PageReadings.elm 's/module Sim.PageReadings exposing/module ChangedReadings exposing/' valid-targets-control 'tests/worker-readings.test.mjs tests/drone-readings.test.mjs'

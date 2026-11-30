@@ -3000,3 +3000,32 @@ The corrected full ./test passes 843 Node tests and all eight browser checks,
 including the backup round trip that caught the failure. Elm formatting and
 review pass. Implementation: 33dff05. The general identity lesson is retained
 in MEMORIES/Cloned records need their runtime metadata restored.frontmatter.md.
+
+## Retiring rules outside the page import closure
+
+After weapon and ROV readings moved, the page's runtime import graph no longer
+reaches TypeScript air support, cold watch, hostile tracks, hull contacts,
+seabed-rest rules or combat-hit geometry. These six implementations and their
+source stubs are removed. Four dedicated comparison files and the corresponding
+seabed/combat-hit comparison blocks are retired with them, as planned. The
+retained seafloor and ROV geometry comparisons, gameplay tests, save cases and
+play recordings remain.
+
+The world type previously derived some slices from these functions' parameter
+types. Their exact record declarations now live in hunter-types.ts,
+traffic-types.ts and hull-contact-types.ts. Before deleting the functions, the
+TypeScript compiler accepted equality of the flattened old parameter
+intersections and the replacement interfaces, including vessel records.
+Controls reject omitted optional fields both at the top level and nested.
+The usual WorldAgrees and ShipsAgree checks remain enabled. No game rule
+implementation moved into those type-only files.
+
+The retirement audit found mutation campaigns still naming earlier removed
+comparison files. All such targets now name retained behavior, save or worker
+checks. The runner validates every named test, rejects empty lists, and fails
+before mutation when a live campaign's source is missing. A source-only
+--check-targets mode validates all recorded lists in ./test without Git or
+Perl. A control naming one valid and one absent test was accepted before the
+fix and is rejected afterward; valid lists are accepted without changing the
+source. Historical kill counts remain historical, and old source files that
+have retired are reported explicitly by dry runs.

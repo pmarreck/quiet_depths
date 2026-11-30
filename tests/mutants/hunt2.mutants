@@ -1,4 +1,4 @@
-T=tests/sim-hostile-tracks.test.mjs; H=elm/Sim/HostileTracks.elm; R=elm/Sim/HunterReports.elm
-T=tests/sim-hostile-tracks.test.mjs; H=elm/Sim/HostileTracks.elm; R=elm/Sim/HunterReports.elm
-m $H 's/reported.alert <= 42 then/reported.alert < 42 then/' track-alert-edge $T
-m $H 's/                2300\n/                2200\n/' torpedo-reach $T
+T="tests/patrol-watch.test.mjs tests/seabed-rest.test.mjs tests/combat-1972.test.mjs"; H=elm/Sim/HostileTracks.elm; R=elm/Sim/HunterReports.elm
+T="tests/patrol-watch.test.mjs tests/seabed-rest.test.mjs tests/combat-1972.test.mjs"; H=elm/Sim/HostileTracks.elm; R=elm/Sim/HunterReports.elm
+m $H 's/reported.alert <= 42 then/reported.alert < 42 then/' track-alert-edge "$T"
+m $H 's/                2300\n/                2200\n/' torpedo-reach "$T"

@@ -2,7 +2,6 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as mech from '../src/mechanics.js';
 import {floorSurface, FLOOR_WIDTH, FLOOR_SEGMENTS} from '../src/seafloor.js';
-import {shipHit, sphereHit, wrap} from '../src/combat-geometry.js';
 import * as vehicle from '../src/vehicle-status.js';
 import * as pressure from '../src/pressure.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
@@ -56,7 +55,7 @@ test('Elm capsule contact and propeller cavitation match the TypeScript', async 
   sameResults(await elm('mechanics.propellerState', props), props.map(p => mech.propellerState(...p)));
 });
 
-test('the Elm seafloor, weapon geometry and ROV status match the TypeScript', async () => {
+test('the Elm seafloor and ROV status match the TypeScript', async () => {
   const random = seeded(83);
   assert.deepEqual((await elm('seafloor.constants'))[0], {FLOOR_WIDTH, FLOOR_SEGMENTS});
   const cell = FLOOR_WIDTH / FLOOR_SEGMENTS, floors = [];
@@ -68,34 +67,6 @@ test('the Elm seafloor, weapon geometry and ROV status match the TypeScript', as
   }
   for (let i = 0; i < 2000; i++) floors.push([(random() - .5) * 20000, (random() - .5) * 20000, i % 4 ? Math.floor(random() * 2 ** 32) : null]);
   sameResults(await elm('seafloor.floorSurface', floors), floors.map(([x, north, seed]) => floorSurface(x, north, seed ?? undefined)));
-  const angles = nums(random);
-  sameResults(await elm('combatGeometry.wrap', angles.map(v => [v])), angles.map(wrap));
-  const kinds = ['merchant', 'escort', 'fishing', 'carrier', 'sub'], hits = [];
-  for (let i = 0; i < 5000; i++) {
-    const ship = {x: (random() - .5) * 400, y: (random() - .5) * 400, heading: random() * 360, kind: kinds[i % 5]};
-    if (random() < .5) ship.sinkDepth = random() < .1 ? NaN : random() * 30;
-    if (random() < .5) ship.depth = random() * 120;
-    const from = {x: ship.x + (random() - .5) * 400, y: ship.y + (random() - .5) * 400, altitude: random() * 60 - 20};
-    const to = random() < .1 ? {...from, altitude: from.altitude - 30} : {x: ship.x + (random() - .5) * 400, y: ship.y + (random() - .5) * 400, altitude: random() * 60 - 20};
-    hits.push([from, to, ship, random() < .2 ? kinds[Math.floor(random() * 5)] : null]);
-  }
-  hits.push([{x: 0, y: 0, altitude: 5}, {x: 0, y: 0, altitude: 5}, {x: 0, y: 0, heading: 0, kind: 'merchant'}, null]);
-  // A path along a box face (no motion across it) whose other axes never overlap in time.
-  hits.push([{x: 14, y: -200, altitude: 30}, {x: 14, y: 0, altitude: -30}, {x: 0, y: 0, heading: 0, kind: 'merchant'}, null]);
-  // Shells and torpedoes at submarine depths, with and without a known depth.
-  for (let i = 0; i < 600; i++) {
-    const sub = {x: 0, y: 0, heading: random() * 360, kind: 'sub'};
-    if (i % 2) sub.depth = 40 + random() * 60;
-    hits.push([{x: (random() - .5) * 120, y: (random() - .5) * 120, altitude: -40 - random() * 40}, {x: (random() - .5) * 120, y: (random() - .5) * 120, altitude: -40 - random() * 40}, sub, null]);
-  }
-  const hitExpected = hits.map(([f, t, s, k]) => shipHit(f, t, s, k ?? undefined));
-  assert.ok(hitExpected.filter(h => h !== null).length > 300, 'the corpus includes hits');
-  sameResults(await elm('combatGeometry.shipHit', hits), hitExpected);
-  const spheres = Array.from({length: 2000}, () => {
-    const from = {x: (random() - .5) * 100, y: (random() - .5) * 100, altitude: random() * 50};
-    return [from, random() < .1 ? {...from} : {x: (random() - .5) * 100, y: (random() - .5) * 100, altitude: random() * 50}, {x: (random() - .5) * 60, y: (random() - .5) * 60, altitude: random() * 40}, random() * 30];
-  });
-  sameResults(await elm('combatGeometry.sphereHit', spheres), spheres.map(s => sphereHit(...s)));
   assert.deepEqual((await elm('vehicleStatus.constants'))[0], {SURFACE_DEPTH: vehicle.SURFACE_DEPTH});
   const depths = [-5, 0, 1, 1.0001, 30, NaN, Infinity].map(d => [{depth: d}]);
   sameResults(await elm('vehicleStatus.isSurfaced', depths), depths.map(([s]) => vehicle.isSurfaced(s)));

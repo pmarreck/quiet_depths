@@ -5,13 +5,13 @@
 import type {randomizePatrol, objectiveComplete, updateFleetBattle} from './missions.ts';
 import type {Boat} from './systems-types.ts';
 import type {recordWake} from './surface-wake.ts';
-import type {updateHostileTrack, reportHunterState, pursueAndAttack} from './hostile-tracks.ts';
+import type {HunterPatrol, Hunter} from './hunter-types.ts';
 import type {isOpponent} from './fleet-action.ts';
 import type {incidentalHull} from './carrier.ts';
-import type {advanceTraffic, playerSignal, canAttackPlayer, validTraffic} from './cold-watch.ts';
+import type {TrafficPatrol, TrafficVessel} from './traffic-types.ts';
 import type {imagerClue, leaveClue, activeClue, searchClue} from './suspicion.ts';
 import type {updateConvoyRaid, updateLamp, updateAlliedWatch, resolveConvoyCharge, convoyLosses, validAlliedWatch} from './convoy-watch.ts';
-import type {resolveTraffic} from './hull-contacts.ts';
+import type {HullContactPatrol} from './hull-contact-types.ts';
 import type {updateRecon} from './recon.ts';
 import type {applyReconPacket} from './track-estimates.ts';
 import type {CombatWorld} from './combat-types.ts';
@@ -46,11 +46,9 @@ interface SimFields {
 }
 type Slices = [
   Slice<typeof randomizePatrol>, Slice<typeof objectiveComplete>, Slice<typeof updateFleetBattle>,
-  PatrolLayout, Boat, Slice<typeof recordWake>, Slice<typeof updateHostileTrack>, Slice<typeof reportHunterState>,
-  Slice<typeof pursueAndAttack>, Slice<typeof advanceTraffic>, Slice<typeof playerSignal>, Slice<typeof canAttackPlayer>,
-  Slice<typeof validTraffic>, Slice<typeof imagerClue>, Slice<typeof leaveClue>, Slice<typeof activeClue>,
+  PatrolLayout, Boat, Slice<typeof recordWake>, HunterPatrol, TrafficPatrol, Slice<typeof imagerClue>, Slice<typeof leaveClue>, Slice<typeof activeClue>,
   Slice<typeof searchClue>, Slice<typeof updateConvoyRaid>, Slice<typeof updateLamp>, Slice<typeof updateAlliedWatch>,
-  Slice<typeof resolveConvoyCharge>, Slice<typeof convoyLosses>, Slice<typeof validAlliedWatch>, Slice<typeof resolveTraffic>,
+  Slice<typeof resolveConvoyCharge>, Slice<typeof convoyLosses>, Slice<typeof validAlliedWatch>, HullContactPatrol,
   Slice<typeof updateRecon>, Slice<typeof applyReconPacket>, CombatWorld,
   Slice<typeof updateAcoustics>, Slice<typeof trackingConvoy>,
   Slice<typeof observeTorpedo>, Slice<typeof activeVolleys>, Slice<typeof photoArchive>, Slice<typeof scopeWashed>,
@@ -59,8 +57,7 @@ type Slices = [
 type Vessel<F extends (...args: never[]) => unknown> = NonNullable<Parameters<F>[1]>;
 // Functions the simulation hands a single vessel, by the vessel parameter they declare.
 type VesselSlices = [
-  Vessel<typeof updateHostileTrack>, Vessel<typeof reportHunterState>, Vessel<typeof pursueAndAttack>, Vessel<typeof playerSignal>,
-  Vessel<typeof canAttackPlayer>, Vessel<typeof imagerClue>, Vessel<typeof leaveClue>, Vessel<typeof activeClue>, Vessel<typeof searchClue>,
+  Hunter, TrafficVessel, Vessel<typeof imagerClue>, Vessel<typeof leaveClue>, Vessel<typeof activeClue>, Vessel<typeof searchClue>,
   Parameters<typeof isOpponent>[0], Parameters<typeof incidentalHull>[0],
 ];
 type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never;

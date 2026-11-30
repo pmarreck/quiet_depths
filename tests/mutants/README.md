@@ -30,3 +30,16 @@ The seven lists that named the retired TypeScript systems comparison now
 name the retained equipment, seabed, recovery, invalid-number and patrol
 behavior suites plus worker ROV launch readings. Their historical results
 likewise describe the suites used at the recorded commits.
+
+The remaining cutover lists now name retained behavior and worker tests where
+they previously named retired comparison files. Old comparison-only name
+filters were removed when retargeting. These target changes do not establish
+new kill counts.
+
+Run `scripts/mutate.sh --check-targets LIST...` to validate test paths without
+applying a substitution or needing a Git checkout or Perl. The complete list
+inventory runs through this check in ./test. Both dry and live campaigns
+reject missing or empty test targets before attempting a mutation; a live
+campaign also rejects a missing source. Dry runs explicitly report retired
+source files as SOURCE MISSING. To reproduce an old campaign in full, use
+the recorded source commit rather than counting retired entries as coverage.

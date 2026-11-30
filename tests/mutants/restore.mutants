@@ -1,4 +1,4 @@
-T="--test-name-pattern=current|any.field|older tests/sim-patrol-restore.test.mjs"; SF=elm/Sim/SaveFields.elm; RF=elm/Sim/RestoreFields.elm; RS=elm/Sim/RestoreStores.elm; RC=elm/Sim/RestoreChecks.elm; PR=elm/Sim/PatrolRestore.elm
+T="tests/save-fields.test.mjs tests/route-saves.test.mjs tests/route-site-saves.test.mjs tests/mission-fields-saves.test.mjs tests/operation-saves.test.mjs tests/recon-saves.test.mjs tests/ship-depth-saves.test.mjs tests/blast-saves.test.mjs tests/torpedo-saves.test.mjs tests/owner-saves.test.mjs tests/elm-simulation.test.mjs"; SF=elm/Sim/SaveFields.elm; RF=elm/Sim/RestoreFields.elm; RS=elm/Sim/RestoreStores.elm; RC=elm/Sim/RestoreChecks.elm; PR=elm/Sim/PatrolRestore.elm
 m $SF 's/integer v && M.abs v <= 9007199254740991/integer v/' sf-safe-range "$T"
 m $SF 's/D.string \|> D.map \(\\s -> s \/= ""\)/D.string |> D.map (\\_ -> True)/' sf-truthy-empty "$T"
 m $SF 's/\[ D.null False\n/[ D.null True\n/' sf-truthy-null "$T"

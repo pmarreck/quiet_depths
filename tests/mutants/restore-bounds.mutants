@@ -1,4 +1,4 @@
-T="tests/sim-patrol-restore.test.mjs"; PR=typescript/patrol-restore.ts; RC=elm/Sim/RestoreChecks.elm
+T="tests/save-fields.test.mjs tests/route-saves.test.mjs tests/route-site-saves.test.mjs tests/mission-fields-saves.test.mjs tests/operation-saves.test.mjs tests/recon-saves.test.mjs tests/ship-depth-saves.test.mjs tests/blast-saves.test.mjs tests/torpedo-saves.test.mjs tests/owner-saves.test.mjs tests/elm-simulation.test.mjs"; PR=typescript/patrol-restore.ts; RC=elm/Sim/RestoreChecks.elm
 m $PR 's/\[s.time, s.pingAge, s.pingCooldown, s.photoCooldown, s.shock, s.flood\].some\(v => v < 0\)/[s.time, s.pingAge, s.pingCooldown, s.photoCooldown, s.shock].some(v => v < 0)/' ts-flood "$T"
 m $PR 's/\[s.battery, s.oxygen, s.fuel, s.hull, s.alert\].some\(v => v < 0 \|\| v > 100\)/[s.battery, s.oxygen, s.fuel, s.hull, s.alert].some(v => v < 0 || v > 101)/' ts-full "$T"
 m $PR 's/\[s.battery, s.oxygen, s.fuel, s.hull, s.alert\].some\(v => v < 0 \|\| v > 100\)/[s.battery, s.oxygen, s.fuel, s.hull, s.alert].some(v => v > 100)/' ts-empty "$T"

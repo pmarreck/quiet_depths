@@ -1,0 +1,39 @@
+// Validate campaigns before counting any failure as a caught mutant.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {readFileSync, readdirSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+const root = fileURLToPath(new URL('..', import.meta.url));
+const run = (...args) => spawnSync('bash', ['scripts/mutate.sh', ...args], {cwd: root, encoding: 'utf8'});
+const fixture = name => 'tests/fixtures/mutation-runner/' + name + '.mutants';
+
+test('dry mutation validation rejects a missing test even after a valid first target', () => {
+  const before = readFileSync(new URL('../elm/Sim/PageReadings.elm', import.meta.url), 'utf8');
+  const result = run('--dry', fixture('missing-target'));
+  assert.equal(result.status, 2, result.stdout + result.stderr);
+  assert.match(result.stderr, /Invalid mutation test target: tests\/does-not-exist\.test\.mjs/);
+  assert.equal(readFileSync(new URL('../elm/Sim/PageReadings.elm', import.meta.url), 'utf8'), before);
+});
+
+test('target validation accepts existing tests without changing the mutation source', () => {
+  const before = readFileSync(new URL('../elm/Sim/PageReadings.elm', import.meta.url), 'utf8');
+  const result = run('--check-targets', fixture('valid-targets'));
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(result.stdout, '');
+  assert.equal(readFileSync(new URL('../elm/Sim/PageReadings.elm', import.meta.url), 'utf8'), before);
+});
+
+test('a mutation cannot silently fall back to the whole suite with an empty target list', () => {
+  const result = run('--check-targets', fixture('empty-targets'));
+  assert.equal(result.status, 2, result.stdout + result.stderr);
+  assert.match(result.stderr, /must name at least one test file/);
+});
+
+test('every recorded mutation campaign names existing test files', () => {
+  const lists = readdirSync(new URL('./mutants/', import.meta.url)).filter(n => n.endsWith('.mutants')).sort();
+  assert.ok(lists.length > 50, 'the complete recorded campaign inventory');
+  const result = run('--check-targets', ...lists.map(n => 'tests/mutants/' + n));
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(result.stdout, '');
+});

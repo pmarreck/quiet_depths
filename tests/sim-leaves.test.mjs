@@ -2,7 +2,6 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as watch from '../src/watch-warnings.js';
 import * as debrief from '../src/debrief.js';
-import * as seabed from '../src/seabed-rest.js';
 import * as tubes from '../src/torpedo-tubes.js';
 import {SUB_DESIGN} from '../src/hull-design.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
@@ -36,22 +35,6 @@ test('the Elm debrief keeps, merges and trims lines as the TypeScript does', asy
   const expected = cases.map(([time, text, list]) => {const state = {time, debrief: list.map(e => ({...e}))}; debrief.addDebrief(state, text); return state.debrief;});
   assert.ok(expected.some(list => list.length === 48), 'the corpus reaches the 48-line limit');
   sameResults(await elm('debrief.add', cases), expected);
-});
-
-test('Elm seabed rest matches the TypeScript landing, wear and stealth rules', async () => {
-  const random = seeded(13), pairs = [], singles = [], flags = [];
-  for (const a of [-1, 0, 0.2, 0.3, 0.30001, 0.4, 0.40001, 1.2, 2, 2.0001, 3.4, 5]) {
-    singles.push([a]);
-    for (const b of [-12, -0.3, 0, 0.3, 0.31, 2, 10]) pairs.push([a, b]);
-  }
-  for (let i = 0; i < 300; i++) {singles.push([random() * 4 - .5]); pairs.push([random() * 4 - .5, random() * 24 - 12]);}
-  for (const bottomed of [true, false]) for (const effort of [-0.31, -0.3, 0, 0.3, 0.30001, 4]) flags.push([bottomed, effort]);
-  sameResults(await elm('seabedRest.touchdownImpact', pairs), pairs.map(([d, s]) => seabed.touchdownImpact(d, s)));
-  sameResults(await elm('seabedRest.touchdownChance', singles), singles.map(([x]) => seabed.touchdownChance(x)));
-  sameResults(await elm('seabedRest.touchdownDamage', singles), singles.map(([x]) => seabed.touchdownDamage(x)));
-  sameResults(await elm('seabedRest.seabedWear', pairs), pairs.map(([e, dt]) => seabed.seabedWear(e, dt)));
-  sameResults(await elm('seabedRest.restingStealth', flags), flags.map(([b, e]) => seabed.restingStealth(b, e)));
-  sameResults(await elm('seabedRest.sweepClutter', flags), flags.map(([b, e]) => seabed.sweepClutter(b, e)));
 });
 
 test('the Elm bow tubes report rounds, reloads and the next tube as the TypeScript does', async () => {
