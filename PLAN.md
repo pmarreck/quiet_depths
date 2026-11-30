@@ -5,6 +5,9 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Fast, deterministic checks (owner, 2026-11-29)
 
+- [x] Qualify linear extraction-reading work over independent ship and photograph axes; the deterministic tests and quadratic control pass, and full ./test passes 842 Node tests and all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Extraction reading growth"; done 2026-11-30 17:12 EST).
+- [ ] Owner decision: approve the two initial extraction-reading performance anchors, or leave their histories unbaselined; measurements and control are ready, and approval was requested while independent work continues (context: docs/plan_context/simulation-to-elm.md, "Extraction reading growth").
+
 
 ## Playtest fixes (owner feedback 2026-11-27)
 
@@ -33,7 +36,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Optional follow-ups, independent of the Elm migration
 
-- [x] Pin the elm-compiler fork's 0.19.4 beta (owner 2026-11-29 21:12 EST: "use pinned 0.19.4beta"): pinned at 6da8e0e1 and merged as 34847e5, after Hulk fixed the two fork bugs it hit here (a type checker crash on parameterized function aliases, 45150c26; an import of a type and of an alias to it taken as ambiguous, which broke jfmengels/elm-review 2.16.6, 5618d89f); the complete gate passes, a hosted run took 9 minutes with the compiler built from source in about 70 s, and the numbers bench matches 0.19.2 (context: docs/plan_context/numerics.md, "The pin at 631b726e" and "Merged at 6da8e0e1"; done 2026-11-30 12:25 EST; commit 34847e5).
 
 ## New gameplay
 

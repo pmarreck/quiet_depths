@@ -2885,3 +2885,42 @@ stopped, while recorded calls in flight finish and keep their final digest.
 Active recorders still reject unsolicited reports. All four stop/continue
 regressions fail before the fix and pass afterward, through both transports;
 a fifth check retains the active guard.
+
+## Extraction reading growth (2026-11-30)
+
+Extraction readings run for each worker tick. The declared work is linear
+in ships plus photographs, with the number of briefed targets fixed. The
+bounded control measures ship-lookup predicate comparisons and List.length
+steps inside the actual optimized Elm reading function. It excludes decoding,
+input construction, other operations and wall-clock timing.
+
+The instrumenter verifies every compiler insertion point. Counters attach to
+lookup predicates and length-fold callbacks, avoiding Elm's minified record
+field names. The input places targets at the end of the fleet. Every measured
+call checks its returned credit and summary. A separate VM repeats each lookup
+N times while preserving its answer; the growth check rejects that quadratic
+control. Tests live in tests/extraction-reading-growth.test.mjs and run in
+./test; the probe also supplies the existing ./big_o pipeline.
+
+| Input size | Ship lookup and length steps | Photograph length steps |
+| --- | --- | --- |
+| 32 | 197 | 64 |
+| 64 | 389 | 128 |
+| 128 | 773 | 256 |
+| 256 | 1541 | 512 |
+
+Each profiler point repeats five times with identical counts. The ship ratios
+are 1.975, 1.987 and 1.994; photograph ratios are all 2. The quadratic control
+uses 6341 and 24965 steps at 32 and 64. These are bounded growth checks, not a
+claim about all work or a proof of asymptotic complexity.
+
+The existing contact_rows history passes. New histories are UNBASELINED and
+await owner-approved initialization; no anchor has been accepted by the agent:
+
+- extraction_ships: 85c30cf8e3ae81c4fee82e22036762b2-extraction_ships
+- extraction_photos: ce8ca53f827c45a1c2a062715125f2af-extraction_photos
+
+The approval question is pending. This holds only historical acceptance;
+independent migration work continues. Full ./test passes 842 Node tests and
+all eight browser checks. The extraction-reading implementation is commit
+3d8d371, pushed with exact-commit Mechatron CI passing.
