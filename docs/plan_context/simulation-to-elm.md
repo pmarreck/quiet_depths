@@ -2718,3 +2718,79 @@ Stages:
    the dual-change rule. Recordings then take their Node oracle from Elm.
    The owner's playtest recording, if they kept one, joins the corpus
    first, while the TypeScript can still verify it.
+
+### Stage 2 built: the behavior tests run on Elm (2026-11-30)
+
+All 54 behavior-test files (470 tests) now run on the Elm simulation, and
+none of them change their count.
+
+- **`tests/elm-sim.mjs`** is a drop-in for the TypeScript simulation's
+  API: create, step, every action, save, restore, contacts and depth
+  charges.
+  - **Calls are synchronous.** A test-only transform of the compiled
+    harness removes the one-turn sleep of Elm's outgoing-port manager,
+    so the harness answers within each call. The computation is
+    unchanged.
+  - **Merging keeps identity.** Each call sends the world as it stands
+    and merges the reply back with the page's own merge
+    (`typescript/world-mirror.ts`), so held records keep their identity.
+    Most harness functions return only the fields they change, sometimes
+    a record with only some of its fields. Those replies are laid over
+    record by record and remove nothing. Only a step or an action
+    replaces the whole world.
+  - **Replay marks and invalid numbers** pass on as the page's adapter
+    passes them.
+- **`tests/elm-modules.mjs`** gives each simulation-only module function
+  the TypeScript's signature, defaults and in-place behavior, built on
+  the harness. Where the TypeScript took a callback (the cold watch's
+  signals, the acoustics' arrivals), the harness returns a log and the
+  wrapper replays it to the callback with the patrol's own objects.
+- **What stays on TypeScript.** 69 of the imported functions are also
+  called by the page (sea height, environment, readings), so their
+  tests keep testing the shipping TypeScript until stage 4 moves those
+  callers to the worker. Functions whose only page-side caller was the
+  adapter's TypeScript mode count as simulation-only. The page's actions
+  among them (`requestRecon`, `fireDeckGun`, `aimGunAt`, `orderScope`,
+  `endPatrolEarly`) run through the facade as the adapter runs them.
+- **Harness additions** (test-only Elm): `earlyEnd.constants`,
+  `acoustics.constants` and `acoustics.emit`, which emits on any record
+  holding the sound fields, in the air or water, with a missing power
+  counting as 1. Also `watchWarnings.batteryWarning`,
+  `operation.updateSurvey`, survey rules that take the criteria they are
+  given, and `isVisible` with an overridden optical range. It refuses any
+  other change to the environment. For these, `Sim.EarlyEnd` exposes
+  `pickupRadius`, `Sim.Acoustics` the two sound speeds, and
+  `Sim.WatchWarnings` `batteryWarning`.
+- **Records built by hand were completed.** The TypeScript read a
+  missing field as undefined, while Elm's decoders require it. Each
+  completion uses the value the game gives a new record, and only for
+  fields the code under test does not read:
+  - `freshShip` and `heardContact` in the facade;
+  - an aircraft's `takeoffUntil` and `bombDropped`;
+  - a report's course, speed and time;
+  - an imager test's pursuit setting;
+  - a hunter's kind and heading.
+- **Two assertions changed**, each for something the Elm world cannot
+  show:
+  - `patrol-watch`: the TypeScript left a shot's final 200 m on the
+    removed object. The test now requires the shot to run until its next
+    advance would pass 200 m, and no further.
+  - `persistence`: a restored patrol lists its fields in Elm's encoder
+    order, so two saves are compared parsed, not as strings. JSON keeps
+    no distinction a parse would lose.
+- **Controls:**
+  - **Counts:** run file by file, the 54 files hold 470 tests at HEAD on the
+    TypeScript and 470 ported, all passing both ways.
+  - **Broken facades fail them.** A step that does nothing fails 145 tests,
+    in-place calls that merge nothing fail 15, and actions that discard their
+    world fail 100. Each test had a 30 s limit, since a test that loops until
+    the world changes would otherwise spin forever under a do-nothing step.
+- **The owner's playtest saves:** two survey saves from the owner's
+  playtest, at 3:39 and 13:57 (the drone returning after it hit the
+  wreck), are in `tests/playtest-saves/`. They were resumed through the page's own
+  import and played two minutes on both simulations. The digests matched
+  at all 13 points (as resumed, then every 10 s). The TypeScript's digests
+  are pinned in `tests/playtest-saves/digests.json`, and
+  `tests/owner-saves.test.mjs` holds Elm to them. They are saves, not
+  recordings, so they cannot join the replay corpus; no recording of the
+  playtest was found.

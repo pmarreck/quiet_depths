@@ -1,6 +1,6 @@
+import {createGame,save,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, save, restore} from '../src/sim.js';
 
 // A chart route is a point and, for a rescue approach, the radius within which
 // it counts as reached; extraction and chart routes carry none. The tick reads

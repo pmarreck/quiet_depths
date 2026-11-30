@@ -1,10 +1,13 @@
+import {createGame,save,restore} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {updateOperation,updateSurvey}=elmModules.missions;
+const {addScan,scanRate,surveyComplete}=elmModules.wreckSurvey;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {createGame,save,restore} from '../src/sim.js';
-import {MISSIONS,updateOperation,updateSurvey} from '../src/missions.js';
+import {MISSIONS} from '../src/missions.js';
 import {objectiveState} from '../src/mission-panel.js';
-import {addScan,scanRate,surveyComplete,surveyCriteria} from '../src/wreck-survey.js';
+import {surveyCriteria} from '../src/wreck-survey.js';
 
 // Reference behavior recorded from r83: strict range cutoffs, an inclusive
 // speed band, sonar condition scaling, and identical results after a restore.

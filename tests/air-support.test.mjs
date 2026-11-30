@@ -1,6 +1,6 @@
+import {createGame,step} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, step} from '../src/sim.js';
 
 // A recon patrol cleared to open water at the origin, and an aircraft placed
 // directly, as in the combat acceptance tests.
@@ -9,7 +9,9 @@ function ocean(mission = 'recon', seed = 31) {
   Object.assign(s, {x: 0, y: 0, heading: 0, targetHeading: 0, speed: 0, targetSpeed: 0, depth: 0, targetDepth: 0, verticalSpeed: 0, scope: false, site: null, operation: null, ships: [], contacts: []});
   return s;
 }
-const plane = (id, x, y, altitude, extra = {}) => ({id, name: id, x, y, altitude, heading: 0, speed: 0, hull: 100, phase: 'approach', attack: 999, bank: 0, ...extra});
+const plane = (id, x, y, altitude, extra = {}) => ({id, name: id, x, y, altitude, heading: 0, speed: 0, hull: 100, phase: 'approach', attack: 999, bank: 0,
+  // As a launch makes one; this test's planes are past takeoff, which alone reads takeoffUntil.
+  takeoffUntil: 0, bombDropped: false, ...extra});
 
 test('a bomb aimed at a surfaced boat is set for the shallowest depth; only a report without a depth falls back to 40 m', () => {
   const bombDepth = lastKnown => {

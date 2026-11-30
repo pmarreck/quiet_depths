@@ -1,6 +1,6 @@
+import {createGame,step,save,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,step,save,restore} from '../src/sim.js';
 import {hash01} from '../src/environment.js';
 
 // Reference behavior recorded from r92 through whole simulation ticks.

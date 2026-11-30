@@ -1,7 +1,6 @@
+import {createGame,fireDeckGun} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame} from '../src/sim.js';
-import {fireDeckGun} from '../src/combat.js';
 import {collectInvalidNumbers} from '../src/invalid-numbers.js';
 
 const surfaced = () => Object.assign(createGame('recon', 31), {depth: 0, targetDepth: 0, speed: 0});

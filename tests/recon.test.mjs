@@ -1,8 +1,11 @@
+import {createGame,requestRecon} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {freshRecon,updateRecon,reconLink,validateReconState}=elmModules.recon;
+const {designation,fixContact,applyReconPacket}=elmModules.trackEstimates;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame} from '../src/sim.js';
-import {freshRecon,requestRecon,updateRecon,reconStatus,reconLink,validateReconState} from '../src/recon.js';
-import {designation,fixContact,estimateAt,applyReconPacket} from '../src/track-estimates.js';
+import {reconStatus} from '../src/recon.js';
+import {estimateAt} from '../src/track-estimates.js';
 import * as reconDisplay from '../src/recon.js';
 
 test('a prepared next search square cannot relocate an in-flight reconnaissance task on the chart',()=>{
@@ -16,7 +19,8 @@ function ocean(options={}){
  const s=createGame('recon',81,{timeOfDay:'day',weather:'clear',changing:false,...options});
  Object.assign(s,{time:0,x:0,y:0,depth:0,recon:freshRecon(),contacts:[],nextId:1,ships:[]});return s;
 }
-const vessel=(id,x,y,extra={})=>({id,name:'Vessel '+id,kind:'merchant',military:true,x,y,depth:0,speed:5,heading:90,hull:100,...extra});
+// A ship as the game starts one: no alert and no attack under way.
+const vessel=(id,x,y,extra={})=>({id,name:'Vessel '+id,kind:'merchant',military:true,x,y,depth:0,speed:5,heading:90,hull:100,alert:0,attack:0,...extra});
 function advance(s,seconds,options={}){
  const packets=[];for(let elapsed=0;elapsed<seconds;elapsed+=.25){const dt=Math.min(.25,seconds-elapsed);s.time+=dt;
   if(options.move)for(const ship of s.ships){ship.x+=Math.sin(ship.heading*Math.PI/180)*ship.speed*.514444*dt;ship.y+=Math.cos(ship.heading*Math.PI/180)*ship.speed*.514444*dt;}

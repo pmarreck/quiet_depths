@@ -1,6 +1,6 @@
+import {createGame,save,restore,step,contact,fire} from './elm-sim.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,save,restore,step,contact,fire} from '../src/sim.js';
 import {patrolKills} from '../src/service-record.js';
 
 const carrier=s=>s.ships.find(v=>v.kind==='carrier');

@@ -1,6 +1,7 @@
+import {createGame,save,restore} from './elm-sim.mjs';
+import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, save, restore, MISSIONS} from '../src/sim.js';
 
 const SITES = ['undersea-rescue', 'surface-rescue', 'survey'];
 

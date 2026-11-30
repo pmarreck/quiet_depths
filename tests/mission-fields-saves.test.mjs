@@ -1,6 +1,7 @@
+import {createGame,save,restore} from './elm-sim.mjs';
+import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, save, restore, MISSIONS} from '../src/sim.js';
 
 // Only the fleet action fights a battle and only the covert transit departs
 // from a gate, so a save of any other mission may carry neither: restore

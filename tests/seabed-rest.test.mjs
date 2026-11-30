@@ -1,10 +1,11 @@
+import {createGame,step,save,restore,freshShip} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {updateHostileTrack}=elmModules.hostileTracks;
+const {keelLimit}=elmModules.hullContacts;
+const {restingStealth,seabedWear,sweepClutter,touchdownChance,touchdownDamage,touchdownImpact}=elmModules.seabedRest;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,step,save,restore} from '../src/sim.js';
-import {keelLimit} from '../src/hull-contacts.js';
-import {updateHostileTrack} from '../src/hostile-tracks.js';
 import {environmentAt} from '../src/environment.js';
-import {restingStealth,seabedWear,sweepClutter,touchdownChance,touchdownDamage,touchdownImpact} from '../src/seabed-rest.js';
 
 // Resting on the bottom trades mobility for stealth. A gentle landing is safe,
 // a hard one risks damage, and moving along the seabed wears the outer hull.
@@ -106,7 +107,7 @@ test('older saves without a seabed state restore off the bottom',()=>{
 test('a hostile listener needs four times the signal to notice a bottomed, stopped sub',()=>{
  const listen=bottomed=>{
   const s=aboveBottom(.1,0);Object.assign(s,{bottomed,speed:0,targetSpeed:0,noise:40});
-  const ship={id:'hunter',kind:'escort',name:'Hunter',x:s.x+1000,y:s.y,heading:270,speed:0,alert:0,depth:0};
+  const ship=freshShip({id:'hunter',kind:'escort',name:'Hunter',x:s.x+1000,y:s.y,heading:270,speed:0,alert:0,depth:0});
   updateHostileTrack(s,ship,environmentAt(s),1);
   return ship;
  };

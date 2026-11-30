@@ -1,6 +1,6 @@
+import {createGame,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,restore} from '../src/sim.js';
 import * as persistence from '../src/persistence.js';
 
 const storage=(failWrite=()=>false)=>{
@@ -99,11 +99,14 @@ test('each ended patrol counts once for its captain, including losses with no si
 test('plain JSON transfers preserve the seeded simulation and reject invalid backups before applying anything',async()=>{
  const {saveDocument,stateDocument,decodeFile}=await import('../src/patrol-transfer.js');
  const {validPhoto}=await import('../src/photos.js');
- const {step,save}=await import('../src/sim.js');
+ const {step,save}=await import('./elm-sim.mjs');
  const s=createGame('survey',1729);s.captain='Rita Bilge';s.patrolId='a'.repeat(32);step(s,7.25);
  const entry={patrol:s,label:'Survey',image:'',station:null},decode=(file,type)=>decodeFile(JSON.stringify(file),type,async raw=>restore(raw),()=>assert.fail('unexpected station'),validPhoto);
  const imported=(await decode(saveDocument(entry),'patrol')).patrol;
- step(s,11);step(imported,11);assert.equal(save(imported),save(s));
+ // Compared parsed: a restored patrol lists its fields in the Elm encoder's
+ // order, a created one with the page's fields last, and JSON already keeps
+ // no distinction a parse would lose.
+ step(s,11);step(imported,11);assert.deepStrictEqual(JSON.parse(save(imported)),JSON.parse(save(s)));
  const slot={...entry,id:2},setup={mission:'survey',seed:'0',captain:'Rita Bilge',defaultCaptain:'Nell Haddock',conditions:{weather:'rain',timeOfDay:'dusk',changing:true}};
  const file=stateDocument({current:entry,started:true,slots:[slot],setup,localStorage:{'quiet-depths-v1':{...s}}});
  assert.deepEqual((await decode(file,'state')).setup,setup);

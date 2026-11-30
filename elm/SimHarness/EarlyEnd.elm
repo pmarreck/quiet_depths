@@ -100,6 +100,9 @@ encodeChanges s =
 function : String -> Maybe (D.Decoder E.Value)
 function name =
     case name of
+        "earlyEnd.constants" ->
+            Just (D.succeed (E.object [ ( "pickupRadius", E.float EarlyEnd.pickupRadius ) ]))
+
         "earlyEnd.insidePickup" ->
             Just (D.map (EarlyEnd.insidePickup >> E.bool) (arg 0 patrol))
 

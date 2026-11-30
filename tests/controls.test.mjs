@@ -1,7 +1,8 @@
+import {createGame,step,deployDrone,save,restore} from './elm-sim.mjs';
+import {bearing} from '../src/mechanics.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
-import {createGame,step,deployDrone,save,restore,bearing} from '../src/sim.js';
 import {relativeBearing,scopeBearing,feedActive,setHelmOrder,applyHelmKeys,steerDrone,droneCameraPitch,cameraEuler,chartTransform,chartWorldAt,panChart,zoomChart} from '../src/controls.js';
 import {actionForKey,shortcutBindings,shortcutConflict} from '../src/shortcuts.js';
 const live={view:'scope',paused:false,modal:false};

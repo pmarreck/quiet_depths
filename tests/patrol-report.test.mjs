@@ -1,11 +1,10 @@
+import {createGame,restore,step,endPatrolEarly} from './elm-sim.mjs';
 // The patrol report (typescript/patrol-report.ts), from patrols ended the
 // ways a player ends them: early at the pickup (the scenario saves), by
 // running out the clock, and by diving past the hull's limit.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createGame, restore, step} from '../src/sim.js';
-import {endPatrolEarly} from '../src/early-end.js';
 import {patrolReport} from '../src/patrol-report.js';
 import {readFile} from 'node:fs/promises';
 

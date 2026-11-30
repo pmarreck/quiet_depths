@@ -1,7 +1,9 @@
+import {createGame,save,restore} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {updateOperation}=elmModules.missions;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,save,restore} from '../src/sim.js';
-import {updateOperation,operationConditions} from '../src/missions.js';
+import {operationConditions} from '../src/missions.js';
 
 // Reference behavior recorded from r91. Separation limits are inclusive, the
 // speed limit is inclusive, and the depth tolerance is strict.
@@ -89,7 +91,7 @@ test('the Elm mission definitions supply the rescue criteria used by the briefin
 
 test('survivor counts and casualty deadlines follow the recorded seeded formulas',async()=>{
  const {hash01}=await import('../src/environment.js');
- const {casualtyDeadline}=await import('../src/missions.js');
+ const {casualtyDeadline}=(await import('./elm-modules.mjs')).missions;
  const counts=new Set();
  for(const mission of Object.keys(RESCUES))for(let seed=1;seed<=200;seed++){
   const s=createGame(mission,seed),o=s.operation;

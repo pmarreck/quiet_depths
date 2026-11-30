@@ -1,8 +1,8 @@
+import {createGame,save,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {difficultyControls,patrolDifficulty} from '../src/difficulty.js';
-import {createGame,save,restore} from '../src/sim.js';
 import {HOLD_SECONDS,followFocus,followForDigit,playerTorpedoes,torpedoCamActive} from '../src/torpedo-cam.js';
 
 const shot=(id,owner,x=0)=>({id,owner,x,y:id*10,depth:3});

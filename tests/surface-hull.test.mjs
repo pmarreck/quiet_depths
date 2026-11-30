@@ -1,3 +1,5 @@
+import * as elmModules from './elm-modules.mjs';
+const {submergedDepth}=elmModules.foundering;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.js';
@@ -7,7 +9,7 @@ import {damageWreck} from '../src/wrecks.js';
 import {makeCarrier} from '../src/carrier-model.js';
 import {createSubmarine} from '../src/submarine-model.js';
 import {SUB_DESIGN as d} from '../src/hull-design.js';
-import {founderingPose,isSurfaceShip,submergedDepth,wreckVisible} from '../src/foundering.js';
+import {founderingPose,isSurfaceShip,wreckVisible} from '../src/foundering.js';
 
 function mesh(kind){return new T.Mesh(surfaceHull(T,kind),new T.MeshBasicMaterial());}
 function firstHit(model,origin,direction){

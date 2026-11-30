@@ -108,6 +108,9 @@ encodeEvent event =
 function : String -> Maybe (D.Decoder E.Value)
 function name =
     case name of
+        "acoustics.constants" ->
+            Just (D.succeed (E.object [ ( "AIR_SOUND_SPEED", E.float Acoustics.airSoundSpeed ), ( "WATER_SOUND_SPEED", E.float Acoustics.waterSoundSpeed ) ]))
+
         "acoustics.airWaterPath" ->
             Just (call3 D.float D.float D.float E.float Acoustics.airWaterPath)
 

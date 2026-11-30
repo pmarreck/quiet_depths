@@ -1,7 +1,8 @@
+import {createGame,step,ping,save,restore,getSoundings} from './elm-sim.mjs';
+import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {MISSIONS,createGame,step,ping,save,restore,getSoundings} from '../src/sim.js';
 import {operationApproach} from '../src/missions.js';
 import {environmentAt,hash01} from '../src/environment.js';
 import {chartDepth} from '../src/coast.js';

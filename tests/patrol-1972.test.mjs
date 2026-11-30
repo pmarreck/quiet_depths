@@ -1,13 +1,16 @@
+import {createGame,step,save,restore,contact,fire} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {propellerState}=elmModules.mechanics;
+import {bottom} from '../src/mechanics.js';
+import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {createGame,step,MISSIONS,save,restore,bottom,contact,fire} from '../src/sim.js';
 import {objectiveState,parsePatrolSeed,patrolSetup} from '../src/mission-panel.js';
 import * as controls from '../src/controls.js';
 import * as THREE from '../vendor/three.module.js';
 import * as acoustics from '../src/acoustics.js';
 import * as combat from '../src/combat.js';
-import {propellerState} from '../src/mechanics.js';
 const live={view:'scope',paused:false,modal:false};
 
 test('the setup recovered from a played and restored patrol reproduces its entire initial state',()=>{

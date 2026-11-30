@@ -1,4 +1,4 @@
-module SimHarness.Objectives exposing (function)
+module SimHarness.Objectives exposing (criteriaAt, function)
 
 {-| Harness entries for mission objectives and the periscope. Each uses the
 mission definition's own criteria, as the TypeScript does.
@@ -198,6 +198,26 @@ sinking =
         |> Maybe.withDefault { startDepth = 0 / 0, settleSeconds = 0 / 0, foundersAfter = 0 / 0, foundersSpread = 0 / 0, sinkRate = 0 / 0, lostBelow = 0 / 0 }
 
 
+{-| The survey criteria a test passes at argument `n`, as the TypeScript's
+survey rules took them; without one, the survey mission's own.
+-}
+criteriaAt : Int -> D.Decoder PatrolCriteria.SurveyCriteria
+criteriaAt n =
+    D.oneOf
+        [ arg n
+            (D.succeed PatrolCriteria.SurveyCriteria
+                |> andMap (D.field "scanSeconds" D.float)
+                |> andMap (D.field "horizontalRange" D.float)
+                |> andMap (D.field "verticalRange" D.float)
+                |> andMap (D.field "slowestKnots" D.float)
+                |> andMap (D.field "fastestKnots" D.float)
+                |> andMap (D.field "photographs" D.int)
+                |> andMap (D.field "photoSeparation" D.float)
+            )
+        , D.succeed PatrolCriteria.surveyCriteria
+        ]
+
+
 {-| The functions this module answers for, by the TypeScript name each replaces.
 -}
 function : String -> Maybe (D.Decoder E.Value)
@@ -216,16 +236,16 @@ function name =
             Just (call1 listener E.bool (\s -> ConvoyTracking.trackingConvoy s PatrolCriteria.convoyTracking))
 
         "wreckSurvey.scanRate" ->
-            Just (call1 surveyPass E.float (\pass -> WreckSurvey.scanRate pass PatrolCriteria.surveyCriteria))
+            Just (D.map2 (\pass c -> E.float (WreckSurvey.scanRate pass c)) (arg 0 surveyPass) (criteriaAt 1))
 
         "wreckSurvey.addScan" ->
-            Just (call3 D.float D.float D.float E.float (\scan rate dt -> WreckSurvey.addScan scan rate dt PatrolCriteria.surveyCriteria))
+            Just (D.map4 (\scan rate dt c -> E.float (WreckSurvey.addScan scan rate dt c)) (arg 0 D.float) (arg 1 D.float) (arg 2 D.float) (criteriaAt 3))
 
         "wreckSurvey.surveyComplete" ->
             Just
-                (call1 (D.map2 (\scan angles -> { scan = scan, photoAngles = angles }) (D.field "scan" D.float) (D.field "photoAngles" (D.list D.float)))
-                    E.bool
-                    (\op -> WreckSurvey.surveyComplete op PatrolCriteria.surveyCriteria)
+                (D.map2 (\op c -> E.bool (WreckSurvey.surveyComplete op c))
+                    (arg 0 (D.map2 (\scan angles -> { scan = scan, photoAngles = angles }) (D.field "scan" D.float) (D.field "photoAngles" (D.list D.float))))
+                    (criteriaAt 1)
                 )
 
         "rescueOperation.rescueCriteriaFor" ->

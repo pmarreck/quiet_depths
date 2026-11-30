@@ -1,7 +1,8 @@
+import * as elmModules from './elm-modules.mjs';
+const {encounterGroups}=elmModules.coldWatch;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {encounterGroups} from '../src/cold-watch.js';
 import {hash01} from '../src/environment.js';
 
 // Reference behavior recorded from r99: four independent seeded chances per

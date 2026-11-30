@@ -1,10 +1,10 @@
+import {createGame,save,restore,freshShip,heardContact} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {launchTorpedo}=elmModules.combat;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as controls from '../src/controls.js';
-import {createGame} from '../src/sim.js';
 import * as environment from '../src/environment.js';
-import {save,restore} from '../src/sim.js';
-import {launchTorpedo} from '../src/combat.js';
 import * as uiGeometry from '../src/ui.js';
 import {sonarReading} from '../src/contact-readings.js';
 import {countContactRowReads} from './contact-row-probe.mjs';
@@ -89,11 +89,11 @@ test('a slider stop detent preserves slow orders beyond half a knot and leaves a
 
 test('a torpedo uses the aged observed track from the current boat position without reading live target truth',()=>{
  const s=createGame('recon',1972);Object.assign(s,{x:1000,y:2000,time:120,depth:12});
- const contact={id:'satellite-track',bearing:0,x:0,y:0,fix:{x:4000,y:1000,time:20,vx:10,vy:10,positionSigma:0,velocitySigma:.2,maneuverSigma:.01}};
- s.contacts=[contact];s.ships=[{id:contact.id,x:-99999,y:-99999,kind:'merchant'}];
+ const contact=heardContact({id:'satellite-track',bearing:0,x:0,y:0,fix:{x:4000,y:1000,time:20,vx:10,vy:10,positionSigma:0,velocitySigma:.2,maneuverSigma:.01}});
+ s.contacts=[contact];s.ships=[freshShip({id:contact.id,x:-99999,y:-99999,kind:'merchant'})];
  assert.equal(launchTorpedo(s,contact.id),true);assert.ok(Math.abs(s.projectiles.at(-1).orderedHeading-90)<1e-8);
  assert.equal(s.projectiles.at(-1).heading,s.heading,'a shot exits straight through the bow tube');
- const passive={...createGame(),contacts:[{id:'bearing-only',bearing:237}],ships:[]};assert.equal(launchTorpedo(passive,'bearing-only'),true);assert.equal(passive.projectiles.at(-1).orderedHeading,237);
+ const passive={...createGame(),contacts:[heardContact({id:'bearing-only',bearing:237})],ships:[]};assert.equal(launchTorpedo(passive,'bearing-only'),true);assert.equal(passive.projectiles.at(-1).orderedHeading,237);
 });
 
 test('closing the sonar range magnifies fixed contacts while leaving bearing-only spokes in place',()=>{

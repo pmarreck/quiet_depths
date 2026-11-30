@@ -1,9 +1,11 @@
+import {createGame,save,restore,step,ping} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {observeTorpedo,gameEcho}=elmModules.torpedoWatch;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,save,restore,step,ping} from '../src/sim.js';
 import {ReplayRecorder,ReplayPlayback} from '../src/instant-replay.js';
 import {replayEvent} from '../src/replay-events.js';
-import {observeTorpedo,gameEcho,threats,etaText} from '../src/torpedo-watch.js';
+import {threats,etaText} from '../src/torpedo-watch.js';
 import {patrolNotices} from '../src/ui.js';
 import {seriousRepairs} from '../src/red-alert.js';
 

@@ -1,13 +1,11 @@
-import {depthLimit,updatePressure} from '../src/pressure.js';
-import {hullContact} from '../src/hull-contacts.js';
+import {createGame,step,deployDrone,recallDrone,dropDepthCharge,save,restore} from './elm-sim.mjs';
+import {hullContacts,mechanics,pressure,systems} from './elm-modules.mjs';
+const {depthLimit,updatePressure}=pressure,{hullContact}=hullContacts,{damageDrone,damageSystem,hurt}=systems;
+const {propellerState,separation,capsuleContact,rad}=mechanics;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,step,deployDrone,recallDrone,dropDepthCharge,save,restore,bottom} from '../src/sim.js';
-import {propellerState,separation} from '../src/mechanics.js';
-import {damageDrone,damageSystem,hurt} from '../src/systems.js';
 import {feedActive} from '../src/controls.js';
 import * as THREE from '../vendor/three.module.js';
-import {capsuleContact,rad} from '../src/mechanics.js';
 
 test('inspection drone can deploy at 180 m, but not while the submarine is fast',()=>{
  const s=createGame();s.depth=s.targetDepth=180;s.speed=s.targetSpeed=0;

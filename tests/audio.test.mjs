@@ -1,7 +1,7 @@
+import {createGame,step} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {SoundSystem} from '../src/audio.js';
-import {createGame,step} from '../src/sim.js';
 import {aircraftSound,engineSound} from '../src/acoustics.js';
 import {crewPeriod} from '../src/crew-ambience.js';
 

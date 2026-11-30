@@ -1,6 +1,7 @@
+import {createGame,save,restore,step} from './elm-sim.mjs';
+import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, save, restore, step, MISSIONS} from '../src/sim.js';
 
 // A save from every mission after some play, so its lists hold records.
 function played() {

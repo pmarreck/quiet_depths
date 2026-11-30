@@ -1,9 +1,10 @@
+import {createGame,step,save,restore} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {imagerClue,leaveClue,searchClue,searchSeconds}=elmModules.suspicion;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,step,save,restore} from '../src/sim.js';
 import {sampleLine as recordLine,profiles,ImagerPaper} from '../src/sonar-imager.js';
 import {makeWreckPlates} from '../scripts/wreck-plates.mjs';
-import {imagerClue,leaveClue,searchClue,searchSeconds} from '../src/suspicion.js';
 import {stationLamp} from '../src/convoy-watch.js';
 import {patrolNotices} from '../src/ui.js';
 import {copyPercent} from '../src/signal-lamp.js';
@@ -117,12 +118,14 @@ test('Scribbler writes at the top and scrolls each completed line down without r
  }
 });
 test('direct, incidental and muted scans produce ordered exposure across a fixed set of patrol seeds',()=>{
- const counts=[];
+ // The game's pursuit setting, which an imager clue does not read, completes the difficulty.
+ const counts=[],{pursuit}=createGame().difficulty;
  for(const [profile,forward,chance] of [['detail',true,1],['survey',true,1],['detail',false,1],['detail',true,0]]){
   let clues=0;
   for(let seed=0;seed<300;seed++){
-   const s={...world(),patrol:{seed},difficulty:{pingDetection:chance,detection:1}};
-   const ship={id:'hunter',x:0,y:forward?300:-300,depth:85,alert:0};
+   const s={...world(),patrol:{seed},difficulty:{pingDetection:chance,detection:1,pursuit}};
+   // An escort's kind and a heading, which a clue reads neither of, complete the hunter.
+   const ship={id:'hunter',kind:'escort',heading:0,x:0,y:forward?300:-300,depth:85,alert:0};
    imagerClue(s,ship,'painter',profile,1);
    if(ship.clue){clues++;assert.ok(!ship.report);assert.notEqual(ship.clue.x,s.x);}
   }

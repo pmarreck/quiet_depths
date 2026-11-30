@@ -1,6 +1,6 @@
+import {createGame,save,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, save, restore} from '../src/sim.js';
 
 // A save whose blasts are the given records, ten seconds into a patrol.
 function withBlasts(blasts) {

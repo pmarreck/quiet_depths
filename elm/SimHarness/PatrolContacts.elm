@@ -151,11 +151,13 @@ function name =
     case name of
         "patrolContacts.isVisible" ->
             Just
-                (D.map4 (\s e ship look -> E.bool (PatrolContacts.isVisible e look s ship))
+                (D.map5 (\s e ship look optical -> E.bool (PatrolContacts.isVisible (Maybe.withDefault e (Maybe.map (\range -> { e | opticalRange = range }) optical)) look s ship))
                     patrol
                     environment
                     (arg 0 (D.field "time" D.float) |> D.andThen (\now -> arg 1 (Ship.decoder now)))
                     (arg 2 (D.nullable D.float))
+                    -- An environment the test changed: only its optical range may differ.
+                    (D.oneOf [ arg 3 (D.field "opticalRange" D.float) |> D.map Just, D.succeed Nothing ])
                 )
 
         "patrolContacts.contact" ->

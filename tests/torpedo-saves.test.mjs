@@ -1,7 +1,8 @@
+import {createGame} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {restoreTorpedo}=elmModules.combat;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame} from '../src/sim.js';
-import {restoreTorpedo} from '../src/combat.js';
 
 // Torpedo ids come from the patrol's integer weapon sequence, so a saved id
 // that is not a whole number can only come from a damaged save.

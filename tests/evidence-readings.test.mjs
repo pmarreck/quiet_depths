@@ -1,3 +1,4 @@
+import {createGame} from './elm-sim.mjs';
 // The recon panel and the photographs: worded by typescript/evidence-readings.ts,
 // drawn by elm/ReconPanel.elm, elm/PhotoGallery.elm and elm/PhotoDialog.elm.
 // scripts/browser-recon-check.mjs works them in a real browser.
@@ -5,7 +6,6 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {reconPanelReading, photoMetadata, photoCards} from '../src/evidence-readings.js';
-import {createGame} from '../src/sim.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const [page, app, gallery, dialog, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/PhotoGallery.elm', 'elm/PhotoDialog.elm', 'flake.nix'].map(read));

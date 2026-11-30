@@ -1,8 +1,10 @@
+import {createGame,restore,save,endPatrolEarly} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {earlyEndOffered,earlyEndRule,pickupRadius}=elmModules.earlyEnd;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {createGame,restore,save} from '../src/sim.js';
-import {earlyEndOffered,earlyEndRule,endPatrolEarly,extractionPrompt,partialCredit,partialSummary,pickupRadius} from '../src/early-end.js';
+import {extractionPrompt,partialCredit,partialSummary} from '../src/early-end.js';
 import {captainRecords,recordOutcome,serviceCredit,starLabel,validOutcome} from '../src/captain.js';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');

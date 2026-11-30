@@ -19,6 +19,21 @@ import Sim.WatchWarnings as WatchWarnings
 import SimHarness.Codec exposing (arg, call1, call2, call3, call5, maybe, point)
 
 
+{-| A battery warning as the TypeScript numbered it.
+-}
+batteryLevel : WatchWarnings.Battery -> Int
+batteryLevel level =
+    case level of
+        WatchWarnings.Charged ->
+            0
+
+        WatchWarnings.Low ->
+            1
+
+        WatchWarnings.Critical ->
+            2
+
+
 battery : D.Decoder WatchWarnings.Battery
 battery =
     D.int
@@ -275,6 +290,14 @@ function name =
 
         "watchWarnings.batteryCall" ->
             Just (call1 battery (maybe E.string) WatchWarnings.batteryCall)
+
+        "watchWarnings.batteryWarning" ->
+            Just
+                (D.map2 (\charge previous -> E.int (batteryLevel (WatchWarnings.batteryWarning charge previous)))
+                    (arg 0 D.float)
+                    -- JavaScript's default parameter: no earlier warning.
+                    (D.oneOf [ arg 1 battery, D.succeed WatchWarnings.Charged ])
+                )
 
         "watchWarnings.bottomCall" ->
             Just (D.succeed (E.string WatchWarnings.bottomCall))

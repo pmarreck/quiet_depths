@@ -1,8 +1,7 @@
+import {createGame,step,deployDrone,recallDrone,save,restore,fireDeckGun} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,step,deployDrone,recallDrone,save,restore} from '../src/sim.js';
 import {feedActive} from '../src/controls.js';
-import {fireDeckGun} from '../src/combat.js';
 
 // Independent acceptance oracles: compass arithmetic, elapsed simulation time,
 // Euclidean travel, and conservation of the healthy fixture's initial integrity.

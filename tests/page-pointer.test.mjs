@@ -1,10 +1,10 @@
+import {createGame} from './elm-sim.mjs';
 // Pointer input on the station (typescript/page-pointer.ts), driven in Node with a fake viewport
 // and document: every rule here is checked against its expected numbers, with no browser and no
 // clock. The move from app.js was proven equal to the old handlers separately (stage 3a in
 // docs/plan_context/simulation-to-elm.md); these keep the behavior from drifting.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame} from '../src/sim.js';
 import {chartWorldAt} from '../src/controls.js';
 import {pagePointer} from '../src/page-pointer.js';
 

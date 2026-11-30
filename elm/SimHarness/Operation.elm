@@ -12,6 +12,7 @@ import Sim.OperationWork as OperationWork
 import Sim.Ship as Ship
 import Sim.Site as Site
 import SimHarness.Codec exposing (arg)
+import SimHarness.Objectives exposing (criteriaAt)
 import SimHarness.Patrol as Patrol exposing (Patrol)
 
 
@@ -73,6 +74,9 @@ function name =
 
         "operation.updateOperation" ->
             Just (D.map2 (\s dt -> withWorld E.bool (OperationWork.updateOperation dt s)) patrol (arg 1 D.float))
+
+        "operation.updateSurvey" ->
+            Just (D.map3 (\s dt c -> withWorld E.bool (OperationWork.updateSurvey dt c s)) patrol (arg 1 D.float) (criteriaAt 2))
 
         "operation.validOperation" ->
             Just (arg 0 (D.oneOf [ Operation.decoder |> D.map (\_ -> E.bool True), D.succeed (E.bool False) ]))

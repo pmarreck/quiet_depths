@@ -1,8 +1,10 @@
+import {createGame,getSoundings,restore,save,step} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {batteryWarning}=elmModules.watchWarnings;
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,getSoundings,restore,save,step} from '../src/sim.js';
 import {patrolNotices} from '../src/ui.js';
-import {batteryWarning,bottomCall,batteryCall} from '../src/watch-warnings.js';
+import {bottomCall,batteryCall} from '../src/watch-warnings.js';
 
 const ids=s=>patrolNotices(s,false,false,'drone').map(n=>n.id);
 const entries=(s,text)=>s.events.filter(e=>e.text===text).length;

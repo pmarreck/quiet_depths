@@ -1,9 +1,12 @@
+import {createGame,step,isVisible,dropDepthCharge,save,restore,getSoundings} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {AIR_SOUND_SPEED,WATER_SOUND_SPEED,airWaterPath,propagationTime,emitSound,updateAcoustics}=elmModules.acoustics;
+const {soundings}=elmModules.environment;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,step,isVisible,dropDepthCharge,save,restore,getSoundings} from '../src/sim.js';
-import {environmentAt,DAY_SECONDS,WEATHER,TIMES,surfaceHeight,scopeWashed,soundings} from '../src/environment.js';
+import {environmentAt,DAY_SECONDS,WEATHER,TIMES,surfaceHeight,scopeWashed} from '../src/environment.js';
 import {waterColumnLight} from '../src/sea-shading.js';
-import {AIR_SOUND_SPEED,WATER_SOUND_SPEED,airWaterPath,propagationTime,perceivedSound,engineSound,emitSound,updateAcoustics} from '../src/acoustics.js';
+import {perceivedSound,engineSound} from '../src/acoustics.js';
 import {collectInvalidNumbers} from '../src/invalid-numbers.js';
 import * as sea from '../src/environment.js';
 import {SUB_DESIGN as design} from '../src/hull-design.js';
@@ -161,7 +164,7 @@ test('a damaging pressure front is applied only once, including after save/load'
 });
 
 test('weather and time names are looked up only among the defined ones, never on the object prototype',async()=>{
- const {makeEnvironment,environmentAt}=await import('../src/environment.js'),{createGame,save,restore}=await import('../src/sim.js');
+ const {makeEnvironment,environmentAt}=await import('../src/environment.js'),{createGame,save,restore}=await import('./elm-sim.mjs');
  for(const name of ['constructor','toString','__proto__','hasOwnProperty','valueOf']){
   assert.equal(makeEnvironment(7,{weather:name}).startWeather,'clear',name);
   assert.equal(makeEnvironment(7,{timeOfDay:name}).startHour,18,name);

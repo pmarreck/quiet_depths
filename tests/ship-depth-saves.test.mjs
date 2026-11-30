@@ -1,6 +1,6 @@
+import {createGame,save,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, save, restore} from '../src/sim.js';
 
 // Every way the game makes a submarine gives her a depth, and code reading a
 // ship's depth adds to it, so a save cannot leave a submarine without one or

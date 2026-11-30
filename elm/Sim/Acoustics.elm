@@ -5,6 +5,7 @@ module Sim.Acoustics exposing
     , Listener
     , Perceived
     , Source
+    , airSoundSpeed
     , airWaterPath
     , kindName
     , kinds
@@ -12,6 +13,7 @@ module Sim.Acoustics exposing
     , propagationTime
     , spatialPan
     , update
+    , waterSoundSpeed
     )
 
 {-| Sound in the water and the air: when a sound reaches the listener, from

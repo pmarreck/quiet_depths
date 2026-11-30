@@ -1,8 +1,11 @@
+import {createGame,step,save,restore} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {copyLamp,dotSeconds,makeTransmission,morseScript}=elmModules.signalLamp;
+import {bearing} from '../src/mechanics.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,step,save,restore,bearing} from '../src/sim.js';
 import {convoyLosses} from '../src/convoy-watch.js';
-import {copyLamp,copyPercent,dotSeconds,lampLit,lampRange,makeTransmission,matchingBearing,morseScript} from '../src/signal-lamp.js';
+import {copyPercent,lampLit,lampRange,matchingBearing} from '../src/signal-lamp.js';
 import {patrolNotices} from '../src/ui.js';
 import {objectiveState} from '../src/mission-panel.js';
 

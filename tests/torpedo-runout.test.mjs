@@ -1,6 +1,6 @@
+import {createGame,step,contact,fire,save,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,step,contact,fire,save,restore} from '../src/sim.js';
 import {estimateAt} from '../src/track-estimates.js';
 
 // A player's torpedo runs out along its ordered gyro course before it starts a

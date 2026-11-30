@@ -1,3 +1,4 @@
+import {createGame} from './elm-sim.mjs';
 // The status lines: worded by typescript/status-readings.ts, drawn by
 // elm/StatusLines.elm started per group, the page sending them once a frame.
 import {test} from 'node:test';
@@ -5,7 +6,6 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {pauseReading, powerStatus, boatResources, serviceRecordText, viewMessage} from '../src/status-readings.js';
 import {propulsion} from '../src/power-plant.js';
-import {createGame} from '../src/sim.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/StatusLines.elm', 'flake.nix'].map(read));

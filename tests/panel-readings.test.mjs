@@ -1,10 +1,11 @@
+import {createGame} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {SURFACE_DEPTH}=elmModules.vehicleStatus;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {deg,headingReading,depthReading,speedReading,soundingsReading,boatReading,depthPresets} from '../src/panel-readings.js';
-import {createGame} from '../src/sim.js';
 import {depthLimit} from '../src/pressure.js';
 import {SYSTEM_NAMES} from '../src/equipment.js';
-import {SURFACE_DEPTH} from '../src/vehicle-status.js';
 
 const helm=(o={})=>({heading:49.4,targetHeading:359.7,depth:38.4,targetDepth:90,speed:2.84,targetSpeed:8.5,...o});
 
@@ -61,7 +62,7 @@ test('the boat reading covers every subsystem and formats flooding only while fl
 
 test('the drone bay reading works out only the advice its mode needs',async()=>{
  const {droneBayReading}=await import('../src/panel-readings.js');
- const {deployDrone}=await import('../src/sim.js');
+ const {deployDrone}=await import('./elm-sim.mjs');
  const {DRONE_PARTS}=await import('../src/equipment.js');
  const s=createGame('recon',7);
  let r=droneBayReading(s);
@@ -89,7 +90,7 @@ test('the station reading formats weather and time as the strip showed them',asy
 
 test('log entries keep their keys and read as the log always showed them',async()=>{
  const {logReading,logTime}=await import('../src/panel-readings.js');
- const {log}=await import('../src/sim.js');
+ const {log}=await import('./elm-sim.mjs');
  assert.deepEqual([logTime(0),logTime(59.9),logTime(61.5),logTime(3725)],['00:00','00:59','01:01','62:05']);
  const keys=new WeakMap();let n=0;const keyOf=e=>{if(!keys.has(e))keys.set(e,++n);return keys.get(e);};
  const s={events:[],time:5};
@@ -104,7 +105,7 @@ test('log entries keep their keys and read as the log always showed them',async(
 
 test('the mission reading knows which missions return home and when the fleet is awaited',async()=>{
  const {missionReading}=await import('../src/panel-readings.js');
- const {MISSIONS,bearing}=await import('../src/sim.js');
+ const {missions:MISSIONS}=await import('../typescript/mission-catalog.ts'),{bearing}=await import('../src/mechanics.js');
  const objective={label:'L',text:'T',progress:'1/2'},at=(mission,extra={})=>({mission,x:0,y:0,home:{x:1200,y:-1600},...extra});
  const m=MISSIONS[0];
  const returns=MISSIONS.filter(x=>missionReading(at(x.id),m,objective,true,false).returning).map(x=>x.id).sort();

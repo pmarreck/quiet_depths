@@ -1,7 +1,10 @@
+import {createGame,contact,step,fire,save,restore,freshShip} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {launchHostileTorpedo,updateCombat}=elmModules.combat;
+const {submergedDepth}=elmModules.foundering;
+import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createGame,contact,step,fire,save,restore,MISSIONS} from '../src/sim.js';
-import {launchHostileTorpedo,updateCombat} from '../src/combat.js';
 import {patrolNotices} from '../src/ui.js';
 import {disciplinaryFinding} from '../src/patrol-reports.js';
 import {floorSurface} from '../src/seafloor.js';
@@ -9,7 +12,7 @@ import {crewOnAlert} from '../src/mess-watch.js';
 import {crewPeriod,quietForSleep,CrewAmbience} from '../src/crew-ambience.js';
 import {nudgeHelm,setHelmOrder} from '../src/controls.js';
 import {ReplayRecorder} from '../src/instant-replay.js';
-import {founderingPose,submergedDepth,wreckVisible} from '../src/foundering.js';
+import {founderingPose,wreckVisible} from '../src/foundering.js';
 
 const quiet=()=>{const s=createGame('recon',42);Object.assign(s,{x:0,y:0,speed:0,targetSpeed:0,depth:40,targetDepth:40,heading:0,targetHeading:0,scope:false,ships:[],contacts:[]});return s;};
 const text=s=>patrolNotices(s,false,false).map(n=>n.text);
@@ -68,8 +71,15 @@ test('each shot retains its own distance limit through saving and stops at the b
  s.runSetting=200;assert.ok(fire(s,'contact'));const first=s.projectiles[0];s.runSetting=1000;assert.ok(fire(s,'contact'));
  step(s,3);const reload=restore(save(s));assert.ok(reload);
  assert.deepEqual(reload.projectiles.map(p=>p.runLimit),[200,1000]);
- const p=reload.projectiles[0];step(reload,6);
- assert.equal(p.traveled,200);assert.ok(!reload.projectiles.some(q=>q.id===first.id));
+ // The Elm simulation removes a shot in the tick it reaches its limit, so no
+ // world holds it at exactly 200 m (the TypeScript left that final state on
+ // the removed object). The shot must run until its next advance would pass
+ // 200 m, and no further; the same 24 quarter-second ticks as step(reload,6).
+ const runs=[];
+ for(let i=0;i<24;i++){const q=reload.projectiles.find(x=>x.id===first.id);if(q)runs.push(q.traveled);step(reload,.25);}
+ const last=runs.at(-1),pace=last-runs.at(-2);
+ assert.ok(runs.length>=2&&last<200&&last+pace>=200,'the shot ran until its next advance would pass its limit: '+runs.join(','));
+ assert.ok(!reload.projectiles.some(q=>q.id===first.id));
  assert.equal(reload.projectiles.length,1);assert.ok(text(reload).some(t=>t.includes('distance limit')));
  assert.equal(reload.ships[0].hull,100);
  const old=JSON.parse(save(s));delete old.runSetting;for(const q of old.projectiles){delete q.runLimit;delete q.traveled;}
@@ -173,7 +183,8 @@ test('recent successful launches keep mess quiet after the shot finishes, with r
  s.projectiles=[];assert.equal(crewOnAlert(s),true);
  const loaded=restore(save(s));assert.ok(loaded);loaded.time+=89.9;assert.ok(crewOnAlert(loaded));
  loaded.time+=.2;assert.equal(crewOnAlert(loaded),false);
- const aim={x:0,y:0,depth:40,age:0};
+ // A report's course, speed and time, which a launch reads none of, complete the aim.
+ const aim={x:0,y:0,depth:40,age:0,heading:0,speed:0,time:0};
  for(const [range,expected] of [[2001,false],[2000,true]]){
   const other=quiet();other.time=31;const launcher=target('remote',range);
   launchHostileTorpedo(other,launcher,aim);other.projectiles=[];other.y=-4000;
@@ -199,10 +210,10 @@ test('an alert cuts off playing mess voices and scheduled clinks without stoppin
 });
 
 test('lowering the periscope reduces visual suspicion while a surfaced hull remains visible',async()=>{
- const {updateHostileTrack}=await import('../src/hostile-tracks.js');
+ const {updateHostileTrack}=(await import('./elm-modules.mjs')).hostileTracks;
  function observe(depth,scope,noise=0){
   const s=createGame('recon',12);Object.assign(s,{depth,scope,noise});
-  const observer={kind:'escort',depth:0,x:s.x+500,y:s.y,alert:0};
+  const observer=freshShip({id:'observer',kind:'escort',depth:0,x:s.x+500,y:s.y,alert:0});
   updateHostileTrack(s,observer,{subVisualRange:2000,storm:0},1);
   return observer;
  }

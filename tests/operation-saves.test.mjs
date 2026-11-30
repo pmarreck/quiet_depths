@@ -1,6 +1,6 @@
+import {createGame,save,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, save, restore} from '../src/sim.js';
 
 // A rescue counts survivors one at a time: a transfer or a loss moves exactly
 // one, and the rescue ends when none remain. A saved count that is not a whole

@@ -1,13 +1,13 @@
+import {createGame,step,ping,restore,save,isVisible,fireDeckGun} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {dronePhotograph,updateOperation}=elmModules.missions;
+const {damageSystem,damageDrone,hurt,deployDrone}=elmModules.systems;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,step,ping,restore,save,isVisible} from '../src/sim.js';
 import {environmentAt} from '../src/environment.js';
-import {damageSystem,damageDrone,hurt,deployDrone} from '../src/systems.js';
 import {collectInvalidNumbers} from '../src/invalid-numbers.js';
 import {feedActive} from '../src/controls.js';
 import {propulsion} from '../src/power-plant.js';
-import {fireDeckGun} from '../src/combat.js';
-import {dronePhotograph,updateOperation} from '../src/missions.js';
 import {signalOpacity,drawSonarGlass,lensFilter} from '../src/instrument-damage.js';
 
 function boat(mission='shadow'){
@@ -182,7 +182,7 @@ test('impact sections turn with the sub, favor local equipment and reserve cook-
 });
 
 test('pre-compartment saves retain propulsion health and repair ceilings, and damaged tubes take longer to reload',async()=>{
- const {contact,fire}=await import('../src/sim.js');
+ const {contact,fire}=await import('./elm-sim.mjs');
  const s=boat();s.systems.engine=42;s.repairLimits.engine=55;
  for(const k of ['diesel','fuelTank','batteryBank','tubes']){delete s.systems[k];delete s.repairLimits[k];}
  for(const k of ['plantVersion','fuelFire','fuelLeak','cookoff'])delete s[k];

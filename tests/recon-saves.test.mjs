@@ -1,7 +1,8 @@
+import {createGame,requestRecon} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {freshRecon,updateRecon,validateReconState}=elmModules.recon;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame} from '../src/sim.js';
-import {freshRecon, requestRecon, updateRecon, validateReconState} from '../src/recon.js';
 
 // A recon task run to completion, keeping a copy of its saved state at every
 // phase, with ships the satellite photographs in both frames.

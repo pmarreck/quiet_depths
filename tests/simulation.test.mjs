@@ -1,6 +1,7 @@
+import {createGame,step,contact,isVisible,ping,photograph,fire,save,restore,deployDrone,recallDrone,decoy} from './elm-sim.mjs';
+import {bottom,bearing,distance} from '../src/mechanics.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,step,bottom,contact,isVisible,ping,photograph,fire,save,restore,deployDrone,recallDrone,decoy,bearing,distance} from '../src/sim.js';
 test('passive observation never reveals a range or world coordinate',()=>{
  const s=createGame();s.scope=false;s.depth=s.targetDepth=80;
  for(const ship of s.ships)contact(s,ship,'passive');

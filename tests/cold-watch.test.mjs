@@ -1,14 +1,17 @@
+import {createGame,step,ping,fire,save,restore,dropDepthCharge} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {launchNoise}=elmModules.acoustics;
+const {advanceTraffic,canAttackPlayer,encounterGroups,encounterTime,playerSignal,resumeTraffic}=elmModules.coldWatch;
+const {friendlyLead}=elmModules.fleetAction;
+const {patrolCalendar,sailingDay}=elmModules.patrolCalendar;
+const {energyDraw}=elmModules.powerPlant;
+import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MISSIONS,createGame,step,ping,fire,save,restore,dropDepthCharge} from '../src/sim.js';
-import {advanceTraffic,canAttackPlayer,encounterGroups,encounterTime,playerSignal,resumeTraffic} from '../src/cold-watch.js';
-import {DAY_SECONDS,patrolCalendar,sailingDay} from '../src/patrol-calendar.js';
+import {DAY_SECONDS} from '../src/patrol-calendar.js';
 import {environmentAt} from '../src/environment.js';
-import {launchNoise} from '../src/acoustics.js';
-import {energyDraw} from '../src/power-plant.js';
 import {recordWake} from '../src/surface-wake.js';
 import {CrewAmbience} from '../src/crew-ambience.js';
-import {friendlyLead} from '../src/fleet-action.js';
 
 test('all 366 sailing dates are reachable, including leap day, and moon phases follow the UTC watch',()=>{
  const sampled=new Set(Array.from({length:10000},(_,seed)=>sailingDay(seed)));

@@ -1,9 +1,10 @@
+import {createGame} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {propellerState}=elmModules.mechanics;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
 import {createSubmarine,renderedScrewAngle} from '../src/submarine-model.js';
-import {createGame} from '../src/sim.js';
-import {propellerState} from '../src/mechanics.js';
 
 test('the screw blades twist around an axial disc without a flower-like forward lean',()=>{
  const model=createSubmarine(THREE),prop=model.userData.prop;model.updateMatrixWorld(true);
@@ -124,7 +125,7 @@ test('the deployed inspection vehicle has a camera, lights and a cable seated in
 
 test('the external scope travels into the sail, reverses in place and survives a mid-travel save',async()=>{
  const {orderScope,applyScopePose}=await import('../src/periscope.js');
- const {step,save,restore}=await import('../src/sim.js');
+ const {step,save,restore}=await import('./elm-sim.mjs');
  const {SUB_DESIGN}=await import('../src/hull-design.js');
  const sub=createGame('recon',24),model=createSubmarine(THREE);
  Object.assign(sub,{scope:true,depth:12,targetDepth:12,speed:0,targetSpeed:0});

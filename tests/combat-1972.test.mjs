@@ -1,9 +1,10 @@
+import {createGame,step,contact,fire,save,restore,ping,deployDrone,fireDeckGun,requestRecon,heardContact} from './elm-sim.mjs';
+import * as elmModules from './elm-modules.mjs';
+const {updateCombat}=elmModules.combat;
+const {hurt}=elmModules.systems;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,step,contact,fire,save,restore,ping,hurt,deployDrone} from '../src/sim.js';
-import {fireDeckGun,updateCombat} from '../src/combat.js';
 import {chartContacts,estimateAt} from '../src/track-estimates.js';
-import {requestRecon} from '../src/recon.js';
 import {patrolKills,saveServiceRecord,serviceRecord} from '../src/service-record.js';
 
 // These acceptance cases derive from the combat contract. Geometry uses compass
@@ -270,7 +271,7 @@ test('torpedoes leave alternating bow tubes at boat depth and climb into a level
 test('a seeker without a return widens its turns, searches either way, and runs out of range',()=>{
  const directions=new Set();
  for(const seed of [31,33]){
-  const s=ocean('recon',seed);s.contacts=[{id:'missing',kind:'merchant',bearing:0}];
+  const s=ocean('recon',seed);s.contacts=[heardContact({id:'missing',kind:'merchant',bearing:0})];
   assert.ok(fire(s,'missing'));const p=s.projectiles[0],turn=[];
   while(s.time<180&&s.projectiles.length){
    const old=p.heading;s.time+=.25;updateCombat(s,.25);
@@ -301,7 +302,7 @@ test('enemy submarine decoys are finite and a confirmed diversion prevents insta
  assert.ok(s.debrief.some(entry=>entry.text.includes('struck the neutral')));
  assert.deepEqual(patrolKills(s),{ships:0,submarines:0});
  const clean=ocean();clean.ships=[vessel('neutral',0,400,{military:false})];
- clean.contacts=[{id:'neutral',bearing:0,identified:true,military:false}];
+ clean.contacts=[heardContact({id:'neutral',bearing:0,identified:true,military:false})];
  assert.equal(fire(clean,'neutral'),false);
  clean.contacts[0].identified=false;
  assert.ok(fire(clean,'neutral'));
@@ -310,7 +311,7 @@ test('enemy submarine decoys are finite and a confirmed diversion prevents insta
  assert.ok(clean.debrief.some(entry=>entry.text.includes('struck the neutral')));
 
  const supply=ocean();supply.ships=[vessel('hunter',0,175,{kind:'sub',depth:3})];
- supply.contacts=[{id:'hunter',bearing:0,kind:'sub',depthEstimate:3}];
+ supply.contacts=[heardContact({id:'hunter',bearing:0,kind:'sub',depthEstimate:3})];
  for(let i=0;i<3;i++){
   supply.time=20*i;
   assert.ok(fire(supply,'hunter'));supply.projectiles.at(-1).age=4;

@@ -1,7 +1,7 @@
+import {createGame,step} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {createGame,step} from '../src/sim.js';
 
 // Reference behavior recorded from r97: a standard patrol closes after 30
 // patrol minutes; a longer one closes 90 minutes after its protected transit.
