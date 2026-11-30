@@ -2325,6 +2325,40 @@ live in simulation modules mirrored in Elm (`chartContacts`, `estimateAt`,
 frame, which the worker cannot answer. They stay as page code when the
 simulation goes, or the worker sends what they compute.
 
+### Stage 2 built: save slots and transfers (2026-11-29)
+
+- `typescript/page-saves.ts` holds the briefing's six slots (refresh, save,
+  load), the patrol and whole-game JSON transfers with the question asked
+  before an import replaces anything, and reopening the session a
+  whole-game import reloaded into. The page hands in what these read and do
+  through a typed `SavesPage` (the briefing's patrol, the live one, the
+  photo library, the slot portrait, the briefing's seed and captain, the
+  Elm views' ports); the station's settings (view, zooms, sonar papers)
+  stay the page's until stage 4 and come in as functions. `app.js` went
+  from 1,220 to 1,108 lines.
+- Types made truthful on the way: `writeSlot` takes what it uses, an active
+  patrol to serialize, not the TypeScript simulation's whole `World`;
+  `importedSession` returns the record `installBackup` wrote; the page's
+  world gains `status` (the eight words `elm/Sim/Status.elm` writes, each
+  restored through the worker in `tests/page-world.test.mjs`: every status
+  on a recon patrol, the convoy's loss on the convoy mission) and the
+  patrol's seed.
+- Behavior is unchanged but for two states nothing reaches: a thrown
+  non-Error now shows its text instead of handing the view `undefined`, and
+  an unknown mission throws a named error where `.name` of nothing threw.
+- Coverage came first (fd32b1b): the briefing check now exports the whole
+  game, changes it, imports the backup after its question and requires the
+  reload to restore it. Its seeded captain records had keys the game never
+  writes (`n1`, `a1`), which a backup's import rightly refuses; they carry
+  32-hex patrol ids now. Then three broken saves modules, each swapped
+  into a copy of the built site: no restored notice and no replace question
+  each fail the check; a backup that skipped restoring the briefing's setup
+  passed, until the check also required the seed and captain as exported.
+- The tests that read the moved code follow it: the transfer prompt's
+  answer and focus, the seed a backup records, and the mission picker's
+  ports, which the page now partly hands to the module (the port test
+  reads both files).
+
 ## The toast's timing, proved in milliseconds (2026-11-29)
 
 A side agent noted that an earlier change of mine loosened the toast check:

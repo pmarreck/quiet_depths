@@ -46,6 +46,7 @@ import {photoArchive,recordPhoto,recordExposure,restorePhotos,validPhoto} from '
 import {captureOptics,captureSatellite,captureSlotPortrait} from './photo-capture.js';
 import {reconStatus,reconAreaForDisplay} from './recon.js';
 import {drawSonar,drawHydrophones,drawChart,drawScope,drawGun} from './page-canvas.js';
+import {pageSaves} from './page-saves.js';
 import {estimateAt} from './track-estimates.js';
 import {sonarReading} from './contact-readings.js';
 import {lossPresentation} from './loss.js';
@@ -82,7 +83,8 @@ if(new URLSearchParams(location.search).get('sim')!=='ts'){
 // Every simulation call resolves once its effect is on the patrol object; see simulation.ts.
 let state=await createGame(),view='scope',zoom=1,rate=1,paused=false,selected=null,last=performance.now(),lastUI=0,lastSave=0,lastToast='',resultShown=false,renderClock=0,presentationSeconds=0;
 let chart={x:0,y:0,zoom:1,follow:true,reconArea:null},saved=null,patrolStarted=false;
-let installingBackup=false;
+// The save slots and transfers (typescript/page-saves.ts), made where the briefing's views exist.
+let saves=null;
 let orderAxis=null,reconPlacement=false,galleryKey='',lossStartedAt=0;const zooms={scope:1,tower:1,gun:1};let library=[];
 let difficulty=patrolDifficulty();
 try{difficulty=patrolDifficulty(JSON.parse(localStorage.getItem('quiet-depths-difficulty-v1')));}catch{}
@@ -127,7 +129,7 @@ function sendStatus(){for(const line of statusViews)line.ports.statusReading.sen
 for(const line of statusViews)line.ports.statusPause.subscribe(()=>setPaused(!paused));
 let saveStatusTimer,saveWarning='',saveStatus='LOCAL AUTOSAVE',timeHandled=0;
 function persist(){
- if(!patrolStarted||installingBackup)return;
+ if(!patrolStarted||saves?.installing())return;
  library=photoArchive(state);
  clearTimeout(saveStatusTimer);
  let warning='';
@@ -459,38 +461,6 @@ function reusePatrol(){
  difficulty=patrolDifficulty(options.difficulty);missionPicker.ports.showDifficulty.send(difficultyPanel(difficulty));
  reportCurrent('Original setup selected. Choose Begin Mission to replay.');
 }
-let slotsRequest=0;
-async function refreshSlots(message=''){
- const request=++slotsRequest;
- let entries=[];
- try{
-  const stored=await listSlots();
-  entries=Array.from({length:SLOT_COUNT},(_,index)=>stored.find(entry=>entry.id===index+1)||
-   {id:index+1,revision:'',image:'',label:'Empty'});
- }catch{message=message||'Save slots are unavailable in this browser.';}
- if(request===slotsRequest)missionPicker.ports.showSlots.send({entries,message,canSave:briefingPatrol()?.status==='patrol'});
-}
-missionPicker.ports.saveSlot.subscribe(async({id,revision})=>{
- const current=briefingPatrol();
- if(!current||current.status!=='patrol')return refreshSlots('Start a patrol to save it.');
- let image='';
- try{image=captureSlotPortrait(scene,current);}catch{/* A camera failure leaves the patrol save usable. */}
- const name=MISSIONS.find(m=>m.id===current.mission).name;
- const minutes=Math.floor(current.time/60),seconds=String(Math.floor(current.time)%60).padStart(2,'0');
- const label='Captain '+patrolCaptain(current)+' · '+name+' · '+minutes+':'+seconds+' · Seed '+current.patrol.seed;
- try{await writeSlot(id,revision,withPhotos(current),image,label,current===state?stationSnapshot():null);await refreshSlots('Saved to slot '+id+'.');}
- catch(error){await refreshSlots(error.message||'Could not write the slot.');}
-});
-missionPicker.ports.readSlot.subscribe(async({id,revision})=>{
- const visit=briefingVisit;
- try{
-  const loaded=await readSlotEntry(id,revision);
-  if($('briefing').open&&visit===briefingVisit){start(null,loaded.patrol,loaded.station);toast('Loaded slot '+id+'.');}
- }catch(error){await refreshSlots(error.message||'Could not load the slot.');}
-});
-function withPhotos(patrol){
- return {...patrol,captain:patrolCaptain(patrol),photoArchive:patrol.photoArchive?.length?patrol.photoArchive:library};
-}
 function stationSnapshot(){
  return {view,previousView,zooms:{...zooms,[view]:zoom},rate,paused,sound:sound.on,selected,chart:{...chart},orbit:orbit&&{...orbit},
   instrument,sonarRange,profiles:{...selectedProfiles},papers:paperPatrol===state?Array.from(imagerPapers.values(),p=>p.snapshot()):[]};
@@ -506,102 +476,20 @@ function applyStation(data){
  setView(station);Object.assign(zooms,data.zooms);zoom=zooms[view]||1;setRate(data.rate);setPaused(data.paused);
  if(sound.on!==data.sound){sound.toggle();renderSound();}
 }
-function portableCurrent(){
- const current=briefingPatrol();
- if(!current)return null;
- const patrol=withPhotos(current),label=MISSIONS.find(m=>m.id===patrol.mission).name;
- return {patrol,station:patrolStarted?stationSnapshot():null,image:'',label};
-}
-// The transfer's notice and its replace question are an Elm view; the page words them and acts
-// on the answer.
+// Save slots and transfers (typescript/page-saves.ts), given what they read and do of the page.
 const transferPrompt=globalThis.Elm.TransferPrompt.init({node:$('transfer-root')});
-let transferNotice='',transferQuestion='',transferAsking=false;
-function showTransferPrompt(){transferPrompt.ports.transferReading.send({notice:transferNotice,question:transferQuestion,asking:transferAsking});}
-function showTransferNotice(message){transferNotice=message;showTransferPrompt();}
-transferPrompt.ports.transferOrder.subscribe(kind=>{
- if(kind==='cancel'){cancelTransfer();showTransferNotice('Import canceled.');}
- else if(kind==='apply')applyTransfer();
+saves=pageSaves({
+ ports:{showSlots:missionPicker.ports.showSlots,saveSlot:missionPicker.ports.saveSlot,readSlot:missionPicker.ports.readSlot,transferFile:missionPicker.ports.transferFile,
+  transferReading:transferPrompt.ports.transferReading,transferOrder:transferPrompt.ports.transferOrder},
+ briefingPatrol,live:()=>state,started:()=>patrolStarted,library:()=>library,station:stationSnapshot,validateStation,
+ portrait:patrol=>captureSlotPortrait(scene,patrol),restore,validPhoto,briefingOpen:()=>$('briefing').open,briefingVisit:()=>briefingVisit,
+ start:(patrol,station)=>start(null,patrol,station),openBriefing,toast,
+ typedSetup:()=>({seed:seedText,captain:captainText,defaultCaptain:captainPlaceholder}),
+ restoreSetup:setup=>{missionPicker.ports.selectSetup.send(setup);seedText=String(setup.seed??'');showSeed();captainText=setup.captain;captainPlaceholder=setup.defaultCaptain;showCaptainRecord();renderServiceRecord();},
+ keepSaved:patrol=>{saved=patrol;},transferInput:()=>$('transfer-input'),
 });
-let pendingTransfer=null,transferRequest=0;
-const transferTokenKey='quiet-depths-import-tab-v1';
-function cancelTransfer(){pendingTransfer=null;transferAsking=false;showTransferPrompt();}
-$('briefing').addEventListener('close',()=>{
- if($('briefing').open)return;
- transferRequest++;cancelTransfer();showTransferNotice('');
-});
-function describePatrol(p){return 'Captain '+patrolCaptain(p)+' · '+MISSIONS.find(m=>m.id===p.mission).name;}
-async function importSelection(file,command,request){
- const full=command.action==='import-state';
- const data=await decodeFile(await file.text(),full?'state':'patrol',restore,validateStation,validPhoto);
- if(request!==transferRequest||!$('briefing').open)return;
- if(!full&&!command.revision){
-  await writeSlot(command.id,'',data.patrol,data.image,data.label,data.station);
-  await refreshSlots();showTransferNotice(describePatrol(data.patrol)+' imported into slot '+command.id+'.');return;
- }
- pendingTransfer={command,data};
- const question=full?'Replace this game’s current patrol, six slots, settings, photos and service records with this backup?':
-  'Replace slot '+command.id+' with '+describePatrol(data.patrol)+'?';
- transferNotice='';transferQuestion=question;transferAsking=true;showTransferPrompt();
- // Cancel takes focus once the view has drawn the question, at the next frame.
- requestAnimationFrame(()=>document.getElementById('cancel-transfer')?.focus());
-}
-async function applyTransfer(){
- if(!pendingTransfer)return;
- const {command,data}=pendingTransfer;cancelTransfer();
- try{
-  if(command.action==='import-state'){
-   installingBackup=true;
-   const token='import:'+crypto.randomUUID();sessionStorage.setItem(transferTokenKey,token);
-   await installBackup(localStorage,data,token);
-   location.reload();return;
-  }
-  await writeSlot(command.id,command.revision,data.patrol,data.image,data.label,data.station);
-  await refreshSlots();showTransferNotice('Imported into slot '+command.id+'.');
- }catch(error){
-  if(installingBackup)try{sessionStorage.removeItem(transferTokenKey);}catch{}
-  installingBackup=false;showTransferNotice(error.message);
- }
-}
-missionPicker.ports.transferFile.subscribe(async command=>{
- const request=++transferRequest;
- cancelTransfer();showTransferNotice('');
- try{
-  if(command.action==='import-slot'||command.action==='import-state'){
-   const input=$('transfer-input');input.value='';input.accept=command.action==='import-state'?'.qdstate.json,.json,application/json':'.qdsave.json,.json,application/json';
-   input.onchange=()=>{const file=input.files[0];if(file)importSelection(file,command,request).catch(error=>showTransferNotice(error.message));};input.click();return;
-  }
-  if(command.action==='export-state'){
-   const current=portableCurrent(),setup={...command.setup,seed:seedText,captain:captainText,defaultCaptain:captainPlaceholder};
-   const name=current?patrolCaptain(current.patrol):captainName(setup.captain)||setup.defaultCaptain;
-   const slots=await Promise.all((await allSlotEntries()).map(unpackSlot)),storage=readStorage(localStorage);
-   downloadJson(transferFilename(name),stateDocument({slots,localStorage:storage,current,started:patrolStarted,setup}));
-  }else{
-   const entry=command.action==='export-slot'?await readSlotEntry(command.id,command.revision):portableCurrent();
-   if(!entry||entry.patrol.status!=='patrol')throw new Error('Choose an active patrol to export.');
-   const {patrol,image,label,station}=entry,mission=MISSIONS.find(m=>m.id===patrol.mission).name;
-   downloadJson(transferFilename(patrolCaptain(patrol),mission),saveDocument({patrol,image,label,station}));
-  }
-  showTransferNotice('JSON file ready to save.');
- }catch(error){showTransferNotice(error.message);}
-});
-async function resumeImportedBackup(){
- let token;
- try{token=sessionStorage.getItem(transferTokenKey);}catch{return;}
- if(!token?.startsWith('import:'))return;
- try{
-  const backup=await importedSession(token);
-  if(!backup){sessionStorage.removeItem(transferTokenKey);return;}
-  const {setup,current,started}=backup;
-  if(started&&current){
-   start(null,current.patrol,current.station);
-   openBriefing();
-  }else if(current){saved=current.patrol;openBriefing();}
-  missionPicker.ports.selectSetup.send(setup);
-  seedText=String(setup.seed??'');showSeed();captainText=setup.captain;captainPlaceholder=setup.defaultCaptain;showCaptainRecord();
-  renderServiceRecord();showTransferNotice('Game backup restored.');
-  await importedSession(token,true);sessionStorage.removeItem(transferTokenKey);
- }catch(error){showTransferNotice('Could not reopen the imported session. '+error.message);}
-}
+const {refreshSlots,resumeImportedBackup}=saves;
+$('briefing').addEventListener('close',()=>{if(!$('briefing').open)saves.briefingClosed();});
 
 bindBriefingNavigation($('briefing'),()=>missionPicker.ports.beginPatrol.send(null),()=>{
  if(!patrolStarted)$('choose-mission').focus();

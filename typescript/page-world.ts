@@ -14,6 +14,7 @@ export const SIDES = ['friendly', 'hostile'] as const;
 export const VESSEL_KINDS = ['merchant', 'escort', 'fishing', 'carrier', 'sub'] as const;
 export const SIGHTINGS = ['visual', 'passive', 'active', 'lights', 'lamp', 'satellite'] as const;
 export const DRONE_MODES = ['stowed', 'remote', 'return', 'lost'] as const;
+export const STATUSES = ['patrol', 'won', 'lost', 'partial', 'withdrawn', 'compromised', 'expired', 'convoy-lost'] as const;
 
 const point = record({x: num, y: num});
 
@@ -47,6 +48,7 @@ export const torpedoTrackShape = record({
 export const lampEstimateShape = record({text: str, x: num, y: num, radius: num, time: num, sender: str, number: num});
 
 export const pageWorldShape = record({
+  status: oneOf(...STATUSES), patrol: record({seed: num}),
   time: num, x: num, y: num, depth: num, heading: num, pitch: num, pingAge: num, scope: bool, scopeAngle: num, scopeTravel: optional(num),
   wavePhase: optional(num), mission: str, phase: str,
   lightning: list(record({time: num, x: num, y: num})),

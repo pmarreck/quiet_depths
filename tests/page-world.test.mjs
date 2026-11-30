@@ -12,7 +12,7 @@ import {readFileSync} from 'node:fs';
 import * as page from '../src/simulation.js';
 import {elmSimulation} from '../src/elm-simulation.js';
 import {validate} from '../src/page-shape.js';
-import {pageWorldShape, SIDES, VESSEL_KINDS, SIGHTINGS, DRONE_MODES} from '../src/page-world.js';
+import {pageWorldShape, SIDES, VESSEL_KINDS, SIGHTINGS, DRONE_MODES, STATUSES} from '../src/page-world.js';
 import {transport, strict} from './elm-simulation-harness.mjs';
 
 // The words a top-level Elm function writes: the string literals of its definition, whose case
@@ -30,6 +30,7 @@ const WORDS = {
   sightings: elmWords('elm/Sim/Contact.elm', 'sightingName'),
   droneModes: elmWords('elm/Sim/Drone.elm', 'modeName'),
   imagerProfiles: elmWords('elm/Sim/WorldEncoder.elm', 'profile'),
+  statuses: elmWords('elm/Sim/Status.elm', 'statusName'),
 };
 
 const MISSIONS = ['recon', 'intercept', 'seek-and-destroy', 'big-kahuna', 'seek-and-destroy-sub', 'sneaky-seamen', 'shadow',
@@ -42,7 +43,8 @@ const track = (id, extra) => ({id, time: 1, x: 10, y: 10, depth: 5, speed: 40, i
 // Contacts may carry a side only where the mission allows, as in the fleet action.
 async function saves() {
   const out = [];
-  for (const mission of MISSIONS) out.push([mission, saved(await page.createGame(mission, 11))]);
+  const created = {};
+  for (const mission of MISSIONS) out.push([mission, created[mission] = saved(await page.createGame(mission, 11))]);
   out.push(['a long patrol, with its search area', saved(await page.createGame('recon', 9, {difficulty: {longPatrol: true}}))]);
   const fleet = await page.createGame('tiebreaker', 7);
   for (let k = 0; k < 3; k++) await page.step(fleet, 1, {timeRate: 1});
@@ -57,6 +59,9 @@ async function saves() {
   for (const mode of WORDS.droneModes) out.push(['the drone ' + mode, {...t, drone: {...t.drone, mode}}]);
   const [first, second] = WORDS.imagerProfiles;
   for (const [scribbler, painter] of [[null, first], [second, null], [first, second]]) out.push([`imagers ${scribbler}, ${painter}`, {...t, imagers: {scribbler, painter}}]);
+  // Every status on a recon patrol, whose mission may end early, but the convoy's loss, which
+  // only the convoy mission has.
+  for (const status of WORDS.statuses) out.push(['a patrol ' + status, {...created[status === 'convoy-lost' ? 'wolf-in-the-henhouse' : 'recon'], status}]);
   out.push(['a route with a radius', {...t, route: {x: 100, y: 200, radius: 400}}]);
   out.push(['the mast traveling', {...t, scopeTravel: .4}]);
   out.push(['a torpedo track without a course and one with', {...t, torpedoTracks: [track(1), track(2, {inboundRun: true, fixes: 2, course: 90, arrival: 30})]}]);
@@ -72,6 +77,7 @@ test('the shape names exactly the words the Elm simulation writes', () => {
   assert.deepEqual([...VESSEL_KINDS].sort(), [...WORDS.kinds].sort());
   assert.deepEqual([...SIGHTINGS].sort(), [...WORDS.sightings].sort());
   assert.deepEqual([...DRONE_MODES].sort(), [...WORDS.droneModes].sort());
+  assert.deepEqual([...STATUSES].sort(), [...WORDS.statuses].sort());
   assert.deepEqual([...WORDS.imagerProfiles].sort(), ['detail', 'survey']);
 });
 

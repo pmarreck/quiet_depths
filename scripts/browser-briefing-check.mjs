@@ -161,7 +161,7 @@ const clickText = async text => {
   for (const type of ['mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', {type, x, y, button: 'left', clickCount: 1});
 };
 const slotHolds = n => page.evaluate(`(() => { const e = document.querySelector('button[aria-label="Export slot ${n}"]'); return !!e && !e.disabled; })()`);
-const before = new Set(readdirSync(downloads));
+const before = new Set(readdirSync(downloads)), atExport = await briefing();
 await clickText('Export entire game');
 show('game exported', await eventually(transfer, x => assert.deepEqual([x.notice, x.confirm], ['JSON file ready to save.', false])));
 const [backup] = await eventually(() => Promise.resolve(readdirSync(downloads).filter(name => name.endsWith('.json') && !before.has(name))), names => assert.equal(names.length, 1, 'one backup downloaded'));
@@ -177,7 +177,8 @@ show('asked before restoring', await eventually(transfer, x => assert.deepEqual(
 await click('#apply-transfer');
 // The page reloads into the backup.
 await page.until(`document.getElementById('transfer-notice') && !document.getElementById('transfer-notice').hidden && document.getElementById('transfer-notice').textContent === 'Game backup restored.'`, 60000);
-show('backup restored', await eventually(briefing, b => assert.deepEqual([b.open, b.current, b.currentSeed, b.mission], [true, true, 'Seed 424242', reopened.mission])));
+show('backup restored', await eventually(briefing, b => assert.deepEqual([b.open, b.current, b.currentSeed, b.mission, b.seed, b.captain],
+  [true, true, 'Seed 424242', reopened.mission, atExport.seed, atExport.captain], 'the patrol, and the briefing\'s seed and captain as exported')));
 if (!await page.evaluate(`document.getElementById('patrol-slots').open`)) await realClick('#patrol-slots summary');
 await page.until(`document.getElementById('patrol-slots').open && !!document.querySelector('button[aria-label="Export slot 1"]')`);
 show('slots as exported', await eventually(() => Promise.all([1, 2, 3].map(slotHolds)), held => assert.deepEqual(held, [true, true, false])));
