@@ -20,7 +20,7 @@ test('the ping and the scan are checked as commands; the ranges come from the pl
   assert.ok(app.includes("if(command){if(view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();}"));
   assert.ok(app.includes("ping:{enabled:()=>state.pingCooldown===0&&operatingFraction(state.systems.sonar)>0,run:doPing}"));
   assert.ok(app.includes("transmit:{enabled:()=>instrument!=='bearings'&&(state.imagers[instrument]||operatingFraction(state.systems.sonar)>0),"));
-  assert.ok(app.includes("else if(kind==='range'&&SONAR_RANGES.includes(Number(value))){sonarRange=Number(value);sonarZoomDelta=0;}"));
+  assert.ok(app.includes("else if(kind==='range'&&SONAR_RANGES.includes(Number(value))){sonarRange=Number(value);pointer.resetSonarZoom();}"), 'a range chosen directly drops a partial wheel or pinch step (tests/page-pointer.test.mjs)');
   assert.ok(app.includes("ranges:SONAR_RANGES.map(value=>({value,label:value/1000+' km'})),range:sonarRange"));
   assert.ok(app.includes("else if(kind==='profile'&&instrument!=='bearings'&&['survey','detail'].includes(value))"));
   assert.ok(app.includes("transmitEnabled:canIssue(s,context())&&!!sonarCommands.transmit.enabled()"));

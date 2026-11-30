@@ -35,7 +35,7 @@ import {MAX_RUN} from './combat.js';
 import {HeldInput} from './input.js';
 import {SoundSystem} from './audio.js';
 import {environmentAt,WEATHER,TIMES,scopeWashed} from './environment.js';
-import {wrapHeading,relativeBearing,scopeBearing,alignScope,canIssue,feedActive,helmFor,setHelmOrder,nudgeHelm,throttleDetent,applyHelmKeys,steerDrone,initialOrbit,orbitDrag,chartWorldAt,panChart,zoomChart,opticalZoomLimit} from './controls.js';
+import {wrapHeading,relativeBearing,scopeBearing,alignScope,canIssue,feedActive,helmFor,setHelmOrder,nudgeHelm,throttleDetent,applyHelmKeys,initialOrbit,zoomChart,opticalZoomLimit} from './controls.js';
 import {affiliation} from './fleet-action.js';
 import {isSurfaced,droneStatus} from './vehicle-status.js';
 import {reconPanelReading,photoCards,photoMetadata} from './evidence-readings.js';
@@ -47,13 +47,13 @@ import {captureOptics,captureSatellite,captureSlotPortrait} from './photo-captur
 import {reconStatus,reconAreaForDisplay} from './recon.js';
 import {drawSonar,drawHydrophones,drawChart,drawScope,drawGun} from './page-canvas.js';
 import {pageSaves} from './page-saves.js';
+import {pagePointer} from './page-pointer.js';
 import {estimateAt} from './track-estimates.js';
 import {sonarReading} from './contact-readings.js';
 import {lossPresentation} from './loss.js';
 import {persistPatrol,resumablePatrol} from './persistence.js';
-import {SLOT_COUNT,listSlots,writeSlot,readSlotEntry,allSlotEntries,unpackSlot,installBackup,importedSession} from './patrol-slots.js';
-import {captainName,humorousName,patrolCaptain,legacyPatrolId,transferFilename,captainRecords,captainPreference,serviceCredit,starLabel} from './captain.js';
-import {readStorage,saveDocument,stateDocument,decodeFile,checkStation,downloadJson} from './patrol-transfer.js';
+import {captainName,humorousName,patrolCaptain,legacyPatrolId,captainRecords,captainPreference,serviceCredit,starLabel} from './captain.js';
+import {checkStation} from './patrol-transfer.js';
 import {difficultyPanel,patrolDifficulty} from './difficulty.js';
 import {actionForKey,shortcutConflict,allowedShortcut,keyLabel,shortcutActions,shortcutBindings} from './shortcuts.js';
 import {serviceRecord} from './service-record.js';
@@ -155,8 +155,8 @@ function setRate(r){rate=r;sendTime();}
 function sendFooter(){mobileFooter.ports.mobileFooterReading.send({drawer:drawer??'',rate,timeEnabled:canIssue(state,context())});}
 // The Elm time controls show the rate, whether it may change now, and the autosave.
 function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(state,context()),save:saveStatus,handled:timeHandled});sendFooter();}
-function setPaused(p){paused=p;held.clear();drag=null;document.body.classList.toggle('paused',p);updateUI();sound.update();persist();}
-function setView(v){if(v==='drone'&&!state.difficulty.drone)return;zooms[view]=zoom;zoom=zooms[v]||1;orderAxis=null;if(v==='scope'&&state.systems.periscope===0)v='tower';view=v;document.body.classList.toggle('orbiting',v==='orbit');held.clear();drag=null;closeDrawer();all('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-pressed',b.dataset.view===v);});updateUI();sound.update();}
+function setPaused(p){paused=p;held.clear();pointer.cancelDrag();document.body.classList.toggle('paused',p);updateUI();sound.update();persist();}
+function setView(v){if(v==='drone'&&!state.difficulty.drone)return;zooms[view]=zoom;zoom=zooms[v]||1;orderAxis=null;if(v==='scope'&&state.systems.periscope===0)v='tower';view=v;document.body.classList.toggle('orbiting',v==='orbit');held.clear();pointer.cancelDrag();closeDrawer();all('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-pressed',b.dataset.view===v);});updateUI();sound.update();}
 function changeOrbit(){
  if(view==='orbit'){follow=NO_FOLLOW;if(orbit)delete orbit.focus;setView(previousView);document.getElementById('open-orbit')?.focus();return;}
  if(!scene||!state.difficulty.orbitCamera||context().modal||!patrolStarted)return;
@@ -329,7 +329,7 @@ sonarTools.ports.sonarToolsOrder.subscribe(({kind,value})=>{
  else if(kind==='profile'&&instrument!=='bearings'&&['survey','detail'].includes(value)){selectedProfiles[instrument]=value;if(state.imagers[instrument])state.imagers[instrument]=value;}
  else if(kind==='clear'&&instrument==='scribbler')currentPaper().clear();
  else if(kind==='live'&&instrument==='scribbler')currentPaper().showLive();
- else if(kind==='range'&&SONAR_RANGES.includes(Number(value))){sonarRange=Number(value);sonarZoomDelta=0;}
+ else if(kind==='range'&&SONAR_RANGES.includes(Number(value))){sonarRange=Number(value);pointer.resetSonarZoom();}
  updateUI();
 });
 // The ROV's tools, each command checked when it arrives; the monitor's SUB HELM returns to the chart.
@@ -623,16 +623,12 @@ operationCard.ports.operationOrder.subscribe(kind=>{
 });
 $('drawer-backdrop').onclick=closeDrawer;
 
- // A step that acts while held, wherever it is drawn (the fixed helm's are
- // Elm's): it captures the pointer, so a thumb sliding off still holds it.
- document.addEventListener('pointerdown',e=>{const button=e.target.closest?.('[data-key]');if(!button||button.disabled)return;e.preventDefault();e.stopPropagation();if(!canIssue(state,context())||button.dataset.key!=='KeyJ'&&!pilotEnabled())return;button.setPointerCapture(e.pointerId);held.press('touch:'+e.pointerId,button.dataset.key);applyHelmKeys(state,context(),new Set([button.dataset.key]),.12);button.classList.add('held');updateUI();});
- for(const event of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(event,e=>{const button=e.target.closest?.('[data-key]');if(!button)return;held.release('touch:'+e.pointerId);button.classList.remove('held');});
-const vp=$('viewport');let drag=null;
+const vp=$('viewport');
 const replayOverlay=$('replay-overlay');
 const replayGesture=bindTwoFinger(replayOverlay,()=>!!replay,()=>replay.resetPointers(),g=>replay.zoomBy(1/g.factor));
 function beginReplay(clip){
  replay=new ReplayPlayback(clip);returnFocus=document.activeElement;
- held.clear();drag=null;sound.update();persist();
+ held.clear();pointer.cancelDrag();sound.update();persist();
  document.body.classList.add('orbiting','replaying');
  replayOverlay.hidden=false;status.replay=replayLabels[clip.event.kind];sendStatus();
  $('world').setAttribute('aria-hidden','false');$('replay-exit').focus({preventScroll:true});
@@ -659,84 +655,12 @@ replayOverlay.addEventListener('wheel',e=>{
 },{passive:false});
 
 let shaking=false;
-const isDragControl=target=>target.closest('button,input,select,.photo-card,.order-sheet');
-let sonarZoomDelta=0;
-function zoomStation(factor,x,y){
- if(view==='orbit'){zoomOrbit(1/factor);return;}
- if(view==='chart'){const r=vp.getBoundingClientRect();zoomChart(chart,factor,x-r.left,y-r.top,r.width,r.height,state);updateUI();return;}
- if(view==='sonar'&&instrument==='bearings'){
-  sonarZoomDelta+=Math.log(factor);
-  const steps=Math.trunc(sonarZoomDelta/.17);
-  if(steps){const index=SONAR_RANGES.indexOf(sonarRange);sonarRange=SONAR_RANGES[clamp(index-steps,0,SONAR_RANGES.length-1)];sonarZoomDelta-=steps*.17;updateUI();}
- }else if(['scope','tower','gun'].includes(view))changeZoom(factor);
-}
-function scrollPaper(pixels){
- const paper=currentPaper(),height=vp.getBoundingClientRect().height;
- paper.scrollRows(pixels*paper.height/Math.max(1,height-95));updateUI();
-}
-const viewGesture=bindTwoFinger(vp,()=>!replay&&(['scope','tower','gun','chart','orbit'].includes(view)||view==='sonar'&&instrument!=='painter'),
- ()=>{drag=null;sonarZoomDelta=0;},g=>{
-  if(view==='sonar'&&instrument==='scribbler'){if(g.kind==='scroll')scrollPaper(g.scroll);}
-  else zoomStation(g.factor,g.x,g.y);
- });
-const canSteerDrone=()=>scene&&pilotEnabled()&&canIssue(state,context());
-function beginViewDrag(pointer,x,y){drag={pointer,x,y,startX:x,startY:y,moved:false};}
-function steerFromDrag(x,y){
- const {moved,startX,startY}=drag;
- if(!moved&&Math.hypot(x-startX,y-startY)<=6)return;
- steerDrone(state,context(),x-(moved?drag.x:startX),y-(moved?drag.y:startY));
- drag.x=x;drag.y=y;drag.moved=true;
-}
-vp.addEventListener('pointerdown',e=>{
- if(viewGesture()||drag||isDragControl(e.target))return;
- if(view==='drone'){
-  if(e.pointerType==='touch'||!compactLayout.matches||!canSteerDrone())return;
- }else if(!['chart','orbit'].includes(view)&&(!['scope','tower','gun'].includes(view)||!feedActive(state,view)||!canIssue(state,context())))return;
- e.preventDefault();beginViewDrag(e.pointerId,e.clientX,e.clientY);vp.setPointerCapture(e.pointerId);
+// Pointer input on the station (typescript/page-pointer.ts), given what it reads and does of the page.
+const pointer=pagePointer({
+ viewport:vp,world:()=>state,context,view:()=>view,instrument:()=>instrument,zoom:()=>zoom,chart:()=>chart,orbit:()=>orbit,
+ sonarRange:()=>sonarRange,setSonarRange:range=>{sonarRange=range;},replaying:()=>!!replay,pilotEnabled,compact:()=>compactLayout.matches,hasScene:()=>!!scene,
+ placingRecon:()=>reconPlacement,endReconPlacement:()=>{reconPlacement=false;},held,changeZoom,zoomOrbit,paper:()=>currentPaper(),openDrawer,toast,updateUI,
 });
-vp.addEventListener('pointermove',e=>{
- if(!drag||drag.pointer!==e.pointerId)return;
- if(view==='drone'){steerFromDrag(e.clientX,e.clientY);return;}
- const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
- if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>6)drag.moved=true;
- if(view==='orbit')orbitDrag(orbit,dx,dy);
- if(view==='scope'&&feedActive(state,'scope')&&canIssue(state,context())){state.scopeSteerBearing=null;state.scopeAngle=wrapHeading(state.scopeAngle+dx*.16/zoom);}
- if(view==='tower'&&feedActive(state,'tower')&&canIssue(state,context())){state.towerAngle=wrapHeading(state.towerAngle+dx*.16/zoom);state.towerPitch=clamp(state.towerPitch-dy*.003/zoom,-1.45,.75);}
- if(view==='gun'&&feedActive(state,'gun')&&canIssue(state,context())){state.gun.angle=wrapHeading(state.gun.angle+dx*.12/zoom);state.gun.elevation=clamp(state.gun.elevation-dy*.12/zoom,-15,85);}
- if(view==='chart'&&drag.moved){const r=vp.getBoundingClientRect();panChart(chart,dx,dy,r.width,r.height,state);}
- drag.x=e.clientX;drag.y=e.clientY;
-});
-vp.addEventListener('pointerup',e=>{
- if(drag?.pointer!==e.pointerId)return;
- if(drag&&view==='chart'&&!drag.moved&&canIssue(state,context())){const r=vp.getBoundingClientRect(),point=chartWorldAt(chart,e.clientX-r.left,e.clientY-r.top,r.width,r.height,state);if(reconPlacement){chart.reconArea={...point,size:10000};reconPlacement=false;openDrawer('recon');toast('10 km search square placed. Review conditions and request the pass.');}else{state.scopeSteerBearing=null;state.route=point;state.targetSpeed=Math.max(4,state.targetSpeed);state.silent=false;toast('Waypoint plotted. Holding requested depth.');}}
- drag=null;updateUI();
-});
-for(const event of ['pointercancel','lostpointercapture'])vp.addEventListener(event,e=>{if(drag?.pointer===e.pointerId)drag=null;});
-// Touch events follow the initiating finger even when the browser does not
-// deliver a captured pointer stream to the live view.
-vp.addEventListener('touchstart',e=>{
- if(view!=='drone'||drag||isDragControl(e.target)||!canSteerDrone())return;
- const touch=e.changedTouches[0];
- e.preventDefault();beginViewDrag(`touch:${touch.identifier}`,touch.clientX,touch.clientY);
-},{passive:false});
-vp.addEventListener('touchmove',e=>{
- if(view!=='drone'||!drag)return;
- const touch=Array.from(e.changedTouches).find(t=>`touch:${t.identifier}`===drag.pointer);
- if(!touch)return;
- e.preventDefault();steerFromDrag(touch.clientX,touch.clientY);
-},{passive:false});
-for(const event of ['touchend','touchcancel'])vp.addEventListener(event,e=>{
- if(drag&&Array.from(e.changedTouches).some(t=>`touch:${t.identifier}`===drag.pointer)){drag=null;updateUI();}
-});
-vp.addEventListener('wheel',e=>{
- if(isDragControl(e.target))return;
- const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?vp.clientHeight:1);
- if(view==='sonar'&&instrument==='scribbler'){e.preventDefault();scrollPaper(dy);return;}
- if(['chart','orbit','scope','tower','gun'].includes(view)||view==='sonar'&&instrument==='bearings'){
-  e.preventDefault();const sensitivity=view==='orbit'?.001:view==='chart'?.0015:.002;
-  zoomStation(Math.exp(-dy*sensitivity),e.clientX,e.clientY);
- }
-},{passive:false});
 function saveShortcuts(){missionPicker.ports.showPauseKey.send(keyLabel(bindings.Escape));try{localStorage.setItem('quiet-depths-shortcuts-v1',JSON.stringify(bindings));}catch{}}
 function rovKeyHint(){
  const label=id=>keyLabel(bindings[id]);
@@ -1030,7 +954,7 @@ function beginReconArea(){
  if(!canIssue(state,context()))return;closeDrawer();setView('chart');if(!['idle','complete','failed'].includes(state.recon.phase)){reconPlacement=false;openDrawer('recon');updateUI();return;}reconPlacement=true;chart.zoom=Math.min(chart.zoom,1);toast('Tap the chart to center a 10 km reconnaissance square. Drag still pans.');updateUI();
 }
 function initializeExtras(){
- renderSound();responsiveTools();window.addEventListener('resize',()=>{held.clear();drag=null;responsiveTools();updateUI();});
+ renderSound();responsiveTools();window.addEventListener('resize',()=>{held.clear();pointer.cancelDrag();responsiveTools();updateUI();});
  all('[data-close-drawer]').forEach(b=>b.onclick=closeDrawer);all('[data-order]').forEach(b=>b.onclick=()=>openOrder(b.dataset.order));
  for(let i=0;i<36;i++){const bubble=document.createElement('i');bubble.style.setProperty('--x',((i*61.803)%100)+'%');bubble.style.setProperty('--size',(7+i%8*4)+'px');bubble.style.setProperty('--duration',(5+i%7*.7)+'s');bubble.style.setProperty('--delay',(-i%13*.47)+'s');$('loss-bubbles').appendChild(bubble);}
 }

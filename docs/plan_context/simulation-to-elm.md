@@ -2359,6 +2359,42 @@ simulation goes, or the worker sends what they compute.
   ports, which the page now partly hands to the module (the port test
   reads both files).
 
+### Stage 3a built: pointer input (2026-11-29)
+
+- `typescript/page-pointer.ts` holds the station's pointer input:
+  - periscope, tower and gun drags;
+  - chart pan, waypoint click and the recon square;
+  - orbit drag;
+  - drone steering by mouse (compact layout) and by touch;
+  - wheel and two-finger zoom, and sonar paper scrolling;
+  - the helm's held step buttons.
+
+  The page hands in a typed `PointerPage`. The live patrol is typed as
+  whatever the order helpers in `controls.ts` take
+  (`Parameters<typeof steerDrone>[0]`), so it follows them when they are
+  typed against the page's world. The module returns `cancelDrag` and
+  `resetSonarZoom` for the five places the page reset `drag` and the sonar
+  zoom remainder. `app.js` went from 1,108 to 1,033 lines and dropped the
+  imports stages 2 and 3a left unused.
+- The move was proven by a one-time differential harness
+  (`logs/pointer-equivalence.mjs`, gitignored, kept with its results).
+  - **Setup:** the old handlers from `app.js` at the commit before and the
+    new module each got a fake viewport and document, the real two-finger
+    binder, and the same seeded event sequences.
+  - **Comparison:** after every event, the patrol, chart, orbit, sonar
+    range, recon placement and every page call had to agree.
+  - **Result:** 6,000 trials and 45,053 events, with no difference. The
+    exercised effects include every drag, the waypoint and recon clicks,
+    pinch and scroll gestures, every wheel rate and held press and release.
+  - **The harness is not blind:** eight broken modules each fail it, among
+    them both 6 px thresholds, the scope rate, the recon square size, the
+    line height, the zoom remainder and the scroll-only gesture.
+- Permanent coverage is `tests/page-pointer.test.mjs`: eleven deterministic
+  Node tests against expected numbers, with no browser and no clock. The
+  same eight broken modules each fail them too. Two tests had to be
+  tightened before that held: a click 5.1 px from the press, and a pinch
+  on the paper.
+
 ## The toast's timing, proved in milliseconds (2026-11-29)
 
 A side agent noted that an earlier change of mine loosened the toast check:
