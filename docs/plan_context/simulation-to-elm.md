@@ -2668,3 +2668,53 @@ path); the page makes the adapter with the recorder as its `reports`.
   replayed it through both simulations without parting, the console quiet,
   and Node's TypeScript replays it too. It joins the corpus as
   `tests/recordings/recon-recorded-under-elm.json.gz`.
+
+## The cutover (owner, 2026-11-30 13:04 EST)
+
+The owner played the Elm default ("PLAYTEST: SUCCESSFUL!") and asked for
+the cutover: "Let's do the cutover. The original Typescript
+implementation will remain in git history." On the rules the page
+shares with the simulation, the owner chose the recommended option A, in
+which the worker computes them and TypeScript only paints: "yes to this:
+A. The worker sends the page what those rules compute" (13:22 EST). The
+owner confirmed that the tests are ported too ("We have to port the
+tests too, no?").
+
+What the TypeScript simulation still carries (measured 2026-11-30):
+
+- **Its closure:** 64 modules, reached from `typescript/sim.ts`. Page and
+  renderer modules import from it in 150 places
+  (`logs/import-edges.lua edges src/app.js typescript/sim.ts`). Some of
+  those are game rules the page reads, which move to the worker. Others
+  are presentation geometry the renderer evaluates every frame, such as
+  sea height, terrain, hull dimensions and wave components. Those stay
+  TypeScript, since WebGL draws them. Each is held to its Elm twin by a
+  test, with Elm as the oracle. The captain, photo archive and saves are
+  the page's by design.
+- **Tests:** 54 files (432 tests, about 5,900 lines) check game behavior
+  on the TypeScript alone. 40 more compare Elm functions with the
+  TypeScript on seeded inputs.
+
+Stages:
+
+1. **A synchronous Elm-backed test facade** (`tests/elm-sim.mjs`). It has
+   the TypeScript simulation's names and call shape, so a test can write a
+   field, step and read the result. Each call sends the world as it stands
+   to the Elm harness and merges the reply back in place. The harness
+   answers within the send once its compiled outgoing-port manager no
+   longer sleeps a turn between messages. That is a test-only transform of
+   the compiled JavaScript, and the computation is unchanged.
+2. **Port the 54 behavior files** to the facade with their assertions
+   unchanged. A test that fails on Elm is a difference to investigate.
+   Controls: each file keeps its test count, and a broken facade must fail
+   them.
+3. **Freeze the 40 comparison files.** Every input they send the Elm side
+   is recorded with its TypeScript-verified answer, and one replay test
+   holds Elm to them. Recorded answers only detect change, so gameplay
+   changes get behavior tests of their own.
+4. **Page readings from the worker:** remove the page's calls into
+   simulation rules. The worker sends what those rules compute.
+5. **Delete** the TypeScript simulation, the adapter's TypeScript mode and
+   the dual-change rule. Recordings then take their Node oracle from Elm.
+   The owner's playtest recording, if they kept one, joins the corpus
+   first, while the TypeScript can still verify it.
