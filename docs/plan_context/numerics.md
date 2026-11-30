@@ -504,3 +504,55 @@ PDEA addition took about 2 µs at the last timing, twice the per-call
 budget above, and a `sin` needs many such steps. Functions built from
 `+`, `-`, `*`, `/` and `sqrt` remain the open option; the question stays
 the owner's.
+
+## The owner's answers (2026-11-29 21:07 EST)
+
+- Number type: Float with the owner's number rules once the TypeScript is
+  gone; revisit Exact only for a specific need. The numerics experiment is
+  not planned.
+- Math functions of our own: yes, built only from `+`, `-`, `*`, `/` and
+  `sqrt`, after the TypeScript simulation is deleted (the differential tests
+  compare the two bit for bit until then). Correct rounding was not chosen.
+- The fork: first "wait for Exact", then, minutes later, "use pinned
+  0.19.4beta" and "get all the fixes in and remove our workarounds".
+
+## Pinning the fork's 0.19.4 beta (2026-11-29 21:15 EST)
+
+What the pin takes, built on branch `elm-fork-pin` (not merged):
+
+- The flake input `github:pmarreck/elm-compiler/ea649f37` and its
+  `packages.<system>.elm` everywhere the build and the development shell
+  used nixpkgs' Elm; elm-format and elm-review stay nixpkgs'.
+- `"elm-version": "0.19.4"` in `elm.json` and `review/elm.json` (the fork
+  reports upstream's version).
+- The package index: the fork reads a `registry.dat` layout different from
+  Elm 0.19.1's, which nixpkgs ships and elm2nix writes, so
+  `nix/elm-registry.nix` builds the fork's own writer
+  (`nix/registry-dat/Main.hs`) from the pinned source with the fork's GHC
+  9.8, and both the site build and `nix/elm-home.nix` use it. With it the
+  sandbox build found every package offline.
+
+Blocked: the fork segfaults (exit 139) type-checking
+`elm/SimHarness/ColdWatch.elm`, the test harness's cold-watch module, every
+time, in the sandbox and outside it; neither an unlimited system stack nor
+`+RTS -K2G` changes it, so it is not stack exhaustion. The site's 57
+programs compile; only `SimHarness.elm` fails, and of its 34 modules only
+that one. Stock 0.19.2 compiles it in every test run. Handed to Hulk with a
+reproduction (2026-11-29 21:25 EST). The pin waits for a fixed fork commit;
+then the branch takes the new commit, and every differential test and the
+numbers bench run across the switch (`logs/numbers-bench-0.19.2.txt` holds
+the before: Float 4.7 ns a step, the wrapper 57 times, Num 269 times).
+CI on GitHub's runner will build the fork's compiler from source on every
+run, since nothing caches it; its cost is to be measured when the pin lands.
+
+"Remove our workarounds": the fork's fixes cover nothing quiet_depths works
+around in code. The one crash met (an over-general `let` annotation in
+`Sim.Coast`) was resolved by writing the correct type, which the fork's new
+type error asks for too. What `Sim.Math` and the simulation do by name
+instead of with Elm's operators (`notLess` for `>=`, `isZero` for `== 0`,
+`max`, `min`, `abs`, `truthy`, `toInt32`) reproduces JavaScript's handling
+of NaN and negative zero, which Elm's generated code and elm/core treat
+differently; the fork keeps Elm's meanings by design (Int and Float never
+change meaning). The owner's number rules make NaN and negative zero
+impossible, so those emulations can go once the rules land, after the
+TypeScript is deleted; the plan records it.
