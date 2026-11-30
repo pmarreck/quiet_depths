@@ -16,7 +16,8 @@ export interface Contact {
   fix?: Fix; [key: string]: unknown;
 }
 type Observation = Partial<Fix> & {x: number; y: number; time: number};
-type Ship = {id: string; name: string; kind: string; military: boolean; side?: string; hull: number; x: number; y: number; depth: number; heading: number; speed: number};
+// A ship may lack a depth, which elm/Sim/Ship.elm saves only when it has one.
+type Ship = {id: string; name: string; kind: string; military: boolean; side?: string; hull: number; x: number; y: number; depth?: number; heading: number; speed: number};
 
 export function designation(index: number): string {
   if (!Number.isSafeInteger(index) || index < 1) throw new RangeError('Contact sequence must be a positive safe integer');
@@ -37,12 +38,22 @@ export function fixContact(contact: {fix?: Fix} | null | undefined, observation:
   return true;
 }
 
-export function chartContacts(s: {difficulty?: {omniscientChart?: boolean}; search?: unknown; contacts: Contact[]; ships: Ship[]; time: number}) {
+// A contact the omniscient chart makes from a hostile ship it shows exactly: live, with a
+// complete fix, and none of an observed contact's estimates (no bearing, sweep, probable side or
+// estimated course), which the types say so a reader of either kind can ask for them.
+export type ExactContact<V extends Ship> = {
+  id: string; label: 'LIVE'; name: string; identified: true; kind: V['kind']; military: boolean; side: V['side']; age: 0; range: 1; exact: true;
+  x: number; y: number; depthEstimate: number | undefined; fix: Fix; sweepArea?: undefined; probableSide?: undefined; courseEstimated?: undefined;
+};
+// The chart's contacts: the observed ones as given (the type each caller holds), and with the
+// omniscient chart, an exact contact in place of each hostile it shows.
+export function chartContacts<C extends {id: string; identified?: boolean; kind?: string; fix?: unknown; exact?: undefined}, V extends Ship>(
+  s: {difficulty?: {omniscientChart?: boolean}; search?: unknown; contacts: C[]; ships: V[]; time: number}): ((C & {exact?: undefined}) | ExactContact<V>)[] {
   if (!s.difficulty?.omniscientChart) return s.contacts;
   const identified = s.search ? new Set(s.contacts.filter(c => c.identified || c.kind === 'sub' && c.fix).map(c => c.id)) : null;
   const hostile = new Set(s.ships.filter(ship => ship.military && ship.side !== 'friendly' && (!identified || identified.has(ship.id))).map(ship => ship.id));
   const observed = s.contacts.filter(contact => !hostile.has(contact.id));
-  const exact = s.ships.filter(ship => hostile.has(ship.id) && ship.hull > 0).map(ship => ({
+  const exact = s.ships.filter(ship => hostile.has(ship.id) && ship.hull > 0).map((ship): ExactContact<V> => ({
     id: ship.id, label: 'LIVE', name: ship.name, identified: true, kind: ship.kind, military: ship.military, side: ship.side, age: 0, range: 1, exact: true,
     x: ship.x, y: ship.y, depthEstimate: ship.kind === 'sub' ? ship.depth : undefined,
     fix: {time: s.time, x: ship.x, y: ship.y, vx: Math.sin(ship.heading * Math.PI / 180) * ship.speed * .514444,

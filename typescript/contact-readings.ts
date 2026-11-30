@@ -2,8 +2,17 @@
 import {hash01} from './surface-motion.ts';
 
 type Point = {x: number; y: number};
-interface Fix extends Point {
+// A fix as saves hold it: an old save may lack the velocity and the error settings, which
+// elm/Sim/Contact.elm decodes as Maybe; `usableFix` asks for every number before using one.
+interface SavedFix extends Point {
   time: number;
+  vx?: number;
+  vy?: number;
+  positionSigma?: number;
+  velocitySigma?: number;
+  maneuverSigma?: number;
+}
+interface Fix extends SavedFix {
   vx: number;
   vy: number;
   positionSigma: number;
@@ -15,7 +24,7 @@ interface Contact extends Point {
   bearing: number;
   confidence: number;
   age: number;
-  fix?: Fix;
+  fix?: SavedFix;
 }
 
 // Repeated looks at the same vessel share the patrol's estimation error.
@@ -25,7 +34,7 @@ export function observationBias(seed: number, id: string, method: 'visual' | 'pa
   return 2 * hash01(seed, key) - 1;
 }
 
-function usableFix(fix?: Fix): fix is Fix {
+function usableFix(fix?: SavedFix): fix is Fix {
   return !!fix && Number.isFinite(fix.x) && Number.isFinite(fix.y) && Number.isFinite(fix.time)
     && Number.isFinite(fix.vx) && Number.isFinite(fix.vy) && Number.isFinite(fix.positionSigma)
     && Number.isFinite(fix.velocitySigma) && Number.isFinite(fix.maneuverSigma);
@@ -35,7 +44,11 @@ function projectedPosition(fix: Fix, age: number): Point {
   return {x: fix.x + fix.vx * age, y: fix.y + fix.vy * age};
 }
 
-export function estimateAt(contact: Contact | null, time: number) {
+// Reads a contact's bearing, confidence, age and range only when it has no usable fix, each
+// through `|| 0` or as a truth value, so a contact without them (the omniscient chart's exact
+// contacts, which carry a complete fix) is estimated too.
+type Estimable = Point & {range?: number; bearing?: number; confidence?: number; age?: number; fix?: SavedFix};
+export function estimateAt(contact: Estimable | null, time: number) {
   if (!contact || !Number.isFinite(time)) return null;
   const fix = contact.fix;
   if (!usableFix(fix)) {

@@ -9,9 +9,8 @@ import {instruments} from './sonar-transmitters.js';
 import {orbitToolsReading} from './orbit-tools.js';
 import {wreckPlates} from './wreck-plates.js';
 import {suspicionLabel} from './suspicion.js';
-import {copyPercent,matchingBearing,reportRadius} from './signal-lamp.js';
-import {chartRelief} from './chart-relief.js';
-import {dieselModes,isDieselMode,dieselRoutingStatus,propulsion,batteryOutput,generatorOutput,throttlePercent,throttleOrder,SURFACE_KNOTS} from './power-plant.js';
+import {copyPercent,matchingBearing} from './signal-lamp.js';
+import {dieselModes,isDieselMode,propulsion,batteryOutput,generatorOutput,throttlePercent,throttleOrder,SURFACE_KNOTS} from './power-plant.js';
 import {torpedoTubes} from './torpedo-tubes.js';
 import {bindBriefingNavigation} from './briefing-navigation.js';
 import {ReplayRecorder,ReplayPlayback,replayLabels} from './instant-replay.js';
@@ -21,13 +20,13 @@ import {followFocus,followForDigit,torpedoCamActive} from './torpedo-cam.js';
 import {seriousRepairs} from './red-alert.js';
 import {threats} from './torpedo-watch.js';
 import {operatingFraction} from './equipment.js';
-import {drawSonarGlass,lensFilter,signalOpacity} from './instrument-damage.js';
+import {lensFilter} from './instrument-damage.js';
 import {depthLimit,pressureLevel} from './pressure.js';
-import {bearing,delta,distance,rad,clamp,MISSIONS,getSoundings} from './sim.js';
+import {bearing,distance,rad,clamp,MISSIONS,getSoundings} from './sim.js';
 import {createGame,restore,step,ping,photograph,fire,decoy,deployDrone,recallDrone,log,fireDeckGun,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph,endPatrolEarly,useElmSimulation,recordPlay} from './simulation.js';
 import {playRecorder} from './play-recording.js';
 import {elmSimulation,workerTransport} from './elm-simulation.js';
-import {droneDeployReason,SYSTEM_NAMES,DRONE_LIMITS} from './systems.js';
+import {droneDeployReason,SYSTEM_NAMES} from './systems.js';
 import {separation} from './mechanics.js';
 import {operationApproach,operationConditions} from './missions.js';
 import {objectiveState,parsePatrolSeed,patrolSetup} from './mission-panel.js';
@@ -36,17 +35,18 @@ import {MAX_RUN} from './combat.js';
 import {HeldInput} from './input.js';
 import {SoundSystem} from './audio.js';
 import {environmentAt,WEATHER,TIMES,scopeWashed} from './environment.js';
-import {wrapHeading,relativeBearing,scopeBearing,alignScope,canIssue,feedActive,helmFor,setHelmOrder,nudgeHelm,throttleDetent,applyHelmKeys,steerDrone,initialOrbit,orbitDrag,chartTransform,chartWorldAt,panChart,zoomChart,opticalZoomLimit} from './controls.js';
+import {wrapHeading,relativeBearing,scopeBearing,alignScope,canIssue,feedActive,helmFor,setHelmOrder,nudgeHelm,throttleDetent,applyHelmKeys,steerDrone,initialOrbit,orbitDrag,chartWorldAt,panChart,zoomChart,opticalZoomLimit} from './controls.js';
 import {affiliation} from './fleet-action.js';
 import {isSurfaced,droneStatus} from './vehicle-status.js';
 import {reconPanelReading,photoCards,photoMetadata} from './evidence-readings.js';
 import {pauseReading,powerStatus as powerLine,boatResources,serviceRecordText,viewMessage,pingReading} from './status-readings.js';
-import {deg,depthPresets,orderSheetReading,soundToggleReading,headingReading,depthReading,speedReading,soundingsReading,boatReading,droneBayReading,stationReading,logReading,missionReading,operationReading,footerReading,resourceReading,torpedoReading,stationHint} from './panel-readings.js';
-import {patrolNotices,hydrophoneStrength,sonarLayout,SONAR_RANGES,sonarRangeFraction} from './ui.js';
+import {deg,orderSheetReading,soundToggleReading,headingReading,depthReading,speedReading,soundingsReading,boatReading,droneBayReading,stationReading,logReading,missionReading,operationReading,footerReading,resourceReading,torpedoReading,stationHint} from './panel-readings.js';
+import {patrolNotices,SONAR_RANGES} from './ui.js';
 import {photoArchive,recordPhoto,recordExposure,restorePhotos,validPhoto} from './photos.js';
 import {captureOptics,captureSatellite,captureSlotPortrait} from './photo-capture.js';
 import {reconStatus,reconAreaForDisplay} from './recon.js';
-import {chartContacts,estimateAt} from './track-estimates.js';
+import {drawSonar,drawHydrophones,drawChart,drawScope,drawGun} from './page-canvas.js';
+import {estimateAt} from './track-estimates.js';
 import {sonarReading} from './contact-readings.js';
 import {lossPresentation} from './loss.js';
 import {persistPatrol,resumablePatrol} from './persistence.js';
@@ -1022,168 +1022,10 @@ function updateUI(){
  sendTime();
 }
 
-function canvasContext(id){const c=$(id),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio,2);if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);}const ctx=c.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return{ctx,w:r.width,h:r.height};}
-function drawSonar(id,mini,time){
- const {ctx:c,w,h}=canvasContext(id);if(!w||!h)return;const layout=sonarLayout(w,h,mini),{cx,cy,radius:R}=layout,shortLabels=w<600||h<420;
- const scale=mini?SONAR_RANGES.at(-1):sonarRange;
- const health=state.systems.sonar;
- if(!mini&&instrument!=='bearings'){
-  imagerDisplay.draw(c,w,h,currentPaper(),!!state.imagers[instrument]&&operatingFraction(health)>0,state.time);
-  drawSonarGlass(c,w,h,health);return;
- }
- if(!operatingFraction(health)){c.fillStyle='#102321';c.fillRect(0,0,w,h);c.fillStyle='#db8075';c.font='14px IBM Plex Mono,monospace';c.textAlign='center';c.fillText(health===0?'ARRAY DESTROYED':'ARRAY OFFLINE · BELOW 20%',w/2,h/2);drawSonarGlass(c,w,h,health);return;}
- c.fillStyle=mini?'#102321':'#0e1f21';c.fillRect(0,0,w,h);const glow=c.createRadialGradient(cx,cy,0,cx,cy,R);glow.addColorStop(0,'#1c3930');glow.addColorStop(1,'#102320');c.fillStyle=glow;c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.fill();
- c.lineWidth=.7;c.strokeStyle='#547c6050';for(let i=1;i<=4;i++){c.beginPath();c.arc(cx,cy,R*i/4,0,Math.PI*2);c.stroke();}for(let a=0;a<360;a+=30){c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.sin(rad(a))*R,cy-Math.cos(rad(a))*R);c.stroke();}
- c.fillStyle='#9cb794';c.font=(mini?'12':'14')+'px IBM Plex Mono, monospace';c.textAlign='center';for(let a=0;a<360;a+=30)c.fillText(deg(a),cx+Math.sin(rad(a))*(R+19),cy-Math.cos(rad(a))*(R+19)+4);
- const north=rad(relativeBearing(0,state.heading));c.fillStyle='#d7b77d';c.font='12px IBM Plex Mono,monospace';c.fillText('N',cx+Math.sin(north)*(R-12),cy-Math.cos(north)*(R-12)+4);
- const sweep=(time*.18)%(Math.PI*2);c.save();c.translate(cx,cy);c.rotate(sweep);const sg=c.createConicGradient(-.5,0,0);sg.addColorStop(0,'#b0bc6d00');sg.addColorStop(.06,'#a0bc6d25');sg.addColorStop(.08,'#b8ce8020');sg.addColorStop(.081,'#b0bc6d00');sg.addColorStop(1,'#b0bc6d00');c.fillStyle=sg;c.beginPath();c.arc(0,0,R,0,Math.PI*2);c.fill();c.restore();
- if(state.pingAge<8){c.strokeStyle=`rgba(192,209,136,${.6*(1-state.pingAge/8)})`;c.beginPath();c.arc(cx,cy,R*state.pingAge/8,0,Math.PI*2);c.stroke();}
- const labels=[];
- for(const q of state.contacts){
-  const {bearing,range}=sonarReading(state,q);
-  const fraction=sonarRangeFraction(range,scale);
-  if(fraction===null)continue;
-  const a=rad(relativeBearing(bearing,state.heading)),r=fraction*R,x=cx+Math.sin(a)*r,y=cy-Math.cos(a)*r;
-  c.strokeStyle=q.id===selected?'#efd19a':'#a3bd78';const alpha=signalOpacity(health,q.bearing*.12,presentationSeconds,reducedMotion.matches);c.globalAlpha=Math.max(.25,1-q.age/220)*alpha;c.lineWidth=q.id===selected?1.5:1;
-  if(range===null){c.beginPath();c.arc(cx,cy,r,a-Math.PI/2-.05,a-Math.PI/2+.05);c.stroke();c.setLineDash([2,5]);c.beginPath();c.moveTo(cx+Math.sin(a)*R*.2,cy-Math.cos(a)*R*.2);c.lineTo(x,y);c.stroke();c.setLineDash([]);}else{c.beginPath();c.moveTo(x,y-5);c.lineTo(x+5,y);c.lineTo(x,y+5);c.lineTo(x-5,y);c.closePath();c.stroke();}
-  if(!mini)labels.push({q,x,y,range,alpha});c.globalAlpha=1;
- }
- for(const t of state.torpedoTracks){
-  const f=sonarRangeFraction(distance(state,t),scale);if(f===null)continue;
-  const a=rad(relativeBearing(bearing(state,t),state.heading));
-  drawTorpedoMark(c,t,cx+Math.sin(a)*R*f,cy-Math.cos(a)*R*f,mini,state.heading);
- }
- const occupied=[];
- for(const {q,x,y,range,alpha} of labels.sort((a,b)=>a.y-b.y)){
-  c.globalAlpha=alpha;
-  if(shortLabels){let lx=clamp(x+9,15,w-35),ly=clamp(y-8,65,h-20);if(occupied.some(p=>Math.abs(p.x-lx)<25&&Math.abs(p.y-ly)<14))ly+=14;occupied.push({x:lx,y:ly});c.fillStyle=q.id===selected?'#efd19a':'#c2cfa5';c.textAlign='left';c.font='11px IBM Plex Mono,monospace';c.fillText(q.label,lx,ly);continue;}
-  let ly=clamp(y-8,65,h-30),lx=clamp(x+15,20,w-190);while(occupied.some(p=>Math.abs(p.x-lx)<180&&Math.abs(p.y-ly)<38))ly+=38;occupied.push({x:lx,y:ly});
-  c.strokeStyle='#86a17c66';c.beginPath();c.moveTo(x+5,y);c.lineTo(lx-4,ly);c.stroke();c.textAlign='left';c.font='14px IBM Plex Mono,monospace';c.fillStyle='#d4d6af';c.fillText((q.side||q.probableSide?affiliation(q)+' · ':'')+(q.identified?q.name:q.label),lx,ly);c.font='12px IBM Plex Mono,monospace';c.fillStyle='#a2b69a';c.fillText(range===null?'RANGE UNKNOWN':Math.round(q.confidence*100)+'% CONFIDENCE',lx,ly+17);
- }
- c.globalAlpha=1;c.fillStyle='#e2d19e';c.beginPath();c.moveTo(cx,cy-8);c.lineTo(cx-4,cy+5);c.lineTo(cx+4,cy+5);c.closePath();c.fill();
- drawSonarGlass(c,w,h,health);
-}
-function drawHydrophones(time){
- if($('hydrophones').hidden)return;
- const {ctx:c,w,h}=canvasContext('hydrophone-trace');
- if(w<2||h<2)return;
- c.clearRect(0,0,w,h);
- const angles=state.contacts.map(q=>relativeBearing(q.bearing,state.heading));
- c.beginPath();
- for(let x=0;x<=w;x+=2){
-  const noise=Math.sin(x*1.53+time*3)*Math.sin(x*.31+time*1.4);
-  const y=h*(.78+.1*noise-.68*hydrophoneStrength(angles,x/w*360));
-  if(x===0)c.moveTo(x,y);else c.lineTo(x,y);
- }
- c.globalAlpha=signalOpacity(state.systems.sonar,0,presentationSeconds,reducedMotion.matches);c.strokeStyle='#a5b678';c.lineWidth=1;c.stroke();c.globalAlpha=1;
-}
-function drawTorpedoMark(c,t,x,y,mini,up){
- c.save();c.translate(x,y);c.globalAlpha=state.time-t.time>8?.55:1;c.fillStyle=c.strokeStyle='#ffe49a';
- if(t.course!==null){const a=rad(t.course-up);c.beginPath();c.moveTo(0,0);c.lineTo(Math.sin(a)*12,-Math.cos(a)*12);c.stroke();}
- c.textAlign='left';c.font='bold 12px IBM Plex Mono,monospace';c.fillText(mini?'T':'T'+t.id,3,-3);c.restore();
-}
-function drawChart(){
- const {ctx:c,w,h}=canvasContext('tactical'),p=chartTransform(chart,w,h,state),{scale:k,cx,cy}=p,sx=x=>cx+x*k,sy=y=>cy-y*k;
- const tl=chartWorldAt(chart,0,0,w,h,state),br=chartWorldAt(chart,w,h,w,h,state);
- chartRelief(c,w,h,cx,cy,k,state.environment.chartSeed);
- c.strokeStyle='#759a8133';c.lineWidth=.6;const grid=chart.zoom<.6?5000:chart.zoom<6?1000:chart.zoom<24?250:chart.zoom<80?100:25;
- for(let x=Math.floor(tl.x/grid)*grid;x<br.x;x+=grid){c.beginPath();c.moveTo(sx(x),0);c.lineTo(sx(x),h);c.stroke();}for(let y=Math.floor(br.y/grid)*grid;y<tl.y;y+=grid){c.beginPath();c.moveTo(0,sy(y));c.lineTo(w,sy(y));c.stroke();}
- c.textAlign='center';c.font='14px IBM Plex Mono,monospace';c.fillStyle='#b9c5a4';c.fillText('GREYBANK ISLAND',sx(-3800),sy(4000));c.fillStyle='#9ab29f';c.font='12px IBM Plex Mono,monospace';c.fillText('REEF · 65–110 M',sx(1900),sy(700));
- if(state.search&&!state.search.located){
-  const a=state.search;c.strokeStyle='#e6c58b';c.fillStyle='#d6ad650b';c.setLineDash([8,6]);c.beginPath();
-  c.arc(sx(a.x),sy(a.y),a.radius*k,0,Math.PI*2);c.fill();c.stroke();c.setLineDash([]);
-  c.fillStyle='#ebcd97';c.font='12px IBM Plex Mono,monospace';c.textAlign='center';c.fillText('LAST REPORTED SEARCH AREA',sx(a.x),sy(a.y)-a.radius*k-5);
- }
- if(state.mission==='tiebreaker'){
-  for(const area of state.battle.areas){
-   c.strokeStyle='#73cfc090';c.fillStyle='#73cfc00c';c.setLineDash([9,7]);c.beginPath();c.arc(sx(area.x),sy(area.y),area.radius*k,0,Math.PI*2);c.fill();c.stroke();c.setLineDash([]);
-   c.fillStyle='#a6d6ce';c.font='12px IBM Plex Mono,monospace';c.textAlign='center';c.fillText(area.label.toUpperCase()+' · BRIEFING',sx(area.x),sy(area.y)-area.radius*k-4);
-  }
- }
- if(!state.convoy&&(state.mission!=='tiebreaker'||state.phase==='extract')){
- c.strokeStyle='#90bb9f';c.setLineDash([3,4]);c.beginPath();c.arc(sx(state.home.x),sy(state.home.y),(state.departure?200:400)*k,0,Math.PI*2);c.stroke();c.setLineDash([]);c.fillStyle='#bdd5af';c.font='14px IBM Plex Mono,monospace';c.fillText(state.departure?'GATE B · ANY DEPTH':'EXTRACTION · SURFACE',sx(state.home.x),sy(state.home.y)+(state.departure?200:400)*k+23);
- }
- for(const t of state.torpedoTracks)drawTorpedoMark(c,t,sx(t.x),sy(t.y),false,0);
- if(state.departure){const x=sx(state.departure.x),y=sy(state.departure.y);c.beginPath();c.arc(x,y,5,0,2*Math.PI);c.stroke();c.fillText('GATE A',x,y-9);}
- for(const v of state.ships){
-  if(!v.wreckMark)continue;
-  const mark=v.wreckMark,x=sx(mark.x),y=sy(mark.y);
-  c.strokeStyle='#e6d7b7';c.lineWidth=2;c.beginPath();c.moveTo(x,y-7);c.lineTo(x,y+8);c.moveTo(x-5,y-2);c.lineTo(x+5,y-2);c.stroke();
-  c.textAlign='left';c.fillStyle='#e6d7b7';c.font='11px IBM Plex Mono,monospace';c.fillText(state.convoy&&v.id==='plover'?'PLOVER · KNOWN WRECK':mark.observed?'WRECK':'PROBABLE WRECK',x+8,y+3);
- }
- c.lineWidth=1;
- if(state.site&&(!state.search||state.search.located)){const site=state.site;c.strokeStyle='#e5c389';c.beginPath();c.arc(sx(site.x),sy(site.y),Math.max(7,75*k),0,Math.PI*2);c.stroke();c.fillStyle='#efcf98';c.font='14px IBM Plex Mono,monospace';c.textAlign='left';c.fillText(site.name,sx(site.x)+12,sy(site.y)-12);c.font='12px IBM Plex Mono,monospace';c.fillText('MISSION SITE · '+Math.round(site.depth)+' M',sx(site.x)+12,sy(site.y)+8);}
- if(['remote','return'].includes(state.drone.mode)){c.strokeStyle='#81dfcc';c.setLineDash([3,3]);c.beginPath();c.moveTo(sx(state.x),sy(state.y));c.lineTo(sx(state.drone.x),sy(state.drone.y));c.stroke();c.setLineDash([]);c.fillStyle='#81dfcc';c.fillRect(sx(state.drone.x)-3,sy(state.drone.y)-3,6,6);}
- for(const q of chartContacts(state)){
-  const e=estimateAt(q,state.time),sub=q.kind==='sub',area=q.sweepArea;
-  if(area&&!q.range&&state.time-area.time<90){
-   const half=area.size/2;c.fillStyle='#91adba21';c.fillRect(sx(area.x-half),sy(area.y+half),area.size*k,area.size*k);
-   c.fillStyle='#a9bfbd';c.textAlign='center';c.font='11px IBM Plex Mono,monospace';c.fillText('REPEATED PINGS · APPROX.',sx(area.x),sy(area.y));
-  }
-  c.strokeStyle=q.id===selected?'#dfc99b':sub?'#94ccdc':'#acb997';
-  c.globalAlpha=q.exact?1:clamp(1-q.age/900,.25,.9);
-  c.setLineDash(q.exact?[]:[4,5]);
-  c.beginPath();
-  if(q.range&&e){
-   if(!q.exact){c.ellipse(sx(e.x),sy(e.y),Math.min(30000,e.major)*k,Math.min(30000,e.minor)*k,rad(e.angle)-Math.PI/2,0,Math.PI*2);c.stroke();}
-   c.setLineDash([]);c.fillStyle=sub?'#b0ddec':'#ded8af';
-   if(sub){const x=sx(e.x),y=sy(e.y);c.beginPath();c.moveTo(x,y-5);c.lineTo(x+5,y);c.lineTo(x,y+5);c.lineTo(x-5,y);c.closePath();c.stroke();}
-   else c.fillRect(sx(e.x)-2,sy(e.y)-2,4,4);
-   if(q.fix){c.beginPath();c.moveTo(sx(e.x),sy(e.y));c.lineTo(sx(e.x+q.fix.vx*60),sy(e.y+q.fix.vy*60));c.stroke();}
-   c.textAlign='left';c.font='12px IBM Plex Mono,monospace';
-   c.fillText(q.label+(q.side||q.probableSide?' · '+affiliation(q):'')+(q.identified?' · '+q.name:sub?' · SUBMARINE':''),sx(e.x)+9,sy(e.y)-9);
-   c.font='11px IBM Plex Mono,monospace';
-   const age=q.exact?'LIVE':e.hasFix?Math.round(e.age)+' s OLD':'ESTIMATE';
-   const motion=q.fix&&(q.exact||q.courseEstimated)?deg(e.angle)+'° · '+(Math.hypot(q.fix.vx,q.fix.vy)/.514444).toFixed(1)+' KN':'COURSE / SPEED ?';
-   const depth=Number.isFinite(q.depthEstimate)?(q.exact?'':'~')+Math.round(q.depthEstimate)+' M':'DEPTH ?';
-   c.fillText(sub?(depth+' · '+motion+' · '+age):age,sx(e.x)+9,sy(e.y)+8);
-  }else{
-   c.moveTo(sx(state.x),sy(state.y));c.lineTo(sx(state.x+Math.sin(rad(q.bearing))*6500),sy(state.y+Math.cos(rad(q.bearing))*6500));c.stroke();
-  }
-  c.setLineDash([]);c.globalAlpha=1;
- }
- for(const note of state.soundBearings){
-  const age=state.time-note.time;if(age>90)continue;
-  const x=sx(note.x),y=sy(note.y),a=rad(note.bearing),dx=Math.sin(a),dy=-Math.cos(a),span=Math.max(w,h)*2;
-  c.save();c.globalAlpha=1-age/105;c.strokeStyle='#d5aa79';c.fillStyle=c.strokeStyle;c.setLineDash([3,6]);
-  c.beginPath();c.moveTo(x,y);c.lineTo(x+dx*span,y+dy*span);c.stroke();c.font='10px monospace';
-  c.fillText((note.kind==='launch'?'LAUNCH ':'SPLASH ')+deg(note.bearing)+'°',x+dx*56,y+dy*56);c.restore();
- }
- if(state.convoy?.pin){
-  const pin=state.convoy.pin,x=sx(pin.x),y=sy(pin.y),radius=reportRadius(pin,state.time)*k;
-  const id=matchingBearing(pin,state,state.time,state.contacts),contact=state.contacts.find(q=>q.id===id);
-  c.strokeStyle='#edcf84';c.fillStyle='#edd59310';c.setLineDash([6,5]);c.beginPath();c.arc(x,y,radius,0,Math.PI*2);c.fill();c.stroke();c.setLineDash([]);
-  c.beginPath();c.moveTo(x,y+4);c.lineTo(x,y-9);c.lineTo(x+9,y-6);c.lineTo(x,y-3);c.stroke();
-  if(x>=0&&x<=w&&y>=0&&y<=h){
-   const title=(contact?contact.label+' · ':'')+'POSSIBLE SUB · TELEGRAM '+pin.number;
-   const note=(contact?'LAMP + PASSIVE':'CONVOY ESTIMATE')+' · '+Math.round(state.time-pin.time)+' s OLD';
-   c.font='12px IBM Plex Mono,monospace';c.textAlign='left';
-   const width=Math.max(c.measureText(title).width,c.measureText(note).width)+12;
-   const left=clamp(x-width/2,3,Math.max(3,w-width-3)),offset=clamp(radius,32,68)+11;
-   const base=y-offset>46?y-offset:y+offset+30;
-   c.beginPath();c.moveTo(x,y-4);c.lineTo(x,base<y?base:base-31);c.stroke();
-   c.fillStyle='#182e31';c.fillRect(left,base-31,width,31);
-   c.fillStyle='#f3d995';c.fillText(title,left+6,base-18);c.fillText(note,left+6,base-4);
-  }
- }
- drawReconArea(c,sx,sy,k);
-
- if(state.route){c.setLineDash([4,5]);c.strokeStyle='#d7bd82';c.beginPath();c.moveTo(sx(state.x),sy(state.y));c.lineTo(sx(state.route.x),sy(state.route.y));c.stroke();c.setLineDash([]);c.beginPath();c.arc(sx(state.route.x),sy(state.route.y),6,0,Math.PI*2);c.stroke();}
- c.save();c.translate(sx(state.x),sy(state.y));c.rotate(rad(state.heading));c.fillStyle='#e5d3a4';c.beginPath();c.moveTo(0,-11);c.lineTo(6,8);c.lineTo(0,5);c.lineTo(-6,8);c.closePath();c.fill();c.restore();c.fillStyle='#ced9c1';c.textAlign='left';c.font='12px IBM Plex Mono,monospace';c.fillText('YOU · '+Math.round(state.depth)+' M',sx(state.x)+15,sy(state.y)+22);
- c.strokeStyle='#b3c6a6';c.beginPath();c.moveTo(w-55,95);c.lineTo(w-55,132);c.stroke();c.fillStyle='#b3c6a6';c.textAlign='center';c.font='14px IBM Plex Mono,monospace';c.fillText('N',w-55,87);c.fillText('▲',w-55,106);
- c.font='12px IBM Plex Mono,monospace';c.textAlign='right';c.fillText((grid<1000?grid+' M':(grid/1000)+' KM')+' GRID',w-25,h-116);
-}
-
-function drawScope(){
- const look=scopeBearing(state);
- const {ctx:c,w,h}=canvasContext('scope-overlay');c.clearRect(0,0,w,h);if(!state.scope||state.depth>15)return;
- const vignette=c.createRadialGradient(w/2,h*.48,Math.min(w,h)*.18,w/2,h*.48,Math.max(w,h)*.62);vignette.addColorStop(0,'#06101400');vignette.addColorStop(.65,'#06101405');vignette.addColorStop(1,'#030b11e0');c.fillStyle=vignette;c.fillRect(0,0,w,h);
- const cy=h*.5,cx=w/2;c.strokeStyle='#d5d8ba8c';c.lineWidth=.8;c.beginPath();c.moveTo(cx-100,cy);c.lineTo(cx-17,cy);c.moveTo(cx+17,cy);c.lineTo(cx+100,cy);c.moveTo(cx,cy-53);c.lineTo(cx,cy-15);c.moveTo(cx,cy+15);c.lineTo(cx,cy+53);for(let x=-80;x<=80;x+=20){if(!x)continue;c.moveTo(cx+x,cy-4);c.lineTo(cx+x,cy+4);}c.stroke();c.strokeStyle='#d5d8ba55';c.beginPath();c.arc(cx,cy,13,0,Math.PI*2);c.stroke();c.fillStyle='#c8ccb3';c.font='14px IBM Plex Mono,monospace';c.textAlign='center';c.fillText('6',cx+124,cy+3);c.fillText('6',cx-124,cy+3);
- if(scopeWashed(state))return;
- const focused=state.contacts.filter(q=>q.identified&&q.age<=3&&q.kind!=='sub'&&Math.abs(delta(q.bearing,look))<19/zoom).sort((a,b)=>Math.abs(delta(a.bearing,look))-Math.abs(delta(b.bearing,look))).slice(0,1);
- for(const q of focused){const d=delta(q.bearing,look);const x=clamp(cx+Math.tan(rad(d))/Math.tan(rad(19/zoom))*cx,105,w-105);c.fillStyle='#d8d9b5';c.font='14px IBM Plex Mono,monospace';c.fillText(q.name.toUpperCase(),x,h*.56);c.fillStyle='#bdc7b0';c.font='12px IBM Plex Mono,monospace';c.fillText((q.range/1000).toFixed(1)+' KM · '+affiliation(q),x,h*.56+19);}
-}
-function drawGun(){const {ctx:c,w,h}=canvasContext('scope-overlay');c.clearRect(0,0,w,h);const x=w/2,y=h/2;c.strokeStyle='#e3d4ab';c.lineWidth=1;c.beginPath();c.arc(x,y,11,0,Math.PI*2);c.moveTo(x-50,y);c.lineTo(x-15,y);c.moveTo(x+15,y);c.lineTo(x+50,y);c.moveTo(x,y-35);c.lineTo(x,y-15);c.moveTo(x,y+15);c.lineTo(x,y+35);c.stroke();}
+// What the canvases read of the page, once a frame (typescript/page-canvas.ts); the recon's
+// status only when the chart asks, as it does for a recon square.
+function canvasScene(){return{state,chart,zoom,selected,instrument,sonarRange,presentationSeconds,reducedMotion:reducedMotion.matches,imagerDisplay,paper:currentPaper,reconPlacement,
+ get recon(){const rs=reconStatus(state);return{area:reconAreaForDisplay(state.recon,chart.reconArea),phase:rs.phase,progress:rs.progress};}};}
 function showResult(){
  if(resultShown)return;
  resultShown=true;
@@ -1273,7 +1115,7 @@ function frame(now){
  const r=vp.getBoundingClientRect();
  if(view==='orbit'&&orbit){const next=followFocus(follow,state.projectiles,state.time);follow=next.state;if(next.focus)orbit.focus=next.focus;else delete orbit.focus;orbit.distance=Math.max(orbitMinimum(),orbit.distance);}
  if(scene&&feedActive(state,view)){scene.resize(r.width,r.height);scene.render(state,view,zoom,renderClock,orbit,presentationSeconds);}
- if(view==='scope'&&feedActive(state,'scope'))drawScope();if(view==='gun'&&feedActive(state,'gun'))drawGun();if(view==='sonar'){drawSonar('tactical',false,renderClock);if(instrument==='bearings')drawHydrophones(renderClock);}if(view==='chart')drawChart();drawSonar('mini-sonar',true,renderClock);captureEvidence();
+ const canvasView=canvasScene();if(view==='scope'&&feedActive(state,'scope'))drawScope($('scope-overlay'),canvasView);if(view==='gun'&&feedActive(state,'gun'))drawGun($('scope-overlay'));if(view==='sonar'){drawSonar($('tactical'),false,renderClock,canvasView);if(instrument==='bearings'&&!$('hydrophones').hidden)drawHydrophones($('hydrophone-trace'),renderClock,canvasView);}if(view==='chart')drawChart($('tactical'),canvasView);drawSonar($('mini-sonar'),true,renderClock,canvasView);captureEvidence();
  if(now-lastUI>100){updateUI();sound.update();lastUI=now;}if(now-lastSave>8000&&!ctx.modal&&!paused){persist();lastSave=now;}scheduleFrame();
 }
 function openDrawer(next){drawer=next;document.body.dataset.drawer=next;$('drawer-backdrop').classList.remove('hidden');sendFooter();}
@@ -1361,10 +1203,6 @@ function updateExtras(s,env,v){
  {const archive=photoArchive(s),key=archive.map(p=>p.id).join(',')+'|'+(view==='photos');if(key!==galleryKey){galleryKey=key;galleryView.ports.galleryReading.send({shown:view==='photos',photos:photoCards(archive)});}}
  if(view==='photos')$('scope-overlay').style.display='none';
  if(s.status==='lost'){const e=lossPresentation(s,(performance.now()-lossStartedAt)/1000,view);$('loss-layer').classList.toggle('hidden',!e.active);}
-}
-function drawReconArea(c,sx,sy,k){
- const area=reconAreaForDisplay(state.recon,chart.reconArea);if(!area){if(reconPlacement){c.fillStyle='#e4cd9c';c.font='13px IBM Plex Mono,monospace';c.textAlign='left';c.fillText('TAP TO PLACE 10 KM RECON SQUARE',12,78);}return;}
- const rs=reconStatus(state),active=!['idle','complete','failed'].includes(rs.phase);c.save();c.setLineDash(active?[9,5]:[5,7]);c.strokeStyle=rs.phase==='complete'?'#9ccea2':'#e2be7e';c.lineWidth=1.5;c.strokeRect(sx(area.x-area.size/2),sy(area.y+area.size/2),area.size*k,area.size*k);c.setLineDash([]);c.fillStyle='#d4cb9d';c.font='12px IBM Plex Mono,monospace';c.textAlign='left';c.fillText('RECON · '+(reconPlacement?'TAP TO MOVE':rs.phase.toUpperCase())+(active?' '+Math.round(rs.progress*100)+'%':''),12,78);if(active){c.beginPath();c.arc(20,96,5,state.time*3,state.time*3+Math.PI*1.4);c.stroke();}c.restore();
 }
 let reconCaptureAttempt=0;
 function expose(p){

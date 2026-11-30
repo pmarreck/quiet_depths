@@ -30,7 +30,10 @@ const weatherNamed = (name: string): Weather | undefined => Object.hasOwn(WEATHE
 const timeNamed = (name: string) => Object.hasOwn(TIMES, name) ? (TIMES as Readonly<Record<string, {name: string; hour: number}>>)[name] : undefined;
 export const isWeather = (name: unknown): boolean => typeof name === 'string' && weatherNamed(name) !== undefined;
 
-export interface EnvironmentConfig {startDay?: number; chartSeed: number; startHour: number; startWeather: string; changing: boolean; seed: number}
+// As saves hold it: an old save may have no sailing day (null, which restore fills in) and no
+// chart seed (absent, which the chart's functions read as their default), as elm/Sim/SaveParts.elm
+// `encodeConfig` writes them.
+export interface EnvironmentConfig {startDay?: number | null; chartSeed?: number; startHour: number; startWeather: string; changing: boolean; seed: number}
 type Direction = {x: number; y: number; z: number};
 export interface Environment extends Omit<Weather, 'name'> {
   sampledAt?: number; wavePhase?: number;
@@ -42,7 +45,7 @@ export interface Environment extends Omit<Weather, 'name'> {
 type Strike = {time: number; x: number; y: number};
 type Sky = {environment?: EnvironmentConfig; time?: number; wavePhase?: number; lightning?: Strike[]; x?: number; y?: number};
 
-export function makeEnvironment(seed = 19830604, options: {timeOfDay?: string; weather?: string; changing?: boolean} = {}): EnvironmentConfig {
+export function makeEnvironment(seed = 19830604, options: {timeOfDay?: string; weather?: string; changing?: boolean} = {}): EnvironmentConfig & {startDay: number; chartSeed: number} {
   return {startDay: sailingDay(seed), chartSeed: seed >>> 0,
     startHour: options.timeOfDay === 'random' ? Object.values(TIMES)[Math.floor(hash01(seed, 750) * 4)].hour : timeNamed(options.timeOfDay as string)?.hour ?? 18,
     startWeather: options.weather === 'random' ? Object.keys(WEATHER)[Math.floor(hash01(seed, 751) * 4)] : weatherNamed(options.weather as string) ? options.weather as string : 'clear',
