@@ -668,3 +668,33 @@ and `./build` all take the record path for a yolo tip.
 The fleet's provenance hold covers only difz. Extending it to quiet_depths
 needs a separate decision from Peter. Until then `provenance-proof` stays
 unmerged with nothing more pushed to it.
+
+### The pin at 631b726e (2026-11-30)
+
+Hulk's alias-crash fix landed in elm-compiler as 45150c26, and branch
+`elm-fork-pin` now pins that project's main at 631b726e (commit 286300a,
+merged up to yolo a9fc70e).
+
+- **Compilation:** every program compiles with the fork, ColdWatch and the
+  harness included.
+- **Tests:** a diagnostic build with the review dependency set aside passed
+  the full Node suite with fork-compiled Elm. That is 849 tests, including
+  every Elm-against-TypeScript differential test, plus all 8 browser checks.
+- **Speed and results:** `scripts/elm-numbers-bench.mjs`, three alternating
+  runs per compiler on the same machine and hour, shows no difference
+  beyond noise (Float 4.2 against 4.2-4.3 ns, the opaque wrapper 169-174
+  against 168-179, mantissa and exponent 998-1104 against 1042-1100). The
+  kernel results are identical. Results are in
+  `logs/numbers-bench-fork-631b726e.txt` and
+  `logs/numbers-bench-0.19.2-rerun.txt`.
+- **Still blocked:** the Elm review checks. The fork, at this commit and at
+  ea649f37 alike, rejects the published `jfmengels/elm-review` 2.16.6 with
+  AMBIGUOUS NAME, because `Review.Test` imports
+  `Review.Error.ReviewError exposing (ReviewError(..))` and
+  `Review.Rule exposing (ReviewError, ...)`, where the latter is
+  `type alias ReviewError = Review.Error.ReviewError.ReviewError`. Three
+  small modules reproduce it. Stock 0.19.2 compiles them; the fork does
+  not. It is reported to Hulk, and the pin waits on that fix.
+- **Not yet measured:** CI time. Mechatron shares Thelio's store, which
+  already holds the compiler. GitHub's runners would build it from source on
+  every push, which a hosted run will measure once the review checks pass.
