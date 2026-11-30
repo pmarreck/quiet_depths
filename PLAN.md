@@ -5,7 +5,6 @@ Until the simulation cutover to Elm, every gameplay feature or fix that touches 
 
 ## Fast, deterministic checks (owner, 2026-11-29)
 
-- [x] Cover the whole game's backup in a browser before app.js stage 2 moves it: the briefing check exports the game, changes it, imports the backup after its question, and requires the reload to restore the patrol and the slots; its seeded captain records now carry 32-hex patrol ids as the game makes them, which the backup's import requires (done 2026-11-29 22:45 EST).
 
 ## Playtest fixes (owner feedback 2026-11-27)
 
@@ -23,8 +22,8 @@ Until the simulation cutover to Elm, every gameplay feature or fix that touches 
 		- [ ] Freeze the 40 comparison files into recorded inputs and TypeScript-verified answers, replayed against Elm.
 		- [ ] Page readings from the worker: remove the page's calls into simulation rules.
 		- [ ] Delete the TypeScript simulation, the adapter's TypeScript mode and the dual-change rule; the owner's playtest recording joins the corpus first if they kept one.
-		- [ ] After the owner playtests the Elm default (planned 2026-11-30), delete the TypeScript simulation and the dual-change rule; before deleting, remind the owner that a session of their own under ?record (now recorded under the Elm simulation), using photographs, the drone, the deck gun, recon, a rescue and an early end, joins the replay corpus; recordings then take their Node oracle from the Elm simulation (scripts/add-replay-oracle.mjs replays through the TypeScript today).
-		- [ ] After the TypeScript simulation is deleted, give the simulation math functions of its own built only from + - * / and sqrt (sin, cos, hypot, exp, atan2 and the rest, and the fractional ** powers), so every engine plays a seed identically and a recording needs one oracle instead of one per engine (owner 2026-11-29; budget about 1 µs a call; context: docs/plan_context/numerics.md, "What math functions of our own would cost").
+		- [x] After the owner playtests the Elm default, delete the TypeScript simulation and the dual-change rule. Answer: the owner playtested it (2026-11-30, "PLAYTEST: SUCCESSFUL!") and asked for the cutover, now the five stages above; no recording was kept, and the owner's two saves were added as tests/playtest-saves (done 2026-11-30 15:05 EST).
+		- [ ] Deterministic math functions for the simulation, so every engine plays a seed identically: the owner will build core_math_wasm (CORE-MATH compiled to WebAssembly, perhaps with matrix operations and a deterministic random generator) as a separate project (owner 2026-11-30 13:04 EST); this waits on it, with functions of our own built from + - * / and sqrt as the fallback (context: docs/plan_context/numerics.md, "What math functions of our own would cost").
 - [ ] Migrate app.js, the last first-party browser script, to strict TypeScript as its UI moves to Elm; its replay frames must then satisfy the scene's World parameter, which today they meet only at run time (context: docs/plan_context/simulation-to-elm.md, "app.js to strict TypeScript, in stages").
 	- [x] Save transfers and slots as typescript/page-saves.ts, given the page through a typed SavesPage; the whole-game backup gained browser coverage first, and three broken modules each fail it (context: docs/plan_context/simulation-to-elm.md, "Stage 2 built"; done 2026-11-29 23:05 EST).
 	- [x] Pointer input (drags, chart clicks, touch, wheel, gestures, held step buttons) as typescript/page-pointer.ts, proven equal to the old handlers over 45,053 events and covered by tests/page-pointer.test.mjs; eight broken modules fail both (context: docs/plan_context/simulation-to-elm.md, "Stage 3a built"; done 2026-11-29 23:45 EST).
