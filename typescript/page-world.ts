@@ -28,6 +28,8 @@ export const contactShape = record({
     maneuverSigma: optional(num), source: optional(str),
   })),
   sweepArea: optional(record({x: num, y: num, size: num, time: num})),
+  // The last passive bearing and where it was taken, which a convoy lamp report is matched against.
+  passiveAt: optional(num), passiveBearing: optional(num), passiveX: optional(num), passiveY: optional(num),
   depthEstimate: optional(num), courseEstimated: optional(bool),
 });
 

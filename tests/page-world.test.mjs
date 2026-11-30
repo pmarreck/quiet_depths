@@ -55,6 +55,7 @@ async function saves() {
     ...WORDS.sightings.map((method, i) => contact('m' + i, {method})),
     contact('f', {fix: {x: 1, y: 2, time: 1, vx: .5, vy: .5, positionSigma: 10, velocitySigma: .25, maneuverSigma: .008, source: 'observation'},
       sweepArea: {x: 0, y: 0, size: 900, time: 1}, depthEstimate: 40, courseEstimated: true}),
+    contact('p', {passiveAt: 1, passiveBearing: 45, passiveX: 10, passiveY: 20}),
   ]}]);
   for (const mode of WORDS.droneModes) out.push(['the drone ' + mode, {...t, drone: {...t.drone, mode}}]);
   const [first, second] = WORDS.imagerProfiles;

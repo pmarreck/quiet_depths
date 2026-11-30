@@ -9,7 +9,7 @@ import {instruments} from './sonar-transmitters.js';
 import {orbitToolsReading} from './orbit-tools.js';
 import {wreckPlates} from './wreck-plates.js';
 import {suspicionLabel} from './suspicion.js';
-import {copyPercent,matchingBearing} from './signal-lamp.js';
+import {copyPercent} from './signal-lamp.js';
 import {dieselModes,isDieselMode,propulsion,batteryOutput,generatorOutput,throttlePercent,throttleOrder,SURFACE_KNOTS} from './power-plant.js';
 import {torpedoTubes} from './torpedo-tubes.js';
 import {bindBriefingNavigation} from './briefing-navigation.js';
@@ -36,7 +36,6 @@ import {HeldInput} from './input.js';
 import {SoundSystem} from './audio.js';
 import {environmentAt,WEATHER,TIMES,scopeWashed} from './environment.js';
 import {wrapHeading,relativeBearing,scopeBearing,alignScope,canIssue,feedActive,helmFor,setHelmOrder,nudgeHelm,throttleDetent,applyHelmKeys,initialOrbit,zoomChart,opticalZoomLimit} from './controls.js';
-import {affiliation} from './fleet-action.js';
 import {isSurfaced,droneStatus} from './vehicle-status.js';
 import {reconPanelReading,photoCards,photoMetadata} from './evidence-readings.js';
 import {pauseReading,powerStatus as powerLine,boatResources,serviceRecordText,viewMessage,pingReading} from './status-readings.js';
@@ -49,8 +48,8 @@ import {drawSonar,drawHydrophones,drawChart,drawScope,drawGun} from './page-canv
 import {pageSaves} from './page-saves.js';
 import {pagePointer} from './page-pointer.js';
 import {pageKeys,shortcutSettings} from './page-keys.js';
+import {contactsPanelReading} from './page-readings.js';
 import {estimateAt} from './track-estimates.js';
-import {sonarReading} from './contact-readings.js';
 import {lossPresentation} from './loss.js';
 import {persistPatrol,resumablePatrol} from './persistence.js';
 import {captainName,humorousName,patrolCaptain,legacyPatrolId,captainRecords,captainPreference,serviceCredit,starLabel} from './captain.js';
@@ -751,10 +750,7 @@ function updateUI(){
  const droneSounding=view==='drone'&&['remote','return'].includes(s.drone.mode),seabed=getSoundings(s,droneSounding);
  soundingsStrip.ports.soundingsReading.send(soundingsReading(seabed,droneSounding,env.wind));
  pingView.ports.pingReading.send(pingReading(s.pingCooldown,shortcuts.label('KeyG'),canIssue(s,context())&&pingCommand.enabled()));
- const lampContact=matchingBearing(s.convoy?.pin,s,s.time,s.contacts);
- const contactModels=s.contacts.map(c=>{const {range,bearing}=sonarReading(s,c);return{id:c.id,selected:selected===c.id,icon:c.identified?(c.kind==='escort'?'⌁':c.kind==='fishing'?'△':'◇'):c.kind==='sub'?'◆':'◌',title:c.label+(c.identified?' · '+c.name:''),detail:(c.fix?.source==='lamp'?'LAMP FIX · '+Math.round(s.time-c.fix.time)+' s old':c.id===lampContact?'POSSIBLE SUB · LAMP + PASSIVE':affiliation(c)||(c.kind==='sub'?'SUBMARINE':'UNCLASSIFIED'))+' · '+(range===null?'RANGE ?':(range/1000).toFixed(1)+' KM'),bearing:deg(relativeBearing(bearing,s.heading))+'° R'};});
- const tracks=s.torpedoTracks.map(t=>({id:String(t.id),text:'T'+t.id+' · Torpedo · '+Math.round(distance(s,t))+' m range · '+t.depth+' m depth · '+t.speed+' kn · '+(t.course===null?'Ping again for course':deg(t.course)+'° true')+(s.time-t.time>8?' · Last heard':'')}));
- contactsPanel.ports.contactsReading.send({count:String(s.contacts.length).padStart(2,'0'),contacts:contactModels,tracks,handled:contactsHandled});
+ contactsPanel.ports.contactsReading.send(contactsPanelReading(s,selected,contactsHandled));
 
  {const able=enabled=>canIssue(s,context())&&enabled();
   torpedoControl.ports.torpedoReading.send({...torpedoReading(s,s.contacts.find(c=>c.id===selected)),fireEnabled:able(torpedoOrders.fire.enabled),runEnabled:able(torpedoOrders.run.enabled),handled:torpedoHandled});}

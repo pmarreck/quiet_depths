@@ -2426,6 +2426,30 @@ simulation goes, or the worker sends what they compute.
   synchronous, independent writes, so that order is deliberately not
   pinned.
 
+### Stage 4, first slice: the contact list's reading (2026-11-30)
+
+- `updateUI` drives about 30 Elm views and touches the DOM directly, so it
+  moves in slices. The pure reading builders go first, into
+  `typescript/page-readings.ts`, typed against the page's world;
+  `updateUI` keeps sending them. The first is `contactsPanelReading`: each
+  contact's mark, name, what is known of it (a lamp fix's age, a possible
+  submarine on the convoy's lamp bearing, its side or class), range and
+  relative bearing, plus each torpedo track.
+- The page's world type gained the contact's optional `passiveAt`,
+  `passiveBearing`, `passiveX` and `passiveY`, which the lamp match reads.
+  The Elm contact decodes and sends them. `tests/page-world.test.mjs` now
+  restores a contact carrying them through the worker, so the coverage
+  check holds them to the shape.
+- Proof: a one-time harness (`logs/contacts-equivalence.mjs`, gitignored).
+  - **Setup:** the old lines and the new function read 1,011 sampled worlds
+    of recorded play, plain and with lamp, side, class, range and track
+    cases added, and each world was read with three selections.
+  - **Result:** 6,066 readings, all identical.
+  - **The harness is not blind:** five broken versions each fail it.
+- Permanent coverage is `tests/page-readings.test.mjs`. The same five
+  broken versions each fail it, after one tightening: a track 8.5 s old,
+  between the "Last heard" cutoff and a second after it.
+
 ## The toast's timing, proved in milliseconds (2026-11-29)
 
 A side agent noted that an earlier change of mine loosened the toast check:

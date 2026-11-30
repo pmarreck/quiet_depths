@@ -24,7 +24,8 @@ test('an empty list says so, and a selection is the page\'s, turning a working p
  const handler=app.match(/contactsPanel\.ports\.contactOrder\.subscribe\(\(\{id,seq\}\)=>\{(.*)\}\);/)[1];
  assert.equal(handler,"contactsHandled=Math.max(contactsHandled,seq);selected=id;gunTarget=selected;const c=state.contacts.find(c=>c.id===selected);"+
   "if(c&&view==='scope'&&feedActive(state,'scope')&&canIssue(state,context())){state.scopeSteerBearing=null;state.scopeAngle=relativeBearing(c.bearing,state.heading);}updateUI();");
- assert.ok(app.includes("contactsPanel.ports.contactsReading.send({count:String(s.contacts.length).padStart(2,'0'),contacts:contactModels,tracks,handled:contactsHandled});"));
+ // The reading is worded by typescript/page-readings.ts (tests/page-readings.test.mjs) and sent with the handled count.
+ assert.ok(app.includes("contactsPanel.ports.contactsReading.send(contactsPanelReading(s,selected,contactsHandled));"));
  // A selection is held until handled.
  assert.match(elm,/if reading\.handled >= model\.seq then/);
  assert.match(elm,/contactOrder \{ id = chosen, seq = model\.seq \+ 1 \}/);

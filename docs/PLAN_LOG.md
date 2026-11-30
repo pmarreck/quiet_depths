@@ -276,3 +276,4 @@ Publication evidence: the first public release commit, 7fe8e4d4300d0354bbc721a32
 ## Retired 2026-11-30
 
 - [x] [Fast, deterministic checks (owner, 2026-11-29)] Audit the browser checks for other checks that skip themselves: the phone's notices paged only if they overflowed; they overflow by construction (the convoy's lamp hail), so the check now requires it, waiting up to 60 s, and always pages; no other condition skips a check (context: docs/plan_context/simulation-to-elm.md, "The newer toast's rule, moved to Node under a fake clock"; done 2026-11-29 16:55 EST).
+- [x] [Elm migration › Migrate app.js, the last first-party browser script, to stri…] Question for the owner: type app.js against a page-facing world type of its own now, or after the TypeScript simulation is deleted? Answer: now (owner, 2026-11-29 21:07 EST; done 2026-11-29 21:07 EST).
