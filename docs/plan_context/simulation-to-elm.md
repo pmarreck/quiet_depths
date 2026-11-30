@@ -2962,3 +2962,36 @@ Full ./test passes 841 Node tests and all eight browser checks, with Elm
 formatting and review clean. The focused reading, geometry and retained
 weapon behavior checks also pass. No simulation world, save, or replay
 oracle was re-recorded from Elm for this change.
+
+## ROV launch readings from the worker
+
+The worker sends the ROV launch refusal, or an empty string when launch is
+allowed. The page uses that answer for its button, bay advice and offline
+camera message. The old boat/drone TypeScript engine is removed; its Boat
+and Drone interfaces are preserved in `typescript/systems-types.ts`, and the
+page wrapper keeps the existing typed call contract.
+
+`tests/drone-readings.json` captures 180 cases from the unchanged TypeScript
+worktree: all four drone modes, three difficulty settings, and both sides
+of the speed, depth, battery, hull and mobility limits, including overlapping
+failures. Both worker transports reproduce all nine possible answers.
+A minimal page object with an intentionally different reason verifies that
+the reader uses its snapshot. Held action replies check that eligibility
+changes only when deployment lands, and every tick reads its own answer.
+The launch rules themselves remain the existing `Sim.DroneOrders` rules.
+
+The original systems comparison is retired with its TypeScript engine.
+Equipment, seabed, recovery, invalid-number and patrol behavior coverage
+remains on Elm, as do the play recordings and scenario-save oracles. The
+seven mutation lists that named the retired file now target those retained
+suites and the new ROV reading tests; no replacement kill count is claimed.
+
+The first full gate passed all 838 Node tests but caught a browser regression
+when reopening a whole-game backup. IndexedDB structured-clones its checked
+current patrol across a reload, discarding the WeakMap readings and adapter
+identity. Reopening now restores that stored patrol through the worker before
+starting it or keeping it for Continue. A refused restore leaves the session
+record and token intact for recovery. Five public-path Node regressions use
+in-memory cloned storage and both real worker transports; four fail before
+the fix and all five pass afterward. The existing browser backup round trip
+remains required by the full gate.

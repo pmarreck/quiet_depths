@@ -185,10 +185,15 @@ export function pageSaves(page: SavesPage) {
       const backup = await importedSession(token);
       if (!backup) { sessionStorage.removeItem(transferTokenKey); return; }
       const {setup, current, started} = backup;
-      if (started && current) {
-        page.start(current.patrol, current.station);
+      if (current) {
+        // IndexedDB cloned the checked patrol across a reload. Restore it again
+        // so the worker adopts this object and supplies its current readings.
+        const patrol = await page.restore(JSON.stringify(current.patrol));
+        if (!patrol) throw new Error('The imported patrol could not be restored.');
+        if (started) page.start(patrol, current.station);
+        else page.keepSaved(patrol);
         page.openBriefing();
-      } else if (current) { page.keepSaved(current.patrol); page.openBriefing(); }
+      }
       page.restoreSetup(setup);
       showTransferNotice('Game backup restored.');
       await importedSession(token, true); sessionStorage.removeItem(transferTokenKey);

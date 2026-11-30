@@ -25,3 +25,8 @@ implementations during the cutover. Their six lists now target the retained
 Elm behavior suites, worker display fixtures and charge-altitude geometry
 parity. The historical kill counts still describe the original suites;
 they are not claims about these replacement targets.
+
+The seven lists that named the retired TypeScript systems comparison now
+name the retained equipment, seabed, recovery, invalid-number and patrol
+behavior suites plus worker ROV launch readings. Their historical results
+likewise describe the suites used at the recorded commits.

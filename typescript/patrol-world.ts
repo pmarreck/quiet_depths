@@ -3,7 +3,7 @@
 // functions the simulation hands it. A slice that drifts out of agreement with
 // another stops compiling here instead of failing during play.
 import type {randomizePatrol, objectiveComplete, updateFleetBattle} from './missions.ts';
-import type {updateBoat, updateDrone, hurt} from './systems.ts';
+import type {Boat} from './systems-types.ts';
 import type {recordWake} from './surface-wake.ts';
 import type {updateHostileTrack, reportHunterState, pursueAndAttack} from './hostile-tracks.ts';
 import type {isOpponent} from './fleet-action.ts';
@@ -46,8 +46,7 @@ interface SimFields {
 }
 type Slices = [
   Slice<typeof randomizePatrol>, Slice<typeof objectiveComplete>, Slice<typeof updateFleetBattle>,
-  PatrolLayout, Slice<typeof updateBoat>, Slice<typeof updateDrone>,
-  Slice<typeof hurt>, Slice<typeof recordWake>, Slice<typeof updateHostileTrack>, Slice<typeof reportHunterState>,
+  PatrolLayout, Boat, Slice<typeof recordWake>, Slice<typeof updateHostileTrack>, Slice<typeof reportHunterState>,
   Slice<typeof pursueAndAttack>, Slice<typeof advanceTraffic>, Slice<typeof playerSignal>, Slice<typeof canAttackPlayer>,
   Slice<typeof validTraffic>, Slice<typeof imagerClue>, Slice<typeof leaveClue>, Slice<typeof activeClue>,
   Slice<typeof searchClue>, Slice<typeof updateConvoyRaid>, Slice<typeof updateLamp>, Slice<typeof updateAlliedWatch>,

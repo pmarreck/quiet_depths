@@ -7,7 +7,7 @@ export const workerReadingsShape = record({extraction: record({
   partialCredit: bool, partialSummary: nullable(str),
 }), combat: record({maxRun: num, armingTime: num,
   firingBearings: list(record({id: str, bearing: num})),
-})});
+}), drone: record({deployReason: str})});
 export type WorkerReadings = TypeOf<typeof workerReadingsShape>;
 const readings = new WeakMap<object, WorkerReadings>();
 export function rememberReadings(world: object, value: unknown): void {

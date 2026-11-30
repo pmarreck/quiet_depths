@@ -24,7 +24,7 @@ test('page weapon readers use worker answers, including arbitrary contact IDs', 
   const page = {};
   rememberReadings(page, {extraction: {whenArmed: {ask: false, armed: true}, whenDisarmed: {ask: false, armed: false},
     offered: false, partialCredit: false, partialSummary: null},
-  combat: {maxRun: 1234, armingTime: 8, firingBearings: [{id: '__proto__', bearing: 19}, {id: 'constructor', bearing: 217}]}});
+  drone: {deployReason: 'unused'}, combat: {maxRun: 1234, armingTime: 8, firingBearings: [{id: '__proto__', bearing: 19}, {id: 'constructor', bearing: 217}]}});
   assert.equal(maxRun(page), 1234);
   assert.equal(armingTime(page), 8);
   assert.equal(firingBearing(page, {id: '__proto__'}), 19);

@@ -1,3 +1,3 @@
-T=tests/sim-systems.test.mjs; S=elm/Sim
-m $S/Systems.elm 's/\| outerHull = M.clamp 0 100 \(start.outerHull - amount \* 0.85\)/| outerHull = (\\v -> if isNaN v then 1 \/ 0 else v) (M.clamp 0 100 (start.outerHull - amount * 0.85))/' nan-becomes-infinity $T
-m $S/Systems.elm 's/\| outerHull = M.clamp 0 100 \(start.outerHull - amount \* 0.85\)/| outerHull = (\\v -> if isNaN v then -1 \/ 0 else v) (M.clamp 0 100 (start.outerHull - amount * 0.85))/' nan-becomes-negative-infinity $T
+T="tests/equipment.test.mjs tests/seabed-rest.test.mjs tests/vehicle-recovery.test.mjs tests/invalid-numbers.test.mjs tests/patrol-1972.test.mjs tests/drone-readings.test.mjs"; S=elm/Sim
+m $S/Systems.elm 's/\| outerHull = M.clamp 0 100 \(start.outerHull - amount \* 0.85\)/| outerHull = (\\v -> if isNaN v then 1 \/ 0 else v) (M.clamp 0 100 (start.outerHull - amount * 0.85))/' nan-becomes-infinity "$T"
+m $S/Systems.elm 's/\| outerHull = M.clamp 0 100 \(start.outerHull - amount \* 0.85\)/| outerHull = (\\v -> if isNaN v then -1 \/ 0 else v) (M.clamp 0 100 (start.outerHull - amount * 0.85))/' nan-becomes-negative-infinity "$T"

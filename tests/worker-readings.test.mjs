@@ -18,7 +18,7 @@ test('page extraction readers use only worker answers and their dialog latch', (
   assert.equal(fixtures.length, 108);
   for (const f of fixtures) {
     const page = {mission: f.mission};
-    rememberReadings(page, {extraction: f.expected, combat});
+    rememberReadings(page, {extraction: f.expected, combat, drone: {deployReason: 'unused'}});
     assert.deepEqual(extractionPrompt(true, page), f.expected.whenArmed);
     assert.deepEqual(extractionPrompt(false, page), f.expected.whenDisarmed);
     assert.equal(earlyEndOffered(page), f.expected.offered);

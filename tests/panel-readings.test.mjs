@@ -69,7 +69,7 @@ test('the drone bay reading works out only the advice its mode needs',async()=>{
  assert.deepEqual([r.mode,r.charge,r.link,r.buoyancy,r.lostReason],['stowed','100','','','']);
  assert.deepEqual(r.parts.map(p=>p.name),DRONE_PARTS.map(k=>k.toUpperCase()));
  assert.equal(r.deployReason,'Slow to 3 knots or less before launching.');
- s.speed=0;assert.equal(droneBayReading(s).deployReason,'','a ready drone has no reason to wait');
+ s.speed=0;refreshReadings(s);assert.equal(droneBayReading(s).deployReason,'','a ready drone has no reason to wait');
  assert.ok(deployDrone(s));s.drone.buoyancy=87.6;
  r=droneBayReading(s);
  assert.deepEqual([r.mode,r.deployReason,r.link,r.buoyancy],['remote','','18','88']);

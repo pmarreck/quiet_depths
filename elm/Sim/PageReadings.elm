@@ -6,6 +6,7 @@ from its save. The page holds only presentation state and chooses a reading.
 
 import Json.Encode as E
 import Sim.Combat as Combat
+import Sim.DroneOrders as DroneOrders
 import Sim.EarlyEnd as EarlyEnd
 import Sim.Extraction as Extraction
 import Sim.Torpedo as Torpedo
@@ -22,6 +23,7 @@ encode s =
     E.object
         [ ( "extraction", extraction (Extraction.fromWorld s) )
         , ( "combat", combat s )
+        , ( "drone", E.object [ ( "deployReason", E.string (DroneOrders.droneDeployReason s) ) ] )
         ]
 
 
