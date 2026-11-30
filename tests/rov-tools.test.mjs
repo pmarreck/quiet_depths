@@ -25,7 +25,7 @@ test('each command is checked when it arrives, and the photograph button keeps i
   assert.ok(app.includes("deploy:{enabled:()=>!droneDeployReason(state),"));
   assert.ok(app.includes("recall:{enabled:()=>state.drone.mode==='remote',run:()=>recallDrone(state)}"));
   assert.ok(app.includes("photo:{enabled:()=>view==='drone'&&feedActive(state,'drone')&&state.photoCooldown===0,run:takePhoto}"));
-  assert.ok(app.includes("photoLabel:s.mission==='survey'?'SURVEY PHOTO':'PHOTO',photoKey:keyLabel(bindings.KeyF)"));
+  assert.ok(app.includes("photoLabel:s.mission==='survey'?'SURVEY PHOTO':'PHOTO',photoKey:shortcuts.label('KeyF')"));
   assert.match(elm, /\[ text \(t\.photoLabel \+\+ " "\), kbd \[\] \[ text t\.photoKey \] \]/, 'the label no longer replaces the key');
   assert.ok(app.includes("danger:!!ds.outrunning,caution:!!ds.warning&&!ds.outrunning"), 'the monitor\'s flags are always booleans for the view');
 });

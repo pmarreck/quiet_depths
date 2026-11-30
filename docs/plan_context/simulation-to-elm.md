@@ -2245,6 +2245,211 @@ helpers would then accept), or wait until the TypeScript simulation is
 deleted and type against what remains? The first can start now; the
 second avoids typing modules that are about to go.
 
+### Stage 1 built: the canvases, against the page's own world (2026-11-29)
+
+Your answer: type the page against a world type of its own, now.
+
+- `typescript/page-shape.ts` writes a value's shape once, as a small runtime
+  schema (`num`, `str`, `bool`, `oneOf`, `nullable`, `optional`, `list`,
+  `record`) from which the TypeScript type is inferred, so the type the page
+  is checked against and the check a test runs cannot disagree. `validate`
+  reports mismatches by path and which optional fields, words and nullable
+  alternatives a value showed. No dependency.
+- `typescript/page-world.ts` is the patrol as the page reads it, field by
+  field as `elm/Sim/WorldEncoder.elm` and the encoders it calls write it,
+  naming only what the page reads (the canvases so far); later stages add to
+  it.
+- `tests/page-world.test.mjs` restores saves through the Elm worker, each a
+  real patrol with fields set to a value the worker can write (the worker's
+  restore checks reject what a real save could not hold), and requires every
+  world to fit and, together, to show all 70 coverage points. The words come
+  from the Elm functions that write them (`sideName`, `kindName`,
+  `sightingName`, `modeName`, `profile`), not from the shape. Four broken
+  shapes each fail it: a wrong type, a missing word, a declared field no
+  world shows, a missing drone mode. Its first version passed a shape with a
+  word left out, because it made its saves from the shape's own list; reading
+  the words from Elm fixed that. `tests/play-replay.test.mjs` also holds the
+  25,067 worlds of the recorded play to the shape.
+- `typescript/page-canvas.ts` holds the sonar display, the hydrophone trace,
+  the chart (with the recon square), the periscope reticle and the gun sight,
+  given a `CanvasScene`; `app.js` builds the scene once a frame and went from
+  1,382 to 1,220 lines, and six imports that earlier moves had left unused.
+
+What strict typing found, all fixed as types that say what the code already
+did, without changing behavior:
+
+- `contact-readings.ts`: a saved fix may lack its velocity and error
+  settings (Elm decodes them as `Maybe`); `usableFix` already checked each
+  number, so its parameter is now `SavedFix`, narrowed to `Fix`.
+  `estimateAt` reads bearing, confidence and age only through `|| 0`, so it
+  accepts contacts without them.
+- `track-estimates.ts`: `chartContacts` is generic over the contact and ship
+  it is given, and names the omniscient chart's `ExactContact`, which has
+  none of an observed contact's estimates. A ship may lack a depth.
+- `signal-lamp.ts`: a bearing's `identified` is optional, as contacts carry it.
+- `environment.ts`: a saved environment may have a null sailing day and no
+  chart seed, as Elm writes them; `makeEnvironment` always sets both.
+- The draft I set aside this morning had a bug the types caught: it passed
+  the patrol's time to the sonar's torpedo marks but not the chart's, so
+  chart marks would have stopped fading after 8 s. Both pass it now.
+
+Deliberate differences, each in a state recorded play does not reach: the
+chart skips the fleet-action areas when a patrol has no battle (it threw);
+a fix without velocity draws no motion line and reads `COURSE / SPEED ?`
+(it drew nothing and read `NaN KN`); the bearing line is never drawn for an
+exact contact (unreachable, since an exact contact has a range); the
+periscope names only identified contacts that have a name (it threw).
+
+Proof of the move, `logs/canvas-equivalence.mjs` (one-time, kept with the
+logs): it draws sampled worlds of all 17 recordings, each also with the
+rarer things added (torpedo tracks fresh and stale, sound bearings, a convoy
+pin, the drone out, a ping sweep, a fixed sub, an identified ship, the
+omniscient chart), in 13 views, with the old functions from the commit
+before and with the new module into a recording 2D context: 16,510
+drawings, every call identical. Three broken canvases each differ in 2,540
+to 2,988 drawings. Its first run compared no chart at all, since both sides
+threw at the relief's offscreen canvas; a stand-in `document` fixed that.
+
+Two mistakes of mine on the way, each caught by every browser check: an
+unused-import check missed names used through a spread
+(`...operationReading(`), and removing them broke the page (the three
+imports are back); and the frame's `const scene` for the canvases shadowed
+the 3D renderer's `scene` in the same function (now `canvasView`). The
+Node tests cannot catch either, since they never run `app.js`; typing
+`app.js` itself, the later stages, makes both compile errors.
+
+For the TypeScript simulation's deletion: the canvases call helpers that
+live in simulation modules mirrored in Elm (`chartContacts`, `estimateAt`,
+`sonarReading`, `affiliation`, `matchingBearing`, `reportRadius`,
+`scopeWashed`, `scopeBearing`, `operatingFraction`), synchronously each
+frame, which the worker cannot answer. They stay as page code when the
+simulation goes, or the worker sends what they compute.
+
+### Stage 2 built: save slots and transfers (2026-11-29)
+
+- `typescript/page-saves.ts` holds the briefing's six slots (refresh, save,
+  load), the patrol and whole-game JSON transfers with the question asked
+  before an import replaces anything, and reopening the session a
+  whole-game import reloaded into. The page hands in what these read and do
+  through a typed `SavesPage` (the briefing's patrol, the live one, the
+  photo library, the slot portrait, the briefing's seed and captain, the
+  Elm views' ports); the station's settings (view, zooms, sonar papers)
+  stay the page's until stage 4 and come in as functions. `app.js` went
+  from 1,220 to 1,108 lines.
+- Types made truthful on the way: `writeSlot` takes what it uses, an active
+  patrol to serialize, not the TypeScript simulation's whole `World`;
+  `importedSession` returns the record `installBackup` wrote; the page's
+  world gains `status` (the eight words `elm/Sim/Status.elm` writes, each
+  restored through the worker in `tests/page-world.test.mjs`: every status
+  on a recon patrol, the convoy's loss on the convoy mission) and the
+  patrol's seed.
+- Behavior is unchanged but for two states nothing reaches: a thrown
+  non-Error now shows its text instead of handing the view `undefined`, and
+  an unknown mission throws a named error where `.name` of nothing threw.
+- Coverage came first (fd32b1b): the briefing check now exports the whole
+  game, changes it, imports the backup after its question and requires the
+  reload to restore it. Its seeded captain records had keys the game never
+  writes (`n1`, `a1`), which a backup's import rightly refuses; they carry
+  32-hex patrol ids now. Then three broken saves modules, each swapped
+  into a copy of the built site: no restored notice and no replace question
+  each fail the check; a backup that skipped restoring the briefing's setup
+  passed, until the check also required the seed and captain as exported.
+- The tests that read the moved code follow it: the transfer prompt's
+  answer and focus, the seed a backup records, and the mission picker's
+  ports, which the page now partly hands to the module (the port test
+  reads both files).
+
+### Stage 3a built: pointer input (2026-11-29)
+
+- `typescript/page-pointer.ts` holds the station's pointer input:
+  - periscope, tower and gun drags;
+  - chart pan, waypoint click and the recon square;
+  - orbit drag;
+  - drone steering by mouse (compact layout) and by touch;
+  - wheel and two-finger zoom, and sonar paper scrolling;
+  - the helm's held step buttons.
+
+  The page hands in a typed `PointerPage`. The live patrol is typed as
+  whatever the order helpers in `controls.ts` take
+  (`Parameters<typeof steerDrone>[0]`), so it follows them when they are
+  typed against the page's world. The module returns `cancelDrag` and
+  `resetSonarZoom` for the five places the page reset `drag` and the sonar
+  zoom remainder. `app.js` went from 1,108 to 1,033 lines and dropped the
+  imports stages 2 and 3a left unused.
+- The move was proven by a one-time differential harness
+  (`logs/pointer-equivalence.mjs`, gitignored, kept with its results).
+  - **Setup:** the old handlers from `app.js` at the commit before and the
+    new module each got a fake viewport and document, the real two-finger
+    binder, and the same seeded event sequences.
+  - **Comparison:** after every event, the patrol, chart, orbit, sonar
+    range, recon placement and every page call had to agree.
+  - **Result:** 6,000 trials and 45,053 events, with no difference. The
+    exercised effects include every drag, the waypoint and recon clicks,
+    pinch and scroll gestures, every wheel rate and held press and release.
+  - **The harness is not blind:** eight broken modules each fail it, among
+    them both 6 px thresholds, the scope rate, the recon square size, the
+    line height, the zoom remainder and the scroll-only gesture.
+- Permanent coverage is `tests/page-pointer.test.mjs`: eleven deterministic
+  Node tests against expected numbers, with no browser and no clock. The
+  same eight broken modules each fail them too. Two tests had to be
+  tightened before that held: a click 5.1 px from the press, and a pinch
+  on the paper.
+
+### Stage 3b built: keyboard input and shortcut remapping (2026-11-30)
+
+- `typescript/page-keys.ts` holds two parts.
+  - `shortcutSettings(storage)`: the bindings and the drone's pitch
+    inversion, read at start-up where app.js read them, with `label`,
+    `rovKeyHint`, `setInversion`, `assign`, `reset` and `save`.
+  - `pageKeys(page)`: the settings view's ports, choosing and remapping a
+    shortcut in the dialog, and the window's keys (replay keys, stations,
+    pause, the orbit camera and torpedo digits, held helm keys, one-shot
+    commands), plus blur, hiding the page and pagehide. The page hands in a
+    typed `KeysPage`.
+- The nine `keyLabel(bindings.X)` reads in `updateUI` became
+  `shortcuts.label('X')`, and the context and the drone's swipe text read
+  `shortcuts.inverted()`. `app.js` went from 1,033 to 981 lines and dropped
+  the six shortcut imports it no longer uses.
+- The move was proven the way 3a was (`logs/keys-equivalence.mjs`,
+  gitignored).
+  - **Setup:** the old start-up lines and keyboard block and the new
+    module each got fake storage, window, document, settings dialog and
+    Elm settings view, and the same seeded sequences of keys, keyups,
+    blurs, visibility changes, settings openings, orders and remap keys.
+  - **Result:** 4,000 trials and 41,774 events, with no difference in the
+    patrol, held keys, storage, bindings, inversion, hint, labels or page
+    calls.
+  - **The harness is not blind:** nine broken modules each fail it.
+- Permanent coverage is `tests/page-keys.test.mjs`: eleven deterministic
+  tests. Eight of the nine broken modules fail them. The ninth reverses
+  storing the bindings and re-sending the pause key. Those are two
+  synchronous, independent writes, so that order is deliberately not
+  pinned.
+
+### Stage 4, first slice: the contact list's reading (2026-11-30)
+
+- `updateUI` drives about 30 Elm views and touches the DOM directly, so it
+  moves in slices. The pure reading builders go first, into
+  `typescript/page-readings.ts`, typed against the page's world;
+  `updateUI` keeps sending them. The first is `contactsPanelReading`: each
+  contact's mark, name, what is known of it (a lamp fix's age, a possible
+  submarine on the convoy's lamp bearing, its side or class), range and
+  relative bearing, plus each torpedo track.
+- The page's world type gained the contact's optional `passiveAt`,
+  `passiveBearing`, `passiveX` and `passiveY`, which the lamp match reads.
+  The Elm contact decodes and sends them. `tests/page-world.test.mjs` now
+  restores a contact carrying them through the worker, so the coverage
+  check holds them to the shape.
+- Proof: a one-time harness (`logs/contacts-equivalence.mjs`, gitignored).
+  - **Setup:** the old lines and the new function read 1,011 sampled worlds
+    of recorded play, plain and with lamp, side, class, range and track
+    cases added, and each world was read with three selections.
+  - **Result:** 6,066 readings, all identical.
+  - **The harness is not blind:** five broken versions each fail it.
+- Permanent coverage is `tests/page-readings.test.mjs`. The same five
+  broken versions each fail it, after one tightening: a track 8.5 s old,
+  between the "Last heard" cutoff and a second after it.
+
 ## The toast's timing, proved in milliseconds (2026-11-29)
 
 A side agent noted that an earlier change of mine loosened the toast check:

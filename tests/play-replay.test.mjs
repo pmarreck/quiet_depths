@@ -15,6 +15,8 @@ import {elmSimulation} from '../src/elm-simulation.js';
 import {replayCalls, checkReplay, mathFingerprint, worldDigest, fromExactJson, ORDER_FIELDS, RECORDING_FORMAT} from '../src/play-recording.js';
 import {exact} from './sim-harness.mjs';
 import {program, transport, SOURCES, strict, pageless} from './elm-simulation-harness.mjs';
+import {validate} from '../src/page-shape.js';
+import {pageWorldShape} from '../src/page-world.js';
 
 const DIR = new URL('./recordings/', import.meta.url);
 const read = name => fromExactJson(gunzipSync(readFileSync(new URL(name, DIR))).toString());
@@ -44,7 +46,8 @@ test('the page records in the format the replay reads, with the worker\'s orders
 });
 
 for (const name of recordings) test('real play replays alike in both simulations: ' + name, async () => {
-  const recording = read(name), digests = [], outcomes = [];
+  // Every world the worker sends must also fit the page's world shape (tests/page-world.test.mjs).
+  const recording = read(name), digests = [], outcomes = [], shape = {problems: [], seen: new Set()};
   page.useElmSimulation(null);
   const parted = await checkReplay(recording, page);
   assert.notEqual(parted, undefined, `no oracle for this engine's math (${mathFingerprint()}); scripts/add-replay-oracle.mjs adds one`);
@@ -59,6 +62,7 @@ for (const name of recordings) test('real play replays alike in both simulations
     try {
       await replayCalls(recording, page, (i, c, result, threw, world) => {
         if (differs) return;
+        if (world) validate(pageWorldShape, world, shape);
         assert.deepEqual(outcome(c, result, threw), outcomes[i], what(i, c) + ' gives the TypeScript\'s result, ' + how);
         if ((world ? worldDigest(world) : null) !== digests[i]) differs = {i, c, world: pageless(world)};
       });
@@ -70,4 +74,5 @@ for (const name of recordings) test('real play replays alike in both simulations
       assert.fail(what(differs.i, differs.c) + ' differs in digest only, ' + how);
     }
   }
+  assert.deepEqual([...new Set(shape.problems)], [], 'every world fits the page\'s world shape');
 });

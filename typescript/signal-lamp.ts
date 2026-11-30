@@ -68,7 +68,7 @@ export function lampRange(e:{daylight:number;twilight:number;storm:number;rain:n
   return (2300+e.twilight*1400+(1-e.daylight)*3700)*(1-.36*e.storm)*(1-.16*e.rain)*(1-.81*e.fog);
 }
 export const reportRadius=(p:Estimate,time:number)=>p.radius+Math.min(1500,Math.max(0,time-p.time)*1.5);
-type Bearing={id:string;passiveBearing?:number;passiveAt?:number;passiveX?:number;passiveY?:number;identified:boolean;kind?:string;side?:string};
+type Bearing={id:string;passiveBearing?:number;passiveAt?:number;passiveX?:number;passiveY?:number;identified?:boolean;kind?:string;side?:string};
 // Associate a single fresh bearing with the coarse game-chart region. Never tighten it into a measured fix.
 export function matchingBearing(p:Estimate|undefined,observer:Point,time:number,contacts:readonly Bearing[]){
   if(!p)return;

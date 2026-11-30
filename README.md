@@ -1,5 +1,7 @@
 # Quiet Depths
 
+[![Mechatron Prime CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fthelio-nixos.tail66c90.ts.net%2Fbadges%2Fquiet_depths.json&style=for-the-badge)](https://thelio-nixos.tail66c90.ts.net/mechatron-prime/)
+
 You command SS-214, a fictional diesel-electric submarine in the North Atlantic in 1972. A sound off the port bow might be a merchant, an escort, or another sub. Listening can give you a bearing. Getting a better look can also give away your position. What you know, what the crew suspects, and what actually happened can be three different stories by the time you reach the debrief.
 
 **[Play Quiet Depths in your browser](https://pmarreck.github.io/quiet_depths/)**. Sound starts off. The game is single-player, runs locally, and can be installed for offline play. WebGL draws the ocean views. The chart and sonar also work when WebGL is unavailable.

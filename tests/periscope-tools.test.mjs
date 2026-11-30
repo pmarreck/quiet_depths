@@ -29,7 +29,7 @@ test('each order is checked as the command it was, and the photograph key follow
   assert.ok(app.includes("zoomIn:{enabled:()=>feedActive(state,view)&&zoom<opticalZoomLimit(view),run:()=>changeZoom(1.3)}"));
   assert.ok(app.includes("zoomOut:{enabled:()=>feedActive(state,view)&&zoom>1,run:()=>changeZoom(1/1.3)}"));
   assert.ok(app.includes("zoomReset:{enabled:()=>feedActive(state,view),run:()=>changeZoom(1/zoom)}"), 'the readout returns to the lowest magnification');
-  assert.ok(app.includes("photoKey:keyLabel(bindings.KeyF)"), 'the photograph button shows the key bound to it');
-  assert.ok(app.includes("key:keyLabel(bindings.KeyP)"));
+  assert.ok(app.includes("photoKey:shortcuts.label('KeyF')"), 'the photograph button shows the key bound to it');
+  assert.ok(app.includes("key:shortcuts.label('KeyP')"));
   assert.match(elm, /text "TAKE PHOTOGRAPH ", kbd \[\] \[ text m\.photoKey \]/);
 });

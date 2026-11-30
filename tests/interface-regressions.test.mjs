@@ -18,7 +18,16 @@ test('every mission picker port has a browser adapter in the declared direction'
   assert.ok(type,'unrecognized port signature for '+name);
   return name+'.'+(type[1]==='Cmd'?'subscribe':'send');
  });
- const used=[...js.matchAll(/\bmissionPicker\.ports\.(\w+)\.(\w+)\(/g)].map(([,name,action])=>name+'.'+action);
+ // The page uses some ports itself, and hands the rest to typescript/page-saves.ts (slots and
+ // transfers) and typescript/page-keys.ts (the pause key).
+ const saves=(await Promise.all(['page-saves.ts','page-keys.ts'].map(file=>readFile(new URL('../typescript/'+file,import.meta.url),'utf8')))).join('\n');
+ const handed=[...js.matchAll(/\b(\w+):missionPicker\.ports\.(\w+)\b/g)].flatMap(([,key,name])=>{
+  assert.equal(key,name,'handed under its own name');
+  const actions=[...saves.matchAll(new RegExp('\\bports\\.'+name+'\\.(\\w+)\\(','g'))].map(m=>name+'.'+m[1]);
+  assert.ok(actions.length>0,name+' is used where it is handed');
+  return actions;
+ });
+ const used=[...[...js.matchAll(/\bmissionPicker\.ports\.(\w+)\.(\w+)\(/g)].map(([,name,action])=>name+'.'+action),...handed];
  assert.ok(declared.length>0);
  assert.deepEqual(new Set(used),new Set(declared));
 });

@@ -556,3 +556,115 @@ differently; the fork keeps Elm's meanings by design (Int and Float never
 change meaning). The owner's number rules make NaN and negative zero
 impossible, so those emulations can go once the rules land, after the
 TypeScript is deleted; the plan records it.
+
+## The compiler's cache audit (2026-11-29, commit b3520eb)
+
+The orchestrator asked, for mechatron-prime, which Elm compiler each runner
+uses and whether the project's own cache should carry it. At b3520eb:
+
+- Pages (`./test` then `./build` on a hosted runner) and both Mechatron
+  targets reference one compiler derivation, nixpkgs' `elmPackages.elm`
+  0.19.2 at the locked nixpkgs. GitHub's log for 7fe750b shows it
+  fetched from cache.nixos.org, which holds all 46 paths of its runtime
+  closure. Pages builds only the project's own derivations, so a private
+  cache of the compiler would buy it nothing today.
+- The fork won't be on cache.nixos.org. A `packages.elm-compiler`
+  target was proposed, then withdrawn at mechatron-prime's request: no
+  extra compiler target until the fork is pinned, reviewed and needs one.
+- CPU portability: the 0.19.2 binary holds AVX instructions behind
+  `cpuid` dispatch. It compiled the whole project, all 212 modules,
+  `--optimize`, from a clean cache under `qemu-x86_64 -cpu qemu64`, where
+  an AVX2 control dies with SIGILL. The fork will need the same check
+  before its output is published.
+
+## One derivation for Pages and Mechatron (proposed 2026-11-29, commit b3520eb)
+
+Pages builds `packages.default.override { firstParentBase; baseCommitCount }`,
+computed by `./build` from git. Mechatron builds `checks.site`, which is the
+unstamped `packages.default`, fetched as `github:<repo>/<sha>`. The flake
+also reads `self.rev`, so the same attribute differs by fetch mode
+(`github:` gives `c3szw6qr…`, `path:` of the same source `hqv4j5fq…`). A
+cached Mechatron output therefore can never substitute into Pages.
+
+The proposal sent to the orchestrator: opt into Mechatron's prototype
+`build-provenance/v1` input (as difz has).
+
+- The flake stamps only from a record it validates at evaluation. The
+  record's `source_nar_hash` must equal `self.narHash`, its base, tip and
+  source must agree, and its revision must match its count. The flake
+  never reads `self.rev`.
+- Both runners build `packages.x86_64-linux.default` from `path:<source>`
+  with the record input overridden.
+- Pages makes both inputs from its full checkout: the source by
+  `git archive` then `nix store add-path --name source`, and the record
+  with the same construction.
+- At b3520eb both came out identical to Mechatron's: source
+  `3v1hg4ai…-source`, record input `1day6klw…-input` (byte-identical to
+  Mechatron's own collector), revision `r334-b3520e`.
+- PR builds and topic-branch `./build` go unstamped.
+- Before deploy, Pages checks Mechatron's prefetched source against its
+  own, and the built deriver against the evaluated drvPath.
+
+Nothing gets implemented until mechatron-prime approves. Its provenance
+path is still marked a prototype.
+
+### The proof, on topic branch provenance-proof (2026-11-30, commit 3e43049)
+
+mechatron-prime approved a non-deploying proof of the revised design only:
+keep today's labels, add a distinct `branch` status, fail closed for
+deploys alone. Branch `provenance-proof` carries the implementation:
+
+- one stamp function, fed by a validated `build-provenance/v1` record for
+  the exact artifact (`nix/build-provenance.nix` and its tests) or by
+  `./build`'s base and count otherwise;
+- `scripts/exact-artifact`;
+- `./build`'s exact path for a yolo tip;
+- `scripts/deploy-gate` (control B, yolo pushes only);
+- a proof-only workflow step;
+- `tests/exact-artifact.test.mjs` (control C).
+
+At 3e43049, with a **simulated** primary record (Mechatron's preparer and
+collector run standalone against a disposable records directory):
+
+- Mechatron-style, Pages-style and `./build`-override evaluations gave one
+  drv, `9gr149x8…`.
+- Thelio and GitHub hosted run 46359292316 each built output `hlnc2l6z…`,
+  NAR hash `sha256-Wwq4oOgv…`.
+- `nix build --rebuild` was bit-identical.
+
+Nothing went to yolo, and nothing was published or deployed. The branch
+also carries a proof-only workflow step that would come out before any
+merge.
+
+Externally visible changes: PR and topic builds' status goes from
+`verified` to `branch`. Their labels stay, through `scripts/build.mjs`,
+the install check and the verify step. Whether to merge, and when, is
+Peter's or mechatron-prime's decision.
+
+### After the proof: a status-preserving alternative (2026-11-30, paper only)
+
+mechatron-prime verified the proof independently. It describes it as
+cross-runner construction and rebuild evidence with a simulated record,
+not a real primary event or a cache hit. It then asked for a comparison
+with a design that keeps `status` as it is today.
+
+That design adds `provenance: "primary-record" | "git-first-parent" |
+"none"` and has the deploy gate require `primary-record`. It is
+recommended over the `branch` status, for four reasons:
+
+- It is additive for every reader.
+- Deployment stays exactly as fail-closed. The gate rests on drv and
+  source equality, which no label can satisfy.
+- An enum names the kind of evidence, where `primary: true` could not
+  tell a validated record from Git metadata.
+- The `branch` design's only advantage, existing strict readers
+  tightening automatically, guards against mislabeling, not forgery,
+  and no such reader is known.
+
+The field changes every stamped drv once relative to today. The exact
+artifact is still one drv per commit, because Pages, opted-in Mechatron
+and `./build` all take the record path for a yolo tip.
+
+The fleet's provenance hold covers only difz. Extending it to quiet_depths
+needs a separate decision from Peter. Until then `provenance-proof` stays
+unmerged with nothing more pushed to it.

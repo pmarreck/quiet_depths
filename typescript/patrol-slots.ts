@@ -41,7 +41,8 @@ function slotEntry(id: number, patrol: {status: string}, image: string, label: s
   return {id, version: 1, revision: crypto.randomUUID(), image, label, snapshot: save(patrol as World), station};
 }
 
-export function writeSlot(id: number, expected: string, state: World, image: string, label: string, station: unknown = null) {
+// Writes a slot; the patrol need only be active, and is saved as it stands.
+export function writeSlot(id: number, expected: string, state: {status: string}, image: string, label: string, station: unknown = null) {
   const entry = slotEntry(id, state, image, label, station);
   return transaction<undefined>('readwrite', (store, done, fail) => {
     const read = store.get(id);
@@ -90,8 +91,11 @@ export async function installBackup(storage: Storage, backup: Backup, token: str
   }
 }
 
+// The session a whole-game import left for the reloaded page: written by installBackup from a
+// backup decodeFile had checked.
+export interface ImportedSession {id: string; setup: Backup['setup']; started: boolean; current: Backup['current']}
 export function importedSession(token: string, remove = false) {
-  return transaction<unknown>(remove ? 'readwrite' : 'readonly', (store, done) => {
+  return transaction<ImportedSession | undefined>(remove ? 'readwrite' : 'readonly', (store, done) => {
     const read = remove ? store.delete(token) : store.get(token);
     read.onsuccess = () => done(read.result);
   });

@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises';
 // words what they show; scripts/browser-panels-check.mjs works them in a
 // browser at a phone's size.
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,flake,vitals,helm,footer,boat]=await Promise.all(['src/index.html','src/app.js','flake.nix','elm/MobileVitals.elm','elm/MobileHelm.elm','elm/MobileFooter.elm','elm/MobileBoatActions.elm'].map(read));
+const [page,app,flake,vitals,helm,footer,boat,pointer]=await Promise.all(['src/index.html','src/app.js','flake.nix','elm/MobileVitals.elm','elm/MobileHelm.elm','elm/MobileFooter.elm','elm/MobileBoatActions.elm','typescript/page-pointer.ts'].map(read));
 
 test('the phone\'s vital figures are drawn only by their Elm view, the page wording each',()=>{
  assert.match(page,/<div id="mobile-vitals-root"><\/div>/);
@@ -30,9 +30,10 @@ test('the phone\'s fixed helm is drawn by its Elm view, its orders checked as co
  for(const [key,label] of [['KeyA','PORT'],['KeyD','STBD'],['Space','RISE'],['KeyC','DIVE']])assert.ok(helm.includes(`stepButton reading "${key}" "${label}"`),key);
  assert.match(helm,/on "input" \(D\.at \[ "target", "valueAsNumber" \] D\.float \|> D\.map Lever\)/);
  assert.match(helm,/on "pointerdown" \(D\.succeed \(Dragging True\)\)/,'a dragged lever snaps to its detents, a keyed one does not');
- // The page holds the steps: its listeners are on the document, so the helm's buttons may be Elm's.
- assert.ok(app.includes("document.addEventListener('pointerdown',e=>{const button=e.target.closest?.('[data-key]');if(!button||button.disabled)return;"));
- assert.ok(app.includes("button.setPointerCapture(e.pointerId);held.press('touch:'+e.pointerId,button.dataset.key);"));
+ // The page holds the steps (typescript/page-pointer.ts, worked in tests/page-pointer.test.mjs): its listeners are
+ // on the document, so the helm's buttons may be Elm's.
+ assert.ok(pointer.includes("document.addEventListener('pointerdown', e => {\n    const button = keyButton(e.target);\n    if (!button || button.disabled) return;"));
+ assert.ok(pointer.includes("button.setPointerCapture(e.pointerId); page.held.press('touch:' + e.pointerId, key);"));
  // Every held control is an Elm view's, which shows it enabled and held from its reading; the page sets none itself.
  assert.ok(!app.includes("all('[data-key]"),'the page no longer sets held controls directly');
  assert.doesNotMatch(page,/data-key=/,'no held control stays in the page');
