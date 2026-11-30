@@ -2794,3 +2794,31 @@ none of them change their count.
   `tests/owner-saves.test.mjs` holds Elm to them. They are saves, not
   recordings, so they cannot join the replay corpus; no recording of the
   playtest was found.
+
+### The goldens stay on their branch (owner, 2026-11-30 16:02 EST)
+
+Stage 3 recorded every input the 40 comparison files send the Elm side,
+with the TypeScript's answer, on branch `cutover-goldens` (`12b8545`,
+built by a helper agent; 201 replay tests pass on Elm, with controls).
+It comes to about 30 MB, and its answers depend on this Node's `Math`
+results.
+
+The owner chose to leave it unmerged on that branch: "Leave it in the
+branch, but make a note on PLAN.md to remove it in the future once we
+fully cut over, citing the core_math_wasm impending thing." The owner's
+deterministic math will change those last digits, so most answers would
+need re-recording, and with the TypeScript gone they could only come from
+Elm itself.
+
+What this means for the cutover:
+
+- The branch can still check the Elm simulation locally while the
+  cutover proceeds. Merging yolo into it and running its replay tests
+  shows whether a change moved any Elm answer the TypeScript verified.
+- On yolo, when stage 5 deletes the 40 comparison files, these remain:
+  - the 470 behavior tests now on Elm;
+  - the replay corpus and its oracles;
+  - the owner's playtest saves;
+  - the page adapter's and worker's own tests.
+- A `PLAN.md` item deletes the branch and its worktree once the cutover
+  is complete.
