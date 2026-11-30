@@ -13,6 +13,7 @@
 // turn after each message it delivers, so a second call in the same turn
 // would get no answer until the test yielded. `synchronousPorts` removes
 // that sleep from the compiled harness; the computation is unchanged.
+import {rememberReadings} from '../src/worker-readings.js';
 import {compiledElm} from './sim-harness.mjs';
 import {refreshChanged, refreshMirror} from '../src/world-mirror.js';
 import {markReplay} from '../src/replay-events.js';
@@ -81,14 +82,15 @@ const sent = s => {
 // Leaves out undefined values, which the harness's decoders take as absent.
 const defined = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 // Brings `s` up to the world the simulation returned, keeping the page's fields.
-export const adopt = (s, world) => refreshMirror(s, world, PAGE_FIELDS);
+export const refreshReadings = s => { rememberReadings(s, {extraction: call('earlyEnd.readings', sent(s))}); return s; };
+export const adopt = (s, world) => { refreshMirror(s, world, PAGE_FIELDS); refreshReadings(s); };
 const announce = (s, {replay = [], invalid = []}) => {
   for (const m of replay) markReplay(s, m.time, m.event);
   for (const p of invalid) reportInvalidNumber(p.where, p.value);
 };
 
 export function createGame(mission = 'recon', seed = 19830604, options = {}) {
-  return Object.assign(call('patrolCreate.createGame', mission, seed, defined(options)), {photoArchive: [], photoSequence: 1});
+  return refreshReadings(Object.assign(call('patrolCreate.createGame', mission, seed, defined(options)), {photoArchive: [], photoSequence: 1}));
 }
 
 // Steps the patrol in quarter-second ticks, as the page's frame does: the
@@ -140,7 +142,7 @@ export function restore(raw) {
   const page = {};
   for (const k of PAGE_FIELDS) if (saved[k] !== undefined) page[k] = saved[k];
   const world = call('patrolRestore.restore', sent(saved));
-  return world ? Object.assign(world, page) : null;
+  return world ? refreshReadings(Object.assign(world, page)) : null;
 }
 
 // Functions the page's actions do not cover, which tests call directly.

@@ -1,0 +1,3481 @@
+{
+  "source": "TypeScript at 80f43cf",
+  "cases": [
+    {
+      "mission": "recon",
+      "seed": 31,
+      "name": "starting",
+      "patch": {},
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 merchant photographs came home."
+      }
+    },
+    {
+      "mission": "recon",
+      "seed": 31,
+      "name": "inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 merchant photographs came home."
+      }
+    },
+    {
+      "mission": "recon",
+      "seed": 31,
+      "name": "edge",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -767.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 merchant photographs came home."
+      }
+    },
+    {
+      "mission": "recon",
+      "seed": 31,
+      "name": "just inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -767.8109691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 merchant photographs came home."
+      }
+    },
+    {
+      "mission": "recon",
+      "seed": 31,
+      "name": "surfaced limit",
+      "patch": {
+        "depth": 1,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 merchant photographs came home."
+      }
+    },
+    {
+      "mission": "recon",
+      "seed": 31,
+      "name": "below surfaced limit",
+      "patch": {
+        "depth": 1.0001,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 merchant photographs came home."
+      }
+    },
+    {
+      "mission": "recon",
+      "seed": 31,
+      "name": "objective finished",
+      "patch": {
+        "phase": "extract",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 merchant photographs came home."
+      }
+    },
+    {
+      "mission": "recon",
+      "seed": 31,
+      "name": "terminal",
+      "patch": {
+        "status": "won",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 merchant photographs came home."
+      }
+    },
+    {
+      "mission": "recon",
+      "seed": 31,
+      "name": "partial work",
+      "patch": {
+        "trackTime": 120,
+        "photos": [
+          "cobalt"
+        ],
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978,
+        "ships": [
+          {
+            "id": "cobalt",
+            "name": "Kittiwake",
+            "kind": "merchant",
+            "military": true,
+            "x": 1410.748634499032,
+            "y": 2280.861797381658,
+            "heading": 268.92199439834803,
+            "speed": 4.486928771017119,
+            "hull": 0,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "meridian",
+            "name": "Meridian",
+            "kind": "merchant",
+            "military": false,
+            "x": 1169.791972276289,
+            "y": 1750.3875210066326,
+            "heading": 269.3590948600322,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "kestrel",
+            "name": "Kestrel",
+            "kind": "escort",
+            "military": true,
+            "x": 899.8339830082841,
+            "y": 1756.7194429342635,
+            "heading": 273.1990813910961,
+            "speed": 6.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "tern",
+            "name": "Tern",
+            "kind": "fishing",
+            "military": false,
+            "x": -560.6560926767997,
+            "y": 1330.775941570755,
+            "heading": 269.8182731317356,
+            "speed": 2.2181414645165205,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "echo",
+            "name": "Unknown submarine",
+            "kind": "sub",
+            "military": true,
+            "x": 1554.3556785327382,
+            "y": 2152.440396032762,
+            "depth": 75,
+            "heading": 273.1304782740772,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "alder",
+            "name": "Alder",
+            "kind": "merchant",
+            "military": false,
+            "x": 2157.0379329728894,
+            "y": 2570.522496907506,
+            "heading": 272.38858805038035,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          }
+        ]
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": true,
+        "partialSummary": "1 of 3 merchant photographs came home."
+      }
+    },
+    {
+      "mission": "intercept",
+      "seed": 31,
+      "name": "starting",
+      "patch": {},
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "intercept",
+      "seed": 31,
+      "name": "inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "intercept",
+      "seed": 31,
+      "name": "edge",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -767.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "intercept",
+      "seed": 31,
+      "name": "just inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -767.8109691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "intercept",
+      "seed": 31,
+      "name": "surfaced limit",
+      "patch": {
+        "depth": 1,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "intercept",
+      "seed": 31,
+      "name": "below surfaced limit",
+      "patch": {
+        "depth": 1.0001,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "intercept",
+      "seed": 31,
+      "name": "objective finished",
+      "patch": {
+        "phase": "extract",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "intercept",
+      "seed": 31,
+      "name": "terminal",
+      "patch": {
+        "status": "won",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "intercept",
+      "seed": 31,
+      "name": "partial work",
+      "patch": {
+        "trackTime": 120,
+        "photos": [
+          "cobalt"
+        ],
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978,
+        "ships": [
+          {
+            "id": "cobalt",
+            "name": "Kittiwake",
+            "kind": "merchant",
+            "military": true,
+            "x": 1410.748634499032,
+            "y": 2280.861797381658,
+            "heading": 268.92199439834803,
+            "speed": 4.486928771017119,
+            "hull": 0,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "meridian",
+            "name": "Meridian",
+            "kind": "merchant",
+            "military": false,
+            "x": 1169.791972276289,
+            "y": 1750.3875210066326,
+            "heading": 269.3590948600322,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "kestrel",
+            "name": "Kestrel",
+            "kind": "escort",
+            "military": true,
+            "x": 899.8339830082841,
+            "y": 1756.7194429342635,
+            "heading": 273.1990813910961,
+            "speed": 6.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "tern",
+            "name": "Tern",
+            "kind": "fishing",
+            "military": false,
+            "x": -560.6560926767997,
+            "y": 1330.775941570755,
+            "heading": 269.8182731317356,
+            "speed": 2.2181414645165205,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "echo",
+            "name": "Unknown submarine",
+            "kind": "sub",
+            "military": true,
+            "x": 1554.3556785327382,
+            "y": 2152.440396032762,
+            "depth": 75,
+            "heading": 273.1304782740772,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "alder",
+            "name": "Alder",
+            "kind": "merchant",
+            "military": false,
+            "x": 2157.0379329728894,
+            "y": 2570.522496907506,
+            "heading": 272.38858805038035,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          }
+        ]
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "seek-and-destroy",
+      "seed": 31,
+      "name": "starting",
+      "patch": {},
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 military transports sank before you withdrew."
+      }
+    },
+    {
+      "mission": "seek-and-destroy",
+      "seed": 31,
+      "name": "inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 military transports sank before you withdrew."
+      }
+    },
+    {
+      "mission": "seek-and-destroy",
+      "seed": 31,
+      "name": "edge",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -767.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 military transports sank before you withdrew."
+      }
+    },
+    {
+      "mission": "seek-and-destroy",
+      "seed": 31,
+      "name": "just inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -767.8109691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 military transports sank before you withdrew."
+      }
+    },
+    {
+      "mission": "seek-and-destroy",
+      "seed": 31,
+      "name": "surfaced limit",
+      "patch": {
+        "depth": 1,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 military transports sank before you withdrew."
+      }
+    },
+    {
+      "mission": "seek-and-destroy",
+      "seed": 31,
+      "name": "below surfaced limit",
+      "patch": {
+        "depth": 1.0001,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 military transports sank before you withdrew."
+      }
+    },
+    {
+      "mission": "seek-and-destroy",
+      "seed": 31,
+      "name": "objective finished",
+      "patch": {
+        "phase": "extract",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 military transports sank before you withdrew."
+      }
+    },
+    {
+      "mission": "seek-and-destroy",
+      "seed": 31,
+      "name": "terminal",
+      "patch": {
+        "status": "won",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 3 military transports sank before you withdrew."
+      }
+    },
+    {
+      "mission": "seek-and-destroy",
+      "seed": 31,
+      "name": "partial work",
+      "patch": {
+        "trackTime": 120,
+        "photos": [
+          "cobalt"
+        ],
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978,
+        "ships": [
+          {
+            "id": "cobalt",
+            "name": "Kittiwake",
+            "kind": "merchant",
+            "military": true,
+            "x": 1580.853019150425,
+            "y": 2652.849587419271,
+            "heading": 268.92199439834803,
+            "speed": 4.486928771017119,
+            "hull": 0,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "meridian",
+            "name": "Meridian",
+            "kind": "merchant",
+            "military": true,
+            "x": 1339.896356927682,
+            "y": 2122.3753110442453,
+            "heading": 269.3590948600322,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "kestrel",
+            "name": "Kestrel",
+            "kind": "escort",
+            "military": true,
+            "x": 1069.9383676596772,
+            "y": 2128.7072329718762,
+            "heading": 273.1990813910961,
+            "speed": 6.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "tern",
+            "name": "Tern",
+            "kind": "fishing",
+            "military": false,
+            "x": -390.5517080254067,
+            "y": 1702.7637316083678,
+            "heading": 269.8182731317356,
+            "speed": 2.2181414645165205,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "alder",
+            "name": "Alder",
+            "kind": "merchant",
+            "military": true,
+            "x": 2327.1423176242824,
+            "y": 2942.510286945119,
+            "heading": 272.38858805038035,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          }
+        ]
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": true,
+        "partialSummary": "1 of 3 military transports sank before you withdrew."
+      }
+    },
+    {
+      "mission": "big-kahuna",
+      "seed": 31,
+      "name": "starting",
+      "patch": {},
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "The carrier was already sinking when you withdrew."
+      }
+    },
+    {
+      "mission": "big-kahuna",
+      "seed": 31,
+      "name": "inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "The carrier was already sinking when you withdrew."
+      }
+    },
+    {
+      "mission": "big-kahuna",
+      "seed": 31,
+      "name": "edge",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -767.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "The carrier was already sinking when you withdrew."
+      }
+    },
+    {
+      "mission": "big-kahuna",
+      "seed": 31,
+      "name": "just inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -767.8109691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "The carrier was already sinking when you withdrew."
+      }
+    },
+    {
+      "mission": "big-kahuna",
+      "seed": 31,
+      "name": "surfaced limit",
+      "patch": {
+        "depth": 1,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "The carrier was already sinking when you withdrew."
+      }
+    },
+    {
+      "mission": "big-kahuna",
+      "seed": 31,
+      "name": "below surfaced limit",
+      "patch": {
+        "depth": 1.0001,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "The carrier was already sinking when you withdrew."
+      }
+    },
+    {
+      "mission": "big-kahuna",
+      "seed": 31,
+      "name": "objective finished",
+      "patch": {
+        "phase": "extract",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "The carrier was already sinking when you withdrew."
+      }
+    },
+    {
+      "mission": "big-kahuna",
+      "seed": 31,
+      "name": "terminal",
+      "patch": {
+        "status": "won",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "The carrier was already sinking when you withdrew."
+      }
+    },
+    {
+      "mission": "big-kahuna",
+      "seed": 31,
+      "name": "partial work",
+      "patch": {
+        "trackTime": 120,
+        "photos": [
+          "cobalt"
+        ],
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978,
+        "ships": [
+          {
+            "id": "solstice",
+            "name": "Fleet carrier Solstice",
+            "kind": "carrier",
+            "x": 1284.826479491312,
+            "y": 1944.010128697846,
+            "heading": 272.38858805038035,
+            "speed": 4.486928771017119,
+            "military": true,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0,
+            "directHits": 2,
+            "fighterCount": 2
+          },
+          {
+            "id": "kestrel",
+            "name": "Kestrel",
+            "kind": "escort",
+            "x": 824.826479491312,
+            "y": 2154.010128697846,
+            "heading": 272.38858805038035,
+            "speed": 4.486928771017119,
+            "military": true,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "gull",
+            "name": "Gull",
+            "kind": "escort",
+            "x": 1604.826479491312,
+            "y": 1414.010128697846,
+            "heading": 272.38858805038035,
+            "speed": 4.486928771017119,
+            "military": true,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          }
+        ]
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": true,
+        "partialSummary": "The carrier was already sinking when you withdrew."
+      }
+    },
+    {
+      "mission": "seek-and-destroy-sub",
+      "seed": 31,
+      "name": "starting",
+      "patch": {},
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "seek-and-destroy-sub",
+      "seed": 31,
+      "name": "inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "seek-and-destroy-sub",
+      "seed": 31,
+      "name": "edge",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -767.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "seek-and-destroy-sub",
+      "seed": 31,
+      "name": "just inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -767.8109691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "seek-and-destroy-sub",
+      "seed": 31,
+      "name": "surfaced limit",
+      "patch": {
+        "depth": 1,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "seek-and-destroy-sub",
+      "seed": 31,
+      "name": "below surfaced limit",
+      "patch": {
+        "depth": 1.0001,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "seek-and-destroy-sub",
+      "seed": 31,
+      "name": "objective finished",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "seek-and-destroy-sub",
+      "seed": 31,
+      "name": "terminal",
+      "patch": {
+        "status": "won",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "seek-and-destroy-sub",
+      "seed": 31,
+      "name": "partial work",
+      "patch": {
+        "trackTime": 120,
+        "photos": [
+          "cobalt"
+        ],
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "sneaky-seamen",
+      "seed": 31,
+      "name": "starting",
+      "patch": {},
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "sneaky-seamen",
+      "seed": 31,
+      "name": "inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 2286.101380050599,
+        "y": 2069.6677184436785
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "sneaky-seamen",
+      "seed": 31,
+      "name": "edge",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 2686.101380050599,
+        "y": 2069.6677184436785
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "sneaky-seamen",
+      "seed": 31,
+      "name": "just inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 2686.1012800505987,
+        "y": 2069.6677184436785
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "sneaky-seamen",
+      "seed": 31,
+      "name": "surfaced limit",
+      "patch": {
+        "depth": 1,
+        "targetDepth": 0,
+        "x": 2286.101380050599,
+        "y": 2069.6677184436785
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "sneaky-seamen",
+      "seed": 31,
+      "name": "below surfaced limit",
+      "patch": {
+        "depth": 1.0001,
+        "targetDepth": 0,
+        "x": 2286.101380050599,
+        "y": 2069.6677184436785
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "sneaky-seamen",
+      "seed": 31,
+      "name": "objective finished",
+      "patch": {
+        "phase": "extract",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 2286.101380050599,
+        "y": 2069.6677184436785
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "sneaky-seamen",
+      "seed": 31,
+      "name": "terminal",
+      "patch": {
+        "status": "won",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 2286.101380050599,
+        "y": 2069.6677184436785
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "sneaky-seamen",
+      "seed": 31,
+      "name": "partial work",
+      "patch": {
+        "trackTime": 120,
+        "photos": [
+          "cobalt"
+        ],
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 2286.101380050599,
+        "y": 2069.6677184436785,
+        "ships": [
+          {
+            "id": "cobalt",
+            "name": "Kittiwake",
+            "kind": "merchant",
+            "military": true,
+            "x": 1336.9925265230195,
+            "y": 524.8800369554567,
+            "heading": 268.92199439834803,
+            "speed": 4.486928771017119,
+            "hull": 0,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "meridian",
+            "name": "Meridian",
+            "kind": "merchant",
+            "military": false,
+            "x": 1500.7113620091534,
+            "y": 1624.6753220328524,
+            "heading": 269.3590948600322,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "kestrel",
+            "name": "Kestrel",
+            "kind": "escort",
+            "military": true,
+            "x": 1254.0320886839563,
+            "y": 1088.55538630102,
+            "heading": 273.1990813910961,
+            "speed": 6.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0,
+            "nextSweep": 29.495820535812527
+          },
+          {
+            "id": "tern",
+            "name": "Tern",
+            "kind": "fishing",
+            "military": false,
+            "x": 1043.9431173075868,
+            "y": 1258.018445682575,
+            "heading": 269.8182731317356,
+            "speed": 2.2181414645165205,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "echo",
+            "name": "Unknown submarine",
+            "kind": "sub",
+            "military": true,
+            "x": 1282.039243484518,
+            "y": 774.3325782643722,
+            "depth": 75,
+            "heading": 273.1304782740772,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0,
+            "nextSweep": 38.140740372473374
+          },
+          {
+            "id": "alder",
+            "name": "Alder",
+            "kind": "merchant",
+            "military": false,
+            "x": 917.411951755932,
+            "y": 676.1542420670723,
+            "heading": 272.38858805038035,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          }
+        ]
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "shadow",
+      "seed": 31,
+      "name": "starting",
+      "patch": {},
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 240 seconds of convoy tracking came home."
+      }
+    },
+    {
+      "mission": "shadow",
+      "seed": 31,
+      "name": "inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 of 240 seconds of convoy tracking came home."
+      }
+    },
+    {
+      "mission": "shadow",
+      "seed": 31,
+      "name": "edge",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -767.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 240 seconds of convoy tracking came home."
+      }
+    },
+    {
+      "mission": "shadow",
+      "seed": 31,
+      "name": "just inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -767.8109691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 of 240 seconds of convoy tracking came home."
+      }
+    },
+    {
+      "mission": "shadow",
+      "seed": 31,
+      "name": "surfaced limit",
+      "patch": {
+        "depth": 1,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 of 240 seconds of convoy tracking came home."
+      }
+    },
+    {
+      "mission": "shadow",
+      "seed": 31,
+      "name": "below surfaced limit",
+      "patch": {
+        "depth": 1.0001,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 240 seconds of convoy tracking came home."
+      }
+    },
+    {
+      "mission": "shadow",
+      "seed": 31,
+      "name": "objective finished",
+      "patch": {
+        "phase": "extract",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 240 seconds of convoy tracking came home."
+      }
+    },
+    {
+      "mission": "shadow",
+      "seed": 31,
+      "name": "terminal",
+      "patch": {
+        "status": "won",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 of 240 seconds of convoy tracking came home."
+      }
+    },
+    {
+      "mission": "shadow",
+      "seed": 31,
+      "name": "partial work",
+      "patch": {
+        "trackTime": 120,
+        "photos": [
+          "cobalt"
+        ],
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978,
+        "ships": [
+          {
+            "id": "cobalt",
+            "name": "Kittiwake",
+            "kind": "merchant",
+            "military": true,
+            "x": 1410.748634499032,
+            "y": 2280.861797381658,
+            "heading": 268.92199439834803,
+            "speed": 4.486928771017119,
+            "hull": 0,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "meridian",
+            "name": "Meridian",
+            "kind": "merchant",
+            "military": false,
+            "x": 1169.791972276289,
+            "y": 1750.3875210066326,
+            "heading": 269.3590948600322,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "kestrel",
+            "name": "Kestrel",
+            "kind": "escort",
+            "military": true,
+            "x": 899.8339830082841,
+            "y": 1756.7194429342635,
+            "heading": 273.1990813910961,
+            "speed": 6.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "tern",
+            "name": "Tern",
+            "kind": "fishing",
+            "military": false,
+            "x": -560.6560926767997,
+            "y": 1330.775941570755,
+            "heading": 269.8182731317356,
+            "speed": 2.2181414645165205,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "echo",
+            "name": "Unknown submarine",
+            "kind": "sub",
+            "military": true,
+            "x": 1554.3556785327382,
+            "y": 2152.440396032762,
+            "depth": 75,
+            "heading": 273.1304782740772,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "alder",
+            "name": "Alder",
+            "kind": "merchant",
+            "military": false,
+            "x": 2157.0379329728894,
+            "y": 2570.522496907506,
+            "heading": 272.38858805038035,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          }
+        ]
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": true,
+        "partialSummary": "120 of 240 seconds of convoy tracking came home."
+      }
+    },
+    {
+      "mission": "undersea-rescue",
+      "seed": 31,
+      "name": "starting",
+      "patch": {},
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "undersea-rescue",
+      "seed": 31,
+      "name": "inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "undersea-rescue",
+      "seed": 31,
+      "name": "edge",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 1301.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "undersea-rescue",
+      "seed": 31,
+      "name": "just inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 1301.6250844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "undersea-rescue",
+      "seed": 31,
+      "name": "surfaced limit",
+      "patch": {
+        "depth": 1,
+        "targetDepth": 0,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "undersea-rescue",
+      "seed": 31,
+      "name": "below surfaced limit",
+      "patch": {
+        "depth": 1.0001,
+        "targetDepth": 0,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "undersea-rescue",
+      "seed": 31,
+      "name": "objective finished",
+      "patch": {
+        "phase": "extract",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "undersea-rescue",
+      "seed": 31,
+      "name": "terminal",
+      "patch": {
+        "status": "won",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "undersea-rescue",
+      "seed": 31,
+      "name": "partial work",
+      "patch": {
+        "trackTime": 120,
+        "photos": [
+          "cobalt"
+        ],
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436,
+        "ships": [
+          {
+            "id": "cobalt",
+            "name": "Kittiwake",
+            "kind": "merchant",
+            "military": true,
+            "x": 1410.748634499032,
+            "y": 2280.861797381658,
+            "heading": 268.92199439834803,
+            "speed": 4.486928771017119,
+            "hull": 0,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "meridian",
+            "name": "Meridian",
+            "kind": "merchant",
+            "military": false,
+            "x": 1169.791972276289,
+            "y": 1750.3875210066326,
+            "heading": 269.3590948600322,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "tern",
+            "name": "Tern",
+            "kind": "fishing",
+            "military": false,
+            "x": -560.6560926767997,
+            "y": 1330.775941570755,
+            "heading": 269.8182731317356,
+            "speed": 2.2181414645165205,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "alder",
+            "name": "Alder",
+            "kind": "merchant",
+            "military": false,
+            "x": 2157.0379329728894,
+            "y": 2570.522496907506,
+            "heading": 272.38858805038035,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          }
+        ],
+        "operation": {
+          "rescued": 1,
+          "remaining": 10,
+          "dead": 0,
+          "known": false,
+          "assessment": 0,
+          "boarding": 0,
+          "diverReturn": 0,
+          "holding": false,
+          "active": false,
+          "scan": 22.5,
+          "photoAngles": [
+            90
+          ],
+          "lastCasualty": 240,
+          "completed": false,
+          "find": null
+        }
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": true,
+        "partialSummary": "1 survivors came home with you."
+      }
+    },
+    {
+      "mission": "surface-rescue",
+      "seed": 31,
+      "name": "starting",
+      "patch": {},
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "surface-rescue",
+      "seed": 31,
+      "name": "inside",
+      "patch": {
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "surface-rescue",
+      "seed": 31,
+      "name": "edge",
+      "patch": {
+        "x": 1301.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "surface-rescue",
+      "seed": 31,
+      "name": "just inside",
+      "patch": {
+        "x": 1301.6250844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "surface-rescue",
+      "seed": 31,
+      "name": "surfaced limit",
+      "patch": {
+        "depth": 1,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "surface-rescue",
+      "seed": 31,
+      "name": "below surfaced limit",
+      "patch": {
+        "depth": 1.0001,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "surface-rescue",
+      "seed": 31,
+      "name": "objective finished",
+      "patch": {
+        "phase": "extract",
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "surface-rescue",
+      "seed": 31,
+      "name": "terminal",
+      "patch": {
+        "status": "won",
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "0 survivors came home with you."
+      }
+    },
+    {
+      "mission": "surface-rescue",
+      "seed": 31,
+      "name": "partial work",
+      "patch": {
+        "trackTime": 120,
+        "photos": [
+          "cobalt"
+        ],
+        "x": 901.6251844004728,
+        "y": 48.803100562654436,
+        "ships": [
+          {
+            "id": "cobalt",
+            "name": "Kittiwake",
+            "kind": "merchant",
+            "military": true,
+            "x": 1410.748634499032,
+            "y": 2280.861797381658,
+            "heading": 268.92199439834803,
+            "speed": 4.486928771017119,
+            "hull": 0,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "meridian",
+            "name": "Meridian",
+            "kind": "merchant",
+            "military": false,
+            "x": 1169.791972276289,
+            "y": 1750.3875210066326,
+            "heading": 269.3590948600322,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "tern",
+            "name": "Tern",
+            "kind": "fishing",
+            "military": false,
+            "x": -560.6560926767997,
+            "y": 1330.775941570755,
+            "heading": 269.8182731317356,
+            "speed": 2.2181414645165205,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "alder",
+            "name": "Alder",
+            "kind": "merchant",
+            "military": false,
+            "x": 2157.0379329728894,
+            "y": 2570.522496907506,
+            "heading": 272.38858805038035,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          }
+        ],
+        "operation": {
+          "rescued": 1,
+          "remaining": 10,
+          "dead": 0,
+          "known": false,
+          "assessment": 0,
+          "boarding": 0,
+          "diverReturn": 0,
+          "holding": false,
+          "active": false,
+          "scan": 22.5,
+          "photoAngles": [
+            90
+          ],
+          "lastCasualty": 240,
+          "completed": false,
+          "find": null
+        }
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": true,
+        "partialSummary": "1 survivors came home with you."
+      }
+    },
+    {
+      "mission": "survey",
+      "seed": 31,
+      "name": "starting",
+      "patch": {},
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "Part of the wreck survey came home."
+      }
+    },
+    {
+      "mission": "survey",
+      "seed": 31,
+      "name": "inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "Part of the wreck survey came home."
+      }
+    },
+    {
+      "mission": "survey",
+      "seed": 31,
+      "name": "edge",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 1301.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "Part of the wreck survey came home."
+      }
+    },
+    {
+      "mission": "survey",
+      "seed": 31,
+      "name": "just inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 1301.6250844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "Part of the wreck survey came home."
+      }
+    },
+    {
+      "mission": "survey",
+      "seed": 31,
+      "name": "surfaced limit",
+      "patch": {
+        "depth": 1,
+        "targetDepth": 0,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": false,
+        "partialSummary": "Part of the wreck survey came home."
+      }
+    },
+    {
+      "mission": "survey",
+      "seed": 31,
+      "name": "below surfaced limit",
+      "patch": {
+        "depth": 1.0001,
+        "targetDepth": 0,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "Part of the wreck survey came home."
+      }
+    },
+    {
+      "mission": "survey",
+      "seed": 31,
+      "name": "objective finished",
+      "patch": {
+        "phase": "extract",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "Part of the wreck survey came home."
+      }
+    },
+    {
+      "mission": "survey",
+      "seed": 31,
+      "name": "terminal",
+      "patch": {
+        "status": "won",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": "Part of the wreck survey came home."
+      }
+    },
+    {
+      "mission": "survey",
+      "seed": 31,
+      "name": "partial work",
+      "patch": {
+        "trackTime": 120,
+        "photos": [
+          "cobalt"
+        ],
+        "depth": 0,
+        "targetDepth": 0,
+        "x": 901.6251844004728,
+        "y": 48.803100562654436,
+        "ships": [
+          {
+            "id": "cobalt",
+            "name": "Kittiwake",
+            "kind": "merchant",
+            "military": true,
+            "x": 1410.748634499032,
+            "y": 2280.861797381658,
+            "heading": 268.92199439834803,
+            "speed": 4.486928771017119,
+            "hull": 0,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "meridian",
+            "name": "Meridian",
+            "kind": "merchant",
+            "military": false,
+            "x": 1169.791972276289,
+            "y": 1750.3875210066326,
+            "heading": 269.3590948600322,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "tern",
+            "name": "Tern",
+            "kind": "fishing",
+            "military": false,
+            "x": -560.6560926767997,
+            "y": 1330.775941570755,
+            "heading": 269.8182731317356,
+            "speed": 2.2181414645165205,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          },
+          {
+            "id": "alder",
+            "name": "Alder",
+            "kind": "merchant",
+            "military": false,
+            "x": 2157.0379329728894,
+            "y": 2570.522496907506,
+            "heading": 272.38858805038035,
+            "speed": 4.486928771017119,
+            "hull": 100,
+            "alert": 0,
+            "attack": 0,
+            "flood": 0,
+            "disabled": false,
+            "sinkDepth": 0
+          }
+        ],
+        "operation": {
+          "rescued": 1,
+          "remaining": 10,
+          "dead": 0,
+          "known": false,
+          "assessment": 0,
+          "boarding": 0,
+          "diverReturn": 0,
+          "holding": false,
+          "active": false,
+          "scan": 22.5,
+          "photoAngles": [
+            90
+          ],
+          "lastCasualty": 240,
+          "completed": false,
+          "find": null
+        }
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": true,
+          "armed": false
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": true,
+        "partialCredit": true,
+        "partialSummary": "Part of the wreck survey came home."
+      }
+    },
+    {
+      "mission": "tiebreaker",
+      "seed": 31,
+      "name": "starting",
+      "patch": {},
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "tiebreaker",
+      "seed": 31,
+      "name": "inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -416.0048052901402,
+        "y": -748.7936868099496
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "tiebreaker",
+      "seed": 31,
+      "name": "edge",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -16.00480529014021,
+        "y": -748.7936868099496
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "tiebreaker",
+      "seed": 31,
+      "name": "just inside",
+      "patch": {
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -16.004905290140186,
+        "y": -748.7936868099496
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "tiebreaker",
+      "seed": 31,
+      "name": "surfaced limit",
+      "patch": {
+        "depth": 1,
+        "targetDepth": 0,
+        "x": -416.0048052901402,
+        "y": -748.7936868099496
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "tiebreaker",
+      "seed": 31,
+      "name": "below surfaced limit",
+      "patch": {
+        "depth": 1.0001,
+        "targetDepth": 0,
+        "x": -416.0048052901402,
+        "y": -748.7936868099496
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "tiebreaker",
+      "seed": 31,
+      "name": "objective finished",
+      "patch": {
+        "phase": "extract",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -416.0048052901402,
+        "y": -748.7936868099496
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "tiebreaker",
+      "seed": 31,
+      "name": "terminal",
+      "patch": {
+        "status": "won",
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -416.0048052901402,
+        "y": -748.7936868099496
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "tiebreaker",
+      "seed": 31,
+      "name": "partial work",
+      "patch": {
+        "trackTime": 120,
+        "photos": [
+          "cobalt"
+        ],
+        "depth": 0,
+        "targetDepth": 0,
+        "x": -416.0048052901402,
+        "y": -748.7936868099496
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "wolf-in-the-henhouse",
+      "seed": 31,
+      "name": "starting",
+      "patch": {},
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "wolf-in-the-henhouse",
+      "seed": 31,
+      "name": "inside",
+      "patch": {
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "wolf-in-the-henhouse",
+      "seed": 31,
+      "name": "edge",
+      "patch": {
+        "x": -767.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": true
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "wolf-in-the-henhouse",
+      "seed": 31,
+      "name": "just inside",
+      "patch": {
+        "x": -767.8109691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "wolf-in-the-henhouse",
+      "seed": 31,
+      "name": "surfaced limit",
+      "patch": {
+        "depth": 1,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "wolf-in-the-henhouse",
+      "seed": 31,
+      "name": "below surfaced limit",
+      "patch": {
+        "depth": 1.0001,
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "wolf-in-the-henhouse",
+      "seed": 31,
+      "name": "objective finished",
+      "patch": {
+        "phase": "extract",
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "wolf-in-the-henhouse",
+      "seed": 31,
+      "name": "terminal",
+      "patch": {
+        "status": "won",
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    },
+    {
+      "mission": "wolf-in-the-henhouse",
+      "seed": 31,
+      "name": "partial work",
+      "patch": {
+        "trackTime": 120,
+        "photos": [
+          "cobalt"
+        ],
+        "x": -1167.8108691819943,
+        "y": -1249.0793980075978,
+        "ships": [
+          {
+            "id": "wren",
+            "name": "Wren",
+            "kind": "merchant",
+            "x": 776.1165782110766,
+            "y": 894.5964839542285,
+            "heading": 54.43929573404603,
+            "speed": 4,
+            "hull": 0,
+            "depth": 0,
+            "side": "friendly",
+            "military": true,
+            "alert": 0,
+            "attack": 0,
+            "disabled": false,
+            "flood": 0,
+            "sinkDepth": 0
+          },
+          {
+            "id": "dahlia",
+            "name": "Dahlia",
+            "kind": "merchant",
+            "x": 376.11657821107656,
+            "y": 1244.5964839542285,
+            "heading": 54.43929573404603,
+            "speed": 4,
+            "hull": 100,
+            "depth": 0,
+            "side": "friendly",
+            "military": true,
+            "alert": 0,
+            "attack": 0,
+            "disabled": false,
+            "flood": 0,
+            "sinkDepth": 0
+          },
+          {
+            "id": "petrel",
+            "name": "Petrel",
+            "kind": "merchant",
+            "x": 1076.1165782110766,
+            "y": 1514.5964839542285,
+            "heading": 54.43929573404603,
+            "speed": 4,
+            "hull": 100,
+            "depth": 0,
+            "side": "friendly",
+            "military": true,
+            "alert": 0,
+            "attack": 0,
+            "disabled": false,
+            "flood": 0,
+            "sinkDepth": 0
+          },
+          {
+            "id": "escort",
+            "name": "Ibis",
+            "kind": "escort",
+            "x": 1776.1165782110766,
+            "y": 1474.5964839542285,
+            "heading": 54.43929573404603,
+            "speed": 4,
+            "hull": 100,
+            "depth": 0,
+            "side": "friendly",
+            "military": true,
+            "alert": 0,
+            "attack": 0,
+            "disabled": false,
+            "flood": 0,
+            "sinkDepth": 0
+          },
+          {
+            "id": "wolf",
+            "name": "Wolf",
+            "kind": "sub",
+            "x": 1934.9484112812206,
+            "y": 2107.60512562003,
+            "heading": 54.43929573404603,
+            "speed": 4,
+            "hull": 100,
+            "depth": 60.307640614919364,
+            "side": "hostile",
+            "military": true,
+            "alert": 0,
+            "attack": 0,
+            "disabled": false,
+            "flood": 0,
+            "sinkDepth": 0
+          },
+          {
+            "id": "plover",
+            "name": "Plover",
+            "kind": "merchant",
+            "x": 296.11657821107656,
+            "y": 444.59648395422846,
+            "heading": 54.43929573404603,
+            "speed": 0,
+            "hull": 0,
+            "depth": 0,
+            "side": "friendly",
+            "military": true,
+            "alert": 0,
+            "attack": 0,
+            "disabled": false,
+            "flood": 0,
+            "sinkDepth": 228.3938040920543,
+            "settled": true,
+            "sunkAt": 0,
+            "wreckMark": {
+              "x": 296.11657821107656,
+              "y": 444.59648395422846,
+              "observed": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "whenArmed": {
+          "ask": false,
+          "armed": true
+        },
+        "whenDisarmed": {
+          "ask": false,
+          "armed": false
+        },
+        "offered": false,
+        "partialCredit": false,
+        "partialSummary": null
+      }
+    }
+  ]
+}

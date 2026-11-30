@@ -19,7 +19,9 @@ let recorder: PlayRecorder | null = null;
 // Records every call the page makes, for the replay tests, or stops with
 // null (see play-recording.ts).
 export function recordPlay(r: PlayRecorder | null): void {
+  recorder?.setReporting(false);
   recorder = r;
+  recorder?.setReporting(true);
 }
 
 const run = <T>(name: string, s: World | null, args: unknown[], job: (e: ElmSimulation) => Promise<T>): Promise<T> => {

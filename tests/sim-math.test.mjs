@@ -128,7 +128,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
     for (const [, prefix] of readFileSync(new URL(file, harness), 'utf8').matchAll(/\n {8}"([a-zA-Z]+)\.\w+" ->/g)) prefixes.add(prefix);
   // Harness prefixes with no TypeScript module of their own, and those whose modules are named differently.
   const noModule = new Set(['text', 'ship', 'contact', 'sound', 'boat', 'world']), renamed = {math: ['sim-math', 'Math'], sim: ['sim', 'Patrol']};
-  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore']);
+  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch']);
   const missing = [];
   for (const prefix of [...prefixes].filter(p => !noModule.has(p))) {
     const [file, elm] = renamed[prefix] ?? [prefix.replace(/[A-Z]/g, c => '-' + c.toLowerCase()), prefix[0].toUpperCase() + prefix.slice(1)];
@@ -139,6 +139,10 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
       continue;
     }
     const first = readFileSync(source, 'utf8').split('\n')[0];
+    if (prefix === 'earlyEnd') {
+      assert.equal(first, '// Extraction rules are computed in Elm and arrive with every worker world.');
+      continue;
+    }
     if (first !== `// Mirrored in elm/Sim/${elm}.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.`) missing.push(file);
   }
   assert.ok(prefixes.size > 20, 'the harness mirrors the ported modules');

@@ -4,7 +4,7 @@ const {earlyEndOffered,earlyEndRule,pickupRadius}=elmModules.earlyEnd;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {extractionPrompt,partialCredit,partialSummary} from '../src/early-end.js';
+const {extractionPrompt,partialCredit,partialSummary}=elmModules.earlyEnd;
 import {captainRecords,recordOutcome,serviceCredit,starLabel,validOutcome} from '../src/captain.js';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');

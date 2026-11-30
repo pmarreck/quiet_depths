@@ -9,6 +9,7 @@ import PatrolMission exposing (Mission)
 import Sim.Debrief as Debrief
 import Sim.EarlyEnd as EarlyEnd
 import Sim.Mechanics as Mechanics exposing (LogEntry)
+import Sim.PageReadings as PageReadings
 import Sim.PatrolPhase as PatrolPhase exposing (Phase)
 import Sim.SaveParts exposing (logKind)
 import Sim.Ship as Ship exposing (Ship)
@@ -100,6 +101,9 @@ encodeChanges s =
 function : String -> Maybe (D.Decoder E.Value)
 function name =
     case name of
+        "earlyEnd.readings" ->
+            Just (D.map PageReadings.extraction (arg 0 patrol))
+
         "earlyEnd.constants" ->
             Just (D.succeed (E.object [ ( "pickupRadius", E.float EarlyEnd.pickupRadius ) ]))
 

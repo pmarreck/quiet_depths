@@ -18,6 +18,7 @@ page to mirror, with what the command announced. Commands:
 
 import Json.Decode as D
 import Json.Encode as E
+import Sim.PageReadings as PageReadings
 import Sim.Patrol as Patrol
 import Sim.PatrolCommand as PatrolCommand
 import Sim.PatrolCreate as PatrolCreate
@@ -80,7 +81,7 @@ command model =
                                     s =
                                         PatrolCreate.createGame mission seed given
                                 in
-                                ( Just s, E.object [ ( "world", WorldEncoder.encodeWorld s ) ] )
+                                ( Just s, E.object (( "world", WorldEncoder.encodeWorld s ) :: PageReadings.fields s) )
                             )
                             (D.field "mission" D.string)
                             (D.field "seed" D.float)
@@ -92,14 +93,14 @@ command model =
                                 (\saved ->
                                     case PatrolRestore.restore saved of
                                         Just s ->
-                                            ( Just s, E.object [ ( "world", WorldEncoder.encodeWorld s ) ] )
+                                            ( Just s, E.object (( "world", WorldEncoder.encodeWorld s ) :: PageReadings.fields s) )
 
                                         Nothing ->
                                             ( model, E.object [ ( "world", E.null ) ] )
                                 )
 
                     "load" ->
-                        D.field "world" WorldDecoder.decoder |> D.map (\s -> ( Just s, E.object [ ( "world", WorldEncoder.encodeWorld s ) ] ))
+                        D.field "world" WorldDecoder.decoder |> D.map (\s -> ( Just s, E.object (( "world", WorldEncoder.encodeWorld s ) :: PageReadings.fields s) ))
 
                     "step" ->
                         D.map3
@@ -109,7 +110,7 @@ command model =
                                     ticks =
                                         Patrol.step dt input s
                                 in
-                                ( Just (List.foldl (\t _ -> t.world) s ticks), E.object [ ( "ticks", E.list PatrolCommand.encodeTick ticks ) ] )
+                                ( Just (List.foldl (\t _ -> t.world) s ticks), E.object [ ( "ticks", E.list (PatrolCommand.encodeTickWith PageReadings.fields) ticks ) ] )
                             )
                             (ordered model)
                             (D.field "dt" D.float)
@@ -123,7 +124,7 @@ command model =
                                     done =
                                         Patrol.act action s
                                 in
-                                ( Just done.world, PatrolCommand.encodeDone done )
+                                ( Just done.world, PatrolCommand.encodeDoneWith PageReadings.fields done )
                             )
                             (ordered model)
                             (D.field "action" PatrolCommand.action)

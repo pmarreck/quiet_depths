@@ -1,4 +1,4 @@
-module Sim.PatrolCommand exposing (action, encodeDone, encodeTick, input)
+module Sim.PatrolCommand exposing (action, encodeDone, encodeDoneWith, encodeTick, encodeTickWith, input)
 
 {-| The simulation's side of the page boundary: the page's frame input and
 actions as JSON, and each tick and action's outcome written back, the world
@@ -145,12 +145,22 @@ announced w replay invalid =
 {-| A tick: the world after it, its replay marks and its invalid numbers.
 -}
 encodeTick : Tick -> E.Value
-encodeTick t =
-    E.object (( "world", WorldEncoder.encodeWorld t.world ) :: announced t.world t.replay t.invalid)
+encodeTick =
+    encodeTickWith (\_ -> [])
+
+
+encodeTickWith : (World -> List ( String, E.Value )) -> Tick -> E.Value
+encodeTickWith readings t =
+    E.object (( "world", WorldEncoder.encodeWorld t.world ) :: (readings t.world ++ announced t.world t.replay t.invalid))
 
 
 {-| An action: what it returned, the world after it, and what it announced.
 -}
 encodeDone : Done -> E.Value
-encodeDone d =
-    E.object (( "result", d.result ) :: ( "world", WorldEncoder.encodeWorld d.world ) :: announced d.world d.replay d.invalid)
+encodeDone =
+    encodeDoneWith (\_ -> [])
+
+
+encodeDoneWith : (World -> List ( String, E.Value )) -> Done -> E.Value
+encodeDoneWith readings d =
+    E.object (( "result", d.result ) :: ( "world", WorldEncoder.encodeWorld d.world ) :: (readings d.world ++ announced d.world d.replay d.invalid))

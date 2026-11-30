@@ -22,6 +22,7 @@
 // object; anything else the page writes there would be lost at the next
 // reply. `onStray`, when given, hears the names of such fields before each
 // command.
+import {rememberReadings, type WorkerReadings} from './worker-readings.ts';
 import {refreshMirror, refreshChanged} from './world-mirror.ts';
 import {markReplay, type ReplayEvent} from './replay-events.ts';
 import {reportInvalidNumber, type InvalidNumber} from './invalid-numbers.ts';
@@ -35,7 +36,9 @@ type Announced = {replay: {time: number; event: ReplayEvent}[]; invalid: Invalid
 // A world as the Web Worker sends it: only the fields that changed since its
 // last, or whole (see scripts/sim-worker-script.mjs).
 export interface Changes {set: Fields; unset: string[]; whole: boolean}
-type Sent = {world?: Fields | null; changes?: Changes};
+type Sent = {world?: Fields | null; changes?: Changes; readings?: WorkerReadings};
+type Snapshot = {changes: Changes; readings: WorkerReadings | undefined};
+const snapshotOf = (r: Sent): Snapshot => ({changes: changesOf(r)!, readings: r.readings});
 export type Reply = Partial<Announced> & Sent & {error?: string; ticks?: (Announced & Sent)[]; result?: unknown; boat?: string[]; gun?: string[]; drone?: string[]};
 const changesOf = (r: Sent): Changes | null => r.changes ?? (r.world ? {set: r.world, unset: [], whole: true} : null);
 const worldOf = (r: Sent): Fields | null => r.world ?? r.changes?.set ?? null;
@@ -181,7 +184,7 @@ function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: strin
   // over the last the page's orders the worker has not yet applied: those of
   // later calls, and those written since the page's last call. `own` is the
   // call's changes, which the reply has applied.
-  const landed = (s: World, t: Track, worlds: Changes[], own: Map<number, unknown>, before = () => {}, each: (index: number) => void = () => {}) => {
+  const landed = (s: World, t: Track, worlds: Snapshot[], own: Map<number, unknown>, before = () => {}, each: (index: number) => void = () => {}) => {
     if (t.unreplied[0] === own) t.unreplied.shift();
     // The call carried every order, so the worker holds all it was sent, as
     // the reply's worlds report them changed; a step with no tick reports no
@@ -189,7 +192,9 @@ function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: strin
     t.base = merged(t.base, [own]);
     const since = changed(s, t);
     before();
-    for (const [i, world] of worlds.entries()) {
+    for (const [i, snapshot] of worlds.entries()) {
+      rememberReadings(s, snapshot.readings);
+      const world = snapshot.changes;
       if (world.whole) refreshMirror(s, world.set, PAGE_FIELDS); else refreshChanged(s, world.set, world.unset);
       t.base = reported(t.base, world);
       t.replied = simulated(s);
@@ -257,7 +262,9 @@ function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: strin
   };
   return {
     create: (mission, seed, options = {}) => jobs(async exchange => {
-      const world = worldOf(await exchange({kind: 'create', mission, seed, options}))!;
+      const reply = await exchange({kind: 'create', mission, seed, options});
+      const world = worldOf(reply)!;
+      rememberReadings(world, reply.readings);
       return adopt(Object.assign(world, {photoArchive: [], photoSequence: 1}) as unknown as World);
     }),
     restore: raw => jobs(async exchange => {
@@ -266,19 +273,21 @@ function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: strin
       if (!isRecord(saved) || !restorePageFields(saved)) return null;
       const page = pick(saved, PAGE_FIELDS.filter(k => saved[k] !== undefined)), rest = {...saved};
       for (const k of PAGE_FIELDS) delete rest[k];
-      const world = worldOf(await exchange({kind: 'restore', save: rest}));
-      return world ? adopt(Object.assign(world, page) as unknown as World) : null;
+      const reply = await exchange({kind: 'restore', save: rest}), world = worldOf(reply);
+      if (!world) return null;
+      rememberReadings(world, reply.readings);
+      return adopt(Object.assign(world, page) as unknown as World);
     }),
     step: (s, dt, input = {}) => call(s, async (exchange, t, own) => {
       const {afterTick, beforeTicks, ...frame} = input;
       await holding(s, exchange);
       const ticks = (await exchange({kind: 'step', orders: orders(t, own), dt, input: defined(frame)})).ticks ?? [];
-      landed(s, t, ticks.map(tick => changesOf(tick)!), own, () => beforeTicks?.(s), i => { announce(s, ticks[i]); afterTick?.(s); });
+      landed(s, t, ticks.map(snapshotOf), own, () => beforeTicks?.(s), i => { announce(s, ticks[i]); afterTick?.(s); });
     }),
     act: (s, action) => call(s, async (exchange, t, own) => {
       await holding(s, exchange);
       const done = await exchange({kind: 'act', orders: orders(t, own), action: defined(action)});
-      landed(s, t, [changesOf(done)!], own);
+      landed(s, t, [snapshotOf(done)], own);
       announce(s, done);
       return done.result;
     }),

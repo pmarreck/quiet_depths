@@ -4,7 +4,7 @@
 // (docs/plan_context/simulation-to-elm.md). Each runs on the Elm harness
 // through tests/elm-sim.mjs. A function that changed its arguments in the
 // TypeScript changes them here too, from the parts the harness returns.
-import {call, inPlace, overlay} from './elm-sim.mjs';
+import {call, elmFunction, inPlace, overlay} from './elm-sim.mjs';
 import {refreshChanged} from '../src/world-mirror.js';
 
 // Lays a reply's world fields over `s`, passing over the outboxes, which the
@@ -303,5 +303,17 @@ Object.assign(suspicion, {
     const {due, watcher} = call('suspicion.searchClue', s, v, dt, clue);
     watched(v, watcher);
     return due;
+  },
+});
+
+export const patrolSearch = {approachProgress: s => call('patrolSearch.approachProgress', s)};
+
+Object.assign(earlyEnd, {
+  partialCredit: elmFunction('earlyEnd.partialCredit'),
+  extractionPrompt: elmFunction('earlyEnd.extractionPrompt'),
+  partialSummary: s => {
+    const text = call('earlyEnd.partialSummary', s);
+    if (text === null) throw new Error('Mission ' + s.mission + ' has no partial credit');
+    return text;
   },
 });

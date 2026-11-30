@@ -1,0 +1,20 @@
+// Worker-computed rules stay outside the saved patrol and replay digest.
+import {bool, nullable, record, str, validate} from './page-shape.ts';
+import type {TypeOf} from './page-shape.ts';
+const prompt = record({ask: bool, armed: bool});
+export const workerReadingsShape = record({extraction: record({
+  whenArmed: prompt, whenDisarmed: prompt, offered: bool,
+  partialCredit: bool, partialSummary: nullable(str),
+})});
+export type WorkerReadings = TypeOf<typeof workerReadingsShape>;
+const readings = new WeakMap<object, WorkerReadings>();
+export function rememberReadings(world: object, value: unknown): void {
+  const {problems} = validate(workerReadingsShape, value);
+  if (problems.length) throw new Error('Invalid worker readings: ' + problems.join('; '));
+  readings.set(world, value as WorkerReadings);
+}
+export function readingsOf(world: object): WorkerReadings {
+  const value = readings.get(world);
+  if (!value) throw new Error('This patrol has no worker readings');
+  return value;
+}

@@ -3,7 +3,6 @@
 // functions the simulation hands it. A slice that drifts out of agreement with
 // another stops compiling here instead of failing during play.
 import type {randomizePatrol, objectiveComplete, updateFleetBattle} from './missions.ts';
-import type {longPatrol, validSearch} from './patrol-search.ts';
 import type {updateBoat, updateDrone, hurt} from './systems.ts';
 import type {recordWake} from './surface-wake.ts';
 import type {updateHostileTrack, reportHunterState, pursueAndAttack} from './hostile-tracks.ts';
@@ -27,6 +26,13 @@ import type {Transmitters} from './sonar-transmitters.ts';
 import type {WatchWarnings} from './watch-warnings.ts';
 import type {fleetTheater} from './fleet-action.ts';
 
+interface SearchArea {x: number; y: number; radius: number; targets: string[]; recognized: string[]; located: boolean; activeSeconds: number; protectedTime: number}
+interface PatrolLayout {
+  x: number; y: number; mission: string; patrol: {seed: number}; time: number;
+  ships: {x: number; y: number; id: string; kind: string; military: boolean; incidental?: boolean; side?: string}[];
+  site: {x: number; y: number} | null; search?: SearchArea;
+}
+
 type Slice<F extends (...args: never[]) => unknown> = NonNullable<Parameters<F>[0]>;
 type Strike = {id: number; time: number; x: number; y: number; height: number; seed: number; altitude?: number};
 // Fields the simulation keeps for itself rather than handing to a module.
@@ -40,7 +46,7 @@ interface SimFields {
 }
 type Slices = [
   Slice<typeof randomizePatrol>, Slice<typeof objectiveComplete>, Slice<typeof updateFleetBattle>,
-  Slice<typeof longPatrol>, Slice<typeof validSearch>, Slice<typeof updateBoat>, Slice<typeof updateDrone>,
+  PatrolLayout, Slice<typeof updateBoat>, Slice<typeof updateDrone>,
   Slice<typeof hurt>, Slice<typeof recordWake>, Slice<typeof updateHostileTrack>, Slice<typeof reportHunterState>,
   Slice<typeof pursueAndAttack>, Slice<typeof advanceTraffic>, Slice<typeof playerSignal>, Slice<typeof canAttackPlayer>,
   Slice<typeof validTraffic>, Slice<typeof imagerClue>, Slice<typeof leaveClue>, Slice<typeof activeClue>,

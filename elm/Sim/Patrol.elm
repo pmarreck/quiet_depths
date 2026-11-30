@@ -16,6 +16,7 @@ import Sim.Combat as Combat
 import Sim.DroneOrders as DroneOrders
 import Sim.EarlyEnd as EarlyEnd
 import Sim.Environment as Env exposing (Environment)
+import Sim.Extraction as Extraction
 import Sim.InvalidNumber exposing (InvalidNumber)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind)
@@ -137,23 +138,7 @@ endPatrolEarly : World -> ( E.Value, World )
 endPatrolEarly s =
     let
         ( outcome, after ) =
-            EarlyEnd.endPatrolEarly
-                { x = s.x
-                , y = s.y
-                , mission = s.mission
-                , status = s.status
-                , phase = s.phase
-                , depth = s.depth
-                , time = s.time
-                , home = s.home
-                , patrol = s.patrol
-                , photos = s.photos
-                , trackTime = s.trackTime
-                , ships = s.ships
-                , operation = Maybe.map (\o -> { rescued = toFloat o.rescued, scan = o.scan, photoAngles = o.photoAngles }) s.operation
-                , events = s.events
-                , debrief = s.debrief
-                }
+            EarlyEnd.endPatrolEarly (Extraction.fromWorld s)
     in
     ( Maybe.map (EarlyEnd.outcomeName >> E.string) outcome |> Maybe.withDefault E.null
     , { s | status = after.status, events = after.events, debrief = after.debrief }

@@ -2851,3 +2851,37 @@ Remaining work: move the page's rule readings to worker replies and remove
 their TypeScript functions, transitive simulation helpers and comparison tests;
 then the dual-change rule ends. Deterministic math still waits on the owner's
 separate project.
+
+## Extraction readings from the worker (2026-11-30)
+
+Verified locally: the full ./test passes 840 Node tests, all eight browser
+checks, Elm formatting and Elm review.
+
+- Sim.PageReadings computes the extraction prompt for either dialog latch,
+  whether an early end is offered, partial credit and its summary. These travel
+  beside each worker world, outside the saved world and replay digest.
+- The adapter validates the complete reading shape and keeps it in a WeakMap
+  by patrol identity. Each tick installs its readings before its hook runs;
+  an action installs them when its reply arrives. Page helpers select the
+  worker's answers without reading or reimplementing the game rules.
+- Sim.Extraction owns the conversion from the world's integer rescue count
+  to the extraction rules' Float count. The action and readings share it.
+- tests/extraction-readings.json pins 108 answers from the unchanged
+  TypeScript at 80f43cf. The worker's typed load path exercises all cases,
+  including deliberately inconsistent objective/phase combinations that
+  restore correctly rejects. Separate checks create and restore every mission,
+  follow tick and held-action readings, and reject missing metadata.
+- The unused TypeScript search and save-field validators are removed. Their
+  data contract remains as types; the patrol timing behavior test now calls
+  Elm. The original search and early-end comparisons retire as their
+  TypeScript implementations go; their recordings remain on cutover-goldens.
+- Complexity remains linear in the ship and photograph lists, with a fixed
+  set of extraction fields. Geometry and rendering stay outside these replies.
+
+The recording conversion also exposed a lifecycle bug: recordPlay(null) stopped
+capture but left the recorder attached to adapter reports, rejecting the next
+frame as an unsolicited report. The recorder now ignores future reports when
+stopped, while recorded calls in flight finish and keep their final digest.
+Active recorders still reject unsolicited reports. All four stop/continue
+regressions fail before the fix and pass afterward, through both transports;
+a fifth check retains the active guard.

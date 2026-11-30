@@ -192,6 +192,8 @@ export interface CallReports {
 }
 
 export interface PlayRecorder extends CallReports {
+  // Stop future adapter reports while allowing recorded calls in flight to finish.
+  setReporting(enabled: boolean): void;
   // Records one call of the Elm simulation and runs it; `job` is the
   // adapter's call, which reports through `sent` and `landed`.
   callAsync<T>(name: string, s: World | null, args: unknown[], job: () => Promise<T>): Promise<T>;
@@ -218,7 +220,7 @@ function withoutPageFields(raw: unknown): unknown {
 export function playRecorder(engine: string): PlayRecorder {
   const calls: RecordedCall[] = [], oracle: Oracle = {engine, results: {}, threw: {}, digests: {}};
   const patrols = new WeakMap<object, number>(), fingerprint = mathFingerprint();
-  let made = 0, steps = 0;
+  let made = 0, steps = 0, reporting = true;
   const recording = (): Recording => ({format: RECORDING_FORMAT, orderFields: ORDER_FIELDS, calls, oracles: {[fingerprint]: oracle}});
   const text = () => exactJson(recording());
   // A call as the recording keeps it: its arguments, and the patrol it acts on.
@@ -237,6 +239,7 @@ export function playRecorder(engine: string): PlayRecorder {
   const open: {entry: RecordedCall; s: World | null; steps: number; sent: boolean; landed: boolean; digest?: string}[] = [];
   let sending: (typeof open)[number] | null = null;
   return {
+    setReporting(enabled: boolean): void { reporting = enabled; },
     async callAsync<T>(name: string, s: World | null, args: unknown[], job: () => Promise<T>): Promise<T> {
       const entry = begin(name, s, args), i = calls.length;
       calls.push(entry);
@@ -263,6 +266,7 @@ export function playRecorder(engine: string): PlayRecorder {
       return result;
     },
     sent(changes: ReadonlyMap<number, unknown>): void {
+      if (!sending && !reporting) return;
       if (!sending) throw new Error('The Elm simulation reported orders outside a recorded call');
       sending.sent = true;
       const entry = sending.entry;
