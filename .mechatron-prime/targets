@@ -1,0 +1,6 @@
+# Mechatron Prime CI targets (flake attributes), built for every push to yolo.
+# The complete gate: the site build runs every Node test in its check phase and
+# every browser check against the built site in its install check (flake.nix).
+checks.x86_64-linux.site
+# elm-format and elm-review over every Elm module, offline.
+checks.x86_64-linux.elm
