@@ -6,7 +6,8 @@
 // it; then the save transfer: the patrol saved to a slot and exported,
 // imported into an empty slot (no question asked), then into the saved slot,
 // which asks first (canceled, replaced, and dropped when the briefing
-// closes). Importing opens a file chooser, which needs a real click; DevTools
+// closes); and the whole game's backup, exported and imported back over a
+// changed game, which the page reloads into. Importing opens a file chooser, which needs a real click; DevTools
 // answers it with the exported file. Prints each reading and exits nonzero on the first that is wrong or if
 // the console was not quiet. Each reading after an action waits for the
 // page's answer, since an order from an Elm view can reach the page a timer
@@ -38,11 +39,13 @@ const briefing = () => page.evaluate(`(() => {
     resume: !$('resume').classList.contains('hidden'), focused: document.activeElement?.id ?? ''};
 })()`);
 
-// Two captains have served: Nemo with five successes (a service star), Ahab with one loss.
-const outcome = (id, captain, won) => ['quiet-depths-patrol-outcome-v1:' + id, JSON.stringify({captain, won})];
+// Two captains have served: Nemo with five successes (a service star), Ahab with one loss. Each
+// record is keyed by its patrol's id, 32 hex digits as the game makes them (src/app.js), which a
+// game backup's import requires.
+const outcome = (n, captain, won) => ['quiet-depths-patrol-outcome-v1:' + String(n).padStart(32, '0'), JSON.stringify({captain, won})];
 await page.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
 await page.clear(url);
-await page.setStorage(site, Object.fromEntries([...[1, 2, 3, 4, 5].map(n => outcome('n' + n, 'Nemo', true)), outcome('a1', 'Ahab', false)]));
+await page.setStorage(site, Object.fromEntries([...[1, 2, 3, 4, 5].map(n => outcome(n, 'Nemo', true)), outcome(6, 'Ahab', false)]));
 await page.send('Browser.grantPermissions', {origin: new URL(site).origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']});
 await page.load(url);
 await page.until(`document.getElementById('briefing').open && document.querySelector('[data-mission="recon"]')`);
@@ -150,6 +153,34 @@ await click('#close-briefing');
 show('dropped when the briefing closed', await eventually(transfer, x => assert.deepEqual([x.notice, x.confirm], [null, false])));
 await click('#choose-mission');
 show('still dropped when it reopens', await eventually(briefing, b => assert.equal(b.open, true)).then(transfer).then(x => { assert.deepEqual([x.notice, x.confirm], [null, false]); return x; }));
+// The whole game's backup: exported, then the game changed (the patrol saved into empty slot 3),
+// then the backup imported after its question; the page reloads into the backup, says so, and
+// holds the patrol and the slots as they were exported.
+const clickText = async text => {
+  const {x, y} = await page.evaluate(`(() => { const e = [...document.querySelectorAll('button')].find(b => b.textContent === ${JSON.stringify(text)}); e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; })()`);
+  for (const type of ['mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', {type, x, y, button: 'left', clickCount: 1});
+};
+const slotHolds = n => page.evaluate(`(() => { const e = document.querySelector('button[aria-label="Export slot ${n}"]'); return !!e && !e.disabled; })()`);
+const before = new Set(readdirSync(downloads));
+await clickText('Export entire game');
+show('game exported', await eventually(transfer, x => assert.deepEqual([x.notice, x.confirm], ['JSON file ready to save.', false])));
+const [backup] = await eventually(() => Promise.resolve(readdirSync(downloads).filter(name => name.endsWith('.json') && !before.has(name))), names => assert.equal(names.length, 1, 'one backup downloaded'));
+assert.equal(await slotHolds(3), false, 'slot 3 was empty when exported');
+await click('button[aria-label="Save slot 3"]');
+await eventually(() => slotHolds(3), held => assert.equal(held, true, 'slot 3 holds the patrol now'));
+chooser = null;
+await clickText('Import entire game');
+const opened = await eventually(() => Promise.resolve(chooser), c => assert.ok(c, 'the file chooser opened'));
+await page.send('DOM.setFileInputFiles', {files: [join(downloads, backup)], backendNodeId: opened.backendNodeId});
+show('asked before restoring', await eventually(transfer, x => assert.deepEqual([x.confirm, x.question, x.notice],
+  [true, 'Replace this game’s current patrol, six slots, settings, photos and service records with this backup?', null])));
+await click('#apply-transfer');
+// The page reloads into the backup.
+await page.until(`document.getElementById('transfer-notice') && !document.getElementById('transfer-notice').hidden && document.getElementById('transfer-notice').textContent === 'Game backup restored.'`, 60000);
+show('backup restored', await eventually(briefing, b => assert.deepEqual([b.open, b.current, b.currentSeed, b.mission], [true, true, 'Seed 424242', reopened.mission])));
+if (!await page.evaluate(`document.getElementById('patrol-slots').open`)) await realClick('#patrol-slots summary');
+await page.until(`document.getElementById('patrol-slots').open && !!document.querySelector('button[aria-label="Export slot 1"]')`);
+show('slots as exported', await eventually(() => Promise.all([1, 2, 3].map(slotHolds)), held => assert.deepEqual(held, [true, true, false])));
 rmSync(downloads, {recursive: true, force: true});
 
 const said = heardSince(page.heard);
