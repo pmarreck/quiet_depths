@@ -4,7 +4,7 @@ const {dronePhotograph,startRescue,casualtyDeadline}=elmModules.missions;
 import {bearing,rad} from '../src/mechanics.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {operationApproach} from '../src/missions.js';
+const {operationApproach}=elmModules.missions;
 function atSite(s){const p=operationApproach(s);Object.assign(s,{x:p.x,y:p.y,depth:p.depth,targetDepth:p.depth,speed:0,targetSpeed:0,heading:0,targetHeading:0});s.ships=[];}
 for(const mission of ['undersea-rescue','surface-rescue'])test(`${mission}: holds assess, transfer finite survivors, recover crew, then require surface extraction`,()=>{
  for(let seed=1;seed<=16;seed++){const s=createGame(mission,seed),initial=s.operation.remaining;atSite(s);step(s,8);assert.equal(s.operation.rescued,0);assert.equal(s.operation.known,false);step(s,15);assert.equal(s.operation.known,true);assert.ok(s.operation.rescued>0||initial===0);

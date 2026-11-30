@@ -6,7 +6,7 @@ import PatrolMission exposing (EarlyEnd(..), Objective(..), PartialCredit(..))
 
 
 
--- The synchronous simulation reads this table before its first tick.
+-- The page reads this shared mission catalog before showing its briefing.
 
 
 port catalog : E.Value -> Cmd msg
@@ -51,23 +51,7 @@ encodeObjective objective =
 
         RecoverSurvivors c ->
             rule "rescue"
-                [ ( "closestRange", E.float c.closestRange )
-                , ( "farthestRange", E.float c.farthestRange )
-                , ( "depthTolerance", E.float c.depthTolerance )
-                , ( "fastestKnots", E.float c.fastestKnots )
-                , ( "assessmentSeconds", E.float c.assessmentSeconds )
-                , ( "transferSeconds", E.float c.transferSeconds )
-                , ( "returnSeconds", E.float c.returnSeconds )
-                , ( "emptySiteChance", E.float c.emptySiteChance )
-                , ( "fewestSurvivors", E.int c.fewestSurvivors )
-                , ( "survivorSpread", E.int c.survivorSpread )
-                , ( "casualtyClockStart", E.float c.casualtyClockStart )
-                , ( "firstLossDelay", E.float c.firstLossDelay )
-                , ( "firstLossSpread", E.float c.firstLossSpread )
-                , ( "laterLossDelay", E.float c.laterLossDelay )
-                , ( "laterLossSpread", E.float c.laterLossSpread )
-                , ( "sinking", Maybe.withDefault E.null (Maybe.map encodeSinking c.sinking) )
-                ]
+                (PatrolCriteria.rescueFields c)
 
         SurveyWreck c ->
             rule "survey"
@@ -120,18 +104,6 @@ encodeEarlyEnd earlyEnd =
 
         EndEarly (TrackingShare share) ->
             rule "tracking" [ ( "share", E.float share ) ]
-
-
-encodeSinking : PatrolCriteria.SinkingCasualty -> E.Value
-encodeSinking c =
-    E.object
-        [ ( "startDepth", E.float c.startDepth )
-        , ( "settleSeconds", E.float c.settleSeconds )
-        , ( "foundersAfter", E.float c.foundersAfter )
-        , ( "foundersSpread", E.float c.foundersSpread )
-        , ( "sinkRate", E.float c.sinkRate )
-        , ( "lostBelow", E.float c.lostBelow )
-        ]
 
 
 encodeMission : PatrolMission.Mission -> E.Value

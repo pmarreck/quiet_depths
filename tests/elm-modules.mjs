@@ -124,6 +124,8 @@ export const hostileTracks = {
 
 // The TypeScript's missions module re-exported the operation's functions.
 const operation = {
+  operationApproach: elmFunction('operation.operationApproach'),
+  operationConditions: elmFunction('operation.operationConditions'),
   casualtyDeadline: s => call('operation.casualtyDeadline', s),
   dronePhotograph: resultAndWorld('operation.dronePhotograph'),
   startRescue: resultAndWorld('operation.startRescue'),

@@ -1,9 +1,9 @@
-import {createGame,save,restore} from './elm-sim.mjs';
+import {createGame,save,restore,refreshReadings} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {updateOperation}=elmModules.missions;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {operationConditions} from '../src/missions.js';
+const {operationConditions}=elmModules.missions;
 
 // Reference behavior recorded from r91. Separation limits are inclusive, the
 // speed limit is inclusive, and the depth tolerance is strict.
@@ -75,7 +75,7 @@ test('the Elm mission definitions supply the rescue criteria used by the briefin
  for(const [mission,c] of [[undersea,underseaRescue],[surface,surfaceRescue]])
   assert.ok(mission.desc.includes(`old ${c.closestRange}–${c.farthestRange} m`)&&mission.desc.includes(`below ${c.fastestKnots} knots`),mission.id);
  const s=rescueAt('surface-rescue',1972,120,0,0);
- assert.equal(objectiveState(s).advice,`Hold ${surfaceRescue.closestRange}–${surfaceRescue.farthestRange} m away · depth 0 m ±${surfaceRescue.depthTolerance} · ≤${surfaceRescue.fastestKnots} kn`);
+ refreshReadings(s);assert.equal(objectiveState(s).advice,`Hold ${surfaceRescue.closestRange}–${surfaceRescue.farthestRange} m away · depth 0 m ±${surfaceRescue.depthTolerance} · ≤${surfaceRescue.fastestKnots} kn`);
  // Static documents cannot import the catalog. Edit them when the Elm values change.
  const u=underseaRescue,f=surfaceRescue,words={9:'nine'};
  const page=await readFile(new URL('../src/index.html',import.meta.url),'utf8');

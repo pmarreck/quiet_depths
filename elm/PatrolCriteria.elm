@@ -1,8 +1,10 @@
-module PatrolCriteria exposing (PhotoCriteria, RescueCriteria, SinkingCasualty, SurveyCriteria, TrackingCriteria, convoyTracking, countWord, merchantPhotos, separation, surfaceRescue, surveyCriteria, surveyDescription, underseaRescue)
+module PatrolCriteria exposing (PhotoCriteria, RescueCriteria, SinkingCasualty, SurveyCriteria, TrackingCriteria, convoyTracking, countWord, merchantPhotos, rescueFields, separation, surfaceRescue, surveyCriteria, surveyDescription, underseaRescue)
 
 {-| The numbers each patrol objective is judged by, and the wording the
 briefings build from them. The simulation reads the same values.
 -}
+
+import Json.Encode as E
 
 
 {-| A merchant earns credit when its bearing is strictly within framingDegrees
@@ -201,3 +203,38 @@ surveyDescription c =
         ++ " seconds across as many passes as you need, or take "
         ++ countWord c.photographs
         ++ " ROV photos from different sides. The cable reaches 100 m."
+
+
+{-| The same rescue fields for the generated catalog and worker readings.
+-}
+rescueFields : RescueCriteria -> List ( String, E.Value )
+rescueFields c =
+    [ ( "closestRange", E.float c.closestRange )
+    , ( "farthestRange", E.float c.farthestRange )
+    , ( "depthTolerance", E.float c.depthTolerance )
+    , ( "fastestKnots", E.float c.fastestKnots )
+    , ( "assessmentSeconds", E.float c.assessmentSeconds )
+    , ( "transferSeconds", E.float c.transferSeconds )
+    , ( "returnSeconds", E.float c.returnSeconds )
+    , ( "emptySiteChance", E.float c.emptySiteChance )
+    , ( "fewestSurvivors", E.int c.fewestSurvivors )
+    , ( "survivorSpread", E.int c.survivorSpread )
+    , ( "casualtyClockStart", E.float c.casualtyClockStart )
+    , ( "firstLossDelay", E.float c.firstLossDelay )
+    , ( "firstLossSpread", E.float c.firstLossSpread )
+    , ( "laterLossDelay", E.float c.laterLossDelay )
+    , ( "laterLossSpread", E.float c.laterLossSpread )
+    , ( "sinking", Maybe.withDefault E.null (Maybe.map encodeSinking c.sinking) )
+    ]
+
+
+encodeSinking : SinkingCasualty -> E.Value
+encodeSinking c =
+    E.object
+        [ ( "startDepth", E.float c.startDepth )
+        , ( "settleSeconds", E.float c.settleSeconds )
+        , ( "foundersAfter", E.float c.foundersAfter )
+        , ( "foundersSpread", E.float c.foundersSpread )
+        , ( "sinkRate", E.float c.sinkRate )
+        , ( "lostBelow", E.float c.lostBelow )
+        ]

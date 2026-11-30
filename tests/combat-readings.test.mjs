@@ -1,6 +1,7 @@
 // Displayed bearings and tuning captured from the unchanged TypeScript engine.
 // These fixtures test the UI contract without pinning this engine's atan2 bits.
 import {test} from 'node:test';
+import {fixtureReadings} from './reading-fixture.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createGame, call} from './elm-sim.mjs';
@@ -22,9 +23,9 @@ test('page weapon readers use worker answers, including arbitrary contact IDs', 
   // Deliberately unlike the rule constants and contact estimates. Recomputing
   // either the bearing or tuning would fail, even if the page had a world.
   const page = {};
-  rememberReadings(page, {extraction: {whenArmed: {ask: false, armed: true}, whenDisarmed: {ask: false, armed: false},
+  rememberReadings(page, fixtureReadings({extraction: {whenArmed: {ask: false, armed: true}, whenDisarmed: {ask: false, armed: false},
     offered: false, partialCredit: false, partialSummary: null},
-  drone: {deployReason: 'unused'}, combat: {maxRun: 1234, armingTime: 8, firingBearings: [{id: '__proto__', bearing: 19}, {id: 'constructor', bearing: 217}]}});
+  drone: {deployReason: 'unused'}, combat: {maxRun: 1234, armingTime: 8, firingBearings: [{id: '__proto__', bearing: 19}, {id: 'constructor', bearing: 217}]}}));
   assert.equal(maxRun(page), 1234);
   assert.equal(armingTime(page), 8);
   assert.equal(firingBearing(page, {id: '__proto__'}), 19);

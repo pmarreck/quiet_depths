@@ -8,7 +8,8 @@
 //   nix develop -c node --experimental-transform-types --no-warnings scripts/make-scenario-saves.mjs [SCENARIO...]
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {createGame, step, ping, save} from '../tests/elm-sim.mjs';
-import {operationApproach, operationConditions} from '../src/operation.js';
+import {missions} from '../tests/elm-modules.mjs';
+const {operationApproach, operationConditions} = missions;
 import {earlyEndOffered} from '../src/early-end.js';
 
 // Plays one second of patrol at 4x, as the page steps it with no feed open.

@@ -3038,3 +3038,33 @@ The retirement increment e93374c passes the full ./test gate: 831 Node tests
 and all eight browser checks. The focused retained behavior/geometry checks
 pass 117 tests, and the target-guard/data checks pass six more. No historical
 mutation campaign was reclassified as caught or rerun to claim a new score.
+
+## Operation readings from the worker
+
+The worker sends the known approach marker, current station-keeping conditions
+and rescue criteria. The TypeScript page reads those snapshots and copies
+returned records so route or presentation changes cannot mutate the cached
+answers. Rescue criteria use the same encoder as the generated mission
+catalog. The catalog's generated TypeScript remains checked byte for byte.
+
+The unused TypeScript mission and operation engines are removed. Their public
+record shapes remain in missions-types.ts and operation-types.ts; a compiler
+check against the unchanged TypeScript worktree accepts equality of the old
+parameter intersection and the replacement mission interface. Controls still
+reject omitted optional fields. Behavior tests and the scenario generator
+query live rules through the Elm facade when they change a world by hand.
+
+The first fixture run caught an input-shape mistake: absent search fields had
+been converted to null. The corrected capture preserves the original optional
+field, includes both patrol lengths, and removes duplicate inputs. Both worker
+transports pass 306 distinct TypeScript-verified cases, including hidden sites,
+range/speed/depth boundaries and all rescue criteria. Adapter tests also cover
+restore and each tick; minimal page objects verify that readers use only their
+worker answers and cannot mutate cached records.
+
+The renderer's soundings assembly now has a permanent differential check:
+512 varied worlds yield 1,024 boat/ROV readings against Elm, across chart seeds,
+hull pitch and independent ROV positions. The existing extraction and contact
+bearing growth checks and their answer-preserving quadratic controls still pass.
+This adds durable coverage for geometry retained during the earlier engine
+removal; it does not introduce a second gameplay implementation.

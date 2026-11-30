@@ -2,7 +2,7 @@
 // The whole patrol, derived from the slice each typed module declares for the
 // functions the simulation hands it. A slice that drifts out of agreement with
 // another stops compiling here instead of failing during play.
-import type {randomizePatrol, objectiveComplete, updateFleetBattle} from './missions.ts';
+import type {Patrol} from './missions-types.ts';
 import type {Boat} from './systems-types.ts';
 import type {recordWake} from './surface-wake.ts';
 import type {HunterPatrol, Hunter} from './hunter-types.ts';
@@ -45,7 +45,7 @@ interface SimFields {
   noisemaker?: {x: number; y: number; depth: number; heading: number; speed: number; time: number};
 }
 type Slices = [
-  Slice<typeof randomizePatrol>, Slice<typeof objectiveComplete>, Slice<typeof updateFleetBattle>,
+  Patrol,
   PatrolLayout, Boat, Slice<typeof recordWake>, HunterPatrol, TrafficPatrol, Slice<typeof imagerClue>, Slice<typeof leaveClue>, Slice<typeof activeClue>,
   Slice<typeof searchClue>, Slice<typeof updateConvoyRaid>, Slice<typeof updateLamp>, Slice<typeof updateAlliedWatch>,
   Slice<typeof resolveConvoyCharge>, Slice<typeof convoyLosses>, Slice<typeof validAlliedWatch>, HullContactPatrol,

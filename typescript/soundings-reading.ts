@@ -1,4 +1,4 @@
-// Presentation geometry, shared with Sim.PatrolCreate until page readings move.
+// Mirrored geometry in elm/Sim/PatrolCreate.elm: change both; tests/soundings-reading-parity.test.mjs holds them equal.
 import {bottom} from './mechanics.ts';
 import {soundings} from './environment.ts';
 import type {World} from './patrol-world.ts';

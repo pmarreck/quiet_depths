@@ -2,6 +2,7 @@
 // engine before its rules moved. The worker transports must send those answers;
 // the page's readers must need only those answers and presentation state.
 import {test} from 'node:test';
+import {fixtureReadings} from './reading-fixture.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createGame, call} from './elm-sim.mjs';
@@ -11,14 +12,14 @@ import {rememberReadings, readingsOf} from '../src/worker-readings.js';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
 
 const fixtures = JSON.parse(readFileSync(new URL('./extraction-readings.json', import.meta.url), 'utf8')).cases;
-const combat = {maxRun: 4320, armingTime: 4, firingBearings: []};
+
 const patrol = fixture => Object.assign(createGame(fixture.mission, fixture.seed), structuredClone(fixture.patch));
 
 test('page extraction readers use only worker answers and their dialog latch', () => {
   assert.equal(fixtures.length, 108);
   for (const f of fixtures) {
     const page = {mission: f.mission};
-    rememberReadings(page, {extraction: f.expected, combat, drone: {deployReason: 'unused'}});
+    rememberReadings(page, fixtureReadings({extraction: f.expected}));
     assert.deepEqual(extractionPrompt(true, page), f.expected.whenArmed);
     assert.deepEqual(extractionPrompt(false, page), f.expected.whenDisarmed);
     assert.equal(earlyEndOffered(page), f.expected.offered);

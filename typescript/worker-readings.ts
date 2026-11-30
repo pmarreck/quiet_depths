@@ -7,7 +7,11 @@ export const workerReadingsShape = record({extraction: record({
   partialCredit: bool, partialSummary: nullable(str),
 }), combat: record({maxRun: num, armingTime: num,
   firingBearings: list(record({id: str, bearing: num})),
-}), drone: record({deployReason: str})});
+}), drone: record({deployReason: str}), operation: record({
+  approach: nullable(record({x: num, y: num, depth: num, radius: num})),
+  conditions: nullable(record({range: num, depth: num, onStation: bool, holding: bool})),
+  criteria: record({closestRange: num, farthestRange: num, depthTolerance: num, fastestKnots: num, transferSeconds: num}),
+})});
 export type WorkerReadings = TypeOf<typeof workerReadingsShape>;
 const readings = new WeakMap<object, WorkerReadings>();
 export function rememberReadings(world: object, value: unknown): void {

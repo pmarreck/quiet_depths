@@ -5,10 +5,12 @@ from its save. The page holds only presentation state and chooses a reading.
 -}
 
 import Json.Encode as E
+import PatrolCriteria
 import Sim.Combat as Combat
 import Sim.DroneOrders as DroneOrders
 import Sim.EarlyEnd as EarlyEnd
 import Sim.Extraction as Extraction
+import Sim.Operation as Operation
 import Sim.Torpedo as Torpedo
 import Sim.World exposing (World)
 
@@ -24,6 +26,7 @@ encode s =
         [ ( "extraction", extraction (Extraction.fromWorld s) )
         , ( "combat", combat s )
         , ( "drone", E.object [ ( "deployReason", E.string (DroneOrders.droneDeployReason s) ) ] )
+        , ( "operation", operation s )
         ]
 
 
@@ -58,4 +61,26 @@ extraction s =
         , ( "offered", E.bool (EarlyEnd.earlyEndOffered s) )
         , ( "partialCredit", E.bool (EarlyEnd.partialCredit s) )
         , ( "partialSummary", EarlyEnd.partialSummary s |> Maybe.map E.string |> Maybe.withDefault E.null )
+        ]
+
+
+operation : World -> E.Value
+operation s =
+    let
+        approach : E.Value
+        approach =
+            Operation.operationApproach s
+                |> Maybe.map (\p -> E.object [ ( "x", E.float p.x ), ( "y", E.float p.y ), ( "depth", E.float p.depth ), ( "radius", E.float p.radius ) ])
+                |> Maybe.withDefault E.null
+
+        conditions : E.Value
+        conditions =
+            Operation.operationConditions s
+                |> Maybe.map (\c -> E.object [ ( "range", E.float c.range ), ( "depth", E.float c.depth ), ( "onStation", E.bool c.onStation ), ( "holding", E.bool c.holding ) ])
+                |> Maybe.withDefault E.null
+    in
+    E.object
+        [ ( "approach", approach )
+        , ( "conditions", conditions )
+        , ( "criteria", E.object (( "kind", E.string "rescue" ) :: PatrolCriteria.rescueFields (Operation.rescueCriteria s)) )
         ]

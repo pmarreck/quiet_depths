@@ -1,4 +1,4 @@
-T=tests/sim-operations.test.mjs; OP=elm/Sim/Operation.elm; OW=elm/Sim/OperationWork.elm
+T="tests/operations.test.mjs tests/rescue-operation.test.mjs tests/wreck-survey.test.mjs tests/operation-saves.test.mjs tests/operation-readings.test.mjs"; OP=elm/Sim/Operation.elm; OW=elm/Sim/OperationWork.elm
 m $OP 's/if 0 <= toNumber v then/if -1 <= toNumber v then/' decode-negative "$T"
 m $OP 's/if Maybe.map .located s.search == Just False then/if False then/' approach-unlocated "$T"
 m $OP 's/x = site.x - 55/x = site.x - 50/' approach-offset "$T"

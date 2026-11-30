@@ -1,4 +1,4 @@
-T=tests/sim-missions.test.mjs; MI=elm/Sim/Missions.elm; CA=elm/Sim/Carrier.elm
+T="tests/scenario-saves.test.mjs tests/combat-1972.test.mjs tests/operations.test.mjs tests/early-end.test.mjs"; MI=elm/Sim/Missions.elm; CA=elm/Sim/Carrier.elm
 m $MI 's/if fired && v.underwater then/if fired then/' battle-launch-underwater "$T"
 m $MI 's/Systems.launchNoise p \(Just \(negate p.altitude\)\) False/Systems.launchNoise p (Just p.altitude) False/' battle-launch-depth "$T"
 m $MI 's/depth = Just \(M.max 0 \(negate p.altitude\)\)/depth = Just (negate p.altitude)/' battle-sound-depth "$T"
