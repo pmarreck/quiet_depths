@@ -26,7 +26,7 @@ Until the simulation cutover to Elm, every gameplay feature or fix that touches 
 	- [x] Pointer input (drags, chart clicks, touch, wheel, gestures, held step buttons) as typescript/page-pointer.ts, proven equal to the old handlers over 45,053 events and covered by tests/page-pointer.test.mjs; eight broken modules fail both (context: docs/plan_context/simulation-to-elm.md, "Stage 3a built"; done 2026-11-29 23:45 EST).
 	- [x] Keyboard input and shortcut remapping as typescript/page-keys.ts, proven equal to the old code over 41,774 events and covered by tests/page-keys.test.mjs (context: docs/plan_context/simulation-to-elm.md, "Stage 3b built"; done 2026-11-30 00:45 EST).
 	- [x] The contact list's reading as typescript/page-readings.ts, proven over 6,066 readings and covered by tests/page-readings.test.mjs; the page's world now declares the contacts' passive bearings (context: docs/plan_context/simulation-to-elm.md, "Stage 4, first slice"; done 2026-11-30 01:00 EST).
-	- [ ] The rest of updateUI's readings (view header and hints, station and watch strips, gun, torpedo and periscope tools, chart tools, boat actions), then the frame loop, leaving a small typed entry module; settle the replay frames' World shape.
+	- [ ] The rest of updateUI's readings (view header and hints, station and watch strips, gun, torpedo and periscope tools, chart tools, boat actions), then the frame loop, leaving a small typed entry module; settle the replay frames' World shape. Waits on the owner's decision on the rules the page shares with the simulation: these readings call scopeWashed, stationLamp, copyPercent, environmentAt and objectiveState, whose source (worker or page) that decision sets.
 
 ## Optional follow-ups, independent of the Elm migration
 
