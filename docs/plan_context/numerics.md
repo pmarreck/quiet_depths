@@ -568,13 +568,42 @@ uses and whether the project's own cache should carry it. At b3520eb:
   fetched from cache.nixos.org, which holds all 46 paths of its runtime
   closure. Pages builds only the project's own derivations, so a private
   cache of the compiler would buy it nothing today.
-- The fork won't be on cache.nixos.org. So the proposed
-  `packages.elm-compiler` target (the flake's one `elm` binding, listed in
-  `.mechatron-prime/targets`, with a test that it equals the compiler
-  `checks.site` references) belongs with the pin. It must also be
-  published to a cache hosted runners can read.
+- The fork won't be on cache.nixos.org. A `packages.elm-compiler`
+  target was proposed, then withdrawn at mechatron-prime's request: no
+  extra compiler target until the fork is pinned, reviewed and needs one.
 - CPU portability: the 0.19.2 binary holds AVX instructions behind
   `cpuid` dispatch. It compiled the whole project, all 212 modules,
   `--optimize`, from a clean cache under `qemu-x86_64 -cpu qemu64`, where
   an AVX2 control dies with SIGILL. The fork will need the same check
   before its output is published.
+
+## One derivation for Pages and Mechatron (proposed 2026-11-29, commit b3520eb)
+
+Pages builds `packages.default.override { firstParentBase; baseCommitCount }`,
+computed by `./build` from git. Mechatron builds `checks.site`, which is the
+unstamped `packages.default`, fetched as `github:<repo>/<sha>`. The flake
+also reads `self.rev`, so the same attribute differs by fetch mode
+(`github:` gives `c3szw6qr…`, `path:` of the same source `hqv4j5fq…`). A
+cached Mechatron output therefore can never substitute into Pages.
+
+The proposal sent to the orchestrator: opt into Mechatron's prototype
+`build-provenance/v1` input (as difz has).
+
+- The flake stamps only from a record it validates at evaluation. The
+  record's `source_nar_hash` must equal `self.narHash`, its base, tip and
+  source must agree, and its revision must match its count. The flake
+  never reads `self.rev`.
+- Both runners build `packages.x86_64-linux.default` from `path:<source>`
+  with the record input overridden.
+- Pages makes both inputs from its full checkout: the source by
+  `git archive` then `nix store add-path --name source`, and the record
+  with the same construction.
+- At b3520eb both came out identical to Mechatron's: source
+  `3v1hg4ai…-source`, record input `1day6klw…-input` (byte-identical to
+  Mechatron's own collector), revision `r334-b3520e`.
+- PR builds and topic-branch `./build` go unstamped.
+- Before deploy, Pages checks Mechatron's prefetched source against its
+  own, and the built deriver against the evaluated drvPath.
+
+Nothing gets implemented until mechatron-prime approves. Its provenance
+path is still marked a prototype.
