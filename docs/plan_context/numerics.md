@@ -607,3 +607,36 @@ The proposal sent to the orchestrator: opt into Mechatron's prototype
 
 Nothing gets implemented until mechatron-prime approves. Its provenance
 path is still marked a prototype.
+
+### The proof, on topic branch provenance-proof (2026-11-30, commit 3e43049)
+
+mechatron-prime approved a non-deploying proof of the revised design only:
+keep today's labels, add a distinct `branch` status, fail closed for
+deploys alone. Branch `provenance-proof` carries the implementation:
+
+- one stamp function, fed by a validated `build-provenance/v1` record for
+  the exact artifact (`nix/build-provenance.nix` and its tests) or by
+  `./build`'s base and count otherwise;
+- `scripts/exact-artifact`;
+- `./build`'s exact path for a yolo tip;
+- `scripts/deploy-gate` (control B, yolo pushes only);
+- a proof-only workflow step;
+- `tests/exact-artifact.test.mjs` (control C).
+
+At 3e43049, with a **simulated** primary record (Mechatron's preparer and
+collector run standalone against a disposable records directory):
+
+- Mechatron-style, Pages-style and `./build`-override evaluations gave one
+  drv, `9gr149x8…`.
+- Thelio and GitHub hosted run 46359292316 each built output `hlnc2l6z…`,
+  NAR hash `sha256-Wwq4oOgv…`.
+- `nix build --rebuild` was bit-identical.
+
+Nothing went to yolo, and nothing was published or deployed. The branch
+also carries a proof-only workflow step that would come out before any
+merge.
+
+Externally visible changes: PR and topic builds' status goes from
+`verified` to `branch`. Their labels stay, through `scripts/build.mjs`,
+the install check and the verify step. Whether to merge, and when, is
+Peter's or mechatron-prime's decision.
