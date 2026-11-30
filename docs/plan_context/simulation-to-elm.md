@@ -3068,3 +3068,8 @@ hull pitch and independent ROV positions. The existing extraction and contact
 bearing growth checks and their answer-preserving quadratic controls still pass.
 This adds durable coverage for geometry retained during the earlier engine
 removal; it does not introduce a second gameplay implementation.
+
+The full ./test gate passes 830 Node tests and all eight browser checks, with
+strict TypeScript, Elm formatting/review, and the generated-catalog comparison
+clean. Implementation: 7f3fac5. The first fixture failure was corrected in the
+captured inputs, preserving the save and world validators.
