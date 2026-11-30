@@ -2,7 +2,11 @@
   description = "Quiet Depths browser submarine game";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   inputs.performance-profile.url = "github:pmarreck/performance_profiling/ecf713b81a74a51f76719bf9debc44fe23a0b331";
-  outputs = { self, nixpkgs, performance-profile }: let
+  # The Elm compiler: the elm-compiler fork, upstream's 0.19.4 beta with its fixes (solver crashes
+  # reported as type errors, the extensible-record unification that ran out of memory on this
+  # game, recursive functions generated again, robust build caches). It reports 0.19.4.
+  inputs.elm-compiler.url = "github:pmarreck/elm-compiler/ea649f37c1a588969e9f7d814f23925562f846c1";
+  outputs = { self, nixpkgs, performance-profile, elm-compiler }: let
     systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
     each = nixpkgs.lib.genAttrs systems;
     releaseVersion = (builtins.fromJSON (builtins.readFile ./package.json)).version;
@@ -27,10 +31,12 @@
   in {
     packages = each (system: let
       pkgs = nixpkgs.legacyPackages.${system};
+      elm = elm-compiler.packages.${system}.elm;
+      elmRegistry = import ./nix/elm-registry.nix { inherit elm-compiler system; };
       elmInputs = pkgs.elmPackages.fetchElmDeps {
         elmPackages = elmDependencies;
         elmVersion = elmConfig.elm-version;
-        registryDat = nixpkgs.outPath + "/pkgs/development/compilers/elm/registry.dat";
+        registryDat = elmRegistry elmDependencyVersions;
       };
       # elm-format and elm-review over every Elm module, offline. The site
       # build names this derivation in its check phase, so ./test runs it.
@@ -40,10 +46,10 @@
           root = ./.;
           fileset = pkgs.lib.fileset.unions [ ./elm.json ./elm ./review/elm.json ./review/src ];
         };
-        nativeBuildInputs = [ pkgs.elmPackages.elm pkgs.elmPackages.elm-format pkgs.elmPackages.elm-review pkgs.nodejs ];
+        nativeBuildInputs = [ elm pkgs.elmPackages.elm-format pkgs.elmPackages.elm-review pkgs.nodejs ];
         buildPhase = import ./nix/elm-home.nix {
-          inherit pkgs;
-          elm = pkgs.elmPackages.elm;
+          inherit pkgs elm;
+          registry = elmRegistry;
           projects = [
             { elmJson = ./elm.json; sources = elmDependencies; }
             { elmJson = ./review/elm.json; sources = import ./review/elm-srcs.nix; }
@@ -73,7 +79,7 @@
         }} -C "$out/node_modules/@types/webxr" --strip-components=1
       '';
       patrolCatalog = pkgs.runCommand "quiet-depths-patrol-catalog.ts" {
-        nativeBuildInputs = [ pkgs.elmPackages.elm pkgs.nodejs ];
+        nativeBuildInputs = [ elm pkgs.nodejs ];
       } ''
         ${elmInputs}
         mkdir elm
@@ -97,7 +103,7 @@
         version = releaseVersion;
         src = self;
         strictDeps = true;
-        nativeBuildInputs = [ pkgs.nodejs pkgs.elmPackages.elm pkgs.typescript ];
+        nativeBuildInputs = [ pkgs.nodejs elm pkgs.typescript ];
         preBuild = elmInputs;
         buildPhase = ''
           runHook preBuild
@@ -171,7 +177,7 @@
     });
     checks = each (system: { site = self.packages.${system}.default; elm = self.packages.${system}.elm-checks; });
     devShells = each (system: let pkgs = nixpkgs.legacyPackages.${system}; in {
-      default = pkgs.mkShell { packages = [ pkgs.nodejs pkgs.elmPackages.elm pkgs.elmPackages.elm-format pkgs.elmPackages.elm-review pkgs.elm2nix pkgs.typescript ]; };
+      default = pkgs.mkShell { packages = [ pkgs.nodejs elm-compiler.packages.${system}.elm pkgs.elmPackages.elm-format pkgs.elmPackages.elm-review pkgs.elm2nix pkgs.typescript ]; };
       profiling = pkgs.mkShell { packages = [ pkgs.nodejs performance-profile.packages.${system}.default ]; };
     });
   };

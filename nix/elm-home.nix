@@ -1,9 +1,11 @@
 # Lays out an offline ELM_HOME for the Elm compiler, elm-test-rs and
 # elm-review inside the Nix sandbox, and returns the shell snippet that does
 # it. Evaluation fails, before anything builds, when a project's elm.json asks
-# for a different Elm than nixpkgs provides, when its elm-srcs.nix is stale, or
-# when two projects pin one package at different versions.
-{ pkgs, elm, projects, extraSources ? [ ] }:
+# for a different Elm than the pinned compiler, when its elm-srcs.nix is stale,
+# or when two projects pin one package at different versions. `registry`
+# writes the compiler's package index for a set of packages
+# (nix/elm-registry.nix).
+{ pkgs, elm, registry, projects, extraSources ? [ ] }:
 let
   inherit (pkgs) lib;
 
@@ -23,7 +25,7 @@ let
       have = lib.mapAttrs (_: info: info.version) sources;
     in
     if manifest."elm-version" != elm.version then
-      throw "${toString elmJson} asks for Elm ${manifest."elm-version"}, but nixpkgs provides ${elm.version}. Set \"elm-version\" to ${elm.version} and regenerate its elm-srcs.nix."
+      throw "${toString elmJson} asks for Elm ${manifest."elm-version"}, but the pinned compiler is ${elm.version}. Set \"elm-version\" to ${elm.version} and regenerate its elm-srcs.nix."
     else if wanted != have then
       throw "The elm-srcs.nix beside ${toString elmJson} does not match it. Regenerate it with `elm2nix convert > elm-srcs.nix`."
     else
@@ -40,21 +42,10 @@ let
 
   packages = lib.foldl' merge { } (map checkProject projects ++ extraSources);
 
-  # elm2nix writes registry.dat, the compiler's package index, from an
-  # elm.json without network access. Generating it from every pinned package
-  # keeps it complete by construction instead of committing a file that can
-  # drift from the sources.
-  registryDat = pkgs.runCommand "elm-registry.dat" { nativeBuildInputs = [ pkgs.elm2nix ]; } ''
-    cp ${pkgs.writeText "elm.json" (builtins.toJSON {
-      type = "application";
-      "source-directories" = [ "src" ];
-      "elm-version" = elm.version;
-      dependencies = { direct = lib.mapAttrs (_: info: info.version) packages; indirect = { }; };
-      "test-dependencies" = { direct = { }; indirect = { }; };
-    })} elm.json
-    elm2nix snapshot
-    cp registry.dat "$out"
-  '';
+  # registry.dat, the compiler's package index, generated from every pinned
+  # package, so it is complete by construction instead of a committed file
+  # that can drift from the sources.
+  registryDat = registry (lib.mapAttrs (_: info: info.version) packages);
 in
 pkgs.elmPackages.fetchElmDeps {
   elmPackages = packages;

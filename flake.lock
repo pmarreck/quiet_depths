@@ -17,13 +17,50 @@
         "type": "github"
       }
     },
+    "dotfiles_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791990986,
+        "narHash": "sha256-GbBwcXyveAqPi8EtFqqOwj1UJ2xT1ZgMUbPMZ36rTWU=",
+        "owner": "pmarreck",
+        "repo": "dotfiles",
+        "rev": "20184a1fba9cc3fba49fa0ab6ff94431d1842ecc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pmarreck",
+        "repo": "dotfiles",
+        "rev": "20184a1fba9cc3fba49fa0ab6ff94431d1842ecc",
+        "type": "github"
+      }
+    },
+    "elm-compiler": {
+      "inputs": {
+        "nixpkgs": "nixpkgs",
+        "performance-profiling": "performance-profiling"
+      },
+      "locked": {
+        "lastModified": 1795960223,
+        "narHash": "sha256-bmf5MGWt4YfPVfO47fz4RGcn7ilvFN0LWq8iBauQH0g=",
+        "owner": "pmarreck",
+        "repo": "elm-compiler",
+        "rev": "ea649f37c1a588969e9f7d814f23925562f846c1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pmarreck",
+        "repo": "elm-compiler",
+        "rev": "ea649f37c1a588969e9f7d814f23925562f846c1",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1794750194,
-        "narHash": "sha256-c6ZxSsG1c2luSrbESFfp9Jq2pSVhGst2to4aIzt2Nes=",
+        "lastModified": 1795234589,
+        "narHash": "sha256-f/VVvxf5RsQgWVhUtefoca5ktVg0DA2bnkMOcmSnozo=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "1a08097fc1ed85575db39763b2c4a5d8970a37ba",
+        "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
         "type": "github"
       },
       "original": {
@@ -49,7 +86,60 @@
         "type": "github"
       }
     },
+    "nixpkgs_3": {
+      "locked": {
+        "lastModified": 1794750194,
+        "narHash": "sha256-c6ZxSsG1c2luSrbESFfp9Jq2pSVhGst2to4aIzt2Nes=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "1a08097fc1ed85575db39763b2c4a5d8970a37ba",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_4": {
+      "locked": {
+        "lastModified": 1792488032,
+        "narHash": "sha256-RkAXQ3+a5rHMiP97Er7AawR1kvEXX9tK1mhiWedOPTc=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "e513db7b0a65def6f6e17bb55195dfe510871944",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "e513db7b0a65def6f6e17bb55195dfe510871944",
+        "type": "github"
+      }
+    },
     "performance-profile": {
+      "inputs": {
+        "dotfiles": "dotfiles_2",
+        "nixpkgs": "nixpkgs_4",
+        "printable-binary": "printable-binary_2"
+      },
+      "locked": {
+        "lastModified": 1792778527,
+        "narHash": "sha256-zHBkJgHHAMaOrGk/+5loac7kH4YuJ/cd5o8Uzzhss/w=",
+        "owner": "pmarreck",
+        "repo": "performance_profiling",
+        "rev": "ecf713b81a74a51f76719bf9debc44fe23a0b331",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pmarreck",
+        "repo": "performance_profiling",
+        "rev": "ecf713b81a74a51f76719bf9debc44fe23a0b331",
+        "type": "github"
+      }
+    },
+    "performance-profiling": {
       "inputs": {
         "dotfiles": "dotfiles",
         "nixpkgs": "nixpkgs_2",
@@ -66,7 +156,6 @@
       "original": {
         "owner": "pmarreck",
         "repo": "performance_profiling",
-        "rev": "ecf713b81a74a51f76719bf9debc44fe23a0b331",
         "type": "github"
       }
     },
@@ -87,9 +176,27 @@
         "type": "github"
       }
     },
+    "printable-binary_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791825923,
+        "narHash": "sha256-oYMEwcN0+S4DeAAySJNB3SiDITCiKmQWzO2HOGGvZLM=",
+        "owner": "pmarreck",
+        "repo": "printable_binary",
+        "rev": "cdefa95e4590fa016967e0e6ccb3b96c19c44c7e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pmarreck",
+        "repo": "printable_binary",
+        "rev": "cdefa95e4590fa016967e0e6ccb3b96c19c44c7e",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs",
+        "elm-compiler": "elm-compiler",
+        "nixpkgs": "nixpkgs_3",
         "performance-profile": "performance-profile"
       }
     }
