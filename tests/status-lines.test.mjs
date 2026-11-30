@@ -51,7 +51,7 @@ test('the lines are drawn by their Elm view, started per group where the page dr
 
 test('the page sends the lines once a frame, and at once when the service record or the replay changes', () => {
   assert.ok(app.includes(' updateExtras(s,env,v);sendStatus();'));
-  assert.ok(app.includes(' status.message=viewMessage(s,view,optical&&!active,keyLabel(bindings.KeyP));'));
+  assert.ok(app.includes(' status.message=viewMessage(s,view,optical&&!active,shortcuts.label(\'KeyP\'));'));
   assert.ok(app.includes(' status.resources=boatResources(s,status.engine);'), 'the resources line reads the power status the page holds, not the page\'s markup');
   assert.ok(app.includes(' try{status.service=serviceRecordText(serviceRecord(localStorage));sendStatus();}catch{}'));
   assert.ok(app.includes('status.replay=replayLabels[clip.event.kind];sendStatus();'));

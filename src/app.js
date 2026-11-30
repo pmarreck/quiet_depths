@@ -48,6 +48,7 @@ import {reconStatus,reconAreaForDisplay} from './recon.js';
 import {drawSonar,drawHydrophones,drawChart,drawScope,drawGun} from './page-canvas.js';
 import {pageSaves} from './page-saves.js';
 import {pagePointer} from './page-pointer.js';
+import {pageKeys,shortcutSettings} from './page-keys.js';
 import {estimateAt} from './track-estimates.js';
 import {sonarReading} from './contact-readings.js';
 import {lossPresentation} from './loss.js';
@@ -55,7 +56,6 @@ import {persistPatrol,resumablePatrol} from './persistence.js';
 import {captainName,humorousName,patrolCaptain,legacyPatrolId,captainRecords,captainPreference,serviceCredit,starLabel} from './captain.js';
 import {checkStation} from './patrol-transfer.js';
 import {difficultyPanel,patrolDifficulty} from './difficulty.js';
-import {actionForKey,shortcutConflict,allowedShortcut,keyLabel,shortcutActions,shortcutBindings} from './shortcuts.js';
 import {serviceRecord} from './service-record.js';
 import {extractionPrompt,partialCredit} from './early-end.js';
 import {patrolReport} from './patrol-report.js';
@@ -103,16 +103,15 @@ let sonarRange=SONAR_RANGES.at(-1);
 let orbit=null,recorder=null,replay=null,returnFocus=null,lossSoundPlayed=false,extractionArmed=true;
 const NO_FOLLOW={follow:null,last:null,lostAt:null};
 let follow=NO_FOLLOW;
-let bindings=shortcutBindings(),remapping=null,invertRovPitch=false;
-try{invertRovPitch=localStorage.getItem('quiet-depths-invert-rov-pitch')==='true';}catch{}
-try{bindings=shortcutBindings(JSON.parse(localStorage.getItem('quiet-depths-shortcuts-v1')));}catch{}
+// The player's shortcut bindings and the drone's pitch inversion (typescript/page-keys.ts).
+const shortcuts=shortcutSettings(localStorage);
 try{library=restorePhotos(JSON.parse(localStorage.getItem('quiet-depths-photos-v1')||'[]'));}catch{}
 state.photoArchive=library;
 try{saved=resumablePatrol(await restore(localStorage.getItem('quiet-depths-v1')));}catch{}
 let scene=null;
 try{scene=new OceanScene($('world'));}catch(e){console.warn('WebGL unavailable',e);toast('WebGL unavailable. Sonar and chart are available.');view='sonar';}
 const held=new HeldInput(),keys=held.keys,commandControls=[];let drawer=null;
-const context=()=>({view,cameraDepth:scene?.listener?.view===view?scene.listener.depth:undefined,invertRovPitch,paused:!patrolStarted||paused||!!replay,modal:!!document.querySelector('dialog[open]')});
+const context=()=>({view,cameraDepth:scene?.listener?.view===view?scene.listener.depth:undefined,invertRovPitch:shortcuts.inverted(),paused:!patrolStarted||paused||!!replay,modal:!!document.querySelector('dialog[open]')});
 const pilotEnabled=()=>view!=='orbit'&&(view!=='drone'||state.drone.mode==='remote');
 const compactLayout=matchMedia('(max-width:1100px)');
 // The sound toggle is an Elm view; the page keeps the latest audio status for it.
@@ -334,7 +333,7 @@ sonarTools.ports.sonarToolsOrder.subscribe(({kind,value})=>{
 });
 // The ROV's tools, each command checked when it arrives; the monitor's SUB HELM returns to the chart.
 const rovOrders={
- deploy:{enabled:()=>!droneDeployReason(state),run:()=>deployDrone(state).then(launched=>{if(launched){setView('drone');if(!compactLayout.matches)toast(rovKeyHint());}else toast(droneDeployReason(state));})},
+ deploy:{enabled:()=>!droneDeployReason(state),run:()=>deployDrone(state).then(launched=>{if(launched){setView('drone');if(!compactLayout.matches)toast(shortcuts.rovKeyHint());}else toast(droneDeployReason(state));})},
  recall:{enabled:()=>state.drone.mode==='remote',run:()=>recallDrone(state)},
  photo:{enabled:()=>view==='drone'&&feedActive(state,'drone')&&state.photoCooldown===0,run:takePhoto},
 };
@@ -447,7 +446,7 @@ sonarPanel.ports.chooseSonar.subscribe(value=>{
 });
 const missionPicker=globalThis.Elm.MissionPicker.init({
  node:$('patrol-briefing-controls'),
- flags:{selected:state.mission,pauseKey:keyLabel(bindings.Escape),difficulty:difficultyPanel(difficulty),times:conditionChoices(TIMES),weather:conditionChoices(WEATHER)}
+ flags:{selected:state.mission,pauseKey:shortcuts.label('Escape'),difficulty:difficultyPanel(difficulty),times:conditionChoices(TIMES),weather:conditionChoices(WEATHER)}
 });
 missionPicker.ports.difficultyChanged.subscribe(({id,value})=>{
  difficulty=patrolDifficulty({...difficulty,[id]:value});
@@ -661,67 +660,16 @@ const pointer=pagePointer({
  sonarRange:()=>sonarRange,setSonarRange:range=>{sonarRange=range;},replaying:()=>!!replay,pilotEnabled,compact:()=>compactLayout.matches,hasScene:()=>!!scene,
  placingRecon:()=>reconPlacement,endReconPlacement:()=>{reconPlacement=false;},held,changeZoom,zoomOrbit,paper:()=>currentPaper(),openDrawer,toast,updateUI,
 });
-function saveShortcuts(){missionPicker.ports.showPauseKey.send(keyLabel(bindings.Escape));try{localStorage.setItem('quiet-depths-shortcuts-v1',JSON.stringify(bindings));}catch{}}
-function rovKeyHint(){
- const label=id=>keyLabel(bindings[id]);
- const up=invertRovPitch?'rovPitchDown':'rovPitchUp',down=invertRovPitch?'rovPitchUp':'rovPitchDown';
- return label(up)+'/'+label(down)+' nose up/down · '+label('rovLeft')+'/'+label('rovRight')+' turn · '+label('rovFaster')+'/'+label('rovSlower')+' thrust · '+label('rovStop')+' all stop';
-}
-// The settings dialog's contents are an Elm view; the page keeps the status, listens for the
-// replacement key while a shortcut is chosen, and sends each shortcut with its key.
+// Keyboard input and shortcut remapping (typescript/page-keys.ts), given what they read and do of the page.
 const settingsPanel=globalThis.Elm.SettingsPanel.init({node:$('settings-root')});
-let shortcutStatus='Select a shortcut, then press the replacement key.';
-function showShortcuts(){settingsPanel.ports.settingsReading.send({invert:invertRovPitch,status:shortcutStatus,shortcuts:Object.entries(shortcutActions).map(([action,label])=>({action,label,key:keyLabel(bindings[action])}))});}
-function setShortcutStatus(text){shortcutStatus=text;showShortcuts();}
-settingsPanel.ports.settingsOrder.subscribe(({kind,action,on})=>{
- if(kind==='choose'&&shortcutActions[action]){remapping=action;setShortcutStatus('Press a key for '+shortcutActions[action]+'.');}
- else if(kind==='invert'){setPitchInversion(on);showShortcuts();updateUI();}
- else if(kind==='reset'){remapping=null;bindings=shortcutBindings();setPitchInversion(false);saveShortcuts();setShortcutStatus('Default shortcuts restored.');updateUI();}
- else if(kind==='close')$('settings-dialog').close();
+const {openSettings}=pageKeys({
+ shortcuts,ports:{settingsReading:settingsPanel.ports.settingsReading,settingsOrder:settingsPanel.ports.settingsOrder,showPauseKey:missionPicker.ports.showPauseKey},
+ settingsDialog:$('settings-dialog'),held,replaying:()=>!!replay,exitReplay,focusReplayExit:()=>$('replay-exit').focus(),
+ patrolStarted:()=>patrolStarted,modal:()=>context().modal,underWay:()=>state.status==='patrol',view:()=>view,
+ canIssue:()=>canIssue(state,context()),pilotEnabled,paused:()=>paused,setPaused,changeOrbit,torpedoCam:()=>torpedoCamActive(state.difficulty),followDigit,setView,
+ applyHelmKeys:keySet=>applyHelmKeys(state,context(),keySet,.12),commands:{KeyP:scopeToggle,KeyF:takePhoto,KeyG:doPing,KeyR:silent},updateUI,persist,
 });
-function setPitchInversion(inverted){
- invertRovPitch=inverted;
- try{localStorage.setItem('quiet-depths-invert-rov-pitch',String(inverted));}catch{}
-}
-function openSettings(){held.clear();remapping=null;showShortcuts();$('settings-dialog').showModal();}
 $('open-settings').onclick=openSettings;$('briefing-settings').onclick=openSettings;
-$('settings-dialog').addEventListener('keydown',event=>{
- if(!remapping||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.code==='Tab')return;
- event.preventDefault();event.stopPropagation();
- const key=event.code;if(!allowedShortcut(key)){setShortcutStatus('Choose a letter, number, arrow, Space, Esc, bracket, minus or equals.');return;}
- const other=shortcutConflict(bindings,remapping,key);
- if(other){setShortcutStatus(keyLabel(key)+' is already assigned to '+shortcutActions[other]+'.');return;}
- const action=remapping;bindings[action]=key;remapping=null;saveShortcuts();showShortcuts();updateUI();
- document.querySelector(`#shortcut-list [data-shortcut="${action}"]`).focus();
- setShortcutStatus(shortcutActions[action]+' set to '+keyLabel(key)+'.');
-});
-const helmKeys=new Set(['KeyW','KeyA','KeyS','KeyD','Space','KeyC','KeyJ','rovPitchUp','rovPitchDown','rovLeft','rovRight','rovFaster','rovSlower','rovStop']);
-window.addEventListener('keydown',e=>{
- if(replay){
-  if(e.code==='Escape'){e.preventDefault();exitReplay();}
-  else if(e.code==='Tab'){e.preventDefault();$('replay-exit').focus();}
-  return;
- }
- if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('select,textarea,input:not([type="range"]),[contenteditable="true"]'))return;
- if(!patrolStarted||context().modal)return;
- const action=actionForKey(bindings,e.code,view);
- if(view==='orbit'){
-  if(e.code==='Escape'||action==='KeyV'){e.preventDefault();if(!e.repeat)changeOrbit();}
-  else if(action==='Escape'){e.preventDefault();if(!e.repeat)setPaused(!paused);}
-  else if(/^Digit[0-9]$/.test(e.code)&&torpedoCamActive(state.difficulty)){e.preventDefault();followDigit(Number(e.code.slice(5)));}
-  return;
- }
- if(action==='KeyV'){e.preventDefault();if(!e.repeat)changeOrbit();return;}
- if(action==='Escape'){e.preventDefault();if(!e.repeat)setPaused(!paused);return;}
- const stations={Digit1:'scope',Digit2:'sonar',Digit3:'chart',Digit4:'drone',Digit5:'tower',Digit6:'gun',Digit7:'photos'};
- if(stations[action]){e.preventDefault();if(!e.repeat)setView(stations[action]);return;}
- if(helmKeys.has(action)){e.preventDefault();if(canIssue(state,context())&&pilotEnabled()){held.press('keyboard:'+e.code,action);if(!e.repeat){applyHelmKeys(state,context(),keys.has('rovStop')?keys:new Set([action]),.12);updateUI();}}return;}
- if(!canIssue(state,context())||e.repeat)return;
- ({KeyP:scopeToggle,KeyF:takePhoto,KeyG:doPing,KeyR:silent})[action]?.();
-});
-window.addEventListener('keyup',e=>held.release('keyboard:'+e.code));
-window.addEventListener('blur',()=>{held.clear();if(patrolStarted&&!context().modal&&state.status==='patrol')setPaused(true);});
-document.addEventListener('visibilitychange',()=>{if(patrolStarted&&document.hidden){held.clear();setPaused(true);}});window.addEventListener('pagehide',persist);
 
 function updateTicker(notices){statusTicker.ports.tickerReading.send(notices.map(n=>({id:n.id,text:n.text,critical:!!n.critical})));}
 let lastLogHead=null,lastLogCount=-1,logSequence=0;
@@ -740,7 +688,7 @@ function updateUI(){
  if(!patrolStarted||replay)return;
  const s=state,env=environmentAt(s),m=MISSIONS.find(m=>m.id===s.mission),extract=s.phase==='extract',pickup=(extract||['intercept','seek-and-destroy','big-kahuna'].includes(s.mission))&&distance(s,s.home)<400,objective=objectiveState(s);
  if(view==='scope'&&s.systems.periscope===0)view='tower';
- status.pause=pauseReading(paused,keyLabel(bindings.Escape));
+ status.pause=pauseReading(paused,shortcuts.label('Escape'));
  document.querySelector('[data-view=drone]').classList.toggle('hidden',!s.difficulty.drone);
  missionBlock.ports.missionReading.send(missionReading(s,m,objective,extract,pickup));
  {const able=enabled=>canIssue(s,context())&&enabled();
@@ -757,7 +705,7 @@ function updateUI(){
 
  const drone=view==='drone',v=helmFor(s,view);
  status.helm=helmStatusText(s,throttlePercent(s.targetSpeed));
- {const reading=orbitToolsReading(s,view,paused,follow.follow,!!scene,keyLabel(bindings.KeyV));for(const tools of orbitViews)tools.ports.orbitReading.send(reading);}
+ {const reading=orbitToolsReading(s,view,paused,follow.follow,!!scene,shortcuts.label('KeyV'));for(const tools of orbitViews)tools.ports.orbitReading.send(reading);}
  compass.ports.compassReading.send({heading:v.heading,requested:v.targetHeading});
  helmCaption.ports.helmCaptionReading.send({drone,mode:drone?String(v.mode):''});
  {const steer=canIssue(s,context())&&pilotEnabled();
@@ -776,13 +724,13 @@ function updateUI(){
  world.style.filter=active?lensFilter(lensHealth):'';
  $('lens-water').style.opacity=active&&view==='scope'?String(1-lensHealth/100):'0';
  $('tactical').style.display=view==='sonar'||view==='chart'?'block':'none';$('scope-overlay').style.display=(view==='scope'||gun)&&active?'block':'none';$('scope-overlay').style.opacity='1';
- status.message=viewMessage(s,view,optical&&!active,keyLabel(bindings.KeyP));
+ status.message=viewMessage(s,view,optical&&!active,shortcuts.label('KeyP'));
  {const able=command=>canIssue(s,context())&&command.enabled();
   const reading={atScope:view==='scope',alignEnabled:able(periscopeOrders.center),
-   mast:{raised:!!s.scope,key:keyLabel(bindings.KeyP),enabled:able(periscopeOrders.mast),photoKey:keyLabel(bindings.KeyF),photoEnabled:able(periscopeOrders.photo)},
+   mast:{raised:!!s.scope,key:shortcuts.label('KeyP'),enabled:able(periscopeOrders.mast),photoKey:shortcuts.label('KeyF'),photoEnabled:able(periscopeOrders.photo)},
    zoom:{shown:['scope','tower','gun'].includes(view),readout:(view==='scope'?6*zoom:zoom).toFixed(zoom<2?1:0)+'×',inEnabled:able(periscopeOrders.zoomIn),outEnabled:able(periscopeOrders.zoomOut),binoculars:tower&&active}};
   for(const tools of periscopeTools)tools.ports.periscopeReading.send(reading);}
- gunTools.ports.gunToolsReading.send({shown:gun,fireKey:keyLabel(bindings.KeyJ),triggerEnabled:canIssue(s,context())&&gun&&active&&s.gun.ammo>0&&operatingFraction(s.systems.deckgun)>0,held:keys.has('KeyJ'),
+ gunTools.ports.gunToolsReading.send({shown:gun,fireKey:shortcuts.label('KeyJ'),triggerEnabled:canIssue(s,context())&&gun&&active&&s.gun.ammo>0&&operatingFraction(s.systems.deckgun)>0,held:keys.has('KeyJ'),
   aimEnabled:canIssue(s,context())&&gunToolOrders.aim.enabled(),sight:!operatingFraction(s.systems.deckgun)?'DECK GUN OFFLINE':`${s.gun.ammo} ROUNDS · ELEV ${s.gun.elevation.toFixed(1)}°`});
  const batteryAlert=s.watchWarnings.battery===2,alertOn=batteryAlert||s.pressureAlarm>0||seriousRepairs(s)||threats(s).length>0;
  redBeacon.ports.beaconReading.send({lit:alertOn,label:batteryAlert?'Red alert · Critical battery':alertOn?'Red alert':'Red alert off'});
@@ -802,7 +750,7 @@ function updateUI(){
  $('viewport').dataset.visibleBolt=String(!!scene?.boltVisible);
  const droneSounding=view==='drone'&&['remote','return'].includes(s.drone.mode),seabed=getSoundings(s,droneSounding);
  soundingsStrip.ports.soundingsReading.send(soundingsReading(seabed,droneSounding,env.wind));
- pingView.ports.pingReading.send(pingReading(s.pingCooldown,keyLabel(bindings.KeyG),canIssue(s,context())&&pingCommand.enabled()));
+ pingView.ports.pingReading.send(pingReading(s.pingCooldown,shortcuts.label('KeyG'),canIssue(s,context())&&pingCommand.enabled()));
  const lampContact=matchingBearing(s.convoy?.pin,s,s.time,s.contacts);
  const contactModels=s.contacts.map(c=>{const {range,bearing}=sonarReading(s,c);return{id:c.id,selected:selected===c.id,icon:c.identified?(c.kind==='escort'?'⌁':c.kind==='fishing'?'△':'◇'):c.kind==='sub'?'◆':'◌',title:c.label+(c.identified?' · '+c.name:''),detail:(c.fix?.source==='lamp'?'LAMP FIX · '+Math.round(s.time-c.fix.time)+' s old':c.id===lampContact?'POSSIBLE SUB · LAMP + PASSIVE':affiliation(c)||(c.kind==='sub'?'SUBMARINE':'UNCLASSIFIED'))+' · '+(range===null?'RANGE ?':(range/1000).toFixed(1)+' KM'),bearing:deg(relativeBearing(bearing,s.heading))+'° R'};});
  const tracks=s.torpedoTracks.map(t=>({id:String(t.id),text:'T'+t.id+' · Torpedo · '+Math.round(distance(s,t))+' m range · '+t.depth+' m depth · '+t.speed+' kn · '+(t.course===null?'Ping again for course':deg(t.course)+'° true')+(s.time-t.time>8?' · Last heard':'')}));
@@ -997,12 +945,12 @@ function updateExtras(s,env,v){
    suspicion:s.difficulty.showSuspicion?{text:suspicionLabel(s.alert,s.ships)+' '+Math.round(s.alert)+'%',danger:s.alert>40}:null});
  {const able=command=>canIssue(s,context())&&command.enabled(),d=s.drone;
   const reading={
-   tools:{shown:rov,deployEnabled:able(rovOrders.deploy),recallEnabled:able(rovOrders.recall),photoLabel:s.mission==='survey'?'SURVEY PHOTO':'PHOTO',photoKey:keyLabel(bindings.KeyF),photoEnabled:able(rovOrders.photo),keyHint:rov?rovKeyHint():''},
+   tools:{shown:rov,deployEnabled:able(rovOrders.deploy),recallEnabled:able(rovOrders.recall),photoLabel:s.mission==='survey'?'SURVEY PHOTO':'PHOTO',photoKey:shortcuts.label('KeyF'),photoEnabled:able(rovOrders.photo),keyHint:rov?shortcuts.rovKeyHint():''},
    monitor:{shown:!!ds.deployed&&!(compact&&rov&&d.mode==='remote'&&!ds.warning),danger:!!ds.outrunning,caution:!!ds.warning&&!ds.outrunning,
     text:ds.warning||`ROV ${d.mode==='return'?'RETURNING':'DEPLOYED'} · ${Math.round(ds.distance)} / 100 m · ${Math.round(d.battery)}% CHARGE`,recallEnabled:able(rovOrders.recall)},
    instruments:{shown:rov&&feedActive(s,'drone'),mode:'ROV '+d.mode.toUpperCase(),
     lines:[...(d.nosePitch===null?[]:['NOSE '+Math.abs(Math.round(d.nosePitch))+'° '+(d.nosePitch<0?'DOWN':'UP')]),`CHARGE ${Math.round(d.battery)}% · HULL ${Math.round(d.hull)}%`,`LINK ${Math.round(separation(s,d))} / 100 M`,`MOBILITY ${Math.round(d.mobility)}% · BUOYANCY ${Math.round(d.buoyancy)}%`]},
-   steering:{shown:rovTouch&&d.mode==='remote',text:(invertRovPitch?'Swipe up to pitch down':'Swipe up to pitch up')+' · swipe sideways to turn'}};
+   steering:{shown:rovTouch&&d.mode==='remote',text:(shortcuts.inverted()?'Swipe up to pitch down':'Swipe up to pitch up')+' · swipe sideways to turn'}};
   for(const tools of rovTools)tools.ports.rovReading.send(reading);}
  {const figure=(axis,n)=>axis==='heading'?deg(n)+'°':axis==='depth'?Math.round(n)+' m':n.toFixed(1)+' kn',axisReading=axis=>({actual:figure(axis,v[axis]),requested:axis==='speed'&&!rov?'THR '+Math.round(throttlePercent(v.targetSpeed))+'%':'REQ '+figure(axis,v['target'+axis[0].toUpperCase()+axis.slice(1)])});
   const min=rov?-3:-4,max=rov?10:17;

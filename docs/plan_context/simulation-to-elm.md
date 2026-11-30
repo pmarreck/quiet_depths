@@ -2395,6 +2395,37 @@ simulation goes, or the worker sends what they compute.
   tightened before that held: a click 5.1 px from the press, and a pinch
   on the paper.
 
+### Stage 3b built: keyboard input and shortcut remapping (2026-11-30)
+
+- `typescript/page-keys.ts` holds two parts.
+  - `shortcutSettings(storage)`: the bindings and the drone's pitch
+    inversion, read at start-up where app.js read them, with `label`,
+    `rovKeyHint`, `setInversion`, `assign`, `reset` and `save`.
+  - `pageKeys(page)`: the settings view's ports, choosing and remapping a
+    shortcut in the dialog, and the window's keys (replay keys, stations,
+    pause, the orbit camera and torpedo digits, held helm keys, one-shot
+    commands), plus blur, hiding the page and pagehide. The page hands in a
+    typed `KeysPage`.
+- The nine `keyLabel(bindings.X)` reads in `updateUI` became
+  `shortcuts.label('X')`, and the context and the drone's swipe text read
+  `shortcuts.inverted()`. `app.js` went from 1,033 to 981 lines and dropped
+  the six shortcut imports it no longer uses.
+- The move was proven the way 3a was (`logs/keys-equivalence.mjs`,
+  gitignored).
+  - **Setup:** the old start-up lines and keyboard block and the new
+    module each got fake storage, window, document, settings dialog and
+    Elm settings view, and the same seeded sequences of keys, keyups,
+    blurs, visibility changes, settings openings, orders and remap keys.
+  - **Result:** 4,000 trials and 41,774 events, with no difference in the
+    patrol, held keys, storage, bindings, inversion, hint, labels or page
+    calls.
+  - **The harness is not blind:** nine broken modules each fail it.
+- Permanent coverage is `tests/page-keys.test.mjs`: eleven deterministic
+  tests. Eight of the nine broken modules fail them. The ninth reverses
+  storing the bindings and re-sending the pause key. Those are two
+  synchronous, independent writes, so that order is deliberately not
+  pinned.
+
 ## The toast's timing, proved in milliseconds (2026-11-29)
 
 A side agent noted that an earlier change of mine loosened the toast check:

@@ -5,7 +5,6 @@ Until the simulation cutover to Elm, every gameplay feature or fix that touches 
 
 ## Fast, deterministic checks (owner, 2026-11-29)
 
-- [x] Audit the browser checks for other checks that skip themselves: the phone's notices paged only if they overflowed; they overflow by construction (the convoy's lamp hail), so the check now requires it, waiting up to 60 s, and always pages; no other condition skips a check (context: docs/plan_context/simulation-to-elm.md, "The newer toast's rule, moved to Node under a fake clock"; done 2026-11-29 16:55 EST).
 - [x] Our own CI with a persistent store (owner, 2026-11-29: "please have mechatron-prime set one up so that we can cache our own builds"): quiet_depths builds every push on Mechatron Prime (.mechatron-prime/targets: the complete gate and the Elm checks; webhook provisioned; README badge), whose Thelio store persists, so its first run took 24 s on outputs already built; GitHub Actions still deploys Pages, and a cache those runs can read is with the mechatron-prime agent (done 2026-11-29 22:40 EST; commit 7fe750b).
 - [x] Cover the whole game's backup in a browser before app.js stage 2 moves it: the briefing check exports the game, changes it, imports the backup after its question, and requires the reload to restore the patrol and the slots; its seeded captain records now carry 32-hex patrol ids as the game makes them, which the backup's import requires (done 2026-11-29 22:45 EST).
 
@@ -25,7 +24,7 @@ Until the simulation cutover to Elm, every gameplay feature or fix that touches 
 	- [x] The canvases: the sonar display, hydrophone trace, chart, periscope reticle and gun sight as typescript/page-canvas.ts, typed against typescript/page-world.ts (the page's own world, a schema with its type inferred, held to the Elm worker's worlds by tests/page-world.test.mjs and the recorded play); old and new draw identically in 16,510 drawings, three broken canvases each differ (context: docs/plan_context/simulation-to-elm.md, "Stage 1 built"; done 2026-11-29 22:15 EST).
 	- [x] Save transfers and slots as typescript/page-saves.ts, given the page through a typed SavesPage; the whole-game backup gained browser coverage first, and three broken modules each fail it (context: docs/plan_context/simulation-to-elm.md, "Stage 2 built"; done 2026-11-29 23:05 EST).
 	- [x] Pointer input (drags, chart clicks, touch, wheel, gestures, held step buttons) as typescript/page-pointer.ts, proven equal to the old handlers over 45,053 events and covered by tests/page-pointer.test.mjs; eight broken modules fail both (context: docs/plan_context/simulation-to-elm.md, "Stage 3a built"; done 2026-11-29 23:45 EST).
-	- [ ] Keyboard input and shortcut remapping as a typed module, proven and covered the same way.
+	- [x] Keyboard input and shortcut remapping as typescript/page-keys.ts, proven equal to the old code over 41,774 events and covered by tests/page-keys.test.mjs (context: docs/plan_context/simulation-to-elm.md, "Stage 3b built"; done 2026-11-30 00:45 EST).
 	- [ ] The frame loop and updateUI's readings, leaving a small typed entry module; settle the replay frames' World shape.
 
 ## Optional follow-ups, independent of the Elm migration

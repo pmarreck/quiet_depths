@@ -53,5 +53,5 @@ test('the controls are drawn by their Elm view, started per group where the page
 test('each order does what its button did, and Pause takes focus once the tools are drawn', () => {
   assert.ok(app.includes(" if(kind==='toggle')changeOrbit();\n else if(kind==='pause')setPaused(!paused);\n else if(kind==='zoomIn'&&orbit)zoomOrbit(1/1.2);\n else if(kind==='zoomOut'&&orbit)zoomOrbit(1.2);\n else if(kind==='follow')followDigit(digit);"));
   assert.ok(app.includes("requestAnimationFrame(()=>document.getElementById('orbit-pause')?.focus({preventScroll:true}));"));
-  assert.ok(app.includes(' {const reading=orbitToolsReading(s,view,paused,follow.follow,!!scene,keyLabel(bindings.KeyV));for(const tools of orbitViews)tools.ports.orbitReading.send(reading);}'));
+  assert.ok(app.includes(' {const reading=orbitToolsReading(s,view,paused,follow.follow,!!scene,shortcuts.label(\'KeyV\'));for(const tools of orbitViews)tools.ports.orbitReading.send(reading);}'));
 });
