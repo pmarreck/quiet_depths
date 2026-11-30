@@ -3097,3 +3097,7 @@ is absent. Controls remove every criterion and sinking field, check the old
 arities, and round-trip distinct custom values through the catalog's independently
 checked encoder. The focused run passes all 38 tests. Mutation campaign targets
 are updated and their complete inventory still validates.
+
+The complete ./test gate passes 828 Node tests and all eight browser checks,
+with strict TypeScript and Elm formatting/review clean. Implementation:
+4318005. No behavior assertion was removed when its helper moved to the facade.
