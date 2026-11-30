@@ -5,8 +5,9 @@
   # The Elm compiler: the elm-compiler fork, upstream's 0.19.4 beta with its fixes (solver crashes
   # reported as type errors, the extensible-record unification that ran out of memory on this
   # game, recursive functions generated again, robust build caches, parameterized function aliases
-  # in annotations that crashed the type checker). It reports 0.19.4.
-  inputs.elm-compiler.url = "github:pmarreck/elm-compiler/631b726e6b8aa30610061f9af0265b275eaf253a";
+  # in annotations that crashed the type checker, an import of a type and of an alias to it taken
+  # as ambiguous). It reports 0.19.4.
+  inputs.elm-compiler.url = "github:pmarreck/elm-compiler/6da8e0e1e528584a528f1a143fadfb4a6a601c61";
   outputs = { self, nixpkgs, performance-profile, elm-compiler }: let
     systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
     each = nixpkgs.lib.genAttrs systems;
