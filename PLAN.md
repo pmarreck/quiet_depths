@@ -6,7 +6,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 ## Fast, deterministic checks (owner, 2026-11-29)
 
 - [x] Qualify linear extraction-reading work over independent ship and photograph axes; the deterministic tests and quadratic control pass, and full ./test passes 842 Node tests and all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Extraction reading growth"; done 2026-11-30 17:12 EST).
-- [ ] Owner decision: approve the two initial extraction-reading performance anchors, or leave their histories unbaselined; measurements and control are ready, and approval was requested while independent work continues (context: docs/plan_context/simulation-to-elm.md, "Extraction reading growth").
+- [x] Accept the two extraction-reading anchors after your answer "Approve both baselines"; fresh ship and photograph runs pass their declared and historical bounds (context: docs/plan_context/simulation-to-elm.md, "Extraction reading growth"; done 2026-11-30 18:06 EST).
+- [ ] Owner decision: approve the firing-bearing performance anchor or leave it unbaselined; its N-contact counts and quadratic control are ready, and approval was requested (context: docs/plan_context/simulation-to-elm.md, "Weapon readings from the worker").
 
 
 ## Playtest fixes (owner feedback 2026-11-27)
@@ -15,6 +16,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 
 ## Elm migration
+
+- [x] Retire six TypeScript modules outside the page runtime import graph, preserve their type contracts, and validate all mutation campaign test targets; full ./test passes 831 Node tests and all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Retiring rules outside the page import closure"; done 2026-11-30 18:11 EST; commit e93374c).
 
 - [x] Move ROV launch eligibility into worker readings, retire the unused TypeScript boat and drone engine, and restore imported sessions through the worker; four backup regressions fail before the fix and pass after it, and full ./test passes 843 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "ROV launch readings from the worker"; done 2026-11-30 17:55 EST; commit 33dff05).
 
@@ -25,8 +28,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 		- [ ] Once the number rules make NaN and negative zero impossible, remove the simulation's emulations of JavaScript's NaN and signed-zero handling (Sim.Math's notLess, isZero, max, min, abs, truthy and their uses), returning to Elm's operators (owner 2026-11-29: "remove our workarounds"; the fork's fixes cover none of them; context: docs/plan_context/numerics.md, "Pinning the fork's 0.19.4 beta").
 	- [x] Port sim.ts and switch the game loop and saves; the TypeScript engine and fallback are removed, and both worker transports retain replay and save coverage (context: docs/plan_context/simulation-to-elm.md, "The switch"; done 2026-11-30 16:35 EST; commit 885f4a5).
 	- [ ] The cutover (owner 2026-11-30 13:04 EST: "Let's do the cutover"; tests ported too), in five stages (context: docs/plan_context/simulation-to-elm.md, "The cutover"):
-		- [x] A synchronous Elm-backed test facade with the TypeScript simulation's names and call shape: tests/elm-sim.mjs, with module functions in tests/elm-modules.mjs (context: docs/plan_context/simulation-to-elm.md, "Stage 2 built"; done 2026-11-30 14:50 EST).
-		- [x] Port the 54 behavior-test files to the facade: all 470 tests pass on Elm with each file's count unchanged, two assertions adapted to what the Elm world can show, three broken facades each caught (145, 15 and 100 failures); the owner's two playtest saves play two minutes identically on both simulations, pinned for Elm (context: docs/plan_context/simulation-to-elm.md, "Stage 2 built"; done 2026-11-30 14:50 EST).
 		- [x] Freeze the 40 comparison files into recorded inputs and TypeScript-verified answers, replayed against Elm. Answer: recorded on branch cutover-goldens (12b8545; 201 replay tests pass on Elm, about 30 MB); the owner chose to leave it unmerged on that branch (2026-11-30 16:02 EST), since the answers carry this Node's Math results and the owner's core_math_wasm will invalidate most of them; it can still check Elm locally during the cutover (context: docs/plan_context/simulation-to-elm.md, "The goldens stay on their branch"; done 2026-11-30 16:05 EST).
 		- [ ] Page readings from the worker: remove the page's calls into simulation rules; extraction, weapon and ROV launch readings now use worker snapshots, checked against captured TypeScript answers (context: docs/plan_context/simulation-to-elm.md, "Extraction readings from the worker").
 		- [ ] Finish deleting unused TypeScript rules and their original comparison tests as page readings move; the patrol engine and adapter fallback are removed. Delete the rest of the TypeScript simulation, the adapter's TypeScript mode and the dual-change rule; the owner's playtest recording joins the corpus first if they kept one.

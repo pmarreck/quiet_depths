@@ -2914,16 +2914,20 @@ are 1.975, 1.987 and 1.994; photograph ratios are all 2. The quadratic control
 uses 6341 and 24965 steps at 32 and 64. These are bounded growth checks, not a
 claim about all work or a proof of asymptotic complexity.
 
-The existing contact_rows history passes. New histories are UNBASELINED and
-await owner-approved initialization; no anchor has been accepted by the agent:
+The initial observations were UNBASELINED. You approved both exact runs on
+2026-11-30 ("Approve both baselines"):
 
 - extraction_ships: 85c30cf8e3ae81c4fee82e22036762b2-extraction_ships
 - extraction_photos: ce8ca53f827c45a1c2a062715125f2af-extraction_photos
 
-The approval question is pending. This holds only historical acceptance;
-independent migration work continues. Full ./test passes 842 Node tests and
-all eight browser checks. The extraction-reading implementation is commit
-3d8d371, pushed with exact-commit Mechatron CI passing.
+The approvals create epochs 5e4e05302a6379fc6cfe80df548e3089-approve
+(ships) and 39bf56a89d93304ffd74844d57c1e7cb-approve (photographs). Fresh
+seed-31 observations 576f47e9582fb0770e0c26cdda1a3d3b-extraction_ships and
+e3a48d01701225e8272c1732c00d5eaf-extraction_photos both PASS declared and
+historical bounds, with the original counts unchanged. The extraction growth
+change passed 842 Node tests and all eight browser checks. Implementation:
+3d8d371; growth controls: b7d8f26. Both commits passed exact-commit Mechatron
+CI and GitHub Pages deployment.
 
 ## Weapon readings from the worker
 
@@ -3029,3 +3033,8 @@ Perl. A control naming one valid and one absent test was accepted before the
 fix and is rejected afterward; valid lists are accepted without changing the
 source. Historical kill counts remain historical, and old source files that
 have retired are reported explicitly by dry runs.
+
+The retirement increment e93374c passes the full ./test gate: 831 Node tests
+and all eight browser checks. The focused retained behavior/geometry checks
+pass 117 tests, and the target-guard/data checks pass six more. No historical
+mutation campaign was reclassified as caught or rerun to claim a new score.
