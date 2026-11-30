@@ -1,4 +1,4 @@
-T=tests/sim-weather.test.mjs; E=elm/Sim/Environment.elm
+T="tests/sim-weather.test.mjs"; E=elm/Sim/Environment.elm
 m $E 's/    19830604/    19830605/' default-seed "$T"
 m $E 's/toFloat \(Bitwise.shiftRightZfBy 0 \(M.toInt32 seed\)\)/toFloat (M.toInt32 seed)/' unsigned "$T"
 m $E 's/hash01 seed 750 \* 4/hash01 seed 751 * 4/' random-hour "$T"

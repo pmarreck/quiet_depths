@@ -1,4 +1,4 @@
-T=tests/sim-mission-objective.test.mjs; O=elm/Sim/MissionObjective.elm
+T="tests/recon-photos.test.mjs tests/convoy-tracking.test.mjs tests/rescue-operation.test.mjs tests/operations.test.mjs tests/early-end.test.mjs"; O=elm/Sim/MissionObjective.elm
 m $O 's/\|> Maybe.map \(.hull >> M.isZero\)/|> Maybe.map (.hull >> (\\h -> h < 1))/' sunk-threshold "$T"
 m $O 's/                \|> Maybe.withDefault False\n/                |> Maybe.withDefault True\n/' missing-counts-sunk "$T"
 m $O 's/\( M.notLess \(toFloat \(List.length state.photos\)\) state.patrol.photoGoal, state \)/( state.patrol.photoGoal < toFloat (List.length state.photos), state )/' photo-goal-edge "$T"

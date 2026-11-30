@@ -1,4 +1,4 @@
-T=tests/sim-recon.test.mjs; RC=elm/Sim/Recon.elm; RP=elm/Sim/ReconPasses.elm; RS=elm/Sim/ReconSaves.elm
+T="tests/sim-recon.test.mjs"; RC=elm/Sim/Recon.elm; RP=elm/Sim/ReconPasses.elm; RS=elm/Sim/ReconSaves.elm
 m $RC 's/uplinkDepth =\n    15/uplinkDepth =\n    14/' uplink-depth "$T"
 m $RC 's/receiveDepth =\n    30/receiveDepth =\n    29/' receive-depth "$T"
 m $RC 's/cooldown =\n    480/cooldown =\n    470/' cooldown "$T"

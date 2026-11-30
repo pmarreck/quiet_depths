@@ -25,7 +25,7 @@ test('the patrol window closes strictly after its limit',()=>{
 });
 
 test('the Elm patrol definition supplies the windows and search timing used by the rules and the player guide',async()=>{
- const {patrolTiming}=await import('../src/mission-objective.js');
+ const {patrol:patrolTiming}=await import('../typescript/mission-catalog.ts');
  const {patrolSearch:{approachProgress}}=await import('./elm-modules.mjs');
  assert.deepEqual(patrolTiming,{standardWindow:1800,longerWindow:5400,protectedTransit:1200,searchSeconds:180});
  const area=(activeSeconds,protectedTime)=>({x:0,y:0,radius:500,targets:[],recognized:[],located:false,activeSeconds,protectedTime});

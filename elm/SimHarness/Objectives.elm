@@ -18,6 +18,7 @@ import Sim.Site as Site
 import Sim.Vessel as Vessel
 import Sim.WreckSurvey as WreckSurvey
 import SimHarness.Codec exposing (andMap, arg, call1, call2, call3, flag, vesselKind)
+import SimHarness.Criteria as Criteria
 
 
 listener : D.Decoder (ConvoyTracking.Listener {} {})
@@ -79,6 +80,11 @@ siteKind =
 
 rescue : D.Decoder PatrolCriteria.RescueCriteria
 rescue =
+    D.oneOf [ Criteria.rescue, rescueName ]
+
+
+rescueName : D.Decoder PatrolCriteria.RescueCriteria
+rescueName =
     D.string
         |> D.andThen
             (\name ->
@@ -96,38 +102,7 @@ rescue =
 
 encodeRescue : PatrolCriteria.RescueCriteria -> E.Value
 encodeRescue c =
-    E.object
-        [ ( "closestRange", E.float c.closestRange )
-        , ( "farthestRange", E.float c.farthestRange )
-        , ( "depthTolerance", E.float c.depthTolerance )
-        , ( "fastestKnots", E.float c.fastestKnots )
-        , ( "assessmentSeconds", E.float c.assessmentSeconds )
-        , ( "transferSeconds", E.float c.transferSeconds )
-        , ( "returnSeconds", E.float c.returnSeconds )
-        , ( "emptySiteChance", E.float c.emptySiteChance )
-        , ( "fewestSurvivors", E.int c.fewestSurvivors )
-        , ( "survivorSpread", E.int c.survivorSpread )
-        , ( "casualtyClockStart", E.float c.casualtyClockStart )
-        , ( "firstLossDelay", E.float c.firstLossDelay )
-        , ( "firstLossSpread", E.float c.firstLossSpread )
-        , ( "laterLossDelay", E.float c.laterLossDelay )
-        , ( "laterLossSpread", E.float c.laterLossSpread )
-        , ( "sinking"
-          , c.sinking
-                |> Maybe.map
-                    (\s ->
-                        E.object
-                            [ ( "startDepth", E.float s.startDepth )
-                            , ( "settleSeconds", E.float s.settleSeconds )
-                            , ( "foundersAfter", E.float s.foundersAfter )
-                            , ( "foundersSpread", E.float s.foundersSpread )
-                            , ( "sinkRate", E.float s.sinkRate )
-                            , ( "lostBelow", E.float s.lostBelow )
-                            ]
-                    )
-                |> Maybe.withDefault E.null
-          )
-        ]
+    E.object (PatrolCriteria.rescueFields c)
 
 
 mission : D.Decoder PatrolMission.Mission
@@ -223,17 +198,20 @@ criteriaAt n =
 function : String -> Maybe (D.Decoder E.Value)
 function name =
     case name of
+        "rescueOperation.readCriteria" ->
+            Just (D.map encodeRescue (arg 0 Criteria.rescue))
+
         "reconPhotos.photoGoal" ->
-            Just (call1 D.float E.int (\roll -> ReconPhotos.photoGoal roll PatrolCriteria.merchantPhotos))
+            Just (D.map2 (\roll c -> E.int (ReconPhotos.photoGoal roll c)) (arg 0 D.float) (Criteria.at 1 Criteria.photo PatrolCriteria.merchantPhotos))
 
         "reconPhotos.framed" ->
-            Just (call1 D.float E.bool (\offset -> ReconPhotos.framed offset PatrolCriteria.merchantPhotos))
+            Just (D.map2 (\offset c -> E.bool (ReconPhotos.framed offset c)) (arg 0 D.float) (Criteria.at 1 Criteria.photo PatrolCriteria.merchantPhotos))
 
         "convoyTracking.trackingGoal" ->
-            Just (call1 D.float E.int (\roll -> ConvoyTracking.trackingGoal roll PatrolCriteria.convoyTracking))
+            Just (D.map2 (\roll c -> E.int (ConvoyTracking.trackingGoal roll c)) (arg 0 D.float) (Criteria.at 1 Criteria.tracking PatrolCriteria.convoyTracking))
 
         "convoyTracking.trackingConvoy" ->
-            Just (call1 listener E.bool (\s -> ConvoyTracking.trackingConvoy s PatrolCriteria.convoyTracking))
+            Just (D.map2 (\s c -> E.bool (ConvoyTracking.trackingConvoy s c)) (arg 0 listener) (Criteria.at 1 Criteria.tracking PatrolCriteria.convoyTracking))
 
         "wreckSurvey.scanRate" ->
             Just (D.map2 (\pass c -> E.float (WreckSurvey.scanRate pass c)) (arg 0 surveyPass) (criteriaAt 1))
@@ -253,7 +231,11 @@ function name =
 
         "rescueOperation.casualtyDepth" ->
             Just
-                (D.map3 (\age roll resting -> E.float (Rescue.casualtyDepth age roll sinking resting)) (arg 0 D.float) (arg 1 D.float) (arg 2 D.float))
+                (D.oneOf
+                    [ D.map4 (\age roll rules resting -> E.float (Rescue.casualtyDepth age roll rules resting)) (arg 0 D.float) (arg 1 D.float) (arg 2 Criteria.sinking) (arg 3 D.float)
+                    , D.map3 (\age roll resting -> E.float (Rescue.casualtyDepth age roll sinking resting)) (arg 0 D.float) (arg 1 D.float) (arg 2 D.float)
+                    ]
+                )
 
         "rescueOperation.initialSurvivors" ->
             Just (call3 D.float D.float rescue E.int Rescue.initialSurvivors)

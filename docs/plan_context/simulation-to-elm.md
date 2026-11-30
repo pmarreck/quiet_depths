@@ -3073,3 +3073,27 @@ The full ./test gate passes 830 Node tests and all eight browser checks, with
 strict TypeScript, Elm formatting/review, and the generated-catalog comparison
 clean. Implementation: 7f3fac5. The first fixture failure was corrected in the
 captured inputs, preserving the save and world validators.
+
+## Retiring objective rule leaves
+
+With mission and operation readings in the worker, the page no longer imports
+TypeScript convoy tracking, mission objective evaluation, photographic credit
+or rescue rules. Those four implementations and their source stubs are removed.
+The retained world type uses the tracking listener's copied interface, checked
+by the TypeScript compiler against the unchanged worktree with omission controls.
+
+All existing photo, tracking and rescue behavior assertions remain. Their rule
+calls now use the Elm facade, including caller-supplied criterion and sinking
+records. The facade keeps the generated mission catalog objects' identity;
+Elm selects a rescue's rules, and a generic record lookup returns the matching
+catalog object. The original dedicated mission-objective comparison and the
+photo/tracking/rescue comparison blocks are retired with their implementations.
+Survey and periscope geometry comparisons remain in place.
+
+The harness accepts full criterion records while preserving the old scalar
+arities and named rescue inputs used by the frozen oracles. A supplied record
+with a missing field is rejected; defaults apply only when a legacy argument
+is absent. Controls remove every criterion and sinking field, check the old
+arities, and round-trip distinct custom values through the catalog's independently
+checked encoder. The focused run passes all 38 tests. Mutation campaign targets
+are updated and their complete inventory still validates.

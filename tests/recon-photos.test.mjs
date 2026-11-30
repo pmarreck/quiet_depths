@@ -1,3 +1,4 @@
+import * as elmModules from './elm-modules.mjs';
 import {createGame,photograph} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,7 +40,7 @@ test('the seeded photograph goal is two or three ships',()=>{
 
 test('the Elm mission definition supplies the framing and goal used by the rule and the field guide',async()=>{
  const {MISSIONS}=await import('../src/missions.js');
- const {framed,photoCriteria,photoGoal}=await import('../src/recon-photos.js');
+ const {framed,photoCriteria,photoGoal}=elmModules.reconPhotos;
  const {readFile}=await import('node:fs/promises');
  const c=photoCriteria,recon=MISSIONS.find(m=>m.id==='recon');
  assert.deepEqual(recon.objective,{kind:'photographs',framingDegrees:5,fewestPhotos:2,goalSpread:2});

@@ -16,7 +16,7 @@ import type {updateRecon} from './recon.ts';
 import type {applyReconPacket} from './track-estimates.ts';
 import type {CombatWorld} from './combat-types.ts';
 import type {updateAcoustics} from './acoustics.ts';
-import type {trackingConvoy} from './convoy-tracking.ts';
+import type {TrackingListener} from './tracking-types.ts';
 import type {observeTorpedo} from './torpedo-watch.ts';
 import type {activeVolleys} from './fleet-action.ts';
 import type {photoArchive} from './photos.ts';
@@ -50,7 +50,7 @@ type Slices = [
   Slice<typeof searchClue>, Slice<typeof updateConvoyRaid>, Slice<typeof updateLamp>, Slice<typeof updateAlliedWatch>,
   Slice<typeof resolveConvoyCharge>, Slice<typeof convoyLosses>, Slice<typeof validAlliedWatch>, HullContactPatrol,
   Slice<typeof updateRecon>, Slice<typeof applyReconPacket>, CombatWorld,
-  Slice<typeof updateAcoustics>, Slice<typeof trackingConvoy>,
+  Slice<typeof updateAcoustics>, TrackingListener,
   Slice<typeof observeTorpedo>, Slice<typeof activeVolleys>, Slice<typeof photoArchive>, Slice<typeof scopeWashed>,
   Slice<typeof hearWreck>,
 ];

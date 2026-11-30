@@ -1,4 +1,4 @@
-T=tests/sim-fleet.test.mjs; A=elm/Sim/FleetAction.elm; H=elm/Sim/FleetTheater.elm; V=elm/Sim/FleetVolleys.elm; S=elm/Sim/FleetActionSaves.elm
+T="tests/sim-fleet.test.mjs"; A=elm/Sim/FleetAction.elm; H=elm/Sim/FleetTheater.elm; V=elm/Sim/FleetVolleys.elm; S=elm/Sim/FleetActionSaves.elm
 m $A 's/if target.hull <= 0 then\n(\s+)0\n/if target.hull < 0 then\n${1}0\n/' sunk-target-damage "$T"
 m $A 's/M.max 0 \(target.hull - aimed.damage\)/(target.hull - aimed.damage)/' hull-floor "$T"
 m $A 's/\(3000 \+ round \* 64 \+ n\)/(3000 + round * 63 + n)/' round-stride "$T"

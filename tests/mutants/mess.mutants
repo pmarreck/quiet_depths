@@ -1,4 +1,4 @@
-T=tests/sim-mess-watch.test.mjs; W=elm/Sim/MessWatch.elm
+T="tests/sim-mess-watch.test.mjs"; W=elm/Sim/MessWatch.elm
 m $W 's/\(a.y - b.y\) <= 2000/(a.y - b.y) < 2000/' nearby-edge "$T"
 m $W 's/\(a.y - b.y\) <= 2000/(a.y - b.y) <= 1990/' nearby-range "$T"
 m $W 's/    90\n/    89\n/' watch-seconds "$T"

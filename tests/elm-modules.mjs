@@ -6,6 +6,8 @@
 // TypeScript changes them here too, from the parts the harness returns.
 import {call, elmFunction, inPlace, overlay} from './elm-sim.mjs';
 import {refreshChanged} from '../src/world-mirror.js';
+import {MISSIONS} from '../src/missions.js';
+import {isDeepStrictEqual} from 'node:util';
 
 // Lays a reply's world fields over `s`, passing over the outboxes, which the
 // functions here never fill.
@@ -319,3 +321,30 @@ Object.assign(earlyEnd, {
     return text;
   },
 });
+
+
+const objective = id => MISSIONS.find(m => m.id === id).objective;
+export const reconPhotos = {
+  photoCriteria: objective('recon'),
+  photoGoal: elmFunction('reconPhotos.photoGoal'),
+  framed: elmFunction('reconPhotos.framed'),
+};
+export const convoyTracking = {
+  trackingCriteria: objective('shadow'),
+  trackingGoal: elmFunction('convoyTracking.trackingGoal'),
+  trackingConvoy: elmFunction('convoyTracking.trackingConvoy'),
+};
+const rescueDefinitions = MISSIONS.filter(m => m.objective.kind === 'rescue').map(m => m.objective);
+export const rescueOperation = {
+  underseaRescue: objective('undersea-rescue'), surfaceRescue: objective('surface-rescue'),
+  rescueCriteriaFor: (kind = null) => {
+    const result = call('rescueOperation.rescueCriteriaFor', kind);
+    const definition = rescueDefinitions.find(({kind: _, ...fields}) => isDeepStrictEqual(fields, result));
+    if (!definition) throw new Error('The selected rescue criteria are absent from the mission catalog');
+    return definition;
+  },
+  stationKeeping: elmFunction('rescueOperation.stationKeeping'),
+  initialSurvivors: elmFunction('rescueOperation.initialSurvivors'),
+  nextLossDelay: elmFunction('rescueOperation.nextLossDelay'),
+  casualtyDepth: elmFunction('rescueOperation.casualtyDepth'),
+};

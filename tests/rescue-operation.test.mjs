@@ -63,7 +63,7 @@ test('assessment, transfers and the team’s return take the recorded times',()=
 test('the Elm mission definitions supply the rescue criteria used by the briefings, rules and progress text',async()=>{
  const {MISSIONS}=await import('../src/missions.js'),{objectiveState}=await import('../src/mission-panel.js');
  const {readFile}=await import('node:fs/promises');
- const {rescueCriteriaFor,stationKeeping,surfaceRescue,underseaRescue}=await import('../src/rescue-operation.js');
+ const {rescueCriteriaFor,stationKeeping,surfaceRescue,underseaRescue}=elmModules.rescueOperation;
  const team={assessmentSeconds:22,transferSeconds:9,returnSeconds:9,closestRange:30,fastestKnots:.6,
   emptySiteChance:.08,fewestSurvivors:8,survivorSpread:8,casualtyClockStart:240,firstLossDelay:145,firstLossSpread:90,laterLossDelay:105,laterLossSpread:110};
  const undersea=MISSIONS.find(m=>m.id==='undersea-rescue'),surface=MISSIONS.find(m=>m.id==='surface-rescue');
@@ -108,7 +108,7 @@ test('survivor counts and casualty deadlines follow the recorded seeded formulas
 });
 
 test('survivor counts and loss timing follow whatever rescue criteria they are given',async()=>{
- const {initialSurvivors,nextLossDelay,underseaRescue:c}=await import('../src/rescue-operation.js');
+ const {initialSurvivors,nextLossDelay,underseaRescue:c}=elmModules.rescueOperation;
  assert.equal(initialSurvivors(.07,.5,c),0);assert.equal(initialSurvivors(.08,0,c),8);assert.equal(initialSurvivors(.5,.999,c),15);
  assert.equal(initialSurvivors(.15,.5,{...c,emptySiteChance:.2}),0);
  assert.equal(initialSurvivors(.5,.5,{...c,fewestSurvivors:3,survivorSpread:4}),5);
@@ -141,7 +141,7 @@ test('the surface casualty settles, founders after a seeded delay, and takes the
 });
 
 test('a sinking casualty follows whatever sinking record it is given',async()=>{
- const {casualtyDepth,surfaceRescue}=await import('../src/rescue-operation.js');
+ const {casualtyDepth,surfaceRescue}=elmModules.rescueOperation;
  const sink=surfaceRescue.sinking;
  assert.equal(casualtyDepth(0,.5,sink,80),2);
  assert.equal(casualtyDepth(500,.5,sink,80),3);

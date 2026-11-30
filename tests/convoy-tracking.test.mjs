@@ -1,3 +1,4 @@
+import * as elmModules from './elm-modules.mjs';
 import {createGame,step,save,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,7 +46,7 @@ test('the seeded tracking goal is 150 to 240 seconds in 30-second steps',()=>{
 
 test('the Elm mission definition supplies the tracking criteria, and the rule follows them exactly',async()=>{
  const {MISSIONS}=await import('../src/missions.js');
- const {trackingConvoy,trackingCriteria,trackingGoal}=await import('../src/convoy-tracking.js');
+ const {trackingConvoy,trackingCriteria,trackingGoal}=elmModules.convoyTracking;
  const c=trackingCriteria,shadow=MISSIONS.find(m=>m.id==='shadow');
  assert.deepEqual(shadow.objective,{kind:'track',listeningRange:4000,quieterThan:27,deeperThan:15,shortestGoal:150,goalStep:30,goalSteps:4});
  assert.equal(c,shadow.objective);
