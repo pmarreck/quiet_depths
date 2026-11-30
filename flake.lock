@@ -40,17 +40,17 @@
         "performance-profiling": "performance-profiling"
       },
       "locked": {
-        "lastModified": 1795960223,
-        "narHash": "sha256-bmf5MGWt4YfPVfO47fz4RGcn7ilvFN0LWq8iBauQH0g=",
+        "lastModified": 1796020281,
+        "narHash": "sha256-3Jc3B4x1mxvm1cTn5eFdu5j62aRym8KtmVyc9zHKOyA=",
         "owner": "pmarreck",
         "repo": "elm-compiler",
-        "rev": "ea649f37c1a588969e9f7d814f23925562f846c1",
+        "rev": "631b726e6b8aa30610061f9af0265b275eaf253a",
         "type": "github"
       },
       "original": {
         "owner": "pmarreck",
         "repo": "elm-compiler",
-        "rev": "ea649f37c1a588969e9f7d814f23925562f846c1",
+        "rev": "631b726e6b8aa30610061f9af0265b275eaf253a",
         "type": "github"
       }
     },

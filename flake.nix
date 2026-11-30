@@ -4,8 +4,9 @@
   inputs.performance-profile.url = "github:pmarreck/performance_profiling/ecf713b81a74a51f76719bf9debc44fe23a0b331";
   # The Elm compiler: the elm-compiler fork, upstream's 0.19.4 beta with its fixes (solver crashes
   # reported as type errors, the extensible-record unification that ran out of memory on this
-  # game, recursive functions generated again, robust build caches). It reports 0.19.4.
-  inputs.elm-compiler.url = "github:pmarreck/elm-compiler/ea649f37c1a588969e9f7d814f23925562f846c1";
+  # game, recursive functions generated again, robust build caches, parameterized function aliases
+  # in annotations that crashed the type checker). It reports 0.19.4.
+  inputs.elm-compiler.url = "github:pmarreck/elm-compiler/631b726e6b8aa30610061f9af0265b275eaf253a";
   outputs = { self, nixpkgs, performance-profile, elm-compiler }: let
     systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
     each = nixpkgs.lib.genAttrs systems;
