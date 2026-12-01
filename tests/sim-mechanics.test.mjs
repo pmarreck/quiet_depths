@@ -7,7 +7,7 @@ import {elm, sameResults, seeded} from './sim-harness.mjs';
 
 const nums = random => [0, -0, 1, -1, 359.999, 360, 540, -540, 1e6, NaN, ...Array.from({length: 600}, () => (random() - .5) * 2000)];
 
-test('Elm mechanics geometry, random draws and the log match the TypeScript', async () => {
+test('Elm mechanics geometry matches the renderer', async () => {
   const random = seeded(81), n = nums(random), pt = () => ({x: (random() - .5) * 9000, y: (random() - .5) * 9000, depth: random() * 300});
   const triples = n.map(v => [v, (random() - .5) * 100, 50 + random() * 100]).concat([[NaN, 0, 1], [5, 10, 0], [-0, 0, 1]]);
   sameResults(await elm('mechanics.clamp', triples), triples.map(([v, a, b]) => mech.clamp(v, a, b)));
@@ -18,23 +18,10 @@ test('Elm mechanics geometry, random draws and the log match the TypeScript', as
   sameResults(await elm('mechanics.bearing', points), points.map(([a, b]) => mech.bearing(a, b)));
   sameResults(await elm('mechanics.distance', points), points.map(([a, b]) => mech.distance(a, b)));
   sameResults(await elm('mechanics.separation', points), points.map(([a, b]) => mech.separation(a, b)));
-  // Sixty draws in sequence from awkward saved states: zero, negative,
-  // fractional and beyond 32 bits. The state compares as JavaScript's | 0.
-  const draws = [];
-  for (const start of [0, 1, -1, 2 ** 31, 2 ** 32 + 5, 1.5, -123456789, 4294967295, ...Array.from({length: 20}, () => Math.floor(random() * 2 ** 32))]) {
-    const s = {rng: start};
-    for (let i = 0; i < 60; i++) {const before = s.rng, value = mech.rand(s); draws.push([[before], {value, rng: s.rng | 0}]);}
-  }
-  sameResults(await elm('mechanics.rand', draws.map(([a]) => a)), draws.map(([, e]) => e));
-  const kinds = ['info', 'warning', 'damage', 'success', 'contact'], logs = [];
-  for (let i = 0; i < 300; i++) {
-    const events = Array.from({length: Math.floor(random() * 50)}, (_, j) => ({t: j, text: 'line ' + Math.floor(random() * 4), kind: kinds[j % 5]}));
-    logs.push([{events, time: random() * 500}, random() < .3 && events.length ? events[0].text : 'line ' + Math.floor(random() * 6), kinds[i % 5]]);
-  }
-  sameResults(await elm('mechanics.log', logs), logs.map(([s, text, kind]) => {const c = structuredClone(s); mech.log(c, text, kind); return c.events;}));
+
 });
 
-test('Elm capsule contact and propeller cavitation match the TypeScript', async () => {
+test('Elm capsule contact matches the renderer geometry', async () => {
   const random = seeded(82), contacts = [];
   for (let i = 0; i < 4000; i++) {
     const body = {x: (random() - .5) * 200, y: (random() - .5) * 200, depth: 40 + random() * 40, heading: random() * 360};
@@ -48,10 +35,7 @@ test('Elm capsule contact and propeller cavitation match the TypeScript', async 
   const expected = contacts.map(c => mech.capsuleContact(...c));
   assert.ok(expected.filter(Boolean).length > 400, 'the corpus includes contacts');
   sameResults(await elm('mechanics.capsuleContact', contacts), expected);
-  // An idle shaft (health at or below the working threshold) at speeds fast enough to cavitate if it turned.
-  const props = [[0, 50, 100], [-3, 50, 100], [5, 0, 100], [5, 1, 100], [12, 400, 19.999], [12, 20, 20], [NaN, 10, 100], [30, 0, 0], [40, 2, 19.999]];
-  for (let i = 0; i < 2000; i++) props.push([(random() - .5) * 40, random() * 300, random() * 100]);
-  sameResults(await elm('mechanics.propellerState', props), props.map(p => mech.propellerState(...p)));
+
 });
 
 test('the Elm seafloor and ROV status match the TypeScript', async () => {

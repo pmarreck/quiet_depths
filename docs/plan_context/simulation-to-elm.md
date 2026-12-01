@@ -3504,3 +3504,22 @@ including strict TypeScript and Elm formatting/review. Implementation:
 794aaca. All seven fresh historical growth checks pass. The original cleanup
 gate failure was corrected without retaining the retired designation engine
 or weakening the saved-record assertions.
+
+## Retiring inactive equipment and mechanics helpers
+
+The page has no callers for the TypeScript equipment initialization, damage,
+repair, repair-limit decoding and hit-selection helpers; transmitter defaults
+and validation; power-plant energy accounting; or saved random-state, log and
+propeller-state calculations. Those bodies and their original comparison blocks
+are retired. Existing gameplay assertions already call Elm for damage, repair,
+energy, cavitation, logging and seeded patrol behavior and remain unchanged.
+
+Equipment names, ordering, operating fractions and condition-label comparisons
+remain, as do transmitter profiles, notices and beam geometry; live power-plant
+and throttle comparisons; mechanics angles, distances and capsule geometry; and
+seafloor/ROV geometry and status comparisons. The mechanics module now explicitly
+marks its remaining geometry as paired with Elm. Its saved log-entry type is
+unchanged, and the other retained public types and data stay available.
+
+The affected focused suite passes 63 checks, and strict TypeScript passes.
+No worker payload, performance definition, dependency or compiler version changes.

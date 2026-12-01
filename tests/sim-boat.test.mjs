@@ -39,13 +39,12 @@ test('the Elm power plant matches the TypeScript generator, battery, propulsion 
   sameResults(await elm('powerPlant.dieselRoutingStatus', nan), nan.map(([s, p]) => plant.dieselRoutingStatus(s, p)));
 });
 
-test('the Elm throttle lever and energy draw match the TypeScript', async () => {
+test('the Elm throttle lever matches the page control mapping', async () => {
   const random = seeded(62), levers = [-5, -4, -3.9999, -0, 0, 1, 16.9999, 17, 18, ...Array.from({length: 500}, () => random() * 30 - 8)].map(v => [v]);
   sameResults(await elm('powerPlant.throttlePercent', levers), levers.map(([v]) => plant.throttlePercent(v)));
   const percents = [-101, -100, -50, -0, 0, 50, 100, 101, ...Array.from({length: 500}, () => random() * 220 - 110)].map(v => [v]);
   sameResults(await elm('powerPlant.throttleOrder', percents), percents.map(([v]) => plant.throttleOrder(v)));
-  const draws = [[0, 0, 0], [-16, 0, 0], [20.5, .12, 0], [20.5, 0, .2], [12, 0, .5], ...Array.from({length: 1000}, () => [random() * 44 - 22, random() * .12, random() * .3])];
-  sameResults(await elm('powerPlant.energyDraw', draws), draws.map(d => plant.energyDraw(...d)));
+
 });
 
 test('the Elm sea surface, hull motion, boat axes and seeded hash match the TypeScript', async () => {

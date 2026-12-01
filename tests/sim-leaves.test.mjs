@@ -33,10 +33,6 @@ test('the Elm sonar transmitters validate, announce and aim exactly as the TypeS
   const sonar = await import('../src/sonar-transmitters.js'), random = seeded(16);
   const states = [], profiles = [null, 'survey', 'detail'];
   for (const scribbler of profiles) for (const painter of profiles) states.push({scribbler, painter});
-  const odd = [null, undefined, 0, 'survey', [], {}, {scribbler: null}, {painter: null}, {scribbler: 'deep', painter: null}, {scribbler: null, painter: 'Survey'},
-    {scribbler: null, painter: null, extra: 1}, {scribbler: 1, painter: null}];
-  const valid = [...states, ...odd].map(t => [t ?? null]);
-  sameResults(await elm('sonarTransmitters.validTransmitters', valid), valid.map(([t]) => sonar.validTransmitters(t)));
   const notices = states.flatMap(t => [[t, true], [t, false]]);
   sameResults(await elm('sonarTransmitters.transmissionNotice', notices), notices.map(([t, online]) => sonar.transmissionNotice(t, online)));
   assert.deepEqual((await elm('sonarTransmitters.transmitterProfiles'))[0], sonar.transmitterProfiles);

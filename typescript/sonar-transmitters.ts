@@ -7,10 +7,6 @@ export type Instrument = 'scribbler' | 'painter';
 export type Profile = 'survey' | 'detail';
 export const instruments:readonly Instrument[]=['scribbler','painter'];
 export type Transmitters=Record<Instrument,Profile|null>;
-export const freshTransmitters=():Transmitters=>({scribbler:null,painter:null});
-export function validTransmitters(t:Transmitters){
-  return !!t&&instruments.every(mode=>t[mode]===null||t[mode]==='survey'||t[mode]==='detail');
-}
 export function transmissionNotice(t:Transmitters,online:boolean){
   const names=instruments.filter(mode=>t[mode]).map(mode=>mode==='scribbler'?'Scribbler':'Painter');
   return names.length?names.join(' + ')+(online?' transmitting · Increased detection risk':' armed · Sonar offline'):'';
