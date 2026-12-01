@@ -747,3 +747,30 @@ sums, differences and products stay on Float going forward. This increment
 does not complete the number types, stored-field conversion, saturation or
 fade audit, and does not authorize removing the existing NaN/signed-zero
 compatibility functions. Those remain until the required invariants hold.
+
+## Checked square-root domains (2026-12-01)
+
+The next partial-operation increment adds opaque NonNegative inputs and a
+squareRoot operation whose result is finite. The smart constructor checks a
+Float, rejects negative/nonfinite/out-of-range values, normalizes negative zero
+and follows the existing positive-underflow-to-MIN rule. Ordinary arithmetic
+stays on Float. Hunter aiming scatter now checks its second random draw before
+using the root. Its current RNG always produces a value in [0, 1); if that
+contract ever fails, the caller uses zero scatter instead of invalid shot
+coordinates.
+
+The required compiler consumer adds root boundaries and 4,096 exact scatter
+comparisons against the previous formula, including the next RNG state and
+both signed and zero seeds. Two more invalid consumers must fail: an unchecked
+finite argument to squareRoot and an attempt to forge NonNegative. A private
+control aliases NonNegative to Finite: valid outputs still pass, but the
+unchecked consumer compiles and the gate rejects the weakened contract.
+
+NoRawPartialOperations is an Elm syntax rule for the converted CombatGeometry
+and HunterReports modules. It resolves imports through elm-review's module-name
+lookup, covering unqualified, qualified and aliased functions, higher-order
+references, and infix/prefix division and powers. Its required isolated control
+discovers every Sim.Finite consumer and injects eleven bypasses per module;
+omitting a converted consumer from the rule therefore fails that control.
+Checked code must pass before and after injection. This is the initial scope,
+not a claim that every legacy partial operation has been converted.

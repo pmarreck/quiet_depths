@@ -151,3 +151,19 @@ Keep the production dependency deferred. Revisit for public f64 comparisons,
 sqrt and the required f64 transcendental kernels, or a profiled workload large
 enough to justify its complete worker boundary. Any integration must preserve
 the patrol's saved RNG sequence and qualify the actual browser path.
+
+### Library follow-up received, 2026-12-01 07:52 EST
+
+The library agent reports that a complete six-step covariance forecast, keeping
+its twelve matrix products per forecast inside the guest, benefits from SIMD.
+Its separate one-CPU rerun of the 12-contact projection still favors native JS,
+including comparisons with the raw ABI. These findings are compatible: the
+workloads and amount of arithmetic inside the guest differ. These are reported
+upstream findings, not new Quiet Depths measurements or accepted baselines.
+
+The agent also reports that the pinned upstream source contains binary64
+cr_atan2 and that exposing and qualifying it is underway. The proposed first
+integration candidate is the recorded contact-bearing divergence at call 13.
+Await the exact packaged revision, public ABI and qualification evidence; then
+check that bearing before any full-patrol substitution. No dependency or worker math change has been made from this report.
+Numeric-type work continues independently.
