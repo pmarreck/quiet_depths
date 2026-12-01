@@ -1,20 +1,13 @@
-import {batteryOutput,generatorOutput} from './power-plant.ts';
-import {DRONE_PARTS} from './equipment.ts';
+import {readingsOf} from './worker-readings.ts';
+import type {DRONE_PARTS} from './equipment.ts';
 
 type DronePart=typeof DRONE_PARTS[number];
 type DockedDrone=Record<DronePart,number> & {mode:string;repairLimits:Record<DronePart,number>};
 interface Boat {fuelFire?:number;pressureAlarm:number; repair:number; hull:number; water:number; flood:number;
   systems:Record<string,number>;repairLimits:Record<string,number>;drone:DockedDrone;
   engine:string;depth:number;fuel:number;battery:number}
-const needsMajorRepair=(value:number,limit:number)=>value>0 && value<50 && value<limit;
-export function seriousRepairs(s:Boat){
-  if(s.fuelFire && s.fuelFire>0)return true;
-  const drone=s.drone,powered=s.battery>1&&batteryOutput(s)>0 || generatorOutput(s)>0;
-  if(drone.mode==='stowed'&&powered&&s.systems.crew>0&&DRONE_PARTS.some(k=>needsMajorRepair(drone[k],drone.repairLimits[k])))return true;
-  if(s.repair<=0)return false;
-  return s.flood>0 || s.water>4 || needsMajorRepair(s.hull,s.repairLimits.hull) ||
-    Object.entries(s.systems).some(([key,value])=>needsMajorRepair(value,s.repairLimits[key]));
-}
+// Repair eligibility arrives with the worker snapshot.
+export const seriousRepairs=(s:Boat):boolean=>readingsOf(s).alert.seriousRepairs;
 
 // One rising horn sweep. The softer layer supplies the slightly beating
 // upper partial of a mechanical klaxon without a repeating chirp.

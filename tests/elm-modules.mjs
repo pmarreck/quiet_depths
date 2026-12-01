@@ -379,3 +379,5 @@ export const rescueOperation = {
   nextLossDelay: elmFunction('rescueOperation.nextLossDelay'),
   casualtyDepth: elmFunction('rescueOperation.casualtyDepth'),
 };
+
+export const repairAlert = {seriousRepairs: s => call('sim.readings', s).alert.seriousRepairs};

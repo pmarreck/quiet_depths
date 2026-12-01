@@ -21,6 +21,7 @@ import Sim.PatrolTick as PatrolTick
 import Sim.PlantReadings as PlantReadings
 import Sim.Pressure as Pressure
 import Sim.Recon as Recon
+import Sim.RepairAlert as RepairAlert
 import Sim.Torpedo as Torpedo
 import Sim.TorpedoTubes as Tubes
 import Sim.VehicleReadings as VehicleReadings
@@ -40,7 +41,8 @@ encode s =
             Environment.environmentAt (PatrolTick.sky s)
     in
     E.object
-        [ ( "plant", PlantReadings.encode s )
+        [ ( "alert", E.object [ ( "seriousRepairs", E.bool (RepairAlert.seriousRepairs s) ) ] )
+        , ( "plant", PlantReadings.encode s )
         , ( "finding", FindingReadings.encode s )
         , ( "environment", EnvironmentReadings.encode environment )
         , ( "tubes", tubeReadings s )

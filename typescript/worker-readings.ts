@@ -3,7 +3,7 @@ import {bool, list, nullable, num, oneOf, record, str, validate} from './page-sh
 import {environmentShape, rememberEnvironment} from './environment-readings.ts';
 import type {TypeOf} from './page-shape.ts';
 const prompt = record({ask: bool, armed: bool});
-export const workerReadingsShape = record({plant: record({generator: num, battery: num,
+export const workerReadingsShape = record({alert: record({seriousRepairs: bool}), plant: record({generator: num, battery: num,
   propulsion: record({generator: num, drive: num, ahead: num, astern: num, chargeRate: num, assistDrain: num}),
   routing: oneOf('', 'CHARGING', 'BATTERY FULL', 'BATTERY OFFLINE', 'CHARGE OFF', 'ASSIST UNAVAILABLE', 'BATTERY ASSIST ACTIVE', 'BATTERY ASSIST READY'),
 }), finding: nullable(record({title: str, angle: num, reason: str})), environment: environmentShape, optics: record({scopeWashed: bool}), lamp: record({selected: nullable(oneOf('allied', 'convoy')), lit: bool,

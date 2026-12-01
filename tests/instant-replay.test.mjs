@@ -7,7 +7,7 @@ import {ReplayRecorder,ReplayPlayback} from '../src/instant-replay.js';
 import {replayEvent} from '../src/replay-events.js';
 import {threats,etaText} from '../src/torpedo-watch.js';
 import {patrolNotices} from '../src/ui.js';
-import {seriousRepairs} from '../src/red-alert.js';
+const {seriousRepairs}=elmModules.repairAlert;
 
 function passFixture(side,{enemy=true,enabled=true}={}){
  const s=createGame('recon',31,{difficulty:{instantReplay:enabled,orbitCamera:false}});
