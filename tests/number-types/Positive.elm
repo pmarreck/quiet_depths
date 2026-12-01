@@ -4,6 +4,8 @@ import Bench.GeometryFloat as Before
 import Json.Encode as E
 import Sim.CombatGeometry as After
 import Sim.Finite as F exposing (Settled(..))
+import Sim.HunterReports as HunterReports
+import Sim.Mechanics as Mechanics
 import Sim.Vessel exposing (Kind(..), SurfaceShip(..))
 
 
@@ -115,6 +117,59 @@ sphere id =
     pair "sphere" id (Before.sphereHit from to body radius) (After.sphereHit from to body radius)
 
 
+root : Float -> E.Value
+root input =
+    case F.nonNegative input of
+        Just checked ->
+            E.float (F.value (F.squareRoot checked))
+
+        Nothing ->
+            E.null
+
+
+{-| The scatter formula before the checked-root change, preserving draw order.
+-}
+scatter : Int -> E.Value
+scatter id =
+    let
+        seed =
+            if modBy 2 id == 0 then
+                id * 17027
+
+            else
+                negate (id * 17027)
+
+        radius =
+            toFloat (modBy 4 id) * 60
+
+        target =
+            { x = toFloat (id - 500), y = toFloat (300 - id) }
+
+        ( first, rng1 ) =
+            Mechanics.rand seed
+
+        ( second, rng2 ) =
+            Mechanics.rand rng1
+
+        direction =
+            2 * pi * first
+
+        offset =
+            radius * sqrt second
+
+        ( actual, state ) =
+            HunterReports.scatterAim radius target { rng = seed }
+
+        point value rng =
+            E.object [ ( "x", E.float value.x ), ( "y", E.float value.y ), ( "rng", E.int rng ) ]
+    in
+    E.object
+        [ ( "id", E.int id )
+        , ( "expected", point { x = target.x + sin direction * offset, y = target.y + cos direction * offset } rng2 )
+        , ( "actual", point actual state.rng )
+        ]
+
+
 report : E.Value
 report =
     E.object
@@ -129,4 +184,7 @@ report =
                 ]
           )
         , ( "geometry", E.list identity (List.map box (List.range 0 2999) ++ List.map sphere (List.range 0 2999)) )
+        , ( "roots", E.list root [ 0, negate 0, 0.25, 1, 4, 9, 2.2250738585072014e-308, 5.0e-324, 1.0e308 ] )
+        , ( "rejectedRoots", E.list (F.nonNegative >> (==) Nothing >> E.bool) [ -1, -2.2250738585072014e-308, -5.0e-324, 1.7976931348623157e308, -1.7976931348623157e308, 1 / 0, -1 / 0, 0 / 0 ] )
+        , ( "scatter", E.list scatter (List.range 0 4095) )
         ]

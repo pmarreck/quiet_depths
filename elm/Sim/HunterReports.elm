@@ -6,6 +6,7 @@ how long a hunter searches after losing contact; and how wide its shots
 scatter. Air support and combat read these too.
 -}
 
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.Ship exposing (Report)
@@ -105,6 +106,13 @@ scatterAim radius target s =
 
         offset : Float
         offset =
-            radius * sqrt r2
+            case F.nonNegative r2 of
+                Just draw ->
+                    radius * F.value (F.squareRoot draw)
+
+                Nothing ->
+                    -- A patrol RNG draw is always in [0, 1); an invalid draw
+                    -- must not send an invalid coordinate into a shot.
+                    0
     in
     ( { x = target.x + sin direction * offset, y = target.y + cos direction * offset }, { s | rng = rng2 } )

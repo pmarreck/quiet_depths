@@ -46,7 +46,7 @@
         name = "quiet-depths-elm-checks";
         src = pkgs.lib.fileset.toSource {
           root = ./.;
-          fileset = pkgs.lib.fileset.unions [ ./elm.json ./elm ./review/elm.json ./review/src ];
+          fileset = pkgs.lib.fileset.unions [ ./elm.json ./elm ./review/elm.json ./review/src ./scripts/check-numeric-review.mjs ];
         };
         nativeBuildInputs = [ elm pkgs.elmPackages.elm-format pkgs.elmPackages.elm-review pkgs.nodejs ];
         buildPhase = import ./nix/elm-home.nix {
@@ -63,6 +63,7 @@
           # docs elm-review reads offline, and type-checks every module.
           elm make $(grep -rl --include='*.elm' '^main :' elm) --output=/dev/null
           elm-review --offline --compiler "$(command -v elm)"
+          node scripts/check-numeric-review.mjs "$TMPDIR"
         '';
         installPhase = "touch $out";
       };

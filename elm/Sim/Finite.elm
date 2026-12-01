@@ -1,5 +1,6 @@
 module Sim.Finite exposing
     ( Finite
+    , NonNegative
     , NonZero
     , Pending
     , Settled(..)
@@ -14,6 +15,7 @@ module Sim.Finite exposing
     , magnitude
     , minus
     , negative
+    , nonNegative
     , nonZero
     , notAbove
     , one
@@ -25,6 +27,7 @@ module Sim.Finite exposing
     , settle
     , sine
     , smaller
+    , squareRoot
     , times
     , toUnit
     , unitLiteral
@@ -66,6 +69,12 @@ type Finite
 -}
 type Unit
     = Unit Float
+
+
+{-| A finite nonnegative value, including zero.
+-}
+type NonNegative
+    = NonNegative Float
 
 
 {-| A finite value that cannot be zero. Only `nonZero` constructs one.
@@ -222,6 +231,31 @@ nonZero (Finite v) =
 
     else
         Just (NonZero v)
+
+
+{-| Check a square-root input without wrapping ordinary arithmetic. Invalid
+numbers and negative values remain a caller decision; tiny positive inputs
+follow the normal MIN rule.
+-}
+nonNegative : Float -> Maybe NonNegative
+nonNegative raw =
+    case settle (fromFloat raw) of
+        Within (Finite v) ->
+            if v < 0 then
+                Nothing
+
+            else
+                Just (NonNegative v)
+
+        _ ->
+            Nothing
+
+
+{-| The square root of a checked nonnegative input is finite and nonnegative.
+-}
+squareRoot : NonNegative -> Finite
+squareRoot (NonNegative v) =
+    Finite (sqrt v)
 
 
 sine : Finite -> Unit

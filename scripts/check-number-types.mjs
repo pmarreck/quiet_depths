@@ -1,4 +1,4 @@
-// Compile the positive program and the three programs that must be rejected.
+// Compile the positive program and every program that must be rejected.
 // All compiler files and package-cache writes stay in a unique owned workspace.
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,writeFileSync,mkdirSync,mkdtempSync,statSync,realpathSync} from 'node:fs';
@@ -29,6 +29,8 @@ const fixtures=join(project,'tests/number-types'),negative=[
  {file:'PendingDivisor.elm',title:'TYPE MISMATCH',words:['NonZero','Pending']},
  {file:'ForgedDivisor.elm',title:'NAMING ERROR',words:['NonZero']},
  {file:'UnsettledQuotient.elm',title:'TYPE MISMATCH',words:['Finite','Pending']},
+ {file:'UncheckedRoot.elm',title:'TYPE MISMATCH',words:['NonNegative','Finite']},
+ {file:'ForgedRoot.elm',title:'NAMING ERROR',words:['NonNegative']},
 ];
 assert.deepEqual(readdirSync(fixtures).sort(),['Positive.elm',...negative.map(r=>r.file)].sort(),'every compiler fixture must be checked');
 function compile(file){
@@ -58,9 +60,18 @@ for(const row of report.geometry){
 }
 for(const kind of ['box','sphere'])assert.equal(report.geometry.find(row=>row.kind===kind&&row.id===0)?.actual,0,kind+': a stationary point inside the body is a hit');
 for(const [kind,count]of Object.entries(counts))assert.ok(count.hit>100&&count.miss>100,kind+' must cover hits and misses');
+const minimum=2.2250738585072014e-308,rootInputs=[0,0,.25,1,4,9,minimum,minimum,1e308];
+assert.equal(report.roots.length,rootInputs.length);
+for(let i=0;i<rootInputs.length;i++)assert.ok(Object.is(report.roots[i],Math.sqrt(rootInputs[i])),'root boundary '+i);
+assert.deepEqual(JSON.parse(JSON.stringify(report.rejectedRoots)),Array(8).fill(true));
+assert.equal(report.scatter.length,4096);
+for(let i=0;i<report.scatter.length;i++){
+ const row=report.scatter[i];assert.equal(row.id,i);
+ for(const key of ['x','y','rng'])assert.ok(Number.isFinite(row.actual[key])&&Object.is(row.actual[key],row.expected[key]),'scatter '+i+' '+key);
+}
 for(const fixture of negative){
  const failed=compile(fixture.file);assert.equal(failed.status,1,fixture.file+' must be rejected');
  const error=JSON.parse(failed.stderr);assert.equal(error.type,'compile-errors',fixture.file+' must fail during type checking');
  const problems=error.errors.flatMap(row=>row.problems);assert.ok(problems.some(p=>p.title===fixture.title&&fixture.words.every(word=>JSON.stringify(p.message).includes(word))),fixture.file+': wrong diagnostic: '+failed.stderr);
 }
-console.log('Number type contracts: 3 compiler rejections, checked zero/range results, 6,000 exact geometry answers; '+JSON.stringify(counts));
+console.log('Number type contracts: '+negative.length+' compiler rejections, checked zero/range/root results, 6,000 exact geometry answers and 4,096 exact scatter results; '+JSON.stringify(counts));
