@@ -15,6 +15,8 @@ for (const [id, preset] of Object.entries(payload.timePresets)) {
   if (!preset || typeof preset.name !== 'string' || typeof preset.hour !== 'number' || !Number.isFinite(preset.hour))
     throw new Error('Invalid canonical time preset: ' + id);
 }
+if (typeof payload.daySeconds !== 'number' || !Number.isFinite(payload.daySeconds) || payload.daySeconds <= 0)
+  throw new Error('Invalid canonical patrol clock period');
 console.log('// Generated from elm/Sim/Environment.elm by the Nix build.');
 for (const name of ['weatherPresets', 'timePresets']) {
   // Entries preserve arbitrary own keys, including __proto__, without object-
@@ -22,3 +24,4 @@ for (const name of ['weatherPresets', 'timePresets']) {
   const value = payload[name];
   console.log('export const ' + name + ' = Object.freeze(Object.fromEntries(' + JSON.stringify(Object.entries(value)) + ')) as ' + JSON.stringify(value) + ';');
 }
+console.log('export const daySeconds = ' + JSON.stringify(payload.daySeconds) + ';');

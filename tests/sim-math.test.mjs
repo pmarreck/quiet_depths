@@ -139,7 +139,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
       continue;
     }
     const first = readFileSync(source, 'utf8').split('\n')[0];
-    if (!['earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
+    if (!['earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp', 'patrolCalendar', 'watchWarnings'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
     if (prefix === 'convoyWatch' || prefix === 'signalLamp') {
       assert.equal(first, '// ' + (prefix === 'convoyWatch' ? 'Lamp and convoy' : 'Signal') + ' rules are computed in Elm and arrive with every worker world.');
       continue;
@@ -162,6 +162,14 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
     }
     if (prefix === 'missions' || prefix === 'operation') {
       assert.equal(first, prefix === 'missions' ? '// The patrol catalog and operation readings come from Elm.' : '// Operation rules are computed in Elm and arrive with every worker world.');
+      continue;
+    }
+    if (prefix === 'patrolCalendar' || prefix === 'watchWarnings') {
+      assert.equal(first, prefix === 'patrolCalendar' ? '// The canonical clock period is shared with the page; date and moon rules live in Elm.' : '// Watch warning rules live in Elm; the page supplies call text and the saved shape.');
+      continue;
+    }
+    if (prefix === 'carrier') {
+      assert.equal(first, '// Mirrored geometry in elm/Sim/Carrier.elm: change both; tests/sim-watch.test.mjs holds them equal.');
       continue;
     }
     if (prefix === 'environment') {

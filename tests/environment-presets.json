@@ -59,5 +59,6 @@
       "name": "Night",
       "hour": 22
     }
-  }
+  },
+  "DAY_SECONDS": 2880
 }

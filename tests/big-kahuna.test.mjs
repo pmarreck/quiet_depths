@@ -106,7 +106,7 @@ test('the carrier has a long overhanging deck, an offset bridge, and visible fig
 
 test('the Elm mission definition supplies the carrier’s fatal hits to the rules, briefing and player guide',async()=>{
  const {MISSIONS}=await import('../src/missions.js');
- const {advanceCarrierFlood,fatalHits,incidentalHull,registerCarrierHit}=await import('../src/carrier.js');
+ const {advanceCarrierFlood,fatalHits,incidentalHull,registerCarrierHit}=(await import('./elm-modules.mjs')).carrier;
  const {readFile}=await import('node:fs/promises');
  const kahuna=MISSIONS.find(m=>m.id==='big-kahuna');
  assert.deepEqual(kahuna.objective,{kind:'sink',targets:['solstice'],fatalHits:2});
@@ -127,7 +127,7 @@ test('the Elm mission definition supplies the carrier’s fatal hits to the rule
 });
 
 test('the carrier settles and sinks according to the catalog’s fatal hits, not a fixed count',async()=>{
- const {carrierDescentFactor,carrierDoomed,fatalHits}=await import('../src/carrier.js');
+ const {carrierDescentFactor,carrierDoomed,fatalHits}=(await import('./elm-modules.mjs')).carrier;
  const {readFile}=await import('node:fs/promises');
  assert.equal(carrierDoomed({directHits:fatalHits-1}),false);assert.equal(carrierDoomed({directHits:fatalHits}),true);
  assert.equal(carrierDescentFactor({directHits:fatalHits}),1);assert.equal(carrierDescentFactor({directHits:fatalHits+2}),3);

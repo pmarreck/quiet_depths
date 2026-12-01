@@ -91,6 +91,15 @@ export const combat = {
   },
 };
 
+export const carrier = {
+  get fatalHits() { return missionOf('big-kahuna').objective.fatalHits; },
+  registerCarrierHit: (ship, fatal = carrier.fatalHits) => overlay(ship, call('carrier.registerCarrierHit', ship, fatal)),
+  advanceCarrierFlood: (ship, dt, fatal = carrier.fatalHits) => overlay(ship, call('carrier.advanceCarrierFlood', ship, dt, fatal)),
+  incidentalHull: (ship, damage, fatal = carrier.fatalHits) => call('carrier.incidentalHull', ship, damage, fatal),
+  carrierDoomed: (ship, fatal = carrier.fatalHits) => call('carrier.carrierDoomed', ship, fatal),
+  carrierDescentFactor: (ship, fatal = carrier.fatalHits) => call('carrier.carrierDescentFactor', ship, fatal),
+};
+
 export const coldWatch = {
   canAttackPlayer: (s, v) => call('coldWatch.canAttackPlayer', s, v),
   encounterGroups: (seed, window) => call('coldWatch.encounterGroups', seed, window),

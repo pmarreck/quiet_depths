@@ -3393,3 +3393,35 @@ The full ./test passes 863 Node tests and all eight browser checks, with
 strict page/worker TypeScript and Elm formatting/review clean. Implementation:
 bcacf00. The previously failing criterion checks now pass without changing
 their captured answers or weakening default gameplay assertions.
+
+## Retiring carrier, calendar and warning rule copies
+
+The TypeScript carrier module now contains only renderer dimensions and its
+flight-deck outline. Its unused group, hit, flooding, incidental-damage,
+doomed/descent and save-check helpers are retired. The existing carrier behavior
+tests call the qualified Elm helpers, including custom fatal-hit criteria, with
+all assertions retained. The public saved-vessel slice is copied into
+carrier-types.ts; strict type equivalence and an omitted-optional-field negative
+control preserve its previous contract.
+
+The TypeScript calendar engine is retired too. DAY_SECONDS is re-exported from
+the generated Elm catalog, whose exporter rejects a missing, nonfinite or
+nonpositive clock period before emitting source. Its value is independently
+checked against the former TypeScript constant. The 2,005 sailing-day answers
+remain as captured integer results. Calendar tests compare dates and holidays
+with the host's independent UTC date API across leap years, Gregorian century
+boundaries, negative dates and the original broad date ranges. Moon cycles and
+illumination are checked using a frozen reference phase table and a linear
+interval scan, independently of the simulation's binary search; this retains
+3,010 sampled days and before/after-table cases.
+
+The TypeScript warning module retains its saved shape and display text. Its
+unused thresholds, warning-state calculation and saved-state validator are
+retired. Display-text parity remains, as do the Elm-backed behavior tests for
+bottom-clearance crossings, battery hysteresis, saves and malformed warning
+state. Original rule comparisons are retired with the bodies they compared;
+renderer-dimension, clock-value, call-text and remaining leaf comparisons stay.
+
+Focused checks pass for the affected behavior, independent oracles, contracts
+and export boundary. The regenerated source matches the separately built Nix
+catalog in its retained output link. No dependency or compiler version changes.

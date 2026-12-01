@@ -7,7 +7,7 @@ import type {Boat} from './systems-types.ts';
 import type {recordWake} from './surface-wake.ts';
 import type {HunterPatrol, Hunter} from './hunter-types.ts';
 import type {isOpponent} from './fleet-action.ts';
-import type {incidentalHull} from './carrier.ts';
+import type {CarrierVessel} from './carrier-types.ts';
 import type {TrafficPatrol, TrafficVessel} from './traffic-types.ts';
 import type {imagerClue, leaveClue, activeClue, searchClue} from './suspicion.ts';
 import type {ConvoyWorld} from './convoy-watch-types.ts';
@@ -57,7 +57,7 @@ type Vessel<F extends (...args: never[]) => unknown> = NonNullable<Parameters<F>
 // Functions the simulation hands a single vessel, by the vessel parameter they declare.
 type VesselSlices = [
   Hunter, TrafficVessel, Vessel<typeof imagerClue>, Vessel<typeof leaveClue>, Vessel<typeof activeClue>, Vessel<typeof searchClue>,
-  Parameters<typeof isOpponent>[0], Parameters<typeof incidentalHull>[0],
+  Parameters<typeof isOpponent>[0], CarrierVessel,
 ];
 type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never;
 type ShipOf<T> = T extends {ships: readonly (infer E)[]} ? E : never;
