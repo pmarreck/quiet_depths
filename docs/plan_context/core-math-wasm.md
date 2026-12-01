@@ -242,3 +242,37 @@ synchronous generated bootstrap could avoid an asynchronous worker-startup
 message queue, but that is a proposed implementation choice, not completed
 code. Retain license notices and qualify failures and startup costs. Keep the
 universal determinism item open for the remaining native operations and seeds.
+
+### Current-worker proof repeated here (2026-12-01 09:01 EST)
+
+The candidate has now been rerun here against the current shipped worker from
+the 5ef2c84 full gate. Real Node worker threads (24.22.2) and real Chromium
+157.0.8103.78 workers ran the normal adapter and replayCalls. All 1,962 shared
+trig calls agree on results, errors and world digests at every call, ending at
+2crsisr3cld. The native negative control diverges at call 4. The shared trace
+SHA-256 is fb45c6008d2353367488be2f7758aa2435f598c34865dbfe10926e0a9d766bde.
+This is a tested synchronous-bootstrap prototype; production remains unchanged.
+
+### Optional paired trig follow-up (2026-12-01 09:13 EST)
+
+The library agent supplied public revision
+[d24bf34b](https://github.com/pmarreck/core_math_wasm/blob/d24bf34b5d545a751cd3c1acce338d4df7a411ad/docs/scalar-contract.md#binary64-paired-sine-and-cosine).
+Its scalar and batch modules add cr_sincos and cm_sincos64_buffer. Cache the
+scratch address per instance, call cr_sincos(angle, address, address + 8), and
+read both binary64 cells, sine then cosine, before another use of the scratch.
+The public artifact and complete local gate are reported verified upstream;
+this revision has not yet been qualified by the current game consumer.
+
+On 239,299 same-angle pairs from recon, reported one-CPU warmed medians are
+116.9 ns separate versus 94.7 ns paired in Node and 117.9 versus 97.3 ns in
+Chromium, with bit-exact outputs relative to separate Wasm. A three-site
+compiled SurfaceMotion experiment retained all replay calls and digest
+2crsisr3cld. Alternating-order full replays report smaller/noisier native versus
+shared wall gaps than the earlier fixed-order observation. Treat those older
+wall gaps as diagnostic, not a stable overhead estimate. The narrower paired
+win is relative to separate deterministic Wasm calls; it is not a whole-game
+beat-native result.
+
+First install and qualify the separate shared functions on the current game.
+The paired API is a later measured optimization candidate; do not silently
+introduce fragile compiler-output rewrites merely because the experiment did.
