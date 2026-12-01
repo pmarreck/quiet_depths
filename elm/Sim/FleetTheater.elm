@@ -1,4 +1,4 @@
-module Sim.FleetTheater exposing (Area, Battle, affiliation, classifyEcho, fleetTheater, friendlyLead, isOpponent, sidesAfloat)
+module Sim.FleetTheater exposing (Area, Battle, affiliation, classifyEcho, countAfloat, fleetTheater, friendlyLead, isOpponent, sidesAfloat)
 
 {-| The fleet action's stage: two task groups of four, friendly and hostile,
 laid out from the patrol's seed around their planned patrol areas; counts of
@@ -27,24 +27,24 @@ isOpponent v =
 
 sidesAfloat : List { v | side : Maybe Side, hull : Float, incidental : Maybe Bool } -> { friendly : Int, hostile : Int }
 sidesAfloat ships =
-    List.foldl
-        (\v counts ->
-            if v.incidental /= Just True && v.hull > 0 then
-                case v.side of
-                    Just Friendly ->
-                        { counts | friendly = counts.friendly + 1 }
+    List.foldl countAfloat { friendly = 0, hostile = 0 } ships
 
-                    Just Hostile ->
-                        { counts | hostile = counts.hostile + 1 }
 
-                    Nothing ->
-                        counts
+countAfloat : { v | side : Maybe Side, hull : Float, incidental : Maybe Bool } -> { friendly : Int, hostile : Int } -> { friendly : Int, hostile : Int }
+countAfloat v counts =
+    if v.incidental /= Just True && v.hull > 0 then
+        case v.side of
+            Just Friendly ->
+                { counts | friendly = counts.friendly + 1 }
 
-            else
+            Just Hostile ->
+                { counts | hostile = counts.hostile + 1 }
+
+            Nothing ->
                 counts
-        )
-        { friendly = 0, hostile = 0 }
-        ships
+
+    else
+        counts
 
 
 friendlyLead : List { v | side : Maybe Side, hull : Float, incidental : Maybe Bool } -> Int

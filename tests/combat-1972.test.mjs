@@ -1,3 +1,4 @@
+import {serviceRecord} from '../src/service-record.js';
 import {createGame,step,contact,fire,save,restore,ping,deployDrone,fireDeckGun,requestRecon,heardContact} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {updateCombat}=elmModules.combat;
@@ -5,7 +6,7 @@ const {hurt}=elmModules.systems;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chartContacts,estimateAt} from '../src/track-estimates.js';
-import {patrolKills,saveServiceRecord,serviceRecord} from '../src/service-record.js';
+import {patrolKills,saveServiceRecord} from './report-reading-fixture.mjs';
 
 // These acceptance cases derive from the combat contract. Geometry uses compass
 // bearings directly, independently of the production bearing/collision helpers.

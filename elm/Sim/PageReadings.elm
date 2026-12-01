@@ -22,12 +22,14 @@ import Sim.LampReadings as LampReadings
 import Sim.NoticeReadings as NoticeReadings
 import Sim.Operation as Operation
 import Sim.PageObjective as PageObjective
+import Sim.PatrolReports as PatrolReports
 import Sim.PatrolTick as PatrolTick
 import Sim.PlantDisplay as PlantDisplay
 import Sim.PlantReadings as PlantReadings
 import Sim.Pressure as Pressure
 import Sim.Recon as Recon
 import Sim.RepairAlert as RepairAlert
+import Sim.ReportReadings as ReportReadings
 import Sim.Torpedo as Torpedo
 import Sim.TorpedoTubes as Tubes
 import Sim.TransmissionReadings as TransmissionReadings
@@ -45,12 +47,17 @@ fields s =
 encode : World -> E.Value
 encode s =
     let
+        finding : Maybe PatrolReports.Finding
+        finding =
+            FindingReadings.resolve s
+
         environment : Environment.Environment
         environment =
             Environment.environmentAt (PatrolTick.sky s)
     in
     E.object
-        [ ( "notices", NoticeReadings.encode s )
+        [ ( "report", ReportReadings.encode finding s )
+        , ( "notices", NoticeReadings.encode s )
         , ( "audio", AudioReadings.encode environment.hour s )
         , ( "transmission", TransmissionReadings.encode s.systems.sonar )
         , ( "crew", CrewReadings.encode s )
@@ -61,7 +68,7 @@ encode s =
         , ( "plantDisplay", PlantDisplay.encode s )
         , ( "feeds", FeedReadings.encode s )
         , ( "viewMessages", ViewMessages.encode s )
-        , ( "finding", FindingReadings.encode s )
+        , ( "finding", FindingReadings.finding finding )
         , ( "environment", EnvironmentReadings.encode environment )
         , ( "tubes", tubeReadings s )
         , ( "extraction", extraction (Extraction.fromWorld s) )

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {activeVolleys, fleetShotPose, affiliation, sidesAfloat} from '../src/fleet-action.js';
+import {activeVolleys, fleetShotPose, affiliation} from '../src/fleet-action.js';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {call} from './elm-sim.mjs';
@@ -11,6 +11,7 @@ import {elm, sameResults, seeded, exact} from './sim-harness.mjs';
 // Selected unchanged-TypeScript module answers. Numeric values are compared
 // with tolerance, so these do not freeze the math implementation's float bits.
 const captured = JSON.parse(gunzipSync(readFileSync(new URL('./fleet-rule-answers.json.gz', import.meta.url))));
+const afloatAnswers=JSON.parse(gunzipSync(readFileSync(new URL('./afloat-original-answers.json.gz',import.meta.url))));
 const summary = out => ({sequence:out.weaponSequence,round:out.battle.round,next:out.battle.next,
   ships:out.ships.map(v=>[v.id,v.hull,v.heading]),volleys:out.battle.volleys,
   log:out.log.map(({ship,volley,fired})=>({ship:ship.id,volley,fired}))});
@@ -134,7 +135,8 @@ test('active volleys, shot poses, echo affiliations and side counts match', asyn
     contacts.push(exact({side, probableSide, military, identified}));
   sameResults(await elm('fleetAction.affiliation', contacts.map(c => [c])), contacts.map(c => affiliation(c)));
   const fleets = runs.filter((_, i) => i % 13 === 0).map(r => r.output.ships.map(v => exact({side: v.side, hull: v.hull, incidental: v.incidental})));
-  sameResults(await elm('fleetAction.sidesAfloat', fleets.map(f => [f])), fleets.map(f => sidesAfloat(f)));
+  assert.equal(fleets.length,973);assert.equal(afloatAnswers.expected.length,fleets.length);
+  sameResults(await elm('fleetAction.sidesAfloat', fleets.map(f => [f])), afloatAnswers.expected);
 });
 
 // Each way a saved fleet action can be unusable, applied to battles in

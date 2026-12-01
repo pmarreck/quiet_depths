@@ -1,11 +1,12 @@
-import {createGame,contact,step,ping,fire,restore,save} from './elm-sim.mjs';
+import {createGame,contact,step,ping,fire,restore,save,call} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {classifyEcho}=elmModules.fleetAction;
+const sidesAfloat=ships=>call('fleetAction.sidesAfloat',ships);
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chartContacts} from '../src/track-estimates.js';
-import {affiliation,fleetShotPose,sidesAfloat} from '../src/fleet-action.js';
-import {patrolKills} from '../src/service-record.js';
+import {affiliation,fleetShotPose} from '../src/fleet-action.js';
+import {patrolKills} from './report-reading-fixture.mjs';
 const {disciplinaryFinding}=elmModules.patrolReports;
 import {patrolNotices} from './notice-reading-fixture.mjs';
 

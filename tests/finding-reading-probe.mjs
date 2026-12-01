@@ -16,7 +16,7 @@ function rewrite(source,name,change){
 function once(source,needle,replacement){assert.equal(source.split(needle).length,2,'one instrumentation point: '+needle);return source.replace(needle,()=>replacement);}
 export function createFindingReadingProbe({quadraticControl=false}={}){
  const transform=js=>{
-  let source=rewrite(js,'$author$project$Sim$FindingReadings$encode',block=>{
+  let source=rewrite(js,'$author$project$Sim$FindingReadings$resolve',block=>{
    let measured=once(block,'function (s) {',`function (s) {
     const measured={predicates:0,active:true};scope.Elm.__findingWork=measured;
     try {`);

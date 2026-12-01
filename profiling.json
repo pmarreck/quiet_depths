@@ -412,6 +412,78 @@
         1.9,
         2.1
       ]
+    },
+    {
+      "name": "report_ships",
+      "definition": "report-projection-work-v1",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "./scripts/run-reading-probe",
+        "tests/report-reading-probe.mjs",
+        "ships",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        1.9,
+        2.1
+      ]
+    },
+    {
+      "name": "report_debrief",
+      "definition": "report-projection-work-v1",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "./scripts/run-reading-probe",
+        "tests/report-reading-probe.mjs",
+        "debrief",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        1.9,
+        2.1
+      ]
+    },
+    {
+      "name": "report_photos",
+      "definition": "report-projection-work-v1",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "./scripts/run-reading-probe",
+        "tests/report-reading-probe.mjs",
+        "photos",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        1.9,
+        2.1
+      ]
     }
   ]
 }

@@ -1,4 +1,4 @@
-module Sim.FindingReadings exposing (encode, finding)
+module Sim.FindingReadings exposing (finding, resolve)
 
 {-| The disciplinary stamp and explanation, outside the saved patrol.
 -}
@@ -9,8 +9,8 @@ import Sim.Vessel as Vessel
 import Sim.World exposing (World)
 
 
-encode : World -> E.Value
-encode s =
+resolve : World -> Maybe Reports.Finding
+resolve s =
     Reports.disciplinaryFinding s.patrol.seed
         (List.map
             (\ship ->
@@ -23,7 +23,6 @@ encode s =
             )
             s.ships
         )
-        |> finding
 
 
 finding : Maybe Reports.Finding -> E.Value

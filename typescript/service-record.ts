@@ -1,4 +1,5 @@
 // A captain's lifetime record, kept per patrol so replaying one cannot inflate it.
+import {readingsOf} from './worker-readings.ts';
 const storagePrefix = 'quiet-depths-service-record-v1:';
 
 type Ship = {military?: boolean; side?: string; playerDamaged?: boolean; hull: number; kind: string};
@@ -6,9 +7,7 @@ type Kills = {ships: number; submarines: number};
 type RecordStore = Pick<Storage, 'getItem' | 'setItem' | 'key' | 'length'>;
 
 export function patrolKills(state: {ships: Ship[]}): Kills {
-  const credited = state.ships.filter(ship => ship.military && ship.side !== 'friendly' && ship.playerDamaged && ship.hull === 0);
-  const submarines = credited.filter(ship => ship.kind === 'sub').length;
-  return {ships: credited.length - submarines, submarines};
+  return {...readingsOf(state).report.kills};
 }
 
 function readEntry(storage: RecordStore, key: string): Kills {

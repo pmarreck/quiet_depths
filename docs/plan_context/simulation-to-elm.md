@@ -3941,3 +3941,57 @@ does not justify adding SIMD or a dependency here.
 Focused verification passes 77 UI/behavior tests, six growth/control tests and
 both TypeScript checks. The full local `./test` passes 950 Node tests and all
 eight browser checks.
+
+## Patrol reports and sinking credits from the worker
+
+The worker supplies victory wording, credited sinkings, fleet survivors and the
+complete report without the captain's personal line. The page adds that line,
+clones returned stamps/stats/debrief entries and stores lifetime credits locally.
+The TypeScript outcome formatter and sinking filter are retired. The unused
+TypeScript sidesAfloat query is removed too; the existing fleet comparison
+retains all 973 original generated answers captured from unchanged TypeScript.
+
+The ship tally computes credits and survivors together. It reuses the canonical
+FleetTheater.countAfloat step, also used by sidesAfloat; incidental vessels are
+excluded only from survivors, preserving the original credit predicate. The
+existing disciplinary finding is computed once and shared with the report.
+Partial-summary work runs only for a partial status, and branch-only wording
+and debrief assembly stay inside their branches, as required by Elm review.
+
+The independent corpus captures 900 complete worlds, 540 credit combinations,
+3,540 full report answers with four captain strings and 15 exact errors from
+the unchanged TypeScript at 80f43cf. All twelve missions, eight statuses, loss
+causes, power/fleet recall precedence, optional military/damage/side fields and
+incidental credits are exercised. Both transports preserve every answer.
+Unsupported partial-credit reports carry null details and retain the original
+getter error; they do not prevent the worker from loading the world. Held
+replies retain the previous report clock across a minute boundary, and each
+patrol tick carries its own report. Fake-cache and malformed-group controls
+verify the getters and isolate all returned mutable records.
+
+Saved report, victory, credit, persistence and lifetime-record types remain
+equal, with missing submarine credits rejected by the type control. Existing
+combat, carrier, fleet, report and storage assertions remain. Directly edited
+or copied behavior worlds refresh their canonical readings; in particular,
+the persistence quota fixture restores metadata after cloning while retaining
+all quota-error assertions. The integer medal count uses the project's safe
+zero check, so the arithmetic guard remains unchanged.
+
+Optimized tally and debrief-entry calls count N; the photo list makes 2N+1
+structural reads at N=32/64/128/256, with five identical samples at each size.
+All three answer-preserving quadratic controls violate the linear bound. The
+owner's standing preapproval accepts
+d4160985f233aae21079a0872c909bce-report_ships,
+9c50d07ab36f6be5141b984faf5c75ec-report_debrief and
+92ced72afc7e7a6f5433daae8f88ffff-report_photos. Fresh checks on the corrected
+source PASS as 4e6d711bb5bad1d6ad7a8e4d461df2fb-report_ships,
+3e55a36ff4fb6e5cab80ae0a37d4d6b4-report_debrief and
+e362ae37ec0e5c3d8be5e185555c4d69-report_photos. The existing finding gate and
+its quadratic control still pass after moving its measurement scope to the
+shared resolver, with the same two ship-filter predicates. SIMD is deferred: no
+measured numeric batching bottleneck justifies changing these list operations.
+
+Focused verification passes the report/fleet corpus, 45 behavior checks and
+34 final persistence/arithmetic/report/growth checks, plus both TypeScript
+checks. The full local `./test` passes 961 Node tests and all eight browser
+checks.

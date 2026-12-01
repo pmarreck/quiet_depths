@@ -1,7 +1,7 @@
 import {createGame,save,restore,step,contact,fire} from './elm-sim.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {patrolKills} from '../src/service-record.js';
+import {patrolKills} from './report-reading-fixture.mjs';
 
 const carrier=s=>s.ships.find(v=>v.kind==='carrier');
 function stage(damage=0,airSupport=false,seed=1){

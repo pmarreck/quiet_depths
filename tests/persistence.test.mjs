@@ -2,6 +2,7 @@ import {createGame,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as persistence from '../src/persistence.js';
+import {refreshReport} from './report-reading-fixture.mjs';
 
 const storage=(failWrite=()=>false)=>{
  const values=new Map([['quiet-depths-v1','existing patrol'],['quiet-depths-photos-v1','existing library']]);
@@ -45,7 +46,7 @@ test('photo or service-record quota errors do not block saving or retiring the p
   assert.equal(restore(store.getItem('quiet-depths-v1')).time,92);
   assert.equal(store.getItem('quiet-depths-photos-v1'),expected.photosSaved?'[]':'existing library');
   assert.equal(store.getItem('quiet-depths-service-record-v1:'+game.patrolId),null);
-  assert.deepEqual(persistence.persistPatrol(store,{...game,status:'lost'},true),expected);
+  assert.deepEqual(persistence.persistPatrol(store,refreshReport({...game,status:'lost'}),true),expected);
   assert.equal(store.getItem('quiet-depths-service-record-v1:'+game.patrolId),expected.recordSaved?'{"ships":1,"submarines":0}':null);
   assert.equal(store.getItem('quiet-depths-v1'),null);
  }

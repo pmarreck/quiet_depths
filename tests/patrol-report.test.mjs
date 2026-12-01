@@ -5,7 +5,7 @@ import {createGame,restore,step,endPatrolEarly} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {patrolReport} from '../src/patrol-report.js';
+import {patrolReport} from './report-reading-fixture.mjs';
 import {readFile} from 'node:fs/promises';
 
 const saved = name => restore(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'));
