@@ -24,7 +24,7 @@ test('the periscope\'s three groups are drawn by one Elm view, each started with
 
 test('each order is checked as the command it was, and the photograph key follows its binding', () => {
   assert.ok(app.includes("tools.ports.periscopeOrder.subscribe(kind=>{const command=periscopeOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();updateUI();});"));
-  assert.ok(app.includes("mast:{enabled:()=>operatingFraction(state.systems.periscope)>0,run:scopeToggle}"));
+  assert.ok(app.includes("mast:{enabled:()=>equipmentOutput(state,'periscope')>0,run:scopeToggle}"));
   assert.ok(app.includes("photo:{enabled:()=>feedActive(state,'scope')&&state.photoCooldown===0&&!scopeWashed(state),run:takePhoto}"));
   assert.ok(app.includes("zoomIn:{enabled:()=>feedActive(state,view)&&zoom<opticalZoomLimit(view),run:()=>changeZoom(1.3)}"));
   assert.ok(app.includes("zoomOut:{enabled:()=>feedActive(state,view)&&zoom>1,run:()=>changeZoom(1/1.3)}"));

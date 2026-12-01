@@ -16,7 +16,7 @@ test('the deck gun\'s tools are drawn by their Elm view, the trigger showing its
   assert.match(elm, /\[ id "gun-trigger"\n\s+, attribute "data-key" "KeyJ"/, 'the trigger is a held control the page\'s listeners find');
   assert.match(elm, /\[ text "HOLD TO FIRE ", kbd \[\] \[ text r\.fireKey \] \]/);
   assert.ok(app.includes("fireKey:shortcuts.label('KeyJ')"), 'the trigger shows the key bound to Fire deck gun');
-  assert.ok(app.includes("triggerEnabled:canIssue(s,context())&&gun&&active&&s.gun.ammo>0&&operatingFraction(s.systems.deckgun)>0,held:keys.has('KeyJ')"));
+  assert.ok(app.includes("triggerEnabled:canIssue(s,context())&&gun&&active&&s.gun.ammo>0&&equipmentOutput(s,'deckgun')>0,held:keys.has('KeyJ')"));
   assert.match(elm, /classList \[ \( "held", r\.triggerEnabled && r\.held \) \]/, 'a disabled trigger never shows held');
 });
 

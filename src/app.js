@@ -19,7 +19,7 @@ import {attachCompassSteering} from './compass-steering.js';
 import {followFocus,followForDigit,torpedoCamActive} from './torpedo-cam.js';
 import {seriousRepairs} from './red-alert.js';
 import {threats} from './torpedo-watch.js';
-import {operatingFraction} from './equipment.js';
+import {equipmentOutput,opticCondition} from './equipment.js';
 import {lensFilter} from './instrument-damage.js';
 import {depthLimit,pressureLevel} from './pressure.js';
 import {bearing,distance,rad,clamp} from './mechanics.js';
@@ -303,7 +303,7 @@ const mobileFooter=globalThis.Elm.MobileFooter.init({node:$('mobile-footer-root'
 // The periscope's tools, each order checked as the command it is when it arrives. The
 // readout returns the optics to their lowest magnification.
 const periscopeOrders={
- mast:{enabled:()=>operatingFraction(state.systems.periscope)>0,run:scopeToggle},
+ mast:{enabled:()=>equipmentOutput(state,'periscope')>0,run:scopeToggle},
  photo:{enabled:()=>feedActive(state,'scope')&&state.photoCooldown===0&&!scopeWashed(state),run:takePhoto},
  center:{enabled:()=>feedActive(state,'scope'),run:()=>alignScope(state,context(),'center')},
  steer:{enabled:()=>feedActive(state,'scope'),run:()=>alignScope(state,context(),'helm-to-scope')},
@@ -316,8 +316,8 @@ const periscopeTools=[['alignment','scope-alignment-root'],['mast','scope-tools-
 // The sonar's tools. The ping and the scan are commands, checked when they arrive; the
 // profile, the strip and the plot's range are the operator's choices.
 const sonarCommands={
- ping:{enabled:()=>state.pingCooldown===0&&operatingFraction(state.systems.sonar)>0,run:doPing},
- transmit:{enabled:()=>instrument!=='bearings'&&(state.imagers[instrument]||operatingFraction(state.systems.sonar)>0),run:()=>{state.imagers[instrument]=state.imagers[instrument]?null:selectedProfiles[instrument];persist();}},
+ ping:{enabled:()=>state.pingCooldown===0&&equipmentOutput(state,'sonar')>0,run:doPing},
+ transmit:{enabled:()=>instrument!=='bearings'&&(state.imagers[instrument]||equipmentOutput(state,'sonar')>0),run:()=>{state.imagers[instrument]=state.imagers[instrument]?null:selectedProfiles[instrument];persist();}},
 };
 const sonarTools=globalThis.Elm.SonarTools.init({node:$('sonar-tools-root')});
 sonarTools.ports.sonarToolsOrder.subscribe(({kind,value})=>{
@@ -510,7 +510,7 @@ for(const tools of orbitViews)tools.ports.orbitOrder.subscribe(({kind,digit})=>{
  else if(kind==='follow')followDigit(digit);
  updateUI();
 });
-function scopeToggle(){if(!canIssue(state,context())||!operatingFraction(state.systems.periscope))return;if(state.depth>15){toast('Rise to 15 meters or less to raise the scope.');return;}orderScope(state,!state.scope).then(()=>{if(!state.scope)scene?.clear();updateUI();});}
+function scopeToggle(){if(!canIssue(state,context())||!equipmentOutput(state,'periscope'))return;if(state.depth>15){toast('Rise to 15 meters or less to raise the scope.');return;}orderScope(state,!state.scope).then(()=>{if(!state.scope)scene?.clear();updateUI();});}
 function takePhoto(){
  if(!canIssue(state,context())||state.photoCooldown>0)return;
  if(view==='drone'&&feedActive(state,'drone')){if(state.mission==='survey')dronePhotograph(state).then(result=>toast(result.text));state.photoCooldown=4;expose({source:'drone',takenAt:state.time,bearing:state.drone.heading,depth:state.drone.depth,caption:state.mission==='survey'?'ROV survey exposure':'ROV camera exposure',seed:state.patrol.seed,mission:state.mission});sound.tone('photo');updateUI();return;}
@@ -523,10 +523,10 @@ function takePhoto(){
  });
  state.photoCooldown=4;
 }
-function doPing(){if(!canIssue(state,context()))return;ping(state).then(pinged=>{if(pinged){sound.tone('ping');setRate(1);}else toast(operatingFraction(state.systems.sonar)?'Sonar capacitors recharging.':'Sonar array offline.');updateUI();});}
+function doPing(){if(!canIssue(state,context()))return;ping(state).then(pinged=>{if(pinged){sound.tone('ping');setRate(1);}else toast(equipmentOutput(state,'sonar')?'Sonar capacitors recharging.':'Sonar array offline.');updateUI();});}
 function silent(forceBoat=false){if(!canIssue(state,context())||view==='drone'&&!forceBoat)return;state.silent=!state.silent;if(state.silent){state.targetSpeed=clamp(state.targetSpeed,-3,3);log(state,'Rig for silent running. Maximum three knots.');}updateUI();}
 // The sonar's ping button is an Elm view; a ping is checked as the command it is when it arrives.
-const pingView=globalThis.Elm.PingButton.init({node:$('ping-root')}),pingCommand={enabled:()=>state.pingCooldown===0&&operatingFraction(state.systems.sonar)>0};
+const pingView=globalThis.Elm.PingButton.init({node:$('ping-root')}),pingCommand={enabled:()=>state.pingCooldown===0&&equipmentOutput(state,'sonar')>0};
 pingView.ports.pingOrder.subscribe(()=>{if(view!=='orbit'&&canIssue(state,context())&&pingCommand.enabled())doPing();updateUI();});
 function routeDieselPower(mode){
  if(!isDieselMode(mode))return;
@@ -591,7 +591,7 @@ endMission.ports.endMissionOrder.subscribe(answer=>{
  if(answer==='end'&&canIssue(state,context()))endPatrolEarly(state).then(ended=>{if(ended)updateUI();});
 });
 const torpedoOrders={
- fire:{enabled:()=>!!state.contacts.find(c=>c.id===selected)&&operatingFraction(state.systems.tubes)>0&&torpedoTubes(state).next!==null&&state.depth<=100,run:()=>launchSelected()},
+ fire:{enabled:()=>!!state.contacts.find(c=>c.id===selected)&&equipmentOutput(state,'tubes')>0&&torpedoTubes(state).next!==null&&state.depth<=100,run:()=>launchSelected()},
  run:{enabled:()=>true,run:value=>{state.runSetting=clamp(value,100,maxRun(state));}},
 };
 let torpedoHandled=0;
@@ -728,12 +728,12 @@ function updateUI(){
    mast:{raised:!!s.scope,key:shortcuts.label('KeyP'),enabled:able(periscopeOrders.mast),photoKey:shortcuts.label('KeyF'),photoEnabled:able(periscopeOrders.photo)},
    zoom:{shown:['scope','tower','gun'].includes(view),readout:(view==='scope'?6*zoom:zoom).toFixed(zoom<2?1:0)+'×',inEnabled:able(periscopeOrders.zoomIn),outEnabled:able(periscopeOrders.zoomOut),binoculars:tower&&active}};
   for(const tools of periscopeTools)tools.ports.periscopeReading.send(reading);}
- gunTools.ports.gunToolsReading.send({shown:gun,fireKey:shortcuts.label('KeyJ'),triggerEnabled:canIssue(s,context())&&gun&&active&&s.gun.ammo>0&&operatingFraction(s.systems.deckgun)>0,held:keys.has('KeyJ'),
-  aimEnabled:canIssue(s,context())&&gunToolOrders.aim.enabled(),sight:!operatingFraction(s.systems.deckgun)?'DECK GUN OFFLINE':`${s.gun.ammo} ROUNDS · ELEV ${s.gun.elevation.toFixed(1)}°`});
+ gunTools.ports.gunToolsReading.send({shown:gun,fireKey:shortcuts.label('KeyJ'),triggerEnabled:canIssue(s,context())&&gun&&active&&s.gun.ammo>0&&equipmentOutput(s,'deckgun')>0,held:keys.has('KeyJ'),
+  aimEnabled:canIssue(s,context())&&gunToolOrders.aim.enabled(),sight:!equipmentOutput(s,'deckgun')?'DECK GUN OFFLINE':`${s.gun.ammo} ROUNDS · ELEV ${s.gun.elevation.toFixed(1)}°`});
  const batteryAlert=s.watchWarnings.battery===2,alertOn=batteryAlert||s.pressureAlarm>0||seriousRepairs(s)||threats(s).length>0;
  redBeacon.ports.beaconReading.send({lit:alertOn,label:batteryAlert?'Red alert · Critical battery':alertOn?'Red alert':'Red alert off'});
  updateTicker(patrolNotices(s,optical&&active,sound.on,view,rate,paused));
- $('hydrophones').hidden=view!=='sonar'||instrument!=='bearings'||!operatingFraction(s.systems.sonar);
+ $('hydrophones').hidden=view!=='sonar'||instrument!=='bearings'||!equipmentOutput(s,'sonar');
  {const able=command=>canIssue(s,context())&&command.enabled();
   chartTools.ports.chartToolsReading.send({shown:view==='chart',clearEnabled:able(chartOrders.clear),
    home:{shown:!s.convoy,label:s.mission==='sneaky-seamen'?'PLOT GATE B':s.mission==='tiebreaker'&&!extract?'AWAIT FLEET CLEARANCE':'PLOT EXTRACTION',enabled:able(chartOrders.home)},
@@ -841,7 +841,7 @@ function frame(now){
   if(!stepping&&!clockHeld){
    const patrol=state,dt=unsteppedTime;let sampleTime=state.time,prior=null;unsteppedTime=0;stepping=true;
    stepInFlight=step(patrol,dt,{timeRate:rate,lampInView:scene?.lampView===view?scene.lampSource:null,beforeTicks:s=>{prior=stepReadings(s);},afterTick:s=>{
-    const quality=operatingFraction(s.systems.sonar);
+    const quality=equipmentOutput(s,'sonar');
     if(quality>0)for(const mode of instruments){
      const profile=s.imagers[mode];if(profile)currentPaper(mode,profile).advance(s,s.time-sampleTime,quality);
     }
@@ -961,7 +961,7 @@ function updateExtras(s,env,v){
 }
 let reconCaptureAttempt=0;
 function expose(p){
- try{if(!scene)throw new Error('Camera unavailable');const r=vp.getBoundingClientRect();scene.resize(r.width,r.height);scene.render(state,p.source,zoom,state.time,undefined,presentationSeconds);const photo=recordExposure(state,p,()=>captureOptics(scene,p.source==='scope'?state.systems.periscope:state.drone.camera));if(photo){persist();galleryKey='';toast('Photograph archived in Photos.');}else toast('Camera image unavailable. Exposure was not archived.');}catch(error){console.warn('Camera capture unavailable',error);toast('Camera capture failed. Try another exposure.');}
+ try{if(!scene)throw new Error('Camera unavailable');const r=vp.getBoundingClientRect();scene.resize(r.width,r.height);scene.render(state,p.source,zoom,state.time,undefined,presentationSeconds);const photo=recordExposure(state,p,()=>captureOptics(scene,opticCondition(state,p.source==='scope'?'scope':'drone')));if(photo){persist();galleryKey='';toast('Photograph archived in Photos.');}else toast('Camera image unavailable. Exposure was not archived.');}catch(error){console.warn('Camera capture unavailable',error);toast('Camera capture failed. Try another exposure.');}
 }
 function captureEvidence(){
  const r=state.recon;if(!scene||r.phase!=='complete'||!r.packet||state.reconArchivedSequence>=r.sequence||performance.now()<reconCaptureAttempt)return;

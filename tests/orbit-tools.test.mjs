@@ -4,12 +4,19 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {call} from './elm-sim.mjs';
+import {fixtureReadings} from './reading-fixture.mjs';
+import {rememberReadings} from '../src/worker-readings.js';
 import {followButtons, orbitToolsReading} from '../src/orbit-tools.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/OrbitTools.elm', 'flake.nix'].map(read));
 const shot = (id, owner = 'player') => ({id, owner, x: 0, y: 0, depth: 10});
-const patrol = (over = {}) => ({difficulty: {orbitCamera: true, torpedoCam: true}, projectiles: [], imagers: {scribbler: false, painter: false}, systems: {sonar: 100}, ...over});
+function withEquipment(s){
+ const readings=fixtureReadings({});readings.equipment.outputs.sonar=call('equipment.operatingFraction',s.systems.sonar);
+ rememberReadings(s,readings);return s;
+}
+const patrol = (over = {}) => withEquipment({difficulty: {orbitCamera: true, torpedoCam: true}, projectiles: [], imagers: {scribbler: false, painter: false}, systems: {sonar: 100}, ...over});
 
 test('the follow buttons are the sub, then the player\'s torpedoes in launch order, up to nine, the one followed pressed', () => {
   assert.deepEqual(followButtons([], null), [{digit: 0, label: 'SUB', pressed: true}]);
@@ -23,7 +30,7 @@ test('in orbit with TorpedoCam on, the player\'s own running torpedoes can be fo
   assert.deepEqual([inOrbit.shown, inOrbit.followShown, inOrbit.follows.map(f => f.label)], [true, true, ['SUB', 'T1', 'T2']]);
   assert.deepEqual(orbitToolsReading(s, 'chart', false, null, true, 'V').follows.map(f => f.label), ['SUB']);
   assert.equal(orbitToolsReading(s, 'chart', false, null, true, 'V').followShown, false);
-  const noCam = orbitToolsReading({...s, difficulty: {orbitCamera: true, torpedoCam: false}}, 'orbit', false, null, true, 'V');
+  const noCam = orbitToolsReading(withEquipment({...s, difficulty: {orbitCamera: true, torpedoCam: false}}), 'orbit', false, null, true, 'V');
   assert.deepEqual([noCam.followShown, noCam.follows.length], [false, 1]);
   assert.equal(orbitToolsReading(patrol(), 'orbit', false, 5, true, 'V').followShown, true, 'a followed torpedo keeps the buttons while the camera holds on it');
 });

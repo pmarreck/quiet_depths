@@ -5,12 +5,12 @@
 import {clamp, separation, distance, bearing} from './mechanics.ts';
 import {wrapHeading} from './controls.ts';
 import {isSurfaced} from './vehicle-status.ts';
-import {conditionLabel, SYSTEM_NAMES, DRONE_PARTS} from './equipment.ts';
+import {equipmentOutput, SYSTEM_NAMES, SYSTEM_KEYS, DRONE_PARTS} from './equipment.ts';
 import {droneDeployReason} from './systems.ts';
 import {suspicionLabel} from './suspicion.ts';
 import {torpedoTubes} from './torpedo-tubes.ts';
 import {armingTime, firingBearing} from './combat.ts';
-import {operatingFraction} from './equipment.ts';
+import {readingsOf} from './worker-readings.ts';
 import {throttlePercent, SURFACE_KNOTS} from './power-plant.ts';
 import type {World} from './patrol-world.ts';
 import type {AudioStatus} from './audio.ts';
@@ -75,12 +75,12 @@ type Boat = Pick<World, 'hull' | 'outerHull' | 'flood' | 'water' | 'fuelFire' | 
  * it, even for a missing field; the flooding figures are formatted only while
  * the boat is flooding, as before. */
 export function boatReading(s: Boat, limit: number, repairEnabled: boolean): BoatReading {
-  const systems = s.systems as Record<string, number>, limits = s.repairLimits as Record<string, number>;
+  const systems = s.systems as Record<string, number>, equipment = readingsOf(s).equipment;
   return {hull: Number(s.hull), hullText: String(Math.round(s.hull)),
-    hullLimits: 'Outer hull ' + Math.floor(s.outerHull) + '% · Pressure hull ' + conditionLabel(s.hull, limits.hull, false) + ' · Depth limit ' + limit + ' m',
+    hullLimits: 'Outer hull ' + Math.floor(s.outerHull) + '% · Pressure hull ' + equipment.hullLabel + ' · Depth limit ' + limit + ' m',
     outerHull: Number(s.outerHull), flood: Number(s.flood), floodText: s.flood > 0 ? s.flood.toFixed(1) : '', waterText: s.flood > 0 ? s.water.toFixed(1) : '',
     fuelFire: !!s.fuelFire, fuelLeak: !!s.fuelLeak, repair: Number(s.repair), systemConditions: Object.values(systems).map(Number),
-    subsystems: Object.entries(SYSTEM_NAMES).map(([key, name]) => ({name, condition: Number(systems[key]), label: String(conditionLabel(systems[key], limits[key], key !== 'crew'))})),
+    subsystems: SYSTEM_KEYS.map(key => ({name: SYSTEM_NAMES[key], condition: Number(systems[key]), label: equipment.systemLabels[key]})),
     ballast: Number(s.ballast), ballastText: Math.abs(s.ballast * 100).toFixed(0), verticalText: s.verticalSpeed.toFixed(2), rpmText: Number(s.propRpm).toFixed(0),
     cavitation: Number(s.cavitation), repairEnabled};
 }
@@ -91,9 +91,9 @@ export interface DroneBayReading {mode: string; charge: string; parts: {name: st
  * one outside, as before. A missing lost reason reads as blank, as textContent did. */
 export function droneBayReading(s: World): DroneBayReading {
   const d = s.drone, outside = d.mode !== 'lost' && d.mode !== 'stowed';
-  const limits = d.repairLimits as Record<string, number>;
+  const equipment = readingsOf(s).equipment;
   return {mode: String(d.mode), charge: String(Math.round(d.battery)),
-    parts: DRONE_PARTS.map(key => ({name: key.toUpperCase(), label: String(conditionLabel(d[key], limits[key], key !== 'hull'))})),
+    parts: DRONE_PARTS.map(key => ({name: key.toUpperCase(), label: equipment.droneLabels[key]})),
     lostReason: d.mode === 'lost' ? String(d.lostReason ?? '') : '', deployReason: d.mode === 'stowed' ? droneDeployReason(s) : '',
     link: outside ? String(Math.round(separation(s, d))) : '', buoyancy: outside ? String(Math.round(d.buoyancy)) : ''};
 }
@@ -172,7 +172,7 @@ export interface TorpedoReading {
 
 export function torpedoReading(s: Parameters<typeof torpedoTubes>[0] & {systems: {tubes: number}; runSetting: number; time: number; x: number; y: number;
   projectiles: {owner?: string; age: number; lock?: unknown; heading: number}[]}, target: TorpedoTarget | undefined): TorpedoReading {
-  const tubes = torpedoTubes(s), offline = !operatingFraction(s.systems.tubes);
+  const tubes = torpedoTubes(s), offline = !equipmentOutput(s,'tubes');
   return {torps: s.torps + ' ABOARD', tubes: (['port', 'starboard'] as const).map(key => ({key, name: key === 'port' ? 'Port' : 'Starboard', offline, remaining: tubes[key]})),
     runSetting: Number(s.runSetting), runText: (s.runSetting / 1000).toFixed(2) + ' km',
     target: target ? {side: String(target.side ?? ''), probableSide: String(target.probableSide ?? ''), identified: !!target.identified, military: !!target.military, bearing: deg(firingBearing(s, target))} : null,

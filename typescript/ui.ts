@@ -1,5 +1,5 @@
 import {transmissionNotice} from './sonar-transmitters.ts';
-import {operatingFraction} from './equipment.ts';
+import {equipmentOutput} from './equipment.ts';
 import {bottomCall, batteryCall} from './watch-warnings.ts';
 import {suspicionLabel} from './suspicion.ts';
 import {DAY_SECONDS} from './environment.ts';
@@ -23,7 +23,7 @@ export function patrolNotices(s: World, opticalActive: boolean, soundOn: boolean
   if (s.watchWarnings?.bottom) notices.push({id: 'bottom-clearance', text: bottomCall, critical: true});
   const battery = s.watchWarnings?.battery;
   if (battery) notices.push({id: 'battery-reserve', text: batteryCall(battery), critical: battery === 2});
-  const sonar = transmissionNotice(s.imagers, operatingFraction(s.systems.sonar) > 0);
+  const sonar = transmissionNotice(s.imagers, equipmentOutput(s,'sonar') > 0);
   if (sonar) notices.push({id: 'sonar-transmission', text: sonar});
   if (s.fuelFire > 0) notices.push({id: 'fuel-fire', text: 'Fuel fire · Assign damage control', critical: true});
   if (s.fuelLeak > 0) notices.push({id: 'fuel-leak', text: 'Fuel tank leaking · Assign damage control'});

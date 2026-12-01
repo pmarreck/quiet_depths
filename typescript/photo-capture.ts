@@ -1,7 +1,8 @@
 import type * as Three from './vendor/three.module.js';
 import {applyScopePose} from './periscope.ts';
 import {lensFilter} from './instrument-damage.ts';
-import {operatingFraction} from './equipment.ts';
+import type {WorkerReadings} from './worker-readings.ts';
+export type LensCondition = Readonly<WorkerReadings['equipment']['optics']['scope']>;
 import {WEATHER,isWeather,surfaceHeight} from './environment.ts';
 
 const MAX_SIDE=640,MAX_CHARACTERS=300000;
@@ -68,8 +69,9 @@ function finish(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, {s
  if(stamp){context.font='10px ui-monospace,monospace';context.fillStyle='rgba(12,15,13,.76)';context.fillRect(4,canvas.height-20,Math.min(canvas.width-8,stamp.length*6.2+12),15);context.fillStyle='#deded2';context.fillText(stamp,9,canvas.height-9);}
  return encode(canvas);
 }
-export function captureOptics(o: OpticsRig | null | undefined, health = 100): string | null {
- if(!operatingFraction(health))return null;
+export function captureOptics(o: OpticsRig | null | undefined, quality: LensCondition = {condition: 100, online: true}): string | null {
+ if(!quality.online)return null;
+ const health=quality.condition;
  if(!available(o))return null;const source=o.canvas||o.renderer.domElement,size=captureSize(source?.width,source?.height);if(!size)return null;
  const {canvas,context}=canvas2d(size.width,size.height);
  // Asked without narrowing, which would type the old-canvas branch as impossible.

@@ -12,6 +12,7 @@ import Sim.DroneOrders as DroneOrders
 import Sim.EarlyEnd as EarlyEnd
 import Sim.Environment as Environment
 import Sim.EnvironmentReadings as EnvironmentReadings
+import Sim.EquipmentReadings as EquipmentReadings
 import Sim.Extraction as Extraction
 import Sim.FeedReadings as FeedReadings
 import Sim.FindingReadings as FindingReadings
@@ -44,7 +45,8 @@ encode s =
             Environment.environmentAt (PatrolTick.sky s)
     in
     E.object
-        [ ( "alert", E.object [ ( "seriousRepairs", E.bool (RepairAlert.seriousRepairs s) ) ] )
+        [ ( "equipment", EquipmentReadings.encode s )
+        , ( "alert", E.object [ ( "seriousRepairs", E.bool (RepairAlert.seriousRepairs s) ) ] )
         , ( "plant", PlantReadings.encode s )
         , ( "plantDisplay", PlantDisplay.encode s )
         , ( "feeds", FeedReadings.encode s )

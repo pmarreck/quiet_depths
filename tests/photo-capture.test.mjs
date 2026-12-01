@@ -79,3 +79,9 @@ test('a saved photograph naming an unknown or prototype weather is lit as clear 
   assert.equal(seen,WEATHER.clear.waveScale,id);
  }
 });
+
+test('optical capture uses the worker availability flag before probing the renderer',()=>{
+ const rig={renderer:{getContext(){throw new Error('probed online lens');}}};
+ assert.equal(captureOptics(rig,{condition:100,online:false}),null);
+ assert.throws(()=>captureOptics(rig,{condition:0,online:true}),/probed online lens/);
+});

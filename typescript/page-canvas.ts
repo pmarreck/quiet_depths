@@ -5,7 +5,7 @@ import {SONAR_RANGES, hydrophoneStrength, sonarLayout, sonarRangeFraction} from 
 import {affiliation} from './fleet-action.ts';
 import {matchingBearing, reportRadius} from './signal-lamp.ts';
 import {chartContacts, estimateAt} from './track-estimates.ts';
-import {operatingFraction} from './equipment.ts';
+import {equipmentOutput} from './equipment.ts';
 import {chartTransform, chartWorldAt, relativeBearing, scopeBearing} from './controls.ts';
 import {deg} from './panel-readings.ts';
 import {chartRelief} from './chart-relief.ts';
@@ -48,10 +48,10 @@ export function drawSonar(canvas: HTMLCanvasElement, mini: boolean, time: number
  const scale=mini?SONAR_RANGES[SONAR_RANGES.length-1]:sonarRange;
  const health=state.systems.sonar;
  if(!mini&&instrument!=='bearings'){
-  scene.imagerDisplay.draw(c,w,h,scene.paper(),!!state.imagers[instrument]&&operatingFraction(health)>0,state.time);
+  scene.imagerDisplay.draw(c,w,h,scene.paper(),!!state.imagers[instrument]&&equipmentOutput(state,'sonar')>0,state.time);
   drawSonarGlass(c,w,h,health);return;
  }
- if(!operatingFraction(health)){c.fillStyle='#102321';c.fillRect(0,0,w,h);c.fillStyle='#db8075';c.font='14px IBM Plex Mono,monospace';c.textAlign='center';c.fillText(health===0?'ARRAY DESTROYED':'ARRAY OFFLINE · BELOW 20%',w/2,h/2);drawSonarGlass(c,w,h,health);return;}
+ if(!equipmentOutput(state,'sonar')){c.fillStyle='#102321';c.fillRect(0,0,w,h);c.fillStyle='#db8075';c.font='14px IBM Plex Mono,monospace';c.textAlign='center';c.fillText(health===0?'ARRAY DESTROYED':'ARRAY OFFLINE · BELOW 20%',w/2,h/2);drawSonarGlass(c,w,h,health);return;}
  c.fillStyle=mini?'#102321':'#0e1f21';c.fillRect(0,0,w,h);const glow=c.createRadialGradient(cx,cy,0,cx,cy,R);glow.addColorStop(0,'#1c3930');glow.addColorStop(1,'#102320');c.fillStyle=glow;c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.fill();
  c.lineWidth=.7;c.strokeStyle='#547c6050';for(let i=1;i<=4;i++){c.beginPath();c.arc(cx,cy,R*i/4,0,Math.PI*2);c.stroke();}for(let a=0;a<360;a+=30){c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.sin(rad(a))*R,cy-Math.cos(rad(a))*R);c.stroke();}
  c.fillStyle='#9cb794';c.font=(mini?'12':'14')+'px IBM Plex Mono, monospace';c.textAlign='center';for(let a=0;a<360;a+=30)c.fillText(deg(a),cx+Math.sin(rad(a))*(R+19),cy-Math.cos(rad(a))*(R+19)+4);

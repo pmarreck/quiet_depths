@@ -21,7 +21,7 @@ test('every torpedo order has a guarded handler with the rule its control had',(
  const table=app.match(/const torpedoOrders=\{([\s\S]*?)\n\};/)[1];
  const rules=Object.fromEntries([...table.matchAll(/^ (\w+):\{enabled:(.*?),run:(.*)\},?$/gm)].map(m=>[m[1],[m[2],m[3]]]));
  assert.deepEqual(rules,{
-  fire:['()=>!!state.contacts.find(c=>c.id===selected)&&operatingFraction(state.systems.tubes)>0&&torpedoTubes(state).next!==null&&state.depth<=100','()=>launchSelected()'],
+  fire:[`()=>!!state.contacts.find(c=>c.id===selected)&&equipmentOutput(state,'tubes')>0&&torpedoTubes(state).next!==null&&state.depth<=100`,'()=>launchSelected()'],
   run:['()=>true','value=>{state.runSetting=clamp(value,100,maxRun(state));}'],
  });
  const handler=app.match(/torpedoControl\.ports\.torpedoOrder\.subscribe\(\(\{kind,value,seq\}\)=>\{\n([\s\S]*?)\n\}\);/)[1].split('\n');

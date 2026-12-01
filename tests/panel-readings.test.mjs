@@ -5,6 +5,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {deg,headingReading,depthReading,speedReading,soundingsReading,boatReading,depthPresets} from '../src/panel-readings.js';
 import {depthLimit} from '../src/pressure.js';
+import {refreshEquipment} from './equipment-reading-fixture.mjs';
+import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 import {SYSTEM_NAMES} from '../src/equipment.js';
 
 const helm=(o={})=>({heading:49.4,targetHeading:359.7,depth:38.4,targetDepth:90,speed:2.84,targetSpeed:8.5,...o});
@@ -50,12 +52,15 @@ test('the boat reading covers every subsystem and formats flooding only while fl
  assert.deepEqual([r.hullText,r.floodText,r.waterText,r.fuelFire,r.fuelLeak,r.repairEnabled],['100','','',false,false,true]);
  assert.equal(r.buoyancy,undefined,'the view composes the buoyancy line');
  // Flood figures are not formatted while dry, so a missing water figure cannot break the frame.
- assert.doesNotThrow(()=>boatReading({...s,water:undefined},220,true));
+ const dry={...s,water:undefined};rememberReadings(dry,readingsOf(s));
+ assert.doesNotThrow(()=>boatReading(dry,220,true));
  Object.assign(s,{flood:.84,water:3.25,fuelFire:6,hull:-0.3,ballast:-.255,propRpm:123.45,verticalSpeed:-1.234});
+ refreshEquipment(s);
  const wet=boatReading(s,depthLimit(s),false);
  assert.deepEqual([wet.floodText,wet.waterText,wet.fuelFire,wet.hullText,wet.ballastText,wet.rpmText,wet.verticalText,wet.repairEnabled],['0.8','3.3',true,'0','26','123','-1.23',false]);
  // Number() keeps JavaScript's comparisons: a missing condition is NaN, never a decode failure.
  s.systems.sonar=undefined;s.fuelLeak=NaN;
+ refreshEquipment(s);
  const odd=boatReading(s,100,true);
  assert.ok(Number.isNaN(odd.subsystems.find(x=>x.name===SYSTEM_NAMES.sonar).condition));assert.equal(odd.fuelLeak,false);
 });
@@ -70,7 +75,7 @@ test('the drone bay reading works out only the advice its mode needs',async()=>{
  assert.deepEqual(r.parts.map(p=>p.name),DRONE_PARTS.map(k=>k.toUpperCase()));
  assert.equal(r.deployReason,'Slow to 3 knots or less before launching.');
  s.speed=0;refreshReadings(s);assert.equal(droneBayReading(s).deployReason,'','a ready drone has no reason to wait');
- assert.ok(deployDrone(s));s.drone.buoyancy=87.6;
+ assert.ok(deployDrone(s));s.drone.buoyancy=87.6;refreshEquipment(s);
  r=droneBayReading(s);
  assert.deepEqual([r.mode,r.deployReason,r.link,r.buoyancy],['remote','','18','88']);
  Object.assign(s.drone,{mode:'lost',lostReason:'Tether cut.'});
@@ -152,7 +157,7 @@ test('the torpedo reading describes tubes, run, target and running torpedoes',as
  const tubes=torpedoTubes(s);
  assert.deepEqual(r.tubes,[{key:'port',name:'Port',offline:false,remaining:tubes.port},{key:'starboard',name:'Starboard',offline:false,remaining:tubes.starboard}]);
  assert.deepEqual([r.torps,r.runText,r.target,r.running],[s.torps+' ABOARD',(s.runSetting/1000).toFixed(2)+' km',null,'']);
- s.systems.tubes=0;assert.equal(torpedoReading(s,undefined).tubes[0].offline,true);
+ s.systems.tubes=0;refreshEquipment(s);assert.equal(torpedoReading(s,undefined).tubes[0].offline,true);
  const target={id:'A1',bearing:47.6,side:'hostile',identified:1,military:0};
  s.contacts=[heardContact({...target,identified:true,military:false})];refreshReadings(s);
  r=torpedoReading(s,target);
