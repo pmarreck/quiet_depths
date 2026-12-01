@@ -4179,3 +4179,9 @@ Source ownership checks now read the entry and its delegated controller. Their
 and signatures. Strict TypeScript, all 981 Node tests and all eight required
 browser checks pass. Normalized constructor/save callback types and the rest
 of the entry remain open work.
+
+### Normalized constructor and save callback types
+
+Commit `6d3123e` makes new and restored browser patrols return `PagePatrol`, including validated photo metadata, photo sequence, difficulty settings and watch warnings. Save callbacks preserve their host's concrete live and decoded types while their default interface remains compatible with its earlier shape. Simulation step inputs still accept the broader world type.
+
+Real compiled Elm checks exercise both transports, nonempty photo restoration, malformed-photo rejection and legacy defaults. An empty storage restore stays inside the adapter's request queue; both held-constructor tests reject a deliberately broken shortcut that responds early. A separate closed type check confirms constructor, restore, slot and concrete callback types, default-interface compatibility and rejected omitted fields. The full local gate passed 985 Node tests and all eight browser checks.
