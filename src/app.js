@@ -1,3 +1,4 @@
+import {pageElement as $} from './page-dom.js';
 import {pagePanels} from './page-panels.js';
 import {pageLoop} from './page-loop.js';
 import {setInvalidNumberReporter,warnOnInvalidNumber} from './invalid-numbers.js';
@@ -56,7 +57,7 @@ import {serviceRecord} from './service-record.js';
 import {extractionPrompt,partialCredit} from './early-end.js';
 import {patrolReport} from './patrol-report.js';
 import {toastMilliseconds,testClockAllowed} from './timing-settings.js';
-const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)];
+const all=q=>[...document.querySelectorAll(q)];
 // The brief message at the foot of the screen, an Elm view that hides it after 4.5 seconds
 // (a check shortens that with ?toast-ms=); started first, since the page may need it at once.
 const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:toastMilliseconds(location.search)});let toastSeq=0;

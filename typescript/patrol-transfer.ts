@@ -85,14 +85,20 @@ export async function decodeFile(text:string,kind:'patrol'|'state',restore:Decod
 
 const views=['scope','tower','gun','drone','chart','sonar','photos','orbit'];
 const within=(v:unknown,lo:number,hi:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
-export function checkStation(v:unknown,readPaper:(sheet:unknown)=>unknown) {
-  if(!object(v)||!views.includes(String(v.view))||!views.slice(0,-1).includes(String(v.previousView))||
+export interface Station {
+ view:string;previousView:string;zooms:Partial<Record<string,number>>;rate:number;paused:boolean;sound:boolean;selected:string|null;
+ chart:{x:number;y:number;zoom:number;follow:boolean;reconArea:{x:number;y:number;size:number}|null};
+ orbit:{yaw:number;pitch:number;distance:number}|null;
+ instrument:'bearings'|'scribbler'|'painter';sonarRange:number;profiles:{scribbler:'survey'|'detail';painter:'survey'|'detail'};papers:unknown[];
+}
+export function checkStation(v:unknown,readPaper:(sheet:unknown)=>unknown):asserts v is Station {
+  if(!object(v)||typeof v.view!=='string'||!views.includes(v.view)||typeof v.previousView!=='string'||!views.slice(0,-1).includes(v.previousView)||
     ![1,5,20].includes(Number(v.rate))||typeof v.rate!=='number'||typeof v.paused!=='boolean'||typeof v.sound!=='boolean'||
     !(v.selected===null||typeof v.selected==='string')||!object(v.chart)||![v.chart.x,v.chart.y].every(Number.isFinite)||
     !within(v.chart.zoom,.25,128)||typeof v.chart.follow!=='boolean'||!object(v.zooms)||
     !Object.entries(v.zooms).every(([k,z])=>views.includes(k)&&within(z,1,k==='tower'?48:k==='scope'?4:k==='gun'?5:1))||
-    !['bearings','scribbler','painter'].includes(String(v.instrument))||![1500,3000,6000].includes(Number(v.sonarRange))||typeof v.sonarRange!=='number'||
-    !object(v.profiles)||!['survey','detail'].includes(String(v.profiles.scribbler))||!['survey','detail'].includes(String(v.profiles.painter))||
+    typeof v.instrument!=='string'||!['bearings','scribbler','painter'].includes(v.instrument)||![1500,3000,6000].includes(Number(v.sonarRange))||typeof v.sonarRange!=='number'||
+    !object(v.profiles)||typeof v.profiles.scribbler!=='string'||!['survey','detail'].includes(v.profiles.scribbler)||typeof v.profiles.painter!=='string'||!['survey','detail'].includes(v.profiles.painter)||
     !Array.isArray(v.papers)||v.papers.length>4)return bad('station settings');
   const orbit=v.orbit;
   if(v.view==='orbit'&&!orbit||orbit!==null&&(!object(orbit)||!Number.isFinite(orbit.yaw)||!within(orbit.pitch,-1.28,1.28)||!within(orbit.distance,37,120)))bad('orbit camera');

@@ -2,7 +2,9 @@ import {DAY_SECONDS} from './patrol-calendar.ts';
 import {chartDepth,shelfOutcrops} from './coast.ts';
 import {hash01} from './surface-motion.ts';
 import {strips,printWreck,type WreckPlates,type WreckEcho} from './sonar-strip.ts';
-import {instruments,transmitterProfiles,type Instrument,type Profile} from './sonar-transmitters.ts';
+import {transmitterProfiles,type Instrument,type Profile} from './sonar-transmitters.ts';
+
+const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 
 // The recorder paper and its display. Which instruments transmit, and what
 // they reach, is simulation state in sonar-transmitters.ts.
@@ -151,22 +153,24 @@ export class ImagerPaper {
         return {pixels:Array.from(chunk.pixels.subarray(0,used*this.width)),times:Array.from(chunk.times.subarray(0,used))};
       })};
   }
-  static fromSnapshot(v:PaperSnapshot,plates:WreckPlates){
+  static fromSnapshot(v:unknown,plates:WreckPlates){
     const invalid=()=>new Error('Invalid sonar recording.');
-    if(!v||!instruments.includes(v.mode)||!Object.hasOwn(profiles,v.profile))throw invalid();
+    if(!object(v)||(v.mode!=='scribbler'&&v.mode!=='painter')||(v.profile!=='survey'&&v.profile!=='detail'))throw invalid();
     const paper=new ImagerPaper(v.mode,v.profile,plates),{width,height}=paper;
-    if(!bytes(v.pixels,width*height)||!Number.isInteger(v.x)||v.x<0||v.x>=width||!Number.isInteger(v.y)||v.y<0||v.y>=height||
-      !Number.isSafeInteger(v.completedLines)||v.completedLines<0||!Number.isFinite(v.fraction)||v.fraction<0||v.fraction>=1||
+    if(!bytes(v.pixels,width*height)||typeof v.x!=='number'||!Number.isInteger(v.x)||v.x<0||v.x>=width||typeof v.y!=='number'||!Number.isInteger(v.y)||v.y<0||v.y>=height||
+      typeof v.completedLines!=='number'||!Number.isSafeInteger(v.completedLines)||v.completedLines<0||typeof v.fraction!=='number'||!Number.isFinite(v.fraction)||v.fraction<0||v.fraction>=1||
       !(v.x===0?v.line===null:bytes(v.line,width))||!Array.isArray(v.archive)||
       v.archive.length!==(v.mode==='scribbler'?Math.ceil(v.completedLines/128):0)||
       (v.mode==='scribbler'?v.y!==0:v.y!==v.completedLines%height))throw invalid();
-    if(v.anchor!==null&&(v.mode!=='scribbler'||!Number.isFinite(v.anchor)||v.anchor<height-1||v.anchor>=v.completedLines))throw invalid();
-    paper.archive=v.archive.map((chunk,i)=>{
-      const count=Math.min(128,v.completedLines-i*128);
-      if(!chunk||!bytes(chunk.pixels,width*count)||!Array.isArray(chunk.times)||chunk.times.length!==count||!chunk.times.every(Number.isFinite))throw invalid();
+    if(v.anchor!==null&&(v.mode!=='scribbler'||typeof v.anchor!=='number'||!Number.isFinite(v.anchor)||v.anchor<height-1||v.anchor>=v.completedLines))throw invalid();
+    const completedLines=v.completedLines;
+    paper.archive=v.archive.map((chunk:unknown,i)=>{
+      const count=Math.min(128,completedLines-i*128);
+      if(!object(chunk)||!bytes(chunk.pixels,width*count)||!Array.isArray(chunk.times)||chunk.times.length!==count||!chunk.times.every(Number.isFinite))throw invalid();
       const pixels=new Uint8Array(128*width),times=new Float64Array(128);
       pixels.set(chunk.pixels);times.set(chunk.times);return {pixels,times};
     });
+    if(v.line!==null&&!bytes(v.line,width))throw invalid();
     paper.pixels.set(v.pixels);paper.line=v.line?Uint8Array.from(v.line):undefined;
     paper.x=v.x;paper.y=v.y;paper.completedLines=v.completedLines;paper.anchor=v.anchor;paper.fraction=v.fraction;
     return paper;
