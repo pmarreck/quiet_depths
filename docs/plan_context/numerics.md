@@ -774,3 +774,35 @@ discovers every Sim.Finite consumer and injects eleven bypasses per module;
 omitting a converted consumer from the rule therefore fails that control.
 Checked code must pass before and after injection. This is the initial scope,
 not a claim that every legacy partial operation has been converted.
+
+## Saturated values at the save boundary (2026-12-01)
+
+The audit reproduced a missing part of the owner's rules: boat, drone and ship
+coordinates at ±MAX, ±MIN and in the subnormal range still restored, an autosave
+could replace a previous good patrol, and slot/download creation proceeded.
+The corrected boundary accepts zero and normal magnitudes strictly between
+MIN and MAX. Nonfinite values are refused too. This does not complete typed
+world fields or the removal of negative-zero compatibility inside the engine.
+
+Sim.SavedNumbers checks every nested numeric value before restore migration,
+using a work list instead of recursive descent through the JSON tree. A small
+browser serializer enforces the same contract before autosave writes, slot
+database access or download creation. Rejected autosaves preserve the previous
+stored patrol. JSON's normal zero normalization and omission of undefined
+object properties remain; a top-level value with no JSON representation now
+throws before it can produce a malformed downloaded file. Boxed numbers from
+another realm cannot bypass the numeric check.
+
+The required suite checks all representable powers of two in both signs and
+explicit boundary neighbors, 4,211 numeric cases in total, against both Elm and
+the serializer. It checks a 20,000-level JSON tree, restore boundaries in three
+kinds of coordinate, all three writers before external effects, and unchanged
+JSON for valid data. Four retained regressions fail against the original
+restore/autosave/slot/download code for the expected reasons. The existing
+persistence, recorded-patrol and browser checks remain. The full local gate
+passed 1,002 Node tests and all eight browser checks in commit 3eeb4bf.
+
+NoRawPartialOperations now also covers SavedNumbers. Its required control
+discovers three checked-number consumers and rejects all 33 injected bypasses.
+The browser check is a storage adapter constraint, qualified against the
+canonical Elm contract; it does not add a second patrol engine.
