@@ -9,6 +9,7 @@ import PatrolCriteria
 import Sim.AudioReadings as AudioReadings
 import Sim.BoatSensors as BoatSensors
 import Sim.Combat as Combat
+import Sim.ContactDisplay as ContactDisplay
 import Sim.CrewReadings as CrewReadings
 import Sim.DroneOrders as DroneOrders
 import Sim.EarlyEnd as EarlyEnd
@@ -56,7 +57,8 @@ encode s =
             Environment.environmentAt (PatrolTick.sky s)
     in
     E.object
-        [ ( "report", ReportReadings.encode finding s )
+        [ ( "contactDisplay", ContactDisplay.encode s )
+        , ( "report", ReportReadings.encode finding s )
         , ( "notices", NoticeReadings.encode s )
         , ( "audio", AudioReadings.encode environment.hour s )
         , ( "transmission", TransmissionReadings.encode s.systems.sonar )

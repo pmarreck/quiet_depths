@@ -3995,3 +3995,69 @@ Focused verification passes the report/fleet corpus, 45 behavior checks and
 34 final persistence/arithmetic/report/growth checks, plus both TypeScript
 checks. The full local `./test` passes 961 Node tests and all eight browser
 checks.
+
+## Chart selection and contact affiliations from the worker
+
+The worker supplies every observed contact's affiliation and the omniscient
+chart's observed-id selection, exact contacts and exact affiliations. The page
+chooses its live omniscient setting without waiting for an order. Ordinary
+charts retain the original contacts array; observed entries retain their
+identities and extra fields. Exact entries and fixes are copied, including the
+original own side/depthEstimate properties when their values are undefined.
+
+Snapshot-time maps and a set serve label and chart queries without repeated
+array searches. Affiliation deliberately takes a world and contact id/exact
+marker now, rather than classifying raw flags. Its original seven-value return
+union is preserved and enforced on the wire. The generic chart interface,
+ExactContact/Fix/Contact/packet types, retained volley functions and forecast/
+sonar signatures match their saved declarations; a missing-velocity control
+fails. No lookup reads live ship poses or recomputes classification.
+
+The canonical chart used repeated list membership. With fixed-length ids and
+N contacts plus N ships, actual string-key comparisons were
+1,584/6,240/24,768/98,688 at N=32/64/128/256. Balanced sets reduce those counts
+to 611/1,512/3,629/8,498 with the same output. Independent contact, ship and
+joint axes stay below the declared practical doubling bound of 2.8, consistent
+with N log N over these sweeps. These are key-comparison counts, not a wall-time
+speedup claim or an asymptotic proof. Repeating actual set membership preserves
+every answer but violates the bound. Standard-library sets add no dependency;
+these string/branch operations have no demonstrated numeric SIMD bottleneck.
+
+The unchanged TypeScript at 80f43cf supplies 189 full worker worlds, the original
+108 chart cases, nine falsy/truthy-search cases, all 81 affiliation combinations
+and 1,048 original observation-bias answers. Both transports preserve charts and
+labels. Exact fixes hold until replies arrive and match every tick. Fake-cache
+checks preserve identities, isolate exact records, honor live toggles, reject
+invalid or unknown labels and preserve the previous cache after invalid data.
+The harness previously treated search:null as present; its explicit JavaScript
+truthiness decoder now preserves the captured cases. The strict save decoder
+is unchanged. The shared exact-contact encoder is used by production and the
+harness, rather than importing test code into the game.
+
+The unused TypeScript observation-bias implementation is retired; its original
+inputs and random-number consumption stay in the test, so the retained forecast
+and sonar geometry vectors remain unchanged. Existing fleet, contact-table and
+behavior assertions remain. Partial table fixtures obtain canonical scalar
+labels, and directly edited contact fixtures refresh only the display group.
+The header guard still scans the retained geometry; the completed chart query
+explicitly requires its re-exported forecast source to remain under that guard.
+
+The owner's standing preapproval accepts observations
+77ca45ac85a50739ae8041f95d17e5a5-contact_display_contacts,
+89a24a86505a88fa49c4830d94f240ce-contact_display_ships,
+6c599df97cab03558157c1345a04a9a6-contact_display_joint and
+db95105e6e8c70b732f41dfa816c8158-contact_lookup. Five samples per size are
+identical. Contact/ship/joint comparisons are respectively
+141/335/785/1,811, 243/598/1,433/3,356 and 611/1,512/3,629/8,498. Validation,
+index construction and N label queries read actual metadata records 4N times,
+128/256/512/1,024. A quadratic array-search control keeps the labels correct and
+is rejected. Fresh checks PASS as
+7e0b3074e58eeaae99ec4b63ac5f37a7-contact_display_contacts,
+a355a873e9ded68b8886765b8a9cea2b-contact_display_ships,
+2f80610b9602adc74e2c0285f6902fdd-contact_display_joint and
+2993208d50dcfb7c5138f977cbcca6c6-contact_lookup. Earlier candidates measured
+before the finite-label type correction remain diagnostic observations.
+
+Elm review, strict TypeScript, the saved-type proof, captured leaf checks,
+behavior/table checks and all eight growth/control checks pass. The full local
+`./test` passes 974 Node tests and all eight browser checks.

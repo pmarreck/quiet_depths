@@ -1,5 +1,6 @@
-// Mirrored in elm/Sim/TrackEstimates.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.
+// Chart selection is computed in Elm; forecast geometry is re-exported from contact-readings.ts.
 import {estimateAt} from './contact-readings.ts';
+import {observedChartContacts,exactChartContacts} from './contact-display-cache.ts';
 export {estimateAt};
 // Timestamped observations are independent of live vessel state. All distances
 // are meters; velocity is east/north m/s; ellipse angle is a compass bearing.
@@ -28,16 +29,9 @@ export type ExactContact<V extends Ship> = {
 export function chartContacts<C extends {id: string; identified?: boolean; kind?: string; fix?: unknown; exact?: undefined}, V extends Ship>(
   s: {difficulty?: {omniscientChart?: boolean}; search?: unknown; contacts: C[]; ships: V[]; time: number}): ((C & {exact?: undefined}) | ExactContact<V>)[] {
   if (!s.difficulty?.omniscientChart) return s.contacts;
-  const identified = s.search ? new Set(s.contacts.filter(c => c.identified || c.kind === 'sub' && c.fix).map(c => c.id)) : null;
-  const hostile = new Set(s.ships.filter(ship => ship.military && ship.side !== 'friendly' && (!identified || identified.has(ship.id))).map(ship => ship.id));
-  const observed = s.contacts.filter(contact => !hostile.has(contact.id));
-  const exact = s.ships.filter(ship => hostile.has(ship.id) && ship.hull > 0).map((ship): ExactContact<V> => ({
-    id: ship.id, label: 'LIVE', name: ship.name, identified: true, kind: ship.kind, military: ship.military, side: ship.side, age: 0, range: 1, exact: true,
-    x: ship.x, y: ship.y, depthEstimate: ship.kind === 'sub' ? ship.depth : undefined,
-    fix: {time: s.time, x: ship.x, y: ship.y, vx: Math.sin(ship.heading * Math.PI / 180) * ship.speed * .514444,
-      vy: Math.cos(ship.heading * Math.PI / 180) * ship.speed * .514444, positionSigma: 0, velocitySigma: 0, maneuverSigma: 0},
-  }));
-  return [...observed, ...exact];
+  const observed=observedChartContacts(s,s.contacts);
+  const exact=exactChartContacts(s).map((c):ExactContact<V>=>({...c,label:'LIVE',identified:true,age:0,range:1,exact:true,kind:c.kind as V['kind'],side:c.side as V['side']}));
+  return [...observed,...exact];
 }
 
 // Saved slice formerly inferred from applyReconPacket.

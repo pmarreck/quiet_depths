@@ -1,3 +1,4 @@
+import {call} from './elm-sim.mjs';
 // Readings the page sends its Elm views (typescript/page-readings.ts), checked against their
 // expected words in Node. The move out of app.js's updateUI was proven equal to the old lines
 // separately (stage 4 in docs/plan_context/simulation-to-elm.md); these keep the wording from
@@ -17,7 +18,8 @@ const patrol = (contacts, torpedoTracks = [], convoy) => {
   const lamp = fixtureReadings({}).lamp;
   if (convoy?.pin) lamp.pin = {radius: signalLamp.reportRadius(convoy.pin, s.time),
     contact: signalLamp.matchingBearing(convoy.pin, s, s.time, contacts) ?? null};
-  rememberReadings(s, fixtureReadings({lamp}));
+  const contactDisplay={affiliations:contacts.map(c=>({id:c.id,label:call('fleetAction.affiliation',c)})),chart:{observed:contacts.map(c=>c.id),exact:[]}};
+  rememberReadings(s, fixtureReadings({lamp,contactDisplay}));
   return s;
 };
 const contact = (id, x, y, extra = {}) => ({id, label: id.toUpperCase(), x, y, range: Math.hypot(x, y), bearing: 0, confidence: .8, age: 1, ...extra});

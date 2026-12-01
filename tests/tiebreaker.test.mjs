@@ -1,10 +1,10 @@
-import {createGame,contact,step,ping,fire,restore,save,call} from './elm-sim.mjs';
+import {createGame,step,ping,fire,restore,save,call} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {classifyEcho}=elmModules.fleetAction;
 const sidesAfloat=ships=>call('fleetAction.sidesAfloat',ships);
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {chartContacts} from '../src/track-estimates.js';
+import {chartContacts,contact} from './contact-display-fixture.mjs';
 import {affiliation,fleetShotPose} from '../src/fleet-action.js';
 import {patrolKills} from './report-reading-fixture.mjs';
 const {disciplinaryFinding}=elmModules.patrolReports;
@@ -39,7 +39,7 @@ test('briefed areas favor friendly recognition; passive bearings and friendly fo
  // The opt-in live enemy chart still uses observations for friendly vessels.
  s.difficulty.omniscientChart=true;assert.equal(chartContacts(s).find(v=>v.id===ally.id).exact,undefined);
  assert.equal(chartContacts(s).find(v=>v.id===enemy.id).exact,true);
- contact(s,ally,'visual');assert.equal(affiliation(a),'FRIENDLY');assert.equal(fire(s,ally.id),false);assert.equal(s.torps,6);
+ contact(s,ally,'visual');assert.equal(affiliation(s,a),'FRIENDLY');assert.equal(fire(s,ally.id),false);assert.equal(s.torps,6);
  ally.playerDamaged=true;ally.hull=0;assert.equal(patrolKills(s).ships,0);assert.match(disciplinaryFinding(s).reason,/Friendly fire/);
 });
 test('surface pickup stays locked at a one-vessel lead and stays open once a two-vessel lead has been earned',()=>{

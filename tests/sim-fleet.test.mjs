@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {activeVolleys, fleetShotPose, affiliation} from '../src/fleet-action.js';
+import {activeVolleys, fleetShotPose} from '../src/fleet-action.js';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {call} from './elm-sim.mjs';
@@ -12,6 +12,7 @@ import {elm, sameResults, seeded, exact} from './sim-harness.mjs';
 // with tolerance, so these do not freeze the math implementation's float bits.
 const captured = JSON.parse(gunzipSync(readFileSync(new URL('./fleet-rule-answers.json.gz', import.meta.url))));
 const afloatAnswers=JSON.parse(gunzipSync(readFileSync(new URL('./afloat-original-answers.json.gz',import.meta.url))));
+const contactAnswers=JSON.parse(gunzipSync(readFileSync(new URL('./contact-display-readings.json.gz',import.meta.url))));
 const summary = out => ({sequence:out.weaponSequence,round:out.battle.round,next:out.battle.next,
   ships:out.ships.map(v=>[v.id,v.hull,v.heading]),volleys:out.battle.volleys,
   log:out.log.map(({ship,volley,fired})=>({ship:ship.id,volley,fired}))});
@@ -133,7 +134,8 @@ test('active volleys, shot poses, echo affiliations and side counts match', asyn
   const contacts = [];
   for (const side of ['friendly', 'hostile', undefined]) for (const probableSide of ['friendly', 'hostile', undefined]) for (const military of [true, false, undefined]) for (const identified of [true, false, undefined])
     contacts.push(exact({side, probableSide, military, identified}));
-  sameResults(await elm('fleetAction.affiliation', contacts.map(c => [c])), contacts.map(c => affiliation(c)));
+  assert.deepEqual(contacts,contactAnswers.labels.map(f=>f.input));
+  sameResults(await elm('fleetAction.affiliation', contacts.map(c => [c])), contactAnswers.labels.map(f=>f.expected));
   const fleets = runs.filter((_, i) => i % 13 === 0).map(r => r.output.ships.map(v => exact({side: v.side, hull: v.hull, incidental: v.incidental})));
   assert.equal(fleets.length,973);assert.equal(afloatAnswers.expected.length,fleets.length);
   sameResults(await elm('fleetAction.sidesAfloat', fleets.map(f => [f])), afloatAnswers.expected);

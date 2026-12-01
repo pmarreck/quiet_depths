@@ -5,7 +5,8 @@ const {updateCombat}=elmModules.combat;
 const {hurt}=elmModules.systems;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {chartContacts,estimateAt} from '../src/track-estimates.js';
+import {estimateAt} from '../src/track-estimates.js';
+import {chartContacts} from './contact-display-fixture.mjs';
 import {patrolKills,saveServiceRecord} from './report-reading-fixture.mjs';
 
 // These acceptance cases derive from the combat contract. Geometry uses compass

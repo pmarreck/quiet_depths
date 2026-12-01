@@ -139,7 +139,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
       continue;
     }
     const first = readFileSync(source, 'utf8').split('\n')[0];
-    if (!['equipment', 'messWatch', 'suspicion', 'torpedoWatch', 'earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp', 'patrolCalendar', 'watchWarnings', 'patrolReports', 'powerPlant'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
+    if (!['equipment', 'messWatch', 'suspicion', 'torpedoWatch', 'earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp', 'patrolCalendar', 'watchWarnings', 'patrolReports', 'powerPlant', 'trackEstimates'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
     if (prefix === 'suspicion' || prefix === 'torpedoWatch') {
       assert.equal(first, prefix === 'suspicion' ? '// Suspicion wording is computed in Elm and arrives with every worker world.' : '// Torpedo threat readings are computed in Elm and arrive with every worker world.');
       continue;
@@ -207,6 +207,19 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
     }
     if (prefix === 'periscope') {
       assert.equal(first, '// Mirrored geometry in elm/Sim/Periscope.elm: change both; tests/sim-objectives.test.mjs holds them equal.');
+      continue;
+    }
+    if (prefix === 'contactReadings') {
+      assert.equal(first, "// Mirrored geometry in elm/Sim/ContactReadings.elm: change both; tests/sim-watch.test.mjs holds them equal.");
+      continue;
+    }
+    if (prefix === 'trackEstimates') {
+      assert.ok(simulationModules().has('contact-readings'), 'the re-exported forecast geometry stays under the math guard');
+      assert.equal(first, "// Chart selection is computed in Elm; forecast geometry is re-exported from contact-readings.ts.");
+      continue;
+    }
+    if (prefix === 'fleetAction') {
+      assert.equal(first, "// Mirrored geometry in elm/Sim/FleetVolleys.elm: change both; tests/sim-fleet.test.mjs holds them equal.");
       continue;
     }
     if (prefix === 'combat') {

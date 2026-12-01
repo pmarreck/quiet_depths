@@ -19,7 +19,7 @@ export function contactsPanelReading(s: PageWorld, selected: string | null, hand
   const contacts = s.contacts.map(c => {
     const {range, bearing} = sonarReading(s, c);
     const known = c.fix?.source === 'lamp' ? 'LAMP FIX · ' + Math.round(s.time - c.fix.time) + ' s old'
-      : c.id === lampContact ? 'POSSIBLE SUB · LAMP + PASSIVE' : affiliation(c) || (c.kind === 'sub' ? 'SUBMARINE' : 'UNCLASSIFIED');
+      : c.id === lampContact ? 'POSSIBLE SUB · LAMP + PASSIVE' : affiliation(s,c) || (c.kind === 'sub' ? 'SUBMARINE' : 'UNCLASSIFIED');
     return {id: c.id, selected: selected === c.id, icon: mark(c), title: c.label + (c.identified ? ' · ' + c.name : ''),
       detail: known + ' · ' + (range === null ? 'RANGE ?' : (range / 1000).toFixed(1) + ' KM'), bearing: deg(relativeBearing(bearing, s.heading)) + '° R'};
   });

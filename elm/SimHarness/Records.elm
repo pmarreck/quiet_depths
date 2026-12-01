@@ -7,6 +7,8 @@ import Json.Decode as D
 import Json.Encode as E
 import Sim.Boat as Boat
 import Sim.Contact as Contact
+import Sim.ContactDisplay as ContactDisplay
+import Sim.Math as M
 import Sim.Ship as Ship
 import Sim.Sound as Sound
 import Sim.TrackEstimates as Tracks
@@ -69,6 +71,11 @@ track =
         |> andMap (D.maybe (D.field "military" D.bool))
 
 
+searchFlag : D.Decoder Bool
+searchFlag =
+    D.oneOf [ D.null False, D.bool, D.map M.truthy D.float, D.map (String.isEmpty >> not) D.string, D.succeed True ]
+
+
 encodeChart : Tracks.ChartContact -> E.Value
 encodeChart entry =
     case entry of
@@ -76,25 +83,7 @@ encodeChart entry =
             Contact.encode c
 
         Tracks.Exact p ->
-            E.object
-                ([ ( "id", E.string p.id )
-                 , ( "label", E.string "LIVE" )
-                 , ( "name", E.string p.name )
-                 , ( "identified", E.bool True )
-                 , ( "kind", E.string (Vessel.kindName p.kind) )
-                 , ( "age", E.float 0 )
-                 , ( "range", E.float 1 )
-                 , ( "exact", E.bool True )
-                 , ( "x", E.float p.x )
-                 , ( "y", E.float p.y )
-                 , ( "fix", E.object [ ( "time", E.float p.time ), ( "x", E.float p.x ), ( "y", E.float p.y ), ( "vx", E.float p.vx ), ( "vy", E.float p.vy ), ( "positionSigma", E.float 0 ), ( "velocitySigma", E.float 0 ), ( "maneuverSigma", E.float 0 ) ] )
-                 ]
-                    ++ List.filterMap identity
-                        [ Maybe.map (\m -> ( "military", E.bool m )) p.military
-                        , Maybe.map (\s -> ( "side", E.string (Vessel.sideName s) )) p.side
-                        , Maybe.map (\d -> ( "depthEstimate", E.float d )) p.depthEstimate
-                        ]
-                )
+            ContactDisplay.encodeExact p
 
 
 {-| The functions this module answers for. `ship` has no TypeScript module of
@@ -178,7 +167,7 @@ function name =
                             arg 0
                                 (D.map5 (\omniscient searching contacts ships time -> E.list encodeChart (Tracks.chartContacts { omniscientChart = omniscient, searching = searching, contacts = contacts, ships = ships, time = time }))
                                     (D.oneOf [ D.at [ "difficulty", "omniscientChart" ] D.bool, D.succeed False ])
-                                    (D.oneOf [ D.field "search" D.value |> D.map (\_ -> True), D.succeed False ])
+                                    (D.oneOf [ D.field "search" searchFlag, D.succeed False ])
                                     (D.field "contacts" (D.list (Contact.decoder now)))
                                     (D.field "ships" (D.list (Ship.decoder now)))
                                     (D.field "time" D.float)

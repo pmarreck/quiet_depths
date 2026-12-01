@@ -1,8 +1,11 @@
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as foundering from '../src/foundering.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
+const contactAnswers=JSON.parse(gunzipSync(readFileSync(new URL('./contact-display-readings.json.gz',import.meta.url))));
 const surface = ['merchant', 'escort', 'fishing', 'carrier'];
 
 test('Elm sinking poses, depths and descent match the TypeScript for every surface ship', async () => {
@@ -44,7 +47,8 @@ test('Elm contact estimates, sonar readings and observation bias match the TypeS
   const biases = [];
   for (const id of ids) for (const method of ['visual', 'passive']) for (const seed of [0, 7, 2 ** 31 + 5]) biases.push([seed, id, method]);
   for (let i = 0; i < 1000; i++) biases.push([Math.floor(random() * 2 ** 32), 'c' + Math.floor(random() * 1e6), random() < .5 ? 'visual' : 'passive']);
-  sameResults(await elm('contactReadings.observationBias', biases), biases.map(([s, id, m]) => readings.observationBias(s, id, m)));
+  assert.equal(biases.length,1048);assert.equal(contactAnswers.bias.length,biases.length);
+  sameResults(await elm('contactReadings.observationBias', biases), contactAnswers.bias);
   const fix = () => ({x: (random() - .5) * 9000, y: (random() - .5) * 9000, time: random() * 500, vx: random() < .2 ? 0 : (random() - .5) * 8,
     vy: random() < .2 ? 0 : (random() - .5) * 8, positionSigma: random() * 200, velocitySigma: random() * 3, maneuverSigma: random() * .05});
   const contact = () => {

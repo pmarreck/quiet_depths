@@ -1,5 +1,5 @@
-// Mirrored in elm/Sim/ContactReadings.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.
-import {hash01} from './surface-motion.ts';
+// Mirrored geometry in elm/Sim/ContactReadings.elm: change both; tests/sim-watch.test.mjs holds them equal.
+// Observation rules run only in Elm; tests retain their captured answers.
 
 type Point = {x: number; y: number};
 // A fix as saves hold it: an old save may lack the velocity and the error settings, which
@@ -25,13 +25,6 @@ interface Contact extends Point {
   confidence: number;
   age: number;
   fix?: SavedFix;
-}
-
-// Repeated looks at the same vessel share the patrol's estimation error.
-export function observationBias(seed: number, id: string, method: 'visual' | 'passive'): number {
-  let key = method === 'visual' ? 1 : 2;
-  for (let i = 0; i < id.length; i++) key = Math.imul(key, 31) + id.charCodeAt(i);
-  return 2 * hash01(seed, key) - 1;
 }
 
 function usableFix(fix?: SavedFix): fix is Fix {

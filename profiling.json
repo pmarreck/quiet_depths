@@ -484,6 +484,101 @@
         1.9,
         2.1
       ]
+    },
+    {
+      "name": "contact_display_contacts",
+      "definition": "contact-display-key-comparisons-v1",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "./scripts/run-reading-probe",
+        "tests/contact-display-probe.mjs",
+        "contacts",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        1.8,
+        2.8
+      ]
+    },
+    {
+      "name": "contact_display_ships",
+      "definition": "contact-display-key-comparisons-v1",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "./scripts/run-reading-probe",
+        "tests/contact-display-probe.mjs",
+        "ships",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        1.8,
+        2.8
+      ]
+    },
+    {
+      "name": "contact_display_joint",
+      "definition": "contact-display-key-comparisons-v1",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "./scripts/run-reading-probe",
+        "tests/contact-display-probe.mjs",
+        "joint",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        1.8,
+        2.8
+      ]
+    },
+    {
+      "name": "contact_lookup",
+      "definition": "contact-display-index-reads-v2-finite-labels",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "./scripts/run-reading-probe",
+        "tests/contact-display-cache-probe.mjs",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        1.9,
+        2.1
+      ]
     }
   ]
 }

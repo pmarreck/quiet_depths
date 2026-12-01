@@ -10,7 +10,7 @@ const {environmentAt}=elmModules.environment;
 import {hash01} from '../src/environment.js';
 import {chartDepth} from '../src/coast.js';
 import {floorSurface} from '../src/seafloor.js';
-import {chartContacts} from '../src/track-estimates.js';
+import {chartContacts} from './contact-display-fixture.mjs';
 import {weatherMix} from '../src/audio.js';
 const {crewPeriod}=elmModules.messWatch;
 import {messLine,messClips} from '../src/mess-watch.js';

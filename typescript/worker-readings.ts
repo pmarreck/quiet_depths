@@ -1,5 +1,7 @@
 // Worker-computed rules stay outside the saved patrol and replay digest.
 import {bool, list, nullable, num, oneOf, optional, record, str, validate} from './page-shape.ts';
+import {rememberContactDisplay} from './contact-display-cache.ts';
+import {SIDES,VESSEL_KINDS} from './page-world.ts';
 import {SYSTEM_KEYS, DRONE_PARTS} from './equipment-data.ts';
 const labelsFor = <K extends string>(keys: readonly K[]) => record(Object.fromEntries(keys.map(key => [key, str])) as Record<K, typeof str>);
 const optic = record({condition: num, online: bool});
@@ -7,11 +9,13 @@ import {environmentShape, rememberEnvironment} from './environment-readings.ts';
 import type {TypeOf} from './page-shape.ts';
 const watchTrack = record({id: num, time: num, x: num, y: num, depth: num, speed: num, inboundRun: bool,
   arrival: nullable(num), fixes: num, activeAt: num, activeX: num, activeY: num, course: nullable(num)});
+const affiliationLabel = oneOf('', 'FRIENDLY', 'HOSTILE', 'PROBABLE FRIENDLY', 'PROBABLE HOSTILE', 'MILITARY', 'NEUTRAL');
+const exactContact = record({id: str, label: str, name: str, identified: bool, kind: oneOf(...VESSEL_KINDS), military: bool, side: optional(oneOf(...SIDES)), age: num, range: num, exact: bool, x: num, y: num, depthEstimate: optional(num), fix: record({time: num, x: num, y: num, vx: num, vy: num, positionSigma: num, velocitySigma: num, maneuverSigma: num})});
 const reportDetail = record({title: str, body: str, medal: nullable(str), stamp: nullable(record({title: str, angle: num})), debrief: list(str), stats: list(record({label: str, value: str}))});
 const notice = record({id: str, text: str, critical: optional(bool)});
 const prompt = record({ask: bool, armed: bool});
 const stationMessage = record({headline: str, detail: str, mastHint: bool, touchHint: str});
-export const workerReadingsShape = record({report: record({victory: str, kills: record({ships: num, submarines: num}), afloat: record({friendly: num, hostile: num}), details: nullable(reportDetail)}), notices: record({hazards: list(notice), damage: list(notice), detectionPercent: nullable(num), fleet: nullable(notice), hail: bool, telegram: nullable(notice), air: nullable(notice), reports: list(notice)}), transmission: record({off: str, scribbler: str, painter: str, both: str}), audio: record({hushed: bool, restClear: bool, period: nullable(oneOf('sleep', 'breakfast', 'coffee', 'meal', 'music', 'lights-out'))}), crew: record({onAlert: bool, offDutyAlert: bool}), watch: record({suspicion: oneOf('Under pursuit', 'Searching', 'Suspicious', 'No suspicion'), threats: list(watchTrack)}), equipment: record({outputs: record({sonar: num, tubes: num, periscope: num, deckgun: num}), hullLabel: str, systemLabels: labelsFor(SYSTEM_KEYS), droneLabels: labelsFor(DRONE_PARTS), optics: record({scope: optic, drone: optic})}), alert: record({seriousRepairs: bool}), plantDisplay: record({status: str, availableSpeed: num}), plant: record({generator: num, battery: num,
+export const workerReadingsShape = record({contactDisplay: record({affiliations: list(record({id: str, label: affiliationLabel})), chart: record({observed: list(str), exact: list(record({contact: exactContact, affiliation: affiliationLabel}))})}), report: record({victory: str, kills: record({ships: num, submarines: num}), afloat: record({friendly: num, hostile: num}), details: nullable(reportDetail)}), notices: record({hazards: list(notice), damage: list(notice), detectionPercent: nullable(num), fleet: nullable(notice), hail: bool, telegram: nullable(notice), air: nullable(notice), reports: list(notice)}), transmission: record({off: str, scribbler: str, painter: str, both: str}), audio: record({hushed: bool, restClear: bool, period: nullable(oneOf('sleep', 'breakfast', 'coffee', 'meal', 'music', 'lights-out'))}), crew: record({onAlert: bool, offDutyAlert: bool}), watch: record({suspicion: oneOf('Under pursuit', 'Searching', 'Suspicious', 'No suspicion'), threats: list(watchTrack)}), equipment: record({outputs: record({sonar: num, tubes: num, periscope: num, deckgun: num}), hullLabel: str, systemLabels: labelsFor(SYSTEM_KEYS), droneLabels: labelsFor(DRONE_PARTS), optics: record({scope: optic, drone: optic})}), alert: record({seriousRepairs: bool}), plantDisplay: record({status: str, availableSpeed: num}), plant: record({generator: num, battery: num,
   propulsion: record({generator: num, drive: num, ahead: num, astern: num, chargeRate: num, assistDrain: num}),
   routing: oneOf('', 'CHARGING', 'BATTERY FULL', 'BATTERY OFFLINE', 'CHARGE OFF', 'ASSIST UNAVAILABLE', 'BATTERY ASSIST ACTIVE', 'BATTERY ASSIST READY'),
 }), viewMessages: record({scope: stationMessage, gun: stationMessage, tower: stationMessage, drone: stationMessage}), feeds: record({orbit: bool, scope: bool, tower: bool, gun: bool, drone: bool}), finding: nullable(record({title: str, angle: num, reason: str})), environment: environmentShape, optics: record({scopeWashed: bool}), lamp: record({selected: nullable(oneOf('allied', 'convoy')), lit: bool,
@@ -36,6 +40,7 @@ export function rememberReadings(world: object, value: unknown): void {
   if (problems.length) throw new Error('Invalid worker readings: ' + problems.join('; '));
   const valid = value as WorkerReadings;
   rememberEnvironment(world, valid.environment);
+  rememberContactDisplay(world, valid.contactDisplay);
   readings.set(world, valid);
 }
 export function readingsOf(world: object): WorkerReadings {

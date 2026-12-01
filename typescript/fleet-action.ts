@@ -1,7 +1,7 @@
-// Mirrored in elm/Sim/FleetAction.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.
-// Volley geometry is paired with FleetVolleys.elm; labels and counts with FleetTheater.elm.
+// Mirrored geometry in elm/Sim/FleetVolleys.elm: change both; tests/sim-fleet.test.mjs holds them equal.
+// Affiliation labels arrive with worker snapshots; the renderer keeps volley geometry.
 
-type Side = 'friendly' | 'hostile';
+import {contactAffiliation} from './contact-display-cache.ts';
 type Point = {x:number;y:number};
 type Position = Point & {altitude:number};
 type Area = Point & {label:string;radius:number};
@@ -18,8 +18,4 @@ export function fleetShotPose(v:Volley,time:number){
   return {id:v.id,x:v.from.x+dx*f,y:v.from.y+dy*f,depth:-(v.from.altitude+dz*f),time,age,
     heading:(Math.atan2(dx,dy)*180/Math.PI+360)%360,pitch:Math.atan2(dz,Math.hypot(dx,dy)),speed:Math.hypot(dx,dy,dz)/seconds};
 }
-export function affiliation(c:{side?:Side;probableSide?:Side;military?:boolean;identified?:boolean}){
-  if(c.side)return c.side==='friendly'?'FRIENDLY':'HOSTILE';
-  if(c.probableSide)return c.probableSide==='friendly'?'PROBABLE FRIENDLY':'PROBABLE HOSTILE';
-  return c.identified?(c.military?'MILITARY':'NEUTRAL'):'';
-}
+export const affiliation = (world:object,contact:{id:string;exact?:boolean}) => contactAffiliation(world,contact);

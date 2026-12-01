@@ -6,6 +6,7 @@ the contact list, and the omniscient chart's view. Distances are meters,
 velocity is east and north in m/s.
 -}
 
+import Set exposing (Set)
 import Sim.Contact as Contact exposing (Contact, SavedFix, Sighting(..))
 import Sim.ContactReadings as Readings
 import Sim.Math as M
@@ -363,17 +364,17 @@ chartContacts s =
 
     else
         let
-            identified : List String
+            identified : Set String
             identified =
-                List.filter (\c -> c.identified == Just True || c.kind == Just Submarine && c.fix /= Nothing) s.contacts |> List.map .id
+                List.filter (\c -> c.identified == Just True || c.kind == Just Submarine && c.fix /= Nothing) s.contacts |> List.map .id |> Set.fromList
 
             hostile : Ship -> Bool
             hostile ship =
-                ship.military == Just True && ship.side /= Just Friendly && (not s.searching || List.member ship.id identified)
+                ship.military == Just True && ship.side /= Just Friendly && (not s.searching || Set.member ship.id identified)
 
-            hostileIds : List String
+            hostileIds : Set String
             hostileIds =
-                List.filter hostile s.ships |> List.map .id
+                List.filter hostile s.ships |> List.map .id |> Set.fromList
 
             exact : Ship -> ExactPosition
             exact ship =
@@ -402,7 +403,7 @@ chartContacts s =
         in
         List.filterMap
             (\c ->
-                if List.member c.id hostileIds then
+                if Set.member c.id hostileIds then
                     Nothing
 
                 else
@@ -411,7 +412,7 @@ chartContacts s =
             s.contacts
             ++ List.filterMap
                 (\ship ->
-                    if List.member ship.id hostileIds && ship.hull > 0 then
+                    if Set.member ship.id hostileIds && ship.hull > 0 then
                         Just (Exact (exact ship))
 
                     else
