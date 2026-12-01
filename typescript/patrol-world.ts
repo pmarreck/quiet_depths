@@ -12,7 +12,7 @@ import type {TrafficPatrol, TrafficVessel} from './traffic-types.ts';
 import type {imagerClue, leaveClue, activeClue, searchClue} from './suspicion.ts';
 import type {updateConvoyRaid, updateLamp, updateAlliedWatch, resolveConvoyCharge, convoyLosses, validAlliedWatch} from './convoy-watch.ts';
 import type {HullContactPatrol} from './hull-contact-types.ts';
-import type {updateRecon} from './recon.ts';
+import type {ReconWorld} from './recon-types.ts';
 import type {applyReconPacket} from './track-estimates.ts';
 import type {CombatWorld} from './combat-types.ts';
 import type {updateAcoustics} from './acoustics.ts';
@@ -49,7 +49,7 @@ type Slices = [
   PatrolLayout, Boat, Slice<typeof recordWake>, HunterPatrol, TrafficPatrol, Slice<typeof imagerClue>, Slice<typeof leaveClue>, Slice<typeof activeClue>,
   Slice<typeof searchClue>, Slice<typeof updateConvoyRaid>, Slice<typeof updateLamp>, Slice<typeof updateAlliedWatch>,
   Slice<typeof resolveConvoyCharge>, Slice<typeof convoyLosses>, Slice<typeof validAlliedWatch>, HullContactPatrol,
-  Slice<typeof updateRecon>, Slice<typeof applyReconPacket>, CombatWorld,
+  ReconWorld, Slice<typeof applyReconPacket>, CombatWorld,
   Slice<typeof updateAcoustics>, TrackingListener,
   Slice<typeof observeTorpedo>, Slice<typeof activeVolleys>, Slice<typeof photoArchive>, Slice<typeof scopeWashed>,
   Slice<typeof hearWreck>,

@@ -1,4 +1,4 @@
-import {createGame} from './elm-sim.mjs';
+import {createGame, refreshReadings} from './elm-sim.mjs';
 // The recon panel and the photographs: worded by typescript/evidence-readings.ts,
 // drawn by elm/ReconPanel.elm, elm/PhotoGallery.elm and elm/PhotoDialog.elm.
 // scripts/browser-recon-check.mjs works them in a real browser.
@@ -17,8 +17,11 @@ test('the recon panel says what the task needs next, and its stage and progress'
   assert.equal(reconPanelReading(s, true, false, false).detail, 'Place a 10 km square on the chart. Tap the chart to place the square.');
   assert.deepEqual([reconPanelReading(s, false, true, true).detail, reconPanelReading(s, false, true, true).requestEnabled], ['Place a 10 km square on the chart.', true]);
   const waiting = {...s, recon: {...s.recon, cooldownUntil: s.time + 41.2}};
+  refreshReadings(waiting);
   assert.equal(reconPanelReading(waiting, false, true, false).detail, 'Place a 10 km square on the chart. Next task in 42 s.');
-  assert.equal(reconPanelReading({...s, difficulty: {...s.difficulty, satellite: false}}, false, false, false).shown, false);
+  const unsupported = {...s, difficulty: {...s.difficulty, satellite: false}};
+  refreshReadings(unsupported);
+  assert.equal(reconPanelReading(unsupported, false, false, false).shown, false);
 });
 
 test('a photograph\'s details name its camera, its times and where it looked, or its coverage', () => {

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import * as mech from '../src/mechanics.js';
 import {floorSurface, FLOOR_WIDTH, FLOOR_SEGMENTS} from '../src/seafloor.js';
 import * as vehicle from '../src/vehicle-status.js';
-import * as pressure from '../src/pressure.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
 const nums = random => [0, -0, 1, -1, 359.999, 360, 540, -540, 1e6, NaN, ...Array.from({length: 600}, () => (random() - .5) * 2000)];
@@ -81,26 +80,4 @@ test('the Elm seafloor and ROV status match the TypeScript', async () => {
   const statusExpected = statuses.map(([s]) => vehicle.droneStatus(s));
   assert.equal(new Set(statusExpected.map(s => s.warning.split(' ·')[0])).size, 6, 'every warning appears');
   sameResults(await elm('vehicleStatus.droneStatus', statuses), statusExpected);
-});
-
-test('Elm depth tolerance, seam leaks and implosion match the TypeScript tick by tick', async () => {
-  const random = seeded(84), limits = [];
-  for (const outerHull of [0, 50, 100]) for (const hull of [0, 33.3, 100]) for (const depth of [0, 100, 160, 177, 200, 260, NaN]) limits.push([{depth, outerHull, hull}]);
-  sameResults(await elm('pressure.depthLimit', limits), limits.map(([s]) => pressure.depthLimit(s)));
-  sameResults(await elm('pressure.pressureLevel', limits), limits.map(([s]) => pressure.pressureLevel(s)));
-  const steps = [];
-  for (let run = 0; run < 40; run++) {
-    const s = {outerHull: random() * 100, hull: 40 + random() * 60, depth: 80, pressureAlarm: 0, criticalExposure: 0, flood: run % 4 ? 0 : 24, repairLimits: {hull: 100}, status: 'patrol',
-      imploded: false, shock: 0, rng: [Math.floor(random() * 2 ** 32), 2 ** 32 + run, -run - 1][run % 3], events: [], time: 0};
-    if (run % 2) s.debrief = [];
-    for (let i = 0; i < 400 && s.status === 'patrol'; i++) {
-      const dt = [.25, .5, 1 / 60][i % 3];
-      s.depth = Math.min(400, s.depth + (i < 300 ? 1.5 : -3)); s.time += dt;
-      steps.push([structuredClone(s), dt]);
-      pressure.updatePressure(s, dt);
-    }
-  }
-  const expected = steps.map(([s, dt]) => {const c = structuredClone(s); pressure.updatePressure(c, dt); return {...c, rng: c.rng | 0, debrief: c.debrief ?? []};});
-  assert.ok(expected.some(s => s.imploded) && expected.some(s => s.flood === 25) && expected.some(s => s.pressureAlarm === 1), 'the runs leak to the cap, warn and implode');
-  sameResults(await elm('pressure.updatePressure', steps), expected);
 });

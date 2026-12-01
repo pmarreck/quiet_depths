@@ -1,5 +1,6 @@
 import {createGame,save,restore,freshShip,heardContact} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
+import {readingsOf,rememberReadings} from '../src/worker-readings.js';
 const {launchTorpedo}=elmModules.combat;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -66,7 +67,12 @@ test('patrol notices reflect simultaneous current conditions and retire individu
  const s=createGame('recon',341);
  Object.assign(s,{time:60,depth:270,alert:70,repair:5,flood:2,lightning:[{x:s.x,y:s.y+1000,time:57}]});
  s.airSupport.status='arming';s.airSupport.launchAt=65;
- const notices=()=>uiGeometry.patrolNotices(s,true,false),ids=()=>notices().map(n=>n.id);
+ // The fixture edits pressure inputs directly and later uses partial aircraft.
+ // Refresh that reading through Elm without decoding an unrelated fake aircraft.
+ const notices=()=>{
+  rememberReadings(s,{...readingsOf(s),pressure:{depthLimit:elmModules.pressure.depthLimit(s),level:elmModules.pressure.pressureLevel(s)}});
+  return uiGeometry.patrolNotices(s,true,false);
+ },ids=()=>notices().map(n=>n.id);
  assert.deepEqual(ids(),['pressure','flood','repair','detection','air','lightning']);
  assert.equal(notices()[0].critical,true);assert.match(notices()[4].text,/5 s/);
  s.airSupport.status='airborne';s.aircraft=[{hull:100,phase:'search'}];assert.equal(notices()[4].text,'Aircraft airborne');

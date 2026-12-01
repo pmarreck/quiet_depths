@@ -1,10 +1,9 @@
 import {createGame,requestRecon} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
-const {freshRecon,updateRecon,reconLink,validateReconState}=elmModules.recon;
+const {freshRecon,updateRecon,reconLink,validateReconState,reconStatus}=elmModules.recon;
 const {designation,fixContact,applyReconPacket}=elmModules.trackEstimates;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {reconStatus} from '../src/recon.js';
 import {estimateAt} from '../src/track-estimates.js';
 import * as reconDisplay from '../src/recon.js';
 

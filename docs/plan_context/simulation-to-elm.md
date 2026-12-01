@@ -3101,3 +3101,37 @@ are updated and their complete inventory still validates.
 The complete ./test gate passes 828 Node tests and all eight browser checks,
 with strict TypeScript and Elm formatting/review clean. Implementation:
 4318005. No behavior assertion was removed when its helper moved to the facade.
+
+## Pressure and reconnaissance readings from the worker
+
+Pressure depth tolerance and alarm level, the reconnaissance panel, and its
+search-square footprint now arrive beside each worker world. Their page modules
+read only that metadata; reconnaissance square selection remains page state.
+The pointer reads the supplied footprint and uses it in both the selected area
+and its confirmation text. A nonstandard test footprint distinguishes that
+wiring from the old literal. Saved patrols and replay digests retain their shape.
+
+The unused TypeScript pressure and reconnaissance engines and their original
+comparison cases are retired. Their existing gameplay suites still call Elm,
+including pressure leaks and implosion, task requests, radio interruptions,
+packets and save validation. Reconnaissance record declarations are preserved
+in a type-only module and checked against the unchanged TypeScript worktree
+with missing-optional-field controls. Mutation test targets remain validated;
+no historical mutation score is asserted for the changed suite.
+
+Before replacement, the old implementation supplied 90 pressure boundary
+answers and 252 reconnaissance answers covering all nine phases, clear/storm
+weather, seven radio-depth boundaries and two cooldown states. Both worker
+transports match them. Minimal page objects prove that the readers need only
+the worker answer, and a returned panel cannot mutate the cached answer.
+Adapter checks cover create, restore, held action replies and every tick,
+including the reconnaissance task starting and a boat rising from just outside
+its pressure tolerance to safe depth. The pressure fixture, rather than a
+hand-calculated rounding assumption, supplies the worn-hull expectation.
+
+The first full gate caught a patrol-notice fixture that changed depth without
+refreshing its new worker reading. It now refreshes just the pressure slice
+through Elm before reading the notices; its later aircraft are deliberately
+partial UI fixtures, so it does not send those through the whole-world decoder.
+All notice expectations remain unchanged. The superseded gate was stopped,
+and the corrected full gate is required before committing.

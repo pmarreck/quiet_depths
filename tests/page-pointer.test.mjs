@@ -37,7 +37,7 @@ function station(view, options = {}) {
     view: () => view, instrument: () => page.instrument, zoom: () => page.zoom, chart: () => page.chart, orbit: () => page.orbit,
     sonarRange: () => page.sonarRange, setSonarRange: r => { page.sonarRange = r; }, replaying: () => false,
     pilotEnabled: () => view !== 'orbit' && (view !== 'drone' || world.drone.mode === 'remote'), compact: () => page.compact, hasScene: () => true,
-    placingRecon: () => page.placing, endReconPlacement: () => { page.placing = false; },
+    reconFootprint: () => options.reconFootprint ?? 10000, placingRecon: () => page.placing, endReconPlacement: () => { page.placing = false; },
     held: {press: (source, key) => log.push(['press', source, key]), release: source => log.push(['release', source])},
     changeZoom: f => log.push(['changeZoom', f]), zoomOrbit: f => log.push(['zoomOrbit', f]),
     paper: () => ({height: 400, scrollRows: rows => log.push(['scrollRows', rows])}),
@@ -192,4 +192,11 @@ test('a drag the page cancels does nothing more', () => {
   const s = station('scope');
   s.point('pointerdown', 100, 100); s.input.cancelDrag(); s.point('pointermove', 150, 100);
   assert.equal(s.world.scopeAngle, 0);
+});
+
+test('recon placement and its label use the supplied worker footprint', () => {
+  const s = station('chart', {placing: true, reconFootprint: 8000});
+  s.point('pointerdown', 400, 300); s.point('pointerup', 400, 300);
+  assert.equal(s.page.chart.reconArea.size, 8000);
+  assert.deepEqual(s.calls('toast'), [['8 km search square placed. Review conditions and request the pass.']]);
 });

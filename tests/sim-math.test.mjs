@@ -139,7 +139,11 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
       continue;
     }
     const first = readFileSync(source, 'utf8').split('\n')[0];
-    if (!['earlyEnd', 'systems', 'missions', 'operation'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
+    if (!['earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
+    if (prefix === 'pressure' || prefix === 'recon') {
+      assert.equal(first, '// ' + (prefix === 'pressure' ? 'Pressure' : 'Reconnaissance') + ' rules are computed in Elm and arrive with every worker world.');
+      continue;
+    }
     if (prefix === 'earlyEnd') {
       assert.equal(first, '// Extraction rules are computed in Elm and arrive with every worker world.');
       continue;

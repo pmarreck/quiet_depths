@@ -34,6 +34,7 @@ export interface PointerPage {
   compact(): boolean;
   // Whether the 3D scene exists (WebGL may be unavailable).
   hasScene(): boolean;
+  reconFootprint(): number;
   placingRecon(): boolean;
   endReconPlacement(): void;
   held: {press(source: string, key: string): void; release(source: string): void};
@@ -129,8 +130,8 @@ export function pagePointer(page: PointerPage) {
     if (drag && page.view() === 'chart' && !drag.moved && can()) {
       const r = vp.getBoundingClientRect(), point = chartWorldAt(page.chart(), e.clientX - r.left, e.clientY - r.top, r.width, r.height, page.world());
       if (page.placingRecon()) {
-        page.chart().reconArea = {...point, size: 10000}; page.endReconPlacement(); page.openDrawer('recon');
-        page.toast('10 km search square placed. Review conditions and request the pass.');
+        page.chart().reconArea = {...point, size: page.reconFootprint()}; page.endReconPlacement(); page.openDrawer('recon');
+        page.toast(page.chart().reconArea!.size / 1000 + ' km search square placed. Review conditions and request the pass.');
       } else {
         const s = page.world();
         s.scopeSteerBearing = null; s.route = point; s.targetSpeed = Math.max(4, s.targetSpeed); s.silent = false;

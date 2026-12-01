@@ -45,7 +45,7 @@ import {deg,orderSheetReading,soundToggleReading,headingReading,depthReading,spe
 import {patrolNotices,SONAR_RANGES} from './ui.js';
 import {photoArchive,recordPhoto,recordExposure,restorePhotos,validPhoto} from './photos.js';
 import {captureOptics,captureSatellite,captureSlotPortrait} from './photo-capture.js';
-import {reconStatus,reconAreaForDisplay} from './recon.js';
+import {reconStatus,reconAreaForDisplay,reconFootprint} from './recon.js';
 import {drawSonar,drawHydrophones,drawChart,drawScope,drawGun} from './page-canvas.js';
 import {pageSaves} from './page-saves.js';
 import {pagePointer} from './page-pointer.js';
@@ -656,7 +656,7 @@ let shaking=false;
 const pointer=pagePointer({
  viewport:vp,world:()=>state,context,view:()=>view,instrument:()=>instrument,zoom:()=>zoom,chart:()=>chart,orbit:()=>orbit,
  sonarRange:()=>sonarRange,setSonarRange:range=>{sonarRange=range;},replaying:()=>!!replay,pilotEnabled,compact:()=>compactLayout.matches,hasScene:()=>!!scene,
- placingRecon:()=>reconPlacement,endReconPlacement:()=>{reconPlacement=false;},held,changeZoom,zoomOrbit,paper:()=>currentPaper(),openDrawer,toast,updateUI,
+ reconFootprint:()=>reconFootprint(state),placingRecon:()=>reconPlacement,endReconPlacement:()=>{reconPlacement=false;},held,changeZoom,zoomOrbit,paper:()=>currentPaper(),openDrawer,toast,updateUI,
 });
 // Keyboard input and shortcut remapping (typescript/page-keys.ts), given what they read and do of the page.
 const settingsPanel=globalThis.Elm.SettingsPanel.init({node:$('settings-root')});

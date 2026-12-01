@@ -9,8 +9,12 @@ import PatrolCriteria
 import Sim.Combat as Combat
 import Sim.DroneOrders as DroneOrders
 import Sim.EarlyEnd as EarlyEnd
+import Sim.Environment as Environment
 import Sim.Extraction as Extraction
 import Sim.Operation as Operation
+import Sim.PatrolTick as PatrolTick
+import Sim.Pressure as Pressure
+import Sim.Recon as Recon
 import Sim.Torpedo as Torpedo
 import Sim.World exposing (World)
 
@@ -27,6 +31,8 @@ encode s =
         , ( "combat", combat s )
         , ( "drone", E.object [ ( "deployReason", E.string (DroneOrders.droneDeployReason s) ) ] )
         , ( "operation", operation s )
+        , ( "pressure", E.object [ ( "depthLimit", E.float (Pressure.depthLimit s) ), ( "level", E.int (Pressure.pressureLevel s) ) ] )
+        , ( "recon", recon s )
         ]
 
 
@@ -83,4 +89,31 @@ operation s =
         [ ( "approach", approach )
         , ( "conditions", conditions )
         , ( "criteria", E.object (( "kind", E.string "rescue" ) :: PatrolCriteria.rescueFields (Operation.rescueCriteria s)) )
+        ]
+
+
+recon : World -> E.Value
+recon s =
+    let
+        environment : Environment.Environment
+        environment =
+            Environment.environmentAt (PatrolTick.sky s)
+
+        panel : Recon.Panel
+        panel =
+            Recon.reconStatus environment.storm { time = s.time, depth = s.depth, recon = Just s.recon }
+    in
+    E.object
+        [ ( "footprint", E.float Recon.footprint )
+        , ( "panel"
+          , E.object
+                [ ( "phase", E.string (Recon.phaseName panel.phase) )
+                , ( "title", E.string panel.title )
+                , ( "detail", E.string panel.detail )
+                , ( "progress", E.float panel.progress )
+                , ( "canRequest", E.bool panel.canRequest )
+                , ( "cooldownRemaining", E.float panel.cooldownRemaining )
+                , ( "linkLabel", E.string panel.linkLabel )
+                ]
+          )
         ]

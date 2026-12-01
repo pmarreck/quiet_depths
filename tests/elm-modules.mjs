@@ -32,6 +32,7 @@ export const mechanics = {
 
 export const pressure = {
   depthLimit: s => call('pressure.depthLimit', s),
+  pressureLevel: s => call('pressure.pressureLevel', s),
   updatePressure: inPlace('pressure.updatePressure'),
 };
 
@@ -145,6 +146,7 @@ export const powerPlant = {
 };
 
 export const recon = {
+  reconStatus: elmFunction('recon.reconStatus'),
   freshRecon: () => call('recon.freshRecon'),
   reconLink: s => call('recon.reconLink', s ?? null),
   validateReconState: input => call('recon.validateReconState', input),

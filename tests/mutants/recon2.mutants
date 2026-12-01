@@ -1,4 +1,4 @@
-T="tests/sim-recon.test.mjs"; RC=elm/Sim/Recon.elm; RP=elm/Sim/ReconPasses.elm; RS=elm/Sim/ReconSaves.elm
+T="tests/recon.test.mjs tests/pressure-recon-readings.test.mjs"; RC=elm/Sim/Recon.elm; RP=elm/Sim/ReconPasses.elm; RS=elm/Sim/ReconSaves.elm
 m $RC 's/M.abs area.x <= 20000/M.abs area.x <= 19000/' request-area-x "$T"
 m $RC 's/ \|\| s.status \/= Status.Patrol//' request-status "$T"
 m $RC 's/ \|\| s.time < 0//' request-negative-time "$T"
