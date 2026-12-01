@@ -860,3 +860,20 @@ and both encoders write the existing numeric JSON field. The worker's direct
 world-load path previously accepted invalid shock values even when the save
 checks caught them. The new test fails on that old path, verifies canonical
 zero, and steps a restored half-second duration to zero in two ticks.
+
+## Checked hull contact and shoal geometry (2026-12-01)
+
+HullGeometry now refines divisors for the closest points and contact direction,
+and checks both square-root domains. Missing pose components use the zero
+values the point calculations already use. The keel limit starts with a real
+seabed sample. The legacy traffic resolver keeps its missing-value sentinel
+locally while the broader NaN cleanup remains open.
+
+The actual compiled harness matched the previous build on 4,096 hull-pair
+cases (2,833 hits and 1,263 misses), 1,024 keel limits and 3,072 shoal nudges.
+A retained shoal regression uses a real slope and verifies the 30 m limit
+and an invalid overlap. The old calculation emits NaN coordinates for that
+input. The checked operation keeps the hull at its starting coordinates.
+All simulation square roots now live in the checked Finite implementation
+or in the trusted Math hypot kernels. HullGeometry joins the raw-operation
+review scope.

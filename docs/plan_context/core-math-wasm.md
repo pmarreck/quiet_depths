@@ -304,3 +304,25 @@ that the host can enforce. Then verify the actual startup path, replay oracles
 and browsers with the pinned artifact. The additional inverse trig kernels
 and paired sincos can be adopted separately. Prioritize binary64 powers and
 exponential functions if later replay traces show those operations diverge.
+
+### Recoverable scalar atan2 (2026-12-01)
+
+Published [ef6544c](https://github.com/pmarreck/core_math_wasm/commit/ef6544ca716073ec4cab6007fe55bc4c64fee4e3)
+replaces the remaining rounding trap with a NaN result. For two finite operands,
+NaN means rounding could not be certified. The normal scalar ABI retains
+NaN propagation for exceptional inputs. The batch API can report an explicit
+`unresolved_rounding` error, but the game's current candidate uses scalar calls.
+
+An independent consumer built both the normal package and the upstream forced
+failure artifact at that exact revision. All 25 known guard operand pairs
+matched the previous certified results in the normal package. All 25 forced
+failures were recognizable and followed by a successful call on the same
+instance. Recon and Wolf in the Henhouse also matched across Node and Chromium
+on the newer 2e0e734 game worker, for 2,745 calls total with the same final
+world digests and zero replay errors.
+
+The scalar package now supplies the failure signal needed for a production
+attempt. The game-side work is to test its real bootstrap and ensure a failure
+for finite operands reaches the player through the worker error path before a
+patrol snapshot is accepted. Preserve earlier replay oracles and exercise an
+injected failure. Additional scalar kernels can follow replay evidence.
