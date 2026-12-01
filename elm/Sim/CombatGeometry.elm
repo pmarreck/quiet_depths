@@ -176,36 +176,41 @@ axis ( start, end, ( low, high ) ) span =
                                     span
 
                             else
-                                case F.settle (F.over (F.minus (F.pending low) (F.pending s)) (F.pending v)) of
-                                    Within first ->
-                                        case F.settle (F.over (F.minus (F.pending high) (F.pending s)) (F.pending v)) of
-                                            Within second ->
-                                                let
-                                                    ( lo, hi ) =
-                                                        if F.below second first then
-                                                            ( second, first )
+                                case F.nonZero v of
+                                    Just divisor ->
+                                        case F.settle (F.over (F.minus (F.pending low) (F.pending s)) divisor) of
+                                            Within first ->
+                                                case F.settle (F.over (F.minus (F.pending high) (F.pending s)) divisor) of
+                                                    Within second ->
+                                                        let
+                                                            ( lo, hi ) =
+                                                                if F.below second first then
+                                                                    ( second, first )
+
+                                                                else
+                                                                    ( first, second )
+
+                                                            entered : Finite
+                                                            entered =
+                                                                F.larger enter lo
+
+                                                            left : Finite
+                                                            left =
+                                                                F.smaller leave hi
+                                                        in
+                                                        if F.below left entered then
+                                                            Nothing
 
                                                         else
-                                                            ( first, second )
+                                                            Just ( entered, left )
 
-                                                    entered : Finite
-                                                    entered =
-                                                        F.larger enter lo
-
-                                                    left : Finite
-                                                    left =
-                                                        F.smaller leave hi
-                                                in
-                                                if F.below left entered then
-                                                    Nothing
-
-                                                else
-                                                    Just ( entered, left )
+                                                    _ ->
+                                                        Nothing
 
                                             _ ->
                                                 Nothing
 
-                                    _ ->
+                                    Nothing ->
                                         Nothing
 
                         _ ->
@@ -238,22 +243,23 @@ sphereHit from to body radius =
     in
     case F.settle (F.plus (F.plus (F.times x x) (F.times y y)) (F.times z z)) of
         Within q ->
-            if F.isZero q then
-                closest from body radius x y z F.zero
+            case F.nonZero q of
+                Nothing ->
+                    closest from body radius x y z F.zero
 
-            else
-                let
-                    toward : Pending
-                    toward =
-                        F.plus (F.plus (F.times (F.minus (F.fromFloat body.x) (F.fromFloat from.x)) x) (F.times (F.minus (F.fromFloat body.y) (F.fromFloat from.y)) y))
-                            (F.times (F.minus (F.fromFloat body.altitude) (F.fromFloat from.altitude)) z)
-                in
-                case F.settle (F.over toward (F.pending q)) of
-                    Within t ->
-                        closest from body radius x y z (F.bounded F.zero F.one t)
+                Just divisor ->
+                    let
+                        toward : Pending
+                        toward =
+                            F.plus (F.plus (F.times (F.minus (F.fromFloat body.x) (F.fromFloat from.x)) x) (F.times (F.minus (F.fromFloat body.y) (F.fromFloat from.y)) y))
+                                (F.times (F.minus (F.fromFloat body.altitude) (F.fromFloat from.altitude)) z)
+                    in
+                    case F.settle (F.over toward divisor) of
+                        Within t ->
+                            closest from body radius x y z (F.bounded F.zero F.one t)
 
-                    _ ->
-                        Nothing
+                        _ ->
+                            Nothing
 
         _ ->
             Nothing

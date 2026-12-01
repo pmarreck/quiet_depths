@@ -1,5 +1,6 @@
 module Sim.Finite exposing
     ( Finite
+    , NonZero
     , Pending
     , Settled(..)
     , Unit
@@ -8,12 +9,12 @@ module Sim.Finite exposing
     , cosine
     , fromFloat
     , hypot3
-    , isZero
     , larger
     , literal
     , magnitude
     , minus
     , negative
+    , nonZero
     , notAbove
     , one
     , over
@@ -46,7 +47,8 @@ value in [-1, 1]), and the sine and cosine. Operations whose result can leave
 it (sums, differences, products, quotients and hypotenuses) return a
 `Pending` value. A `Pending` value carries an overflow along, the way an
 infinity does, until `settle` makes the caller say what it means in context.
-A quotient by zero is beyond the range on the numerator's side, and 0/0 is 0.
+A quotient requires a nonzero finite divisor. The caller still settles its
+result before using it as a finite value.
 
 -}
 
@@ -64,6 +66,12 @@ type Finite
 -}
 type Unit
     = Unit Float
+
+
+{-| A finite value that cannot be zero. Only `nonZero` constructs one.
+-}
+type NonZero
+    = NonZero Float
 
 
 {-| The result of arithmetic that may have left the finite range, not yet
@@ -204,9 +212,16 @@ notAbove (Finite a) (Finite b) =
     a <= b
 
 
-isZero : Finite -> Bool
-isZero (Finite v) =
-    M.isZero v
+{-| Refine a finite value before using it as a divisor. Zero stays a
+caller decision rather than a possible denominator.
+-}
+nonZero : Finite -> Maybe NonZero
+nonZero (Finite v) =
+    if M.isZero v then
+        Nothing
+
+    else
+        Just (NonZero v)
 
 
 sine : Finite -> Unit
@@ -267,42 +282,25 @@ product a b =
         r
 
 
-{-| A quotient: by zero, beyond the range on the numerator's side, and 0/0 is
-
-1.  A finite quotient that rounds to zero from a non-zero numerator becomes
-    ±MIN.
-
+{-| Divide by a checked nonzero value, keeping the result pending until settled.
+A quotient that rounds to zero from a nonzero numerator becomes ±MIN.
 -}
-over : Pending -> Pending -> Pending
-over (Pending a) (Pending b) =
-    if isNaN a || isNaN b then
-        Pending (0 / 0)
-
-    else if M.isZero b then
-        if M.isZero a then
-            Pending 0
-
-        else if a < 0 then
-            Pending (negate (1 / 0))
+over : Pending -> NonZero -> Pending
+over (Pending a) (NonZero b) =
+    let
+        r : Float
+        r =
+            a / b
+    in
+    if M.isZero r && M.truthy a then
+        if (a < 0) == (b < 0) then
+            Pending 2.2250738585072014e-308
 
         else
-            Pending (1 / 0)
+            Pending -2.2250738585072014e-308
 
     else
-        let
-            r : Float
-            r =
-                a / b
-        in
-        if M.isZero r && M.truthy a && not (isInfinite b) then
-            if (a < 0) == (b < 0) then
-                Pending 2.2250738585072014e-308
-
-            else
-                Pending -2.2250738585072014e-308
-
-        else
-            Pending r
+        Pending r
 
 
 {-| A pending value scaled by a unit factor.

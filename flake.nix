@@ -163,6 +163,7 @@
             elm make elm/ToastHarness.elm --optimize --output="$TMPDIR/test-elm/ToastHarness.js" > /dev/null
             cp sim-worker.stock.js "$TMPDIR/test-elm/SimWorker.js"
             export QUIET_DEPTHS_COMPILED_ELM="$TMPDIR/test-elm"
+            node scripts/check-number-types.mjs "$TMPDIR"
             node --test tests/*.test.mjs
           )
           runHook postCheck

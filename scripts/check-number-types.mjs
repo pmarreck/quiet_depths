@@ -1,0 +1,66 @@
+// Compile the positive program and the three programs that must be rejected.
+// All compiler files and package-cache writes stay in a unique owned workspace.
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync,writeFileSync,mkdirSync,mkdtempSync,statSync,realpathSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {homedir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+import vm from 'node:vm';
+
+const project=fileURLToPath(new URL('../',import.meta.url)),parent=process.argv[2];
+if(!parent||!statSync(parent).isDirectory())throw new Error('Provide an existing disposable compiler-workspace parent.');
+const work=mkdtempSync(join(resolve(parent),'number-types-')),config=JSON.parse(readFileSync(join(project,'elm.json'),'utf8'));
+function copyTree(source,target,ancestors=new Set()){
+ const actual=realpathSync(source),info=statSync(actual);
+ if(info.isDirectory()){
+  if(ancestors.has(actual))throw new Error('Cyclic compiler input: '+source);
+  mkdirSync(target,{recursive:true,mode:0o700});const next=new Set([...ancestors,actual]);
+  for(const name of readdirSync(actual))copyTree(join(actual,name),join(target,name),next);
+ }else if(info.isFile())writeFileSync(target,readFileSync(actual),{flag:'wx',mode:0o600});
+ else throw new Error('Unsupported compiler input: '+source);
+}
+const sourceCache=join(process.env.ELM_HOME??join(homedir(),'.elm'),config['elm-version'],'packages');
+const packageHome=join(work,'cache'),packages=join(packageHome,config['elm-version'],'packages');
+mkdirSync(packages,{recursive:true,mode:0o700});
+copyTree(join(sourceCache,'registry.dat'),join(packages,'registry.dat'));
+for(const [name,version]of Object.entries({...config.dependencies.direct,...config.dependencies.indirect}))copyTree(join(sourceCache,name,version),join(packages,name,version));
+const fixtures=join(project,'tests/number-types'),negative=[
+ {file:'PendingDivisor.elm',title:'TYPE MISMATCH',words:['NonZero','Pending']},
+ {file:'ForgedDivisor.elm',title:'NAMING ERROR',words:['NonZero']},
+ {file:'UnsettledQuotient.elm',title:'TYPE MISMATCH',words:['Finite','Pending']},
+];
+assert.deepEqual(readdirSync(fixtures).sort(),['Positive.elm',...negative.map(r=>r.file)].sort(),'every compiler fixture must be checked');
+function compile(file){
+ const cwd=join(work,file.slice(0,-4));mkdirSync(cwd,{mode:0o700});copyTree(join(project,'elm'),join(cwd,'src'));
+ writeFileSync(join(cwd,'src/Main.elm'),readFileSync(join(fixtures,file)));
+ writeFileSync(join(cwd,'elm.json'),JSON.stringify({...config,'source-directories':['src']}));
+ const result=spawnSync('elm',['make','src/Main.elm','--optimize','--report=json','--output=program.js'],{cwd,env:{...process.env,ELM_HOME:packageHome},encoding:'utf8'});
+ if(result.error)throw result.error;
+ return {...result,cwd};
+}
+const positive=compile('Positive.elm');assert.equal(positive.status,0,positive.stderr||positive.stdout);
+const scheduled=new Map();let nextTimer=0;
+const scope={setTimeout:fn=>{const id=++nextTimer;scheduled.set(id,fn);return id;},clearTimeout:id=>scheduled.delete(id)};
+vm.runInNewContext(readFileSync(join(positive.cwd,'program.js'),'utf8'),scope);
+const app=scope.Elm.Main.init({flags:null}),answers=[];app.ports.result.subscribe(value=>answers.push(value));app.ports.check.send(null);
+while(scheduled.size){const [id,fn]=scheduled.entries().next().value;scheduled.delete(id);fn();}
+assert.equal(answers.length,1,'the positive program must answer once');const report=answers[0];assert.equal(report.zeroRejected,true);
+assert.deepEqual(JSON.parse(JSON.stringify(report.quotients)),[{kind:'within',value:3},{kind:'within',value:-3},{kind:'within',value:0},{kind:'zero'},{kind:'beyond'}]);
+assert.equal(Object.is(report.quotients[2].value,-0),false,'zero numerators stay canonical');
+assert.equal(report.geometry.length,6000);const seen=new Set(),counts={box:{hit:0,miss:0},sphere:{hit:0,miss:0}};
+for(const row of report.geometry){
+ assert.ok(Object.hasOwn(counts,row.kind));assert.ok(Number.isInteger(row.id)&&row.id>=0&&row.id<3000);
+ const key=row.kind+':'+row.id;assert.equal(seen.has(key),false,'duplicate geometry case '+key);seen.add(key);
+ assert.ok(row.expected===null||Number.isFinite(row.expected));assert.ok(row.actual===null||Number.isFinite(row.actual));
+ assert.ok(Object.is(row.actual,row.expected),key+' differs: '+String(row.expected)+' / '+String(row.actual));
+ counts[row.kind][row.actual===null?'miss':'hit']++;
+}
+for(const kind of ['box','sphere'])assert.equal(report.geometry.find(row=>row.kind===kind&&row.id===0)?.actual,0,kind+': a stationary point inside the body is a hit');
+for(const [kind,count]of Object.entries(counts))assert.ok(count.hit>100&&count.miss>100,kind+' must cover hits and misses');
+for(const fixture of negative){
+ const failed=compile(fixture.file);assert.equal(failed.status,1,fixture.file+' must be rejected');
+ const error=JSON.parse(failed.stderr);assert.equal(error.type,'compile-errors',fixture.file+' must fail during type checking');
+ const problems=error.errors.flatMap(row=>row.problems);assert.ok(problems.some(p=>p.title===fixture.title&&fixture.words.every(word=>JSON.stringify(p.message).includes(word))),fixture.file+': wrong diagnostic: '+failed.stderr);
+}
+console.log('Number type contracts: 3 compiler rejections, checked zero/range results, 6,000 exact geometry answers; '+JSON.stringify(counts));
