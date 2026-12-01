@@ -3674,3 +3674,29 @@ unchanged. All 26 focused checks pass after that correction. The full ./test
 passes 888 Node tests and all eight browser checks, including strict TypeScript
 and Elm formatting/review. These fixed-size readings need no growing-input
 axis. Implementation: e1f4c4e.
+
+## Camera feed eligibility from the worker
+
+Worker snapshots now supply eligibility for orbit, scope, tower, gun and drone
+views. The page's feedActive helper selects a boolean and keeps unknown views
+false without inspecting a patrol. The renderer's replay path still bypasses
+live feed eligibility, so partial replay pictures do not need complete readings.
+
+Both transports match 93 captured TypeScript combinations covering scope and
+surface depth boundaries, periscope/camera condition thresholds, all drone
+modes and optional orbit-camera settings. Six narrow canonical checks preserve
+non-finite/negative-depth behavior and missing/null health defaults. Existing
+equipment, vehicle and control rule assertions now call the same canonical
+eligibility rule. The existing surface geometry comparisons remain unchanged.
+
+A held mast order leaves the old eligibility until its reply; per-tick checks
+match the canonical rule. Malformed fields retain the previous cache. Pointer
+fixtures refresh readings after cloning and configuring their worlds, and the
+offline-alignment fixture refreshes only the feed group after changing its mast
+flag. All pointer, steering and command-guard assertions remain intact.
+Normalized compiler equality preserves the original World input, view argument
+and result, with an undefined-view omission control.
+
+Elm formatting/review and strict TypeScript pass. The full ./test passes 894
+Node tests and all eight browser checks. The five fixed-size predicates need
+no growing-input axis. Implementation: ce819b7.
