@@ -455,3 +455,66 @@ matched across Node, Chromium and Firefox. The two configurations produced
 different exact replay data in 13 recordings, starting at call 4 in Recon
 and Seek and Destroy. Version the math provider for replay and measure
 complete worker cost before enabling the extra kernels in production.
+
+### Selective binary64 package and rollout qualification (2026-12-01)
+
+The worker built from `802da31` was qualified with
+[`58b9d13`](https://github.com/pmarreck/core_math_wasm/commit/58b9d134df7ece5f080aed26711faf408ea242df).
+Alongside `sin`, `cos`, `atan2`, `hypot`, and `exp`, the candidate
+routes `tanh`, `expm1`, `cbrt`, `atan`, `asin`, and `acos` to the
+library inside the worker. There is currently no `acos` call in the Elm
+simulation. A production package can omit that export. The worker still
+uses Elm's compensated three-operand norm.
+
+Both the full package and the selective build matched all 25,080 replies,
+errors and world digests across 17 recordings in Node 24.22.1, Chromium
+157.0.8103.78 and Firefox 160.0.1. The selective build matched the full
+build's trace hash on every recording. There were no shared-math command
+errors. The narrower five-kernel provider also agreed across those runtimes,
+and the expanded provider changed results on 14 of the 17 recordings.
+Synthetic diesel-assist, fuel-leak, fuel-fire and deep-dive cases matched
+between the two builds and included 92 calls to `cbrt` and 60 to `expm1`.
+The selective build preserved all 472 frozen lamp readings, including 20
+calls through the checked `asin` domain.
+Another 2,200,585 comparisons over raw binary64 patterns, domain samples and
+edge cases matched, including signed zeros.
+
+| Wasm build | Bytes | Gzip bytes |
+| --- | ---: | ---: |
+| Full upstream package | 1,242,751 | 586,678 |
+| Export pruning after compilation | 976,039 | 478,661 |
+| Linking only the 11 selected functions | 101,899 | 47,096 |
+
+The selective Nix experiment compiled the same upstream sources and patches
+with the same flags, kept the Zig `atan2` fallback, and omitted unrelated
+exports and root imports before linking. Its SHA-256 is
+`236a01f8496a11e8cdf7a0cef0dc5aa74e88f182ddf63640157d8f55be69e2b0`.
+It imports nothing. All eight existing Chromium checks passed on the actual
+game page with the selective worker and a separate Wasm asset served with
+`application/wasm`. In a separate local cold-start test with 15 interleaved
+samples per mode, median time to the worker's order-fields reply was 31.6 ms
+native, 43.6 ms with the selective module embedded, and 45.3 ms with the
+selective module fetched.
+
+In the Node dispatch benchmark on a Threadripper 3990X, seven interleaved
+samples per mode followed two warmups. Expanded Wasm changed median paired
+worker time by −5.4% on Recon and −1.6% on Seek and Destroy at one-CPU
+affinity, and by +2.8% and +3.0% at twelve-CPU affinity. Individual pairs
+varied. The case for adoption is cross-runtime reproducibility.
+
+A real-worker failure probe forced finite-input `atan2` to return NaN in
+an active step. The relay sent only a command error, kept the last accepted
+patrol digest, and refused subsequent commands on that worker. On the
+original page, the same reply caused repeated rejected steps with no
+player-facing error. A page regression now refuses a single active frame
+and checks that the reload prompt appears, the frame loop stops, and the
+last autosave can be resumed. The selective worker with the repaired page
+also passed that end-to-end failure probe in Chromium, with one refused
+frame and zero unhandled rejections. Before enabling the provider, wire
+the tested guard into the production worker. Pin the package and its
+selected exports. Bind the provider identity to new saves and recordings
+so repeats can pick the original provider and retain historical oracles. The worker
+handshake can report the provider, including the Wasm digest, independently
+of the page's native math fingerprint. Verify the production asset works
+after an offline installation and in Safari before enabling it by default.
+The original recordings and their oracles were left intact.

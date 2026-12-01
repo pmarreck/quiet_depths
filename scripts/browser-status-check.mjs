@@ -90,5 +90,49 @@ show('lights restored on diesel',await eventually(electrical,r=>assert.deepEqual
 
 const said = heardSince(page.heard);
 console.log('console:', said);
-await page.close();
 if (said !== 'quiet') process.exit(1);
+
+// Refuse one real active frame before its reply reaches the page. It must stop
+// frames and keep the save that was already on disk.
+await page.send('Page.addScriptToEvaluateOnNewDocument',{source:`
+ const WorkerClass = window.Worker;
+ window.stepProbe = { armed: false, refused: false, steps: 0 };
+ window.Worker = class extends WorkerClass {
+   constructor(url, ...options) {
+     super(url, ...options);
+     if (!String(url).endsWith('sim-worker.js')) return;
+     this.addEventListener('message', event => {
+       const probe = window.stepProbe;
+       if (!probe.armed || probe.refused || !event.data.ticks?.length) return;
+       probe.refused = true;
+       event.stopImmediatePropagation();
+       this.dispatchEvent(new MessageEvent('message', {data: {error: 'controlled step failure'}}));
+     });
+   }
+   postMessage(message, ...options) {
+     if (message.kind === 'step') window.stepProbe.steps++;
+     super.postMessage(message, ...options);
+   }
+ };
+`});
+await beginSeededPatrol(page,url,'recon',1972);
+const savedBeforeFailure = await page.evaluate(`(() => {
+  const saved = localStorage.getItem('quiet-depths-v1');
+  window.stepProbe.armed = true;
+  return saved;
+})()`);
+assert.ok(savedBeforeFailure);
+await page.until("document.getElementById('patrol-interrupted').open");
+const halted = await page.evaluate(`(async () => {
+  const probe = window.stepProbe, atFailure = probe.steps;
+  for (let frame = 0; frame < 4; frame++) await new Promise(requestAnimationFrame);
+  return {atFailure, steps: probe.steps, refused: probe.refused, save: localStorage.getItem('quiet-depths-v1')};
+})()`);
+assert.equal(halted.refused,true);
+assert.ok(halted.atFailure>0);
+assert.equal(halted.steps,halted.atFailure,'the worker received no further steps');
+assert.equal(halted.save,savedBeforeFailure,'the last autosave is intact');
+await click('#reload-patrol');
+await page.until("document.getElementById('briefing').open && !document.getElementById('resume').classList.contains('hidden')");
+show('rejected frame recovered from last save', true);
+await page.close();

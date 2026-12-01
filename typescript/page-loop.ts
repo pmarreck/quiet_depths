@@ -21,7 +21,7 @@ export interface PageFrame {
  readonly sound:Pick<SoundSystem,'update'|'loss'|'replayTailActive'>;readonly nodes:FrameNodes;
  context():NonNullable<Parameters<SoundSystem['update']>[1]>;setRate(rate:number):void;
  currentPaper(mode:Instrument,profile:Profile):Pick<ImagerPaper,'advance'>;
- stepNotices(prior:StepReadings):void;exitReplay():void;beginReplay(clip:Clip):void;showResult():void;updateUI():void;
+ stepNotices(prior:StepReadings):void;stepFailed(error:unknown):void;exitReplay():void;beginReplay(clip:Clip):void;showResult():void;updateUI():void;
  canvasScene():CanvasScene;captureEvidence():void;persist():void;orbitMinimum():number;
 }
 export type StepReadings=ReturnType<typeof stepReadings>;
@@ -60,7 +60,10 @@ function frame(now:number){
     sampleTime=s.time;
     page.recorder?.capture(s);
     if(s===page.state)renderClock=s.time;
-   },observation,look:page.view==='drone'?page.state.drone.heading:page.view==='gun'?page.state.heading+page.state.gun.angle:page.view==='tower'?page.state.heading+page.state.towerAngle:scopeBearing(page.state)}).then(()=>{if(patrol===page.state){if(!prior)throw new Error('A completed step omitted its prior readings');page.stepNotices(prior);}}).finally(()=>{stepping=false;});
+   },observation,look:page.view==='drone'?page.state.drone.heading:page.view==='gun'?page.state.heading+page.state.gun.angle:page.view==='tower'?page.state.heading+page.state.towerAngle:scopeBearing(page.state)}).then(
+    ()=>{if(patrol===page.state){if(!prior)throw new Error('A completed step omitted its prior readings');page.stepNotices(prior);}},
+    error=>{if(patrol===page.state&&page.patrolStarted)page.stepFailed(error);}
+   ).finally(()=>{stepping=false;});
   }
   presentationSeconds+=realDt;
   page.sound.update(page.state,ctx);

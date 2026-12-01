@@ -1,7 +1,7 @@
 // Look up live elements when needed: Elm can replace them between updates.
 // Only controls with a specialized API need a checked constructor.
 const special={
- briefing:()=>HTMLDialogElement,'settings-dialog':()=>HTMLDialogElement,'result-dialog':()=>HTMLDialogElement,
+ briefing:()=>HTMLDialogElement,'settings-dialog':()=>HTMLDialogElement,'result-dialog':()=>HTMLDialogElement,'patrol-interrupted':()=>HTMLDialogElement,
  'help-dialog':()=>HTMLDialogElement,'end-mission-dialog':()=>HTMLDialogElement,'photo-dialog':()=>HTMLDialogElement,
  world:()=>HTMLCanvasElement,'scope-overlay':()=>HTMLCanvasElement,tactical:()=>HTMLCanvasElement,
  'hydrophone-trace':()=>HTMLCanvasElement,'mini-sonar':()=>HTMLCanvasElement,

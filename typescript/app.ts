@@ -530,9 +530,21 @@ const loop=pageLoop({
  get state(){return state;},get patrolStarted(){return patrolStarted;},get scene(){return scene;},get replay(){return replay;},get paused(){return paused;},get rate(){return rate;},get view(){return view;},get keys(){return keys;},get recorder(){return recorder;},get orbit(){return orbit;},get zoom(){return zoom;},get instrument(){return instrument;},get resultShown(){return resultShown;},
  get follow(){return follow;},set follow(next){follow=next;},get lossSoundPlayed(){return lossSoundPlayed;},set lossSoundPlayed(next){lossSoundPlayed=next;},
  sound,nodes:{briefing:$('briefing'),viewport:vp,world:$('world'),'scope-overlay':$('scope-overlay'),tactical:$('tactical'),hydrophones:$('hydrophones'),'hydrophone-trace':$('hydrophone-trace'),'mini-sonar':$('mini-sonar')},
- context,setRate,currentPaper,stepNotices,exitReplay,beginReplay,showResult,updateUI,canvasScene,captureEvidence,persist,orbitMinimum,
+ context,setRate,currentPaper,stepNotices,stepFailed,exitReplay,beginReplay,showResult,updateUI,canvasScene,captureEvidence,persist,orbitMinimum,
 });
 if(testClockAllowed(location.search))window.quietDepthsTestClock=loop.testClock;
+
+function stepFailed(error:unknown){
+ console.error('Patrol simulation stopped',error);
+ patrolStarted=false;
+ loop.suspend();
+ held.clear();
+ pointer.cancelDrag();
+ $('patrol-interrupted').showModal();
+ sound.update();
+}
+$('patrol-interrupted').addEventListener('cancel',event=>event.preventDefault());
+$('reload-patrol').addEventListener('click',()=>location.reload());
 
 function openDrawer(next:string){drawer=next;document.body.dataset.drawer=next;$('drawer-backdrop').classList.remove('hidden');sendFooter();}
 function renderSound(){
