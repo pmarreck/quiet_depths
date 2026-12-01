@@ -1,4 +1,4 @@
-import {createGame} from './elm-sim.mjs';
+import {createGame,refreshReadings} from './elm-sim.mjs';
 // Pointer input on the station (typescript/page-pointer.ts), driven in Node with a fake viewport
 // and document: every rule here is checked against its expected numbers, with no browser and no
 // clock. The move from app.js was proven equal to the old handlers separately (stage 3a in
@@ -26,6 +26,7 @@ function station(view, options = {}) {
   const world = JSON.parse(JSON.stringify(createGame('recon', 3, {difficulty: {drone: true, orbitCamera: true}})));
   Object.assign(world, {depth: 5, scope: true, scopeAngle: 0, scopeSteerBearing: 30, towerAngle: 0, towerPitch: 0, targetSpeed: 0, silent: true}, options.world);
   world.drone.mode = options.droneMode ?? 'remote';
+  refreshReadings(world);
   const page = {
     view, instrument: options.instrument ?? 'bearings', zoom: options.zoom ?? 1, paused: !!options.paused,
     chart: {x: world.x, y: world.y, zoom: 1, follow: false, reconArea: null}, orbit: {yaw: 0, pitch: 0},

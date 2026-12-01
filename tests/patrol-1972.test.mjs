@@ -1,4 +1,5 @@
-import {createGame,step,save,restore,contact,fire} from './elm-sim.mjs';
+import {createGame,step,save,restore,contact,fire,call} from './elm-sim.mjs';
+import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 import * as elmModules from './elm-modules.mjs';
 const {propellerState}=elmModules.mechanics;
 import {bottom} from '../src/mechanics.js';
@@ -198,7 +199,7 @@ test('scope bow alignment is explicit, wraps correctly and preserves the boat’
 });
 test('offline and paused optics cannot issue alignment orders',()=>{
  assert.equal(typeof controls.alignScope,'function');for(const ctx of [{...live,paused:true},{...live,modal:true}]){const s=createGame(),before=save(s);assert.equal(controls.alignScope(s,ctx,'helm-to-scope'),false);assert.equal(save(s),before);}
- const s=createGame();s.scope=false;assert.equal(controls.alignScope(s,live,'center'),false);
+ const s=createGame();s.scope=false;rememberReadings(s,{...readingsOf(s),feeds:call('sim.feeds',s)});assert.equal(controls.alignScope(s,live,'center'),false);
 });
 test('public game copy uses 1972 and never prescribes a bedtime use',async()=>{
  const html=await readFile(new URL('../src/index.html',import.meta.url),'utf8');assert.ok(html.includes('1972'));assert.ok(!/1968|before bed|bedtime/i.test(html));

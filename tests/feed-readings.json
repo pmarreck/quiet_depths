@@ -1,0 +1,1717 @@
+{
+ "source": "TypeScript at 80f43cf; camera feed eligibility",
+ "cases": [
+  {
+   "input": {
+    "scope": false,
+    "depth": 0,
+    "periscope": 0,
+    "mode": "stowed",
+    "camera": 0,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 0,
+    "periscope": 19.999,
+    "mode": "remote",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 0,
+    "periscope": 20,
+    "mode": "return",
+    "camera": 100,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 0,
+    "periscope": 50,
+    "mode": "lost",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 0,
+    "periscope": 100,
+    "mode": "stowed",
+    "camera": 20,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 1,
+    "periscope": 0,
+    "mode": "remote",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 1,
+    "periscope": 19.999,
+    "mode": "return",
+    "camera": 0,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 1,
+    "periscope": 20,
+    "mode": "lost",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 1,
+    "periscope": 50,
+    "mode": "stowed",
+    "camera": 100,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "remote",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 1.0001,
+    "periscope": 0,
+    "mode": "return",
+    "camera": 20,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 1.0001,
+    "periscope": 19.999,
+    "mode": "lost",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 1.0001,
+    "periscope": 20,
+    "mode": "stowed",
+    "camera": 0,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 1.0001,
+    "periscope": 50,
+    "mode": "remote",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 1.0001,
+    "periscope": 100,
+    "mode": "return",
+    "camera": 100,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 14.9999,
+    "periscope": 0,
+    "mode": "lost",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 14.9999,
+    "periscope": 19.999,
+    "mode": "stowed",
+    "camera": 20,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 14.9999,
+    "periscope": 20,
+    "mode": "remote",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 14.9999,
+    "periscope": 50,
+    "mode": "return",
+    "camera": 0,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 14.9999,
+    "periscope": 100,
+    "mode": "lost",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 15,
+    "periscope": 0,
+    "mode": "stowed",
+    "camera": 100,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 15,
+    "periscope": 19.999,
+    "mode": "remote",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 15,
+    "periscope": 20,
+    "mode": "return",
+    "camera": 20,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 15,
+    "periscope": 50,
+    "mode": "lost",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 15,
+    "periscope": 100,
+    "mode": "stowed",
+    "camera": 0,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 15.0001,
+    "periscope": 0,
+    "mode": "remote",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 15.0001,
+    "periscope": 19.999,
+    "mode": "return",
+    "camera": 100,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 15.0001,
+    "periscope": 20,
+    "mode": "lost",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 15.0001,
+    "periscope": 50,
+    "mode": "stowed",
+    "camera": 20,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 15.0001,
+    "periscope": 100,
+    "mode": "remote",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 280,
+    "periscope": 0,
+    "mode": "return",
+    "camera": 0,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 280,
+    "periscope": 19.999,
+    "mode": "lost",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 280,
+    "periscope": 20,
+    "mode": "stowed",
+    "camera": 100,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 280,
+    "periscope": 50,
+    "mode": "remote",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 280,
+    "periscope": 100,
+    "mode": "return",
+    "camera": 20,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 0,
+    "periscope": 0,
+    "mode": "lost",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 0,
+    "periscope": 19.999,
+    "mode": "stowed",
+    "camera": 0,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 0,
+    "periscope": 20,
+    "mode": "remote",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 0,
+    "periscope": 50,
+    "mode": "return",
+    "camera": 100,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 0,
+    "periscope": 100,
+    "mode": "lost",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 0,
+    "mode": "stowed",
+    "camera": 20,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 19.999,
+    "mode": "remote",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 20,
+    "mode": "return",
+    "camera": 0,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 50,
+    "mode": "lost",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "stowed",
+    "camera": 100,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1.0001,
+    "periscope": 0,
+    "mode": "remote",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1.0001,
+    "periscope": 19.999,
+    "mode": "return",
+    "camera": 20,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1.0001,
+    "periscope": 20,
+    "mode": "lost",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1.0001,
+    "periscope": 50,
+    "mode": "stowed",
+    "camera": 0,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": true,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1.0001,
+    "periscope": 100,
+    "mode": "remote",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 14.9999,
+    "periscope": 0,
+    "mode": "return",
+    "camera": 100,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 14.9999,
+    "periscope": 19.999,
+    "mode": "lost",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 14.9999,
+    "periscope": 20,
+    "mode": "stowed",
+    "camera": 20,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": true,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 14.9999,
+    "periscope": 50,
+    "mode": "remote",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 14.9999,
+    "periscope": 100,
+    "mode": "return",
+    "camera": 0,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": true,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 15,
+    "periscope": 0,
+    "mode": "lost",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 15,
+    "periscope": 19.999,
+    "mode": "stowed",
+    "camera": 100,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 15,
+    "periscope": 20,
+    "mode": "remote",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 15,
+    "periscope": 50,
+    "mode": "return",
+    "camera": 20,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": true,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 15,
+    "periscope": 100,
+    "mode": "lost",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 15.0001,
+    "periscope": 0,
+    "mode": "stowed",
+    "camera": 0,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 15.0001,
+    "periscope": 19.999,
+    "mode": "remote",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 15.0001,
+    "periscope": 20,
+    "mode": "return",
+    "camera": 100,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 15.0001,
+    "periscope": 50,
+    "mode": "lost",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 15.0001,
+    "periscope": 100,
+    "mode": "stowed",
+    "camera": 20,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 280,
+    "periscope": 0,
+    "mode": "remote",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 280,
+    "periscope": 19.999,
+    "mode": "return",
+    "camera": 0,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 280,
+    "periscope": 20,
+    "mode": "lost",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 280,
+    "periscope": 50,
+    "mode": "stowed",
+    "camera": 100,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 280,
+    "periscope": 100,
+    "mode": "remote",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "stowed",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "stowed",
+    "camera": 19.999,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "stowed",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "stowed",
+    "camera": 50,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "stowed",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "remote",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "remote",
+    "camera": 19.999,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "remote",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "remote",
+    "camera": 50,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "remote",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "return",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "return",
+    "camera": 19.999,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "return",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "return",
+    "camera": 50,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "return",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "lost",
+    "camera": 0,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "lost",
+    "camera": 19.999,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "lost",
+    "camera": 20,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "lost",
+    "camera": 50,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": true,
+    "depth": 1,
+    "periscope": 100,
+    "mode": "lost",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 0,
+    "periscope": 100,
+    "mode": "stowed",
+    "camera": 100,
+    "orbit": null
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 0,
+    "periscope": 100,
+    "mode": "stowed",
+    "camera": 100,
+    "orbit": false
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  },
+  {
+   "input": {
+    "scope": false,
+    "depth": 0,
+    "periscope": 100,
+    "mode": "stowed",
+    "camera": 100,
+    "orbit": true
+   },
+   "expected": {
+    "orbit": true,
+    "scope": false,
+    "tower": true,
+    "gun": true,
+    "drone": false
+   }
+  }
+ ],
+ "legacy": [
+  {
+   "input": {
+    "depth": "nan",
+    "scope": true,
+    "systems": {
+     "periscope": 100
+    },
+    "drone": {
+     "mode": "remote",
+     "camera": 100
+    },
+    "difficulty": {
+     "orbitCamera": false
+    }
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "depth": "infinity",
+    "scope": true,
+    "systems": {
+     "periscope": 100
+    },
+    "drone": {
+     "mode": "remote",
+     "camera": 100
+    },
+    "difficulty": {
+     "orbitCamera": false
+    }
+   },
+   "expected": {
+    "orbit": false,
+    "scope": false,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "depth": "negative-infinity",
+    "scope": true,
+    "systems": {
+     "periscope": 100
+    },
+    "drone": {
+     "mode": "remote",
+     "camera": 100
+    },
+    "difficulty": {
+     "orbitCamera": false
+    }
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "depth": -3,
+    "scope": true,
+    "systems": {
+     "periscope": 100
+    },
+    "drone": {
+     "mode": "remote",
+     "camera": 100
+    },
+    "difficulty": {
+     "orbitCamera": false
+    }
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": true,
+    "gun": true,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "depth": 10,
+    "scope": true,
+    "systems": {},
+    "drone": {
+     "mode": "return"
+    }
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  },
+  {
+   "input": {
+    "depth": 10,
+    "scope": true,
+    "systems": {
+     "periscope": null
+    },
+    "drone": {
+     "mode": "return",
+     "camera": null
+    }
+   },
+   "expected": {
+    "orbit": false,
+    "scope": true,
+    "tower": false,
+    "gun": false,
+    "drone": true
+   }
+  }
+ ]
+}

@@ -1,7 +1,6 @@
-import {operatingFraction} from './equipment.ts';
+import {readingsOf} from './worker-readings.ts';
 import {clamp, rad} from './mechanics.ts';
 import type {World} from './patrol-world.ts';
-import {isSurfaced} from './vehicle-status.ts';
 import {changeNosePitch} from './rov-flight.ts';
 export {droneCameraPitch} from './rov-flight.ts';
 
@@ -14,10 +13,13 @@ export const throttleDetent = (knots: number) => Math.abs(knots) <= .5 ? 0 : kno
 export const relativeBearing = (absolute: number, heading: number) => wrapHeading(absolute - heading);
 export const scopeBearing = (s: {heading: number; scopeAngle: number}) => wrapHeading(s.heading + s.scopeAngle);
 export const canIssue = (s: {status: string}, context: Context) => s.status === 'patrol' && !context.paused && !context.modal;
-export const feedActive = (s: World, view: string | undefined) => view === 'orbit' ? s.difficulty?.orbitCamera === true
-  : view === 'scope' ? s.scope && s.depth <= 15 && operatingFraction(s.systems?.periscope ?? 100) > 0
-  : ['tower', 'gun'].includes(view as string) ? isSurfaced(s)
-  : view === 'drone' ? ['remote', 'return'].includes(s.drone.mode) && operatingFraction(s.drone.camera ?? 100) > 0 : false;
+// Feed eligibility arrives with the worker snapshot.
+export function feedActive(s: World, view: string | undefined): boolean {
+  switch (view) {
+    case 'orbit': case 'scope': case 'tower': case 'gun': case 'drone': return readingsOf(s).feeds[view];
+    default: return false;
+  }
+}
 export const opticalZoomLimit = (view: string) => view === 'tower' ? 48 : view === 'scope' ? 4 : view === 'gun' ? 5 : 1;
 export const helmFor = (s: World, view: string | undefined) => view === 'drone' ? s.drone : s;
 

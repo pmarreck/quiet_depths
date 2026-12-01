@@ -381,3 +381,7 @@ export const rescueOperation = {
 };
 
 export const repairAlert = {seriousRepairs: s => call('sim.readings', s).alert.seriousRepairs};
+
+export const controls = {
+  feedActive: (s,view) => ['orbit','scope','tower','gun','drone'].includes(view) ? call('sim.feeds',s)[view] : false,
+};

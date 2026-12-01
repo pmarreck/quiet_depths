@@ -13,6 +13,7 @@ import Sim.EarlyEnd as EarlyEnd
 import Sim.Environment as Environment
 import Sim.EnvironmentReadings as EnvironmentReadings
 import Sim.Extraction as Extraction
+import Sim.FeedReadings as FeedReadings
 import Sim.FindingReadings as FindingReadings
 import Sim.LampReadings as LampReadings
 import Sim.Operation as Operation
@@ -45,6 +46,7 @@ encode s =
         [ ( "alert", E.object [ ( "seriousRepairs", E.bool (RepairAlert.seriousRepairs s) ) ] )
         , ( "plant", PlantReadings.encode s )
         , ( "plantDisplay", PlantDisplay.encode s )
+        , ( "feeds", FeedReadings.encode s )
         , ( "finding", FindingReadings.encode s )
         , ( "environment", EnvironmentReadings.encode environment )
         , ( "tubes", tubeReadings s )

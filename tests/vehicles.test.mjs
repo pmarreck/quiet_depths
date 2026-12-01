@@ -4,7 +4,8 @@ const {depthLimit,updatePressure}=pressure,{hullContact}=hullContacts,{damageDro
 const {propellerState,separation,capsuleContact,rad}=mechanics;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {feedActive} from '../src/controls.js';
+import {controls as elmControls} from './elm-modules.mjs';
+const {feedActive}=elmControls;
 import * as THREE from '../vendor/three.module.js';
 
 test('inspection drone can deploy at 180 m, but not while the submarine is fast',()=>{

@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import {environment as weatherRules} from './elm-modules.mjs';
 const {environmentAt}=weatherRules;
 import {collectInvalidNumbers} from '../src/invalid-numbers.js';
-import {feedActive} from '../src/controls.js';
+import {controls as elmControls} from './elm-modules.mjs';
+const {feedActive}=elmControls;
 const {propulsion}=elmModules.powerPlant;
 import {signalOpacity,drawSonarGlass,lensFilter} from '../src/instrument-damage.js';
 
