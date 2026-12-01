@@ -14,6 +14,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Elm migration
 
+- [x] Retire inactive TypeScript sound, clue and torpedo mutation/validation helpers; preserve explicit saved types, live-query and geometry comparisons and gameplay assertions, and pass 878 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Retiring inactive sound, clue and torpedo mutations"; done 2026-11-30 22:52 EST; commit 15eebf3).
+
 - [x] Read ROV status and warnings from worker snapshots; preserve 600 independent answers, held launch/recall behavior, type contracts and geometry coverage, and pass 880 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "ROV status readings from the worker"; done 2026-11-30 22:43 EST; commit f0f844b).
 
 - [x] Read generator, battery, propulsion and routing values from worker snapshots; generate nominal ratings, retain throttle geometry, preserve 570 independent answers and type contracts, and pass 874 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Power-plant readings from the worker"; done 2026-11-30 22:24 EST; commit d2fbfd2).
@@ -32,7 +34,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 - [x] Read periscope-wash eligibility from worker snapshots; retire TypeScript mast commands, retain renderer geometry and travel/save assertions, and pass 847 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Periscope-wash eligibility from the worker"; done 2026-11-30 20:30 EST; commit dbd8e7d).
 
-- [x] Read lamp selection, Morse flashes, copy progress, range, hails and pin associations from worker snapshots; retire TypeScript convoy/signal engines, qualify both linear axes, accept their preapproved baselines, and pass 842 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Lamp readings from the worker"; done 2026-11-30 20:14 EST; commit 5d897ad).
 
 
 

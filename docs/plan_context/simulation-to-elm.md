@@ -3587,3 +3587,22 @@ the qualified Elm rule. No new growth axis is needed for the fixed-size status.
 
 The full ./test passes 880 Node tests and all eight browser checks, including
 strict TypeScript and Elm formatting/review. Implementation: f0f844b.
+
+## Retiring inactive sound, clue and torpedo mutations
+
+The page no longer calls TypeScript sound emission or acoustic advancement,
+enemy clue creation/search, or torpedo echo/track updates and save validation.
+Those copies and their original comparisons are retired. The remaining audio
+propagation and pan geometry, suspicion label and threat-selection comparisons
+stay. Threat selection now receives independently generated tracks, including
+the exact arrival and eight-second freshness boundaries, without depending on
+the retired tracking engine to generate its inputs.
+
+Acoustic patrol, suspicion patrol/watcher and torpedo-watch types remain
+explicit contributions to World and Ship. A compiler equality check preserves
+their previous parameter shapes, including an optional-clue omission control.
+The existing acoustic receipts, invalid-number, sonar-imager, instant-replay and
+cold-watch assertions already call Elm and remain intact. The focused suite
+passes 74 checks; the full ./test passes 878 Node tests and all eight browser
+checks, with strict TypeScript and Elm formatting/review clean. Implementation:
+15eebf3.
