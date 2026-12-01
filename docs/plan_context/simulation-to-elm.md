@@ -4149,3 +4149,33 @@ Twenty-four focused checks pass. The full local gate passes all 981 Node
 tests and all eight browser checks, including both new build checks. These
 bindings support the remaining strict entry-script and panel orchestration
 work; that work is still open.
+
+## Typed panel orchestration
+
+Commit bd818a8 moves updateUI, its extras, ticker updates and keyed-log
+coordination into page-panels.ts. The page supplies current values through
+getters and keeps its command handlers; the controller sends messages checked
+against Elm-derived port types. PagePatrol combines the existing page schema
+with the complete patrol, required normalized settings and watch state, while
+legacy inputs retain the broader World type. The remaining entry script has
+710 code lines and still needs strict typing and further separation.
+
+DOM lookups remain dynamic, including the log Elm renders. Missing elements
+fail explicitly; the speed presets require the actual fieldset type. Dataset
+assignments explicitly preserve the DOM's string coercion. Helm captions read
+the drone mode from the drone, and an absent catalog mission fails before its
+fields are read. The log's object-identity keys keep their original values.
+
+A private comparison runs the original functions against the actual new page
+wiring on 103 patrol, equipment and ROV worlds, 2,472 contexts and 578,448 port
+messages. It compares DOM changes and cache behavior too, including repeated
+updates, changed log entries, replaced DOM nodes, a replaced patrol/chart,
+station changes, disabled controls and skipped updates. An invalid synthetic
+log kind was corrected to reuse a valid event; the decoder was unchanged.
+
+Source ownership checks now read the entry and its delegated controller. Their
+179 test cases and 1,061 assertion calls are mechanically retained across the
+42 changed test files; moved source expectations follow their new variables
+and signatures. Strict TypeScript, all 981 Node tests and all eight required
+browser checks pass. Normalized constructor/save callback types and the rest
+of the entry remain open work.
