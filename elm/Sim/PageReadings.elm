@@ -27,6 +27,7 @@ import Sim.RepairAlert as RepairAlert
 import Sim.Torpedo as Torpedo
 import Sim.TorpedoTubes as Tubes
 import Sim.VehicleReadings as VehicleReadings
+import Sim.ViewMessages as ViewMessages
 import Sim.World exposing (World)
 
 
@@ -47,6 +48,7 @@ encode s =
         , ( "plant", PlantReadings.encode s )
         , ( "plantDisplay", PlantDisplay.encode s )
         , ( "feeds", FeedReadings.encode s )
+        , ( "viewMessages", ViewMessages.encode s )
         , ( "finding", FindingReadings.encode s )
         , ( "environment", EnvironmentReadings.encode environment )
         , ( "tubes", tubeReadings s )

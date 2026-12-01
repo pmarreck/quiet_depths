@@ -1,8 +1,7 @@
 // The status lines around the patrol: the pause button, the power status, the
 // phone's boat resources, the service record and the message a station shows
 // when its view is offline. elm/StatusLines.elm draws them.
-import {operatingFraction} from './equipment.ts';
-import {droneDeployReason} from './systems.ts';
+import type {droneDeployReason} from './systems.ts';
 import type {propulsion} from './power-plant.ts';
 import {readingsOf} from './worker-readings.ts';
 
@@ -33,18 +32,12 @@ export interface ViewMessage {shown: boolean; headline: string; detail: string; 
 // The message an optical station shows when its view is offline: why, and what would bring it
 // back. A lowered periscope names the key that raises it, or the button on a touch screen.
 export function viewMessage(s: Boat & {depth: number; systems: {periscope: number}; drone: {mode: string; lostReason?: unknown}}, view: string, shown: boolean, mastKey: string): ViewMessage {
-  const say = (headline: string, detail: string, keyHint = '', touchHint = '') => ({shown, headline, detail, keyHint, touchHint});
-  if (view === 'gun') return say('DECK GUN OFFLINE', 'Surface fully to aim and fire the deck gun.');
-  if (view === 'tower') return say('CONNING TOWER OFFLINE', 'Surface to view from the top of the conning tower.');
-  if (view === 'scope') {
-    if (!operatingFraction(s.systems.periscope)) return say('PERISCOPE OFFLINE', 'Flooded optics. The scope needs 20% condition to operate.');
-    if (s.depth > 15) return say('PERISCOPE OFFLINE', 'Rise to 15 meters or less to look.');
-    return say('PERISCOPE OFFLINE', 'The mast is lowered. ', `Press ${mastKey} to raise it.`, 'Choose Raise Scope to raise it.');
-  }
-  if (s.drone.mode === 'lost') return say('DRONE LOST', String(s.drone.lostReason ?? ''));
-  if (['remote', 'return'].includes(s.drone.mode)) return say('ROV CAMERA OFFLINE', 'Remote helm and recall remain available.');
-  return say('DRONE STOWED', droneDeployReason(s) || 'Deploy at ≤3 knots, down to 280 meters. Keep within 100 m.');
+  const station = view === 'scope' || view === 'gun' || view === 'tower' ? view : 'drone';
+  const message = readingsOf(s).viewMessages[station];
+  return {shown, headline: message.headline, detail: message.detail,
+    keyHint: message.mastHint ? `Press ${mastKey} to raise it.` : '', touchHint: message.touchHint};
 }
+
 
 export interface PingReading {face: string; key: string; enabled: boolean}
 // The sonar's ping button: recharging with the seconds left, or ready with the key that pings.

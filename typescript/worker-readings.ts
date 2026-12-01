@@ -3,10 +3,11 @@ import {bool, list, nullable, num, oneOf, record, str, validate} from './page-sh
 import {environmentShape, rememberEnvironment} from './environment-readings.ts';
 import type {TypeOf} from './page-shape.ts';
 const prompt = record({ask: bool, armed: bool});
+const stationMessage = record({headline: str, detail: str, mastHint: bool, touchHint: str});
 export const workerReadingsShape = record({alert: record({seriousRepairs: bool}), plantDisplay: record({status: str, availableSpeed: num}), plant: record({generator: num, battery: num,
   propulsion: record({generator: num, drive: num, ahead: num, astern: num, chargeRate: num, assistDrain: num}),
   routing: oneOf('', 'CHARGING', 'BATTERY FULL', 'BATTERY OFFLINE', 'CHARGE OFF', 'ASSIST UNAVAILABLE', 'BATTERY ASSIST ACTIVE', 'BATTERY ASSIST READY'),
-}), feeds: record({orbit: bool, scope: bool, tower: bool, gun: bool, drone: bool}), finding: nullable(record({title: str, angle: num, reason: str})), environment: environmentShape, optics: record({scopeWashed: bool}), lamp: record({selected: nullable(oneOf('allied', 'convoy')), lit: bool,
+}), viewMessages: record({scope: stationMessage, gun: stationMessage, tower: stationMessage, drone: stationMessage}), feeds: record({orbit: bool, scope: bool, tower: bool, gun: bool, drone: bool}), finding: nullable(record({title: str, angle: num, reason: str})), environment: environmentShape, optics: record({scopeWashed: bool}), lamp: record({selected: nullable(oneOf('allied', 'convoy')), lit: bool,
   copyPercent: num, range: num, hail: nullable(str), pin: nullable(record({radius: num, contact: nullable(str)})),
 }), tubes: record({port: nullable(num), starboard: nullable(num), next: nullable(oneOf('port', 'starboard'))}), extraction: record({
   whenArmed: prompt, whenDisarmed: prompt, offered: bool,

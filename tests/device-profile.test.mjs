@@ -2,6 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {appleTouchDevice,isHardwareShortcut,offersInstall,showsKeyboardHints,TOUCH_FIRST_QUERY} from '../src/device-profile.js';
+import {createGame,refreshReadings} from './elm-sim.mjs';
+import {viewMessage} from '../src/status-readings.js';
 
 const page=await readFile(new URL('../src/index.html',import.meta.url),'utf8');
 const app=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
@@ -9,7 +11,6 @@ const picker=await readFile(new URL('../elm/MissionPicker.elm',import.meta.url),
 const rovTools=await readFile(new URL('../elm/RovTools.elm',import.meta.url),'utf8');
 const settingsPanel=await readFile(new URL('../elm/SettingsPanel.elm',import.meta.url),'utf8');
 const statusLines=await readFile(new URL('../elm/StatusLines.elm',import.meta.url),'utf8');
-const statusReadings=await readFile(new URL('../typescript/status-readings.ts',import.meta.url),'utf8');
 const css=(await Promise.all(['style.css','controls.css','interface.css','mobile.css','operations.css','warfare.css','atmosphere.css']
  .map(name=>readFile(new URL('../src/'+name,import.meta.url),'utf8')))).join('\n');
 const element=(html,open,close)=>{const start=html.indexOf(open);assert.ok(start>=0,'missing '+open);const end=html.indexOf(close,start);assert.ok(end>start,'unclosed '+open);return html.slice(start,end+close.length);};
@@ -74,7 +75,8 @@ test('keyboard-only markup is marked so touch-only devices hide it',()=>{
   assert.doesNotMatch(guide,phrase);
  // The lowered periscope's hint, drawn by elm/StatusLines.elm: its key for keyboards, rebound or not, its button for touch.
  assert.match(statusLines,/\[ span \[ class "key-only" \] \[ text m\.keyHint \], span \[ class "touch-hint" \] \[ text m\.touchHint \] \]/);
- assert.ok(statusReadings.includes("return say('PERISCOPE OFFLINE', 'The mast is lowered. ', `Press ${mastKey} to raise it.`, 'Choose Raise Scope to raise it.');"));
+ const world=createGame('recon',1972);Object.assign(world,{depth:12,scope:false});refreshReadings(world);
+ assert.deepEqual(viewMessage(world,'scope',true,'Y'),{shown:true,headline:'PERISCOPE OFFLINE',detail:'The mast is lowered. ',keyHint:'Press Y to raise it.',touchHint:'Choose Raise Scope to raise it.'});
  // The briefing's first orders name the pause key from the current bindings.
  assert.match(picker,/Html\.strong \[ class "key-only" \] \[ text \(model\.pauseKey \+\+ " pauses the patrol\."\) \]/);
 });

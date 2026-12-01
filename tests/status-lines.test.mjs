@@ -27,13 +27,13 @@ test('the power status, the phone\'s resources and the service record read as be
 
 test('an offline view says why, and a lowered periscope names the key that raises it, even rebound', () => {
   const s = createGame('recon', 1972);
-  assert.deepEqual(viewMessage({...s, depth: 12, systems: {...s.systems, periscope: 100}}, 'scope', true, 'Y'),
+  assert.deepEqual(viewMessage(refreshReadings({...s, depth: 12, systems: {...s.systems, periscope: 100}}), 'scope', true, 'Y'),
     {shown: true, headline: 'PERISCOPE OFFLINE', detail: 'The mast is lowered. ', keyHint: 'Press Y to raise it.', touchHint: 'Choose Raise Scope to raise it.'});
-  assert.equal(viewMessage({...s, depth: 40}, 'scope', true, 'P').detail, 'Rise to 15 meters or less to look.');
-  assert.equal(viewMessage({...s, systems: {...s.systems, periscope: 10}}, 'scope', true, 'P').detail, 'Flooded optics. The scope needs 20% condition to operate.');
+  assert.equal(viewMessage(refreshReadings({...s, depth: 40}), 'scope', true, 'P').detail, 'Rise to 15 meters or less to look.');
+  assert.equal(viewMessage(refreshReadings({...s, systems: {...s.systems, periscope: 10}}), 'scope', true, 'P').detail, 'Flooded optics. The scope needs 20% condition to operate.');
   assert.deepEqual([viewMessage(s, 'gun', false, 'P').headline, viewMessage(s, 'tower', false, 'P').headline], ['DECK GUN OFFLINE', 'CONNING TOWER OFFLINE']);
-  assert.deepEqual(viewMessage({...s, drone: {...s.drone, mode: 'lost', lostReason: 'Tether <cut> & lost'}}, 'drone', true, 'P').detail, 'Tether <cut> & lost', 'the reason is text, which Elm escapes');
-  assert.equal(viewMessage({...s, drone: {...s.drone, mode: 'remote'}}, 'drone', true, 'P').headline, 'ROV CAMERA OFFLINE');
+  assert.deepEqual(viewMessage(refreshReadings({...s, drone: {...s.drone, mode: 'lost', lostReason: 'Tether <cut> & lost'}}), 'drone', true, 'P').detail, 'Tether <cut> & lost', 'the reason is text, which Elm escapes');
+  assert.equal(viewMessage(refreshReadings({...s, drone: {...s.drone, mode: 'remote'}}), 'drone', true, 'P').headline, 'ROV CAMERA OFFLINE');
   assert.equal(viewMessage(s, 'drone', true, 'P').headline, 'DRONE STOWED');
 });
 
