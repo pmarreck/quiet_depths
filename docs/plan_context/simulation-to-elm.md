@@ -3557,3 +3557,7 @@ refreshes only the plant group through the narrow Elm API after changing engine
 condition; its original gain/offline assertions are unchanged. Those checks,
 the captured-answer suite, strict TypeScript, type-contract controls and Elm
 formatting/review pass. No new growth axis is needed for this fixed-size record.
+
+The full ./test passes 874 Node tests and all eight browser checks, with
+strict TypeScript and Elm formatting/review clean. The generated source
+matches the independently built Nix catalog. Implementation: d2fbfd2.
