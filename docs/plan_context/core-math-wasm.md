@@ -24,4 +24,93 @@ compilation separate, and test browser consumption. Do not infer a game speedup
 from the library's larger matrix/worker benchmarks. Preserve seeded-game RNG
 behavior during this assessment.
 
-Results and any qualified integration follow here after measurement.
+## Assessment result, 2026-12-01
+
+Keep the current simulation math for now. The public batch API works in a
+browser worker and gives bit-exact answers on the tested f64 arithmetic, but
+these game-sized workloads do not establish a useful simulation speedup. No
+production dependency or math substitution was added.
+
+The packaged baseline and standard-SIMD modules were built with Nix at the
+revision above. Both consumed the packaged JavaScript interface, with no imports
+from the library's implementation sources. Their module import lists are empty.
+The reusable Forth programs compile to templates interpreted by the batch
+runtime; this assessment does not assume each program becomes specialized Wasm.
+
+Two workloads include staging and public output collection:
+
+- Contact extrapolation computes x + vx * age and y + vy * age for 1, 4, 8 and
+  12 contacts. The public schema's 64-parameter limit permits 12 five-argument
+  contacts. Expected positions come from the game's existing estimateAt.
+- Coordinate transforms multiply a 2-by-2 matrix by 4, 8, 32 and 64 points.
+  Expected positions come independently from the vendored Three.js Matrix3 and
+  Vector2. Matrices are limited to 64 in each dimension. Products and sums retain
+  their prescribed order; FMA is not substituted for separate multiply/add.
+
+Every output is compared bit for bit before timing and after each sample, with
+changing inputs and a consumed result inside the timed loop. Each size warms
+for 250 ms, then calibrates after warmup for approximately 100 ms per sample.
+There are five samples in each of three fresh Node.js 24.22.2 processes, using
+V8 13.6.233.17. The shared performance engine selects the median fresh process
+and enforces CPU affinity. Compilation and module setup are separate from the
+steady-state measurements; CPU and monotonic wall clocks are recorded separately.
+The initial probe calibrated before warmup and produced inconclusive short
+samples. Those observations are retained separately and excluded below.
+
+Wall nanoseconds per complete invocation on one pinned CPU:
+
+| Workload and count | Native JS | Batch | Batch SIMD |
+| --- | ---: | ---: | ---: |
+| Projection, 1 | 10 | 117 | 128 |
+| Projection, 4 | 31 | 374 | 274 |
+| Projection, 8 | 44 | 610 | 452 |
+| Projection, 12 | 58 | 848 | 635 |
+| Transform, 4 | 45 | 214 | 209 |
+| Transform, 8 | 356 | 603 | 580 |
+| Transform, 32 | 465 | 792 | 704 |
+| Transform, 64 | 665 | 1,113 | 1,059 |
+
+The same serial public API with a 12-CPU affinity allowance:
+
+| Workload and count | Native JS | Batch | Batch SIMD |
+| --- | ---: | ---: | ---: |
+| Projection, 1 | 10 | 111 | 105 |
+| Projection, 4 | 29 | 370 | 273 |
+| Projection, 8 | 42 | 588 | 454 |
+| Projection, 12 | 61 | 814 | 620 |
+| Transform, 4 | 43 | 191 | 194 |
+| Transform, 8 | 1,798 | 1,707 | 1,571 |
+| Transform, 32 | 2,179 | 2,135 | 1,983 |
+| Transform, 64 | 2,645 | 2,512 | 2,150 |
+
+These are diagnostic observations, not accepted production performance anchors.
+All corrected cases passed correctness, declared absolute budgets and the
+existing sample-variation policy without a retry. The largest per-process
+sample CV was 27.5%. The transform workload allocates typed result arrays and
+behaves differently with a wider CPU allowance. Its modest SIMD advantage in
+that setting does not demonstrate parallel game execution or a browser-frame
+speedup. No pool, worker dispatch or raw ABI bulk binding was measured.
+
+A separately served module worker in Chromium 157.0.8103.78 loaded both packaged
+variants and verified projection and matrix outputs, without Node APIs or
+console errors. A deliberately empty result failed the independent correctness
+check; a module missing the public exports was rejected. Firefox, Safari and
+cross-engine bit agreement have not been qualified by this assessment.
+
+## Deterministic-math coverage still needed
+
+The [published kernel inventory](https://github.com/pmarreck/core_math_wasm/blob/07aa7f8f638f4bbf04e4440aa64d997af717ec56/kernels.json)
+has f32 sin/cos/exp/log and f32/f64 FMA. The batch transcendental words demote to
+f32 before promoting their results to f64. The simulation needs binary64
+sin/cos, atan2 and other partial/transcendental operations; the published API
+does not provide a full replacement. A Wasm sqrt instruction alone does not
+make sqrt a published batch operation. Preserve binary64 precision, existing
+seeded RNG sequences, signed-zero/NaN compatibility and separate multiply/add
+rounding until the planned numeric types deliberately change those contracts.
+
+Revisit integration when f64 kernels cover the simulation's operations, or a
+profile identifies a sufficiently large batch. Then qualify the actual Elm
+worker boundary, cross-engine answers and complete patrol replays. Keep the
+own-functions fallback described in numerics.md. Elm's ordinary application
+code has no synchronous JavaScript FFI, so a library import alone cannot route
+its compiled arithmetic through Wasm.
