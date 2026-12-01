@@ -7,6 +7,7 @@ harness compares with the outboxes included.
 import Json.Encode as E
 import PatrolMission
 import Sim.Contact as Contact
+import Sim.Cooldown as Cooldown
 import Sim.Drone as Drone
 import Sim.HostileTracks exposing (Shell)
 import Sim.Mechanics as Mechanics
@@ -258,10 +259,10 @@ encodeWorld s =
                , ( "crewQuietUntil", E.float s.crewQuietUntil )
                , ( "nextId", E.float s.nextId )
                , ( "pingAge", E.float s.pingAge )
-               , ( "pingCooldown", E.float s.pingCooldown )
+               , ( "pingCooldown", E.float (Cooldown.seconds s.pingCooldown) )
                , ( "torpedoTracks", E.list encodeTrack s.torpedoTracks )
                , ( "photos", E.list E.string s.photos )
-               , ( "photoCooldown", E.float s.photoCooldown )
+               , ( "photoCooldown", E.float (Cooldown.seconds s.photoCooldown) )
                , ( "decoys", E.int s.decoys )
                , ( "alert", E.float s.alert )
                , ( "trackTime", E.float s.trackTime )

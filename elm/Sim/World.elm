@@ -14,6 +14,7 @@ import Sim.Coast exposing (Coastline)
 import Sim.Combat exposing (Gun)
 import Sim.Contact exposing (Contact)
 import Sim.ConvoyWatch exposing (AlliedLamp, Convoy)
+import Sim.Cooldown as Cooldown
 import Sim.Debrief as Debrief
 import Sim.Drone exposing (Drone)
 import Sim.Environment as Env
@@ -140,10 +141,10 @@ type alias World =
     , traffic : Maybe Traffic
     , search : Maybe SearchArea
     , pingAge : Float
-    , pingCooldown : Float
+    , pingCooldown : Cooldown.Cooldown
     , torpedoTracks : List TorpedoWatch.Track
     , photos : List String
-    , photoCooldown : Float
+    , photoCooldown : Cooldown.Cooldown
     , decoys : Int
     , alert : Float
     , alliedLamp : Maybe AlliedLamp

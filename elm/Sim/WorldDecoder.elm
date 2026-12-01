@@ -11,6 +11,7 @@ import Sim.Coast as Coast
 import Sim.Combat exposing (Gun)
 import Sim.Contact as Contact
 import Sim.ConvoyWatch exposing (AlliedLamp)
+import Sim.Cooldown as Cooldown
 import Sim.Debrief as Debrief
 import Sim.Drone as Drone
 import Sim.HostileTracks exposing (Noisemaker, Shell)
@@ -223,10 +224,10 @@ decoder =
                                 |> andMap (optional "traffic" SaveParts.traffic)
                                 |> andMap (optional "search" SaveParts.searchArea)
                                 |> andMap (D.field "pingAge" D.float)
-                                |> andMap (D.field "pingCooldown" D.float)
+                                |> andMap (D.field "pingCooldown" Cooldown.decoder)
                                 |> andMap (D.field "torpedoTracks" (D.list SaveParts.track))
                                 |> andMap (D.field "photos" (D.list D.string))
-                                |> andMap (D.field "photoCooldown" D.float)
+                                |> andMap (D.field "photoCooldown" Cooldown.decoder)
                                 |> andMap (D.field "decoys" D.int)
                                 |> andMap (D.field "alert" D.float)
                                 |> andMap (optional "alliedLamp" (D.map3 AlliedLamp (D.field "message" (D.nullable (SaveParts.transmission SaveParts.lampFix))) (D.field "sequence" D.float) (D.field "lastIssue" D.float)))

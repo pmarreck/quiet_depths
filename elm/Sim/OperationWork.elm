@@ -9,6 +9,7 @@ casualty settling and foundering, and the ROV's survey photographs.
 import PatrolCriteria exposing (RescueCriteria, SurveyCriteria)
 import PatrolMission exposing (Mission(..))
 import Sim.Coast as Coast exposing (Coastline)
+import Sim.Cooldown as Cooldown
 import Sim.Drone as Drone
 import Sim.Equipment as Equipment
 import Sim.Math as M
@@ -254,7 +255,7 @@ type alias Photographing s d =
         , drone : { d | mode : Drone.Mode, x : Float, y : Float, depth : Float, heading : Float, camera : Float }
         , operation : Maybe Operation
         , site : Maybe Site
-        , photoCooldown : Float
+        , photoCooldown : Cooldown.Cooldown
         , time : Float
         , events : List LogEntry
     }
@@ -277,7 +278,7 @@ dronePhotograph s =
                 d =
                     s.drone
             in
-            if s.mission /= Survey || not (d.mode == Drone.Remote || d.mode == Drone.Returning) || 0 < s.photoCooldown then
+            if s.mission /= Survey || not (d.mode == Drone.Remote || d.mode == Drone.Returning) || Cooldown.active s.photoCooldown then
                 refuse "No survey camera task available."
 
             else
@@ -322,7 +323,7 @@ dronePhotograph s =
                                     String.fromInt (List.length angles) ++ "/" ++ String.fromInt c.photographs
                             in
                             ( { ok = True, text = "Survey image " ++ tally ++ " recorded." }
-                            , Mechanics.log ("Wreck photograph " ++ tally ++ " recorded.") Success { s | operation = Just { o | photoAngles = angles }, photoCooldown = 4 }
+                            , Mechanics.log ("Wreck photograph " ++ tally ++ " recorded.") Success { s | operation = Just { o | photoAngles = angles }, photoCooldown = Cooldown.photograph }
                             )
 
         _ ->

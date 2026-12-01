@@ -37,11 +37,14 @@ context =
 
 converted : List ModuleName
 converted =
-    [ [ "Sim", "CombatGeometry" ]
+    [ [ "Sim", "CapsuleGeometry" ]
+    , [ "Sim", "CombatGeometry" ]
+    , [ "Sim", "Cooldown" ]
     , [ "Sim", "HullGeometry" ]
     , [ "Sim", "HunterReports" ]
     , [ "Sim", "LampBearingGeometry" ]
     , [ "Sim", "SavedNumbers" ]
+    , [ "Sim", "SeabedRest" ]
     , [ "Sim", "Shock" ]
     , [ "Sim", "SurfaceWake" ]
     , [ "Sim", "TorpedoRun" ]

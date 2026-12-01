@@ -10,6 +10,7 @@ import Json.Decode as D
 import Json.Encode as E
 import Sim.Contact as Contact exposing (Sighting(..))
 import Sim.ContactReports as ContactReports exposing (Sighted)
+import Sim.Cooldown as Cooldown
 import Sim.Environment as Env
 import Sim.Ordnance as Ordnance exposing (BlastKind)
 import Sim.OrdnanceSaves exposing (encodeBlast)
@@ -115,11 +116,11 @@ encodeWorld s =
             ++ [ ( "contacts", E.list Contact.encode s.contacts )
                , ( "nextId", E.float s.nextId )
                , ( "pingAge", E.float s.pingAge )
-               , ( "pingCooldown", E.float s.pingCooldown )
+               , ( "pingCooldown", E.float (Cooldown.seconds s.pingCooldown) )
                , ( "torpedoTracks", E.list SaveParts.encodeTrack s.torpedoTracks )
                , ( "ships", E.list Ship.encode s.ships )
                , ( "photos", E.list E.string s.photos )
-               , ( "photoCooldown", E.float s.photoCooldown )
+               , ( "photoCooldown", E.float (Cooldown.seconds s.photoCooldown) )
                , ( "decoys", E.int s.decoys )
                , ( "alert", E.float s.alert )
                , ( "blasts", E.list encodeBlast s.blasts )

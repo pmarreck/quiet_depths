@@ -6,6 +6,7 @@ module Sim.Finite exposing
     , Settled(..)
     , Unit
     , arcsine
+    , atNormalFloor
     , below
     , bounded
     , cosine
@@ -106,6 +107,18 @@ type Settled
     | Indeterminate
 
 
+minimumNormal : Float
+minimumNormal =
+    2.2250738585072014e-308
+
+
+{-| Whether a fading value has reached the smallest normal magnitude.
+-}
+atNormalFloor : Float -> Bool
+atNormalFloor raw =
+    M.abs raw <= minimumNormal
+
+
 {-| A result within the range made normal: negative zero becomes zero, and a
 non-zero magnitude below MIN becomes ±MIN.
 -}
@@ -114,12 +127,12 @@ normal v =
     if M.isZero v then
         0
 
-    else if M.abs v < 2.2250738585072014e-308 then
+    else if M.abs v < minimumNormal then
         if v < 0 then
-            -2.2250738585072014e-308
+            negate minimumNormal
 
         else
-            2.2250738585072014e-308
+            minimumNormal
 
     else
         v
@@ -153,7 +166,7 @@ savable v =
     not (isNaN v)
         && M.abs v
         < 1.7976931348623157e308
-        && (M.isZero v || 2.2250738585072014e-308 < M.abs v)
+        && (M.isZero v || minimumNormal < M.abs v)
 
 
 zero : Finite
@@ -362,10 +375,10 @@ product a b =
     in
     if M.isZero r && M.truthy a && M.truthy b then
         if (a < 0) == (b < 0) then
-            2.2250738585072014e-308
+            minimumNormal
 
         else
-            -2.2250738585072014e-308
+            negate minimumNormal
 
     else
         r
@@ -383,10 +396,10 @@ over (Pending a) (NonZero b) =
     in
     if M.isZero r && M.truthy a then
         if (a < 0) == (b < 0) then
-            Pending 2.2250738585072014e-308
+            Pending minimumNormal
 
         else
-            Pending -2.2250738585072014e-308
+            Pending (negate minimumNormal)
 
     else
         Pending r

@@ -12,6 +12,7 @@ import Sim.Boat as Boat
 import Sim.BoatSensors as BoatSensors
 import Sim.Contact exposing (Sighting(..))
 import Sim.ContactReports exposing (Reporting, contact, sighted)
+import Sim.Cooldown as Cooldown
 import Sim.Environment exposing (Environment)
 import Sim.Equipment as Equipment
 import Sim.FleetTheater as FleetTheater
@@ -63,7 +64,7 @@ type alias Pinging s p c t d =
             | depth : Float
             , status : Status.Status
             , pingAge : Float
-            , pingCooldown : Float
+            , pingCooldown : Cooldown.Cooldown
             , systems : Boat.Systems
             , search : Maybe SearchArea
             , site : Maybe Site
@@ -88,7 +89,7 @@ ping s0 =
         reach =
             Equipment.operatingFraction s0.systems.sonar
     in
-    if 0 < s0.pingCooldown || s0.status /= Status.Patrol || not (M.truthy reach) then
+    if Cooldown.active s0.pingCooldown || s0.status /= Status.Patrol || not (M.truthy reach) then
         ( False, s0 )
 
     else
@@ -98,13 +99,13 @@ ping s0 =
                 case ( s0.search, s0.site ) of
                     ( Just search, Just site ) ->
                         if not search.located && Mechanics.separation s0 site < 1500 * reach then
-                            Mechanics.log "Mission site echo identified. Position marked on chart." Success { s0 | search = Just { search | located = True }, pingAge = 0, pingCooldown = 15 }
+                            Mechanics.log "Mission site echo identified. Position marked on chart." Success { s0 | search = Just { search | located = True }, pingAge = 0, pingCooldown = Cooldown.ping }
 
                         else
-                            { s0 | pingAge = 0, pingCooldown = 15 }
+                            { s0 | pingAge = 0, pingCooldown = Cooldown.ping }
 
                     _ ->
-                        { s0 | pingAge = 0, pingCooldown = 15 }
+                        { s0 | pingAge = 0, pingCooldown = Cooldown.ping }
 
             observe : TorpedoWatch.Echo -> Pinging s p c t d -> Pinging s p c t d
             observe echo s =
@@ -228,7 +229,7 @@ type alias Photographing s p c y =
             , systems : { y | periscope : Float }
             , ships : List Ship
             , photos : List String
-            , photoCooldown : Float
+            , photoCooldown : Cooldown.Cooldown
         }
         { p | photoGoal : Float }
         c
@@ -239,7 +240,7 @@ framed.
 -}
 photograph : Environment -> Float -> Photographing s p c y -> ( Bool, Photographing s p c y )
 photograph env look s =
-    if 0 < s.photoCooldown then
+    if Cooldown.active s.photoCooldown then
         ( False, s )
 
     else
@@ -272,7 +273,7 @@ photograph env look s =
                             s1.photos ++ [ v.id ]
                 in
                 ( True
-                , Mechanics.log ("Photograph recorded. " ++ String.fromInt (List.length photos) ++ "/" ++ String.fromFloat s1.patrol.photoGoal ++ " merchant silhouettes.") Success { s1 | photos = photos, photoCooldown = 4 }
+                , Mechanics.log ("Photograph recorded. " ++ String.fromInt (List.length photos) ++ "/" ++ String.fromFloat s1.patrol.photoGoal ++ " merchant silhouettes.") Success { s1 | photos = photos, photoCooldown = Cooldown.photograph }
                 )
 
 

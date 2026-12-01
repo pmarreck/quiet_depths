@@ -38,6 +38,17 @@ test('Elm capsule contact matches the renderer geometry', async () => {
 
 });
 
+test('an indeterminate capsule cannot produce a contact normal', async () => {
+  const point = {x: 0, y: 0, depth: 45};
+  const body = {x: 0, y: 0, depth: 45, heading: 0, pitch: 0};
+  const [invalidHeading, invalidPosition, infiniteRadius] = await elm('mechanics.capsuleContact', [
+    [point, {...body, heading: Infinity}, 27.5, 5, .7],
+    [{...point, x: NaN}, body, 27.5, 5, .7],
+    [point, body, 27.5, Infinity, .7],
+  ]);
+  assert.deepEqual([invalidHeading, invalidPosition, infiniteRadius], [null,null,null]);
+});
+
 test('the Elm seafloor and ROV attachment geometry match the TypeScript', async () => {
   const random = seeded(83);
   assert.deepEqual((await elm('seafloor.constants'))[0], {FLOOR_WIDTH, FLOOR_SEGMENTS});

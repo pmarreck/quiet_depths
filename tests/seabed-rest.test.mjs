@@ -37,6 +37,17 @@ test('the seabed wears the outer hull only while the sub moves along it',()=>{
  assert.ok(seabedWear(3,60)<20,'wear accumulates slowly');
 });
 
+test('seabed friction stops a fading speed at the smallest normal magnitude',()=>{
+ const min=2**-1022;
+ const speed=(dt,knots)=>call('seabedRest.scrapedSpeed',dt,knots);
+ for(const direction of [-1,1]){
+  assert.equal(speed(0,direction*min),0);
+  assert.equal(speed(1,direction*2*min),0,'the product is still nonzero in binary64');
+  assert.equal(speed(0,direction*(min+Number.MIN_VALUE)),direction*(min+Number.MIN_VALUE));
+  assert.equal(speed(.25,direction*4),direction*4*(Math.E**-.375));
+ }
+});
+
 test('a shoal nudge checks its inputs before moving the hull', () => {
  const position={x:-3867.650032043457,y:4551.77232157439};
  const moved=call('hullContacts.pushOffShoal',position,6.75,0);

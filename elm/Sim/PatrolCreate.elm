@@ -10,6 +10,7 @@ import Json.Decode as D
 import PatrolMission exposing (Mission(..))
 import Sim.AirSupport exposing (Sortie(..))
 import Sim.Coast as Coast exposing (Coastline)
+import Sim.Cooldown as Cooldown
 import Sim.Difficulty as Difficulty
 import Sim.Drone as Drone exposing (Drone)
 import Sim.Environment as Env
@@ -320,10 +321,10 @@ createGame missionId seed options =
             , traffic = Just (TrafficEncounters.freshTraffic 0)
             , search = Nothing
             , pingAge = 999
-            , pingCooldown = 0
+            , pingCooldown = Cooldown.ready
             , torpedoTracks = []
             , photos = []
-            , photoCooldown = 0
+            , photoCooldown = Cooldown.ready
             , decoys = 3
             , alert = 0
             , alliedLamp = Nothing

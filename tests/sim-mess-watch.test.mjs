@@ -27,6 +27,23 @@ test('shock keeps its save format and stops exactly at zero', () => {
   assert.equal(JSON.parse(save(resumed)).shock, 0);
 });
 
+test('sonar and photo cooldowns keep their save format and stop exactly at zero', () => {
+  const patrol = createGame('recon', 33);
+  for(const field of ['pingCooldown','photoCooldown']) {
+    for(const invalid of [-1, NaN, Infinity, Number.MAX_VALUE, 2**-1022]) {
+      assert.throws(() => call('world.roundTrip', {...patrol, [field]: invalid}), /invalid cooldown duration/);
+      assert.equal(restore(save({...patrol, [field]: invalid})), null);
+    }
+    assert.ok(Object.is(call('world.roundTrip', {...patrol, [field]: -0})[field], 0));
+  }
+  const resumed = restore(save({...patrol, pingCooldown: 0.25, photoCooldown: 0.5}));
+  step(resumed, 0.25);
+  assert.deepEqual([resumed.pingCooldown, resumed.photoCooldown], [0, 0.25]);
+  step(resumed, 0.25);
+  const {pingCooldown, photoCooldown} = JSON.parse(save(resumed));
+  assert.deepEqual([pingCooldown, photoCooldown], [0, 0]);
+});
+
 test('the mess deck\'s routine, lines and clips match', async () => {
   const lines = [];
   for (const period of ['breakfast', 'coffee', 'meal', 'sleep', 'music', 'lights-out', null])

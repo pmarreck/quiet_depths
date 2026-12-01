@@ -1,10 +1,11 @@
-module Sim.SeabedRest exposing (restingStealth, seabedWear, sweepClutter, touchdownChance, touchdownDamage, touchdownImpact)
+module Sim.SeabedRest exposing (restingStealth, scrapedSpeed, seabedWear, sweepClutter, touchdownChance, touchdownDamage, touchdownImpact)
 
 {-| Resting on the seabed. A gentle landing is safe and a hard one risks
 damage. A stopped sub on the bottom blends into it; trying to move scrapes the
 outer hull.
 -}
 
+import Sim.Finite as F exposing (Settled(..))
 import Sim.Math as M
 
 
@@ -36,8 +37,8 @@ touchdownImpact descent speedKnots =
 
 
 touchdownChance : Float -> Float
-touchdownChance impact =
-    M.min 1 (M.max 0 ((impact - safeImpact) / (heavyImpact - safeImpact)))
+touchdownChance =
+    touchdownFraction 1
 
 
 touchdownDamage : Float -> Float
@@ -46,7 +47,46 @@ touchdownDamage impact =
         0
 
     else
-        4 + 12 * M.min 1.5 ((impact - safeImpact) / (heavyImpact - safeImpact))
+        4 + 12 * touchdownFraction 1.5 impact
+
+
+touchdownFraction : Float -> Float -> Float
+touchdownFraction limit impact =
+    case F.divisor (heavyImpact - safeImpact) of
+        Just interval ->
+            case F.divide (impact - safeImpact) interval of
+                Within fraction ->
+                    M.clamp 0 limit (F.value fraction)
+
+                Beyond ->
+                    if safeImpact < impact then
+                        limit
+
+                    else
+                        0
+
+                Indeterminate ->
+                    impact
+
+        Nothing ->
+            0
+
+
+{-| Friction slows the boat until it stops. End the fade at the normal floor
+so the speed cannot get stuck at a signed saturation boundary.
+-}
+scrapedSpeed : Float -> Float -> Float
+scrapedSpeed dt speed =
+    let
+        remaining : Float
+        remaining =
+            speed * M.exp (negate dt * 1.5)
+    in
+    if F.atNormalFloor remaining then
+        0
+
+    else
+        remaining
 
 
 {-| Outer hull points lost while the sub works against the seabed.

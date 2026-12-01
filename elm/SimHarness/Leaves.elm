@@ -321,6 +321,9 @@ function name =
         "seabedRest.seabedWear" ->
             Just (call2 D.float D.float E.float SeabedRest.seabedWear)
 
+        "seabedRest.scrapedSpeed" ->
+            Just (call2 D.float D.float E.float SeabedRest.scrapedSpeed)
+
         "seabedRest.restingStealth" ->
             Just (call2 D.bool D.float E.float SeabedRest.restingStealth)
 

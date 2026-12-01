@@ -6,6 +6,7 @@ SI units except knots and degrees.
 -}
 
 import Bitwise
+import Sim.CapsuleGeometry as CapsuleGeometry
 import Sim.Equipment exposing (operatingFraction)
 import Sim.HullDesign exposing (design)
 import Sim.Math as M
@@ -121,93 +122,12 @@ orZero value =
 
 
 type alias CapsuleContact =
-    { penetration : Float, nx : Float, ny : Float, nd : Float }
+    CapsuleGeometry.CapsuleContact
 
 
-{-| How far a point of the given radius sinks into a capsule, and the outward
-normal, using the same centerline and radius as the capsule's mesh.
--}
 capsuleContact : { a | x : Float, y : Float, depth : Float } -> { b | x : Float, y : Float, depth : Float, heading : Float, pitch : Float } -> Float -> Float -> Float -> Maybe CapsuleContact
-capsuleContact point body halfLength radius pointRadius =
-    let
-        a : Float
-        a =
-            rad body.heading
-
-        sn : Float
-        sn =
-            sin a
-
-        cs : Float
-        cs =
-            cos a
-
-        cp : Float
-        cp =
-            cos (orZero body.pitch)
-
-        sp : Float
-        sp =
-            sin (orZero body.pitch)
-
-        dx : Float
-        dx =
-            point.x - body.x
-
-        dy : Float
-        dy =
-            point.y - body.y
-
-        dz : Float
-        dz =
-            point.depth - body.depth
-
-        horizontal : Float
-        horizontal =
-            dx * sn + dy * cs
-
-        forward : Float
-        forward =
-            horizontal * cp - dz * sp
-
-        side : Float
-        side =
-            dx * cs - dy * sn
-
-        along : Float
-        along =
-            forward - M.clamp (negate halfLength) halfLength forward
-
-        down : Float
-        down =
-            horizontal * sp + dz * cp
-
-        length : Float
-        length =
-            M.hypot3 side along down
-
-        penetration : Float
-        penetration =
-            radius + pointRadius - length
-    in
-    if penetration <= 0 then
-        Nothing
-
-    else
-        let
-            ( ls, la, ld ) =
-                if length > 1.0e-8 then
-                    ( side / length, along / length, down / length )
-
-                else
-                    ( 1, 0, 0 )
-        in
-        Just
-            { penetration = penetration
-            , nx = ls * cs + la * sn * cp + ld * sn * sp
-            , ny = negate ls * sn + la * cs * cp + ld * cs * sp
-            , nd = negate la * sp + ld * cp
-            }
+capsuleContact point body =
+    CapsuleGeometry.contact (rad body.heading) (orZero body.pitch) point body
 
 
 {-| Local cavitation number, following MIT 2.611 Cavitation Notes. Blade

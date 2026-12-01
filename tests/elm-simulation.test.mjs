@@ -47,6 +47,21 @@ test('the worker answers each command after the call, and refuses one without a 
   assert.match(replies[1].error, /no patrol/);
 });
 
+for (const [how, via] of SOURCES) test('invalid photo cooldown orders leave the patrol untouched, ' + how, async () => {
+  const tr = transport(via), sim = await elmSimulation(tr, strict);
+  const patrol = await sim.create('recon', 34), startingTime = patrol.time;
+  patrol.photoCooldown = -1;
+  await assert.rejects(sim.step(patrol, 0.25, {}), /invalid cooldown duration/);
+  assert.equal(patrol.time, startingTime);
+  const rejected = tr.received.at(-1);
+  assert.match(rejected.error, /invalid cooldown duration/);
+  assert.equal(rejected.world ?? rejected.changes ?? rejected.ticks, undefined);
+  patrol.photoCooldown = 0.5;
+  await sim.step(patrol, 0.25, {});
+  assert.equal(patrol.time, startingTime + 0.25);
+  assert.equal(patrol.photoCooldown, 0.25);
+});
+
 // The shipped worker file, posted to as the page posts, plays patrols as
 // the Elm core does, with every action and a long frame.
 test('the shipped worker file plays a patrol as the Elm core does', async () => {

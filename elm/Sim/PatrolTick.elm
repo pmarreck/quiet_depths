@@ -13,6 +13,7 @@ import Sim.Combat as Combat
 import Sim.Contact exposing (Contact)
 import Sim.ContactReports as ContactReports
 import Sim.ConvoyWatch as ConvoyWatch
+import Sim.Cooldown as Cooldown
 import Sim.DroneFlight as DroneFlight
 import Sim.Environment as Env exposing (Environment)
 import Sim.Equipment as Equipment exposing (System)
@@ -494,8 +495,8 @@ tick dt input s0 =
             { s1
                 | time = s1.time + dt
                 , pingAge = s1.pingAge + dt
-                , pingCooldown = M.max 0 (s1.pingCooldown - dt)
-                , photoCooldown = M.max 0 (s1.photoCooldown - dt)
+                , pingCooldown = Cooldown.decay dt s1.pingCooldown
+                , photoCooldown = Cooldown.decay dt s1.photoCooldown
                 , shock = Shock.decay dt s1.shock
             }
 

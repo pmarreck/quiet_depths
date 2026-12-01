@@ -7,6 +7,7 @@ casualty clock, each tick's work and the ROV's survey photographs.
 
 import Json.Decode as D
 import Json.Encode as E
+import Sim.Cooldown as Cooldown
 import Sim.Operation as Operation
 import Sim.OperationWork as OperationWork
 import Sim.Ship as Ship
@@ -37,7 +38,7 @@ encodeWorld s =
                , ( "operation", nullable Operation.encode s.operation )
                , ( "route", nullable (\r -> E.object ([ ( "x", E.float r.x ), ( "y", E.float r.y ) ] ++ (r.radius |> Maybe.map (\v -> [ ( "radius", E.float v ) ]) |> Maybe.withDefault []))) s.route )
                , ( "home", E.object [ ( "x", E.float s.home.x ), ( "y", E.float s.home.y ) ] )
-               , ( "photoCooldown", E.float s.photoCooldown )
+               , ( "photoCooldown", E.float (Cooldown.seconds s.photoCooldown) )
                ]
         )
 

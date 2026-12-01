@@ -73,7 +73,7 @@ seabed dt s =
             scraped =
                 scrapeSeabed dt landed
         in
-        { scraped | verticalSpeed = M.min 0 scraped.verticalSpeed, speed = scraped.speed * M.exp (negate dt * 1.5) }
+        { scraped | verticalSpeed = M.min 0 scraped.verticalSpeed, speed = SeabedRest.scrapedSpeed dt scraped.speed }
 
     else if s.bottomed && s.depth < keelDepth - 1 then
         Mechanics.log "Off the bottom." Info { s | bottomed = False }

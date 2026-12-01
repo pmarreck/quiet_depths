@@ -11,6 +11,7 @@ before acting. Everything else in the world only the simulation changes.
 -}
 
 import Json.Decode as D
+import Sim.Cooldown as Cooldown
 import Sim.Drone exposing (Drone)
 import Sim.PowerPlant as Plant exposing (DieselMode, EngineMode)
 import Sim.SaveCodec exposing (andMap, optional)
@@ -35,7 +36,7 @@ type alias Orders =
     , runSetting : Float
     , imagers : Transmitters
     , repair : Float
-    , photoCooldown : Float
+    , photoCooldown : Cooldown.Cooldown
     , reconArchivedSequence : Float
     , newYearWatch : Maybe Float
     , patrolId : Maybe String
@@ -98,7 +99,7 @@ decoder =
         |> andMap (D.field "runSetting" D.float)
         |> andMap (D.field "imagers" SonarTransmitters.decoder)
         |> andMap (D.field "repair" D.float)
-        |> andMap (D.field "photoCooldown" D.float)
+        |> andMap (D.field "photoCooldown" Cooldown.decoder)
         |> andMap (D.field "reconArchivedSequence" D.float)
         |> andMap (optional "newYearWatch" D.float)
         |> andMap (optional "patrolId" D.string)
