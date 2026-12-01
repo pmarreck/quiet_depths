@@ -92,6 +92,15 @@
         elm make elm/ExportPatrolMissions.elm --optimize --output=export-missions.js
         node ${./scripts/export-patrol-missions.mjs} export-missions.js > "$out"
       '';
+      environmentCatalog = pkgs.runCommand "quiet-depths-environment-catalog.ts" {
+        nativeBuildInputs = [ elm pkgs.nodejs ];
+      } ''
+        ${elmInputs}
+        cp ${./elm.json} elm.json
+        cp -R ${./elm} elm
+        elm make elm/ExportEnvironment.elm --optimize --output=export-environment.js
+        node ${./scripts/export-environment.mjs} export-environment.js > "$out"
+      '';
       build = { firstParentBase ? null, baseCommitCount ? null }: let
         hasRevision = self ? rev && firstParentBase != null && baseCommitCount != null;
         buildProvenance = {
@@ -111,6 +120,10 @@
           runHook preBuild
           diff -u typescript/mission-catalog.ts ${patrolCatalog} || {
             echo "Refresh typescript/mission-catalog.ts from nix build .#patrol-catalog" >&2
+            exit 1
+          }
+          diff -u typescript/environment-catalog.ts ${environmentCatalog} || {
+            echo "Regenerate typescript/environment-catalog.ts with elm/ExportEnvironment.elm and scripts/export-environment.mjs" >&2
             exit 1
           }
           ln -s ${threeTypes}/node_modules node_modules
@@ -174,6 +187,7 @@
     in {
       default = pkgs.lib.makeOverridable build { };
       patrol-catalog = patrolCatalog;
+      environment-catalog = environmentCatalog;
       three-types = threeTypes;
       elm-checks = elmChecks;
     });

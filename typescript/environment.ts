@@ -1,6 +1,7 @@
 // Mirrored in elm/Sim/Environment.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.
 // Boat pose and soundings stay paired with elm/Sim/BoatSensors.elm; periscope wash comes from the worker.
 import {exp} from './sim-math.ts';
+import {weatherPresets, timePresets} from './environment-catalog.ts';
 import {readingsOf} from './worker-readings.ts';
 import {scopeEyeHeight} from './periscope.ts';
 import {surfaceMotion, wavePhaseAt, surfaceHeight, WAVE_COMPONENTS, hash01, boatPoint} from './surface-motion.ts';
@@ -17,13 +18,8 @@ interface Weather {name: string; cloud: number; rain: number; storm: number; wav
 type Blended = Exclude<keyof Weather, 'name'>;
 const blended: readonly Blended[] = ['cloud', 'rain', 'storm', 'waveScale', 'waveSpeed', 'wind', 'visibility'];
 
-export const WEATHER = Object.freeze({
-  clear: {name: 'Clear', cloud: .12, rain: 0, storm: 0, waveScale: .55, waveSpeed: .75, wind: 9, visibility: 1},
-  cloudy: {name: 'Cloudy', cloud: .82, rain: 0, storm: 0, waveScale: 1, waveSpeed: 1, wind: 22, visibility: .82},
-  rain: {name: 'Rain', cloud: .95, rain: .6, storm: 0, waveScale: 1.45, waveSpeed: 1.2, wind: 38, visibility: .65},
-  storm: {name: 'Storm', cloud: 1, rain: 1, storm: 1, waveScale: 2.6, waveSpeed: 1.55, wind: 65, visibility: .46},
-} satisfies Record<string, Weather>);
-export const TIMES = Object.freeze({dawn: {name: 'Dawn', hour: 6}, day: {name: 'Day', hour: 12}, dusk: {name: 'Dusk', hour: 18}, night: {name: 'Night', hour: 22}});
+export const WEATHER = Object.freeze(weatherPresets);
+export const TIMES = Object.freeze(timePresets);
 // Lookups by saved or chosen name, including names this build does not know.
 // Only the defined names count: a name such as "constructor" must not reach
 // the object prototype.

@@ -3290,3 +3290,23 @@ behavior assertions also query Elm and retain their original expectations.
 
 The full ./test gate passes 847 Node tests and all eight browser checks, with
 strict TypeScript and Elm formatting/review clean. Implementation: dbd8e7d.
+
+## Canonical condition presets
+
+The TypeScript weather/time tables are generated from Sim.Environment for the
+briefing choices, replay setup and archived-photo defaults. The Nix build
+independently exports the canonical definitions and rejects a stale source
+catalog. The checked-in generated source is produced from the Elm exporter;
+the build product is retained and consumed in place for comparison.
+
+The data values and order match an independent snapshot of the unchanged
+TypeScript. A compiler check also preserves the prior table shapes while
+normalizing generated literal types. Exporter controls execute the emitted
+typed data and verify arbitrary own keys, including prototype-like names,
+and reject a missing canonical definition before emitting any source.
+
+The focused run passes 48 catalog, weather, geometry and photograph checks.
+The new exporter builds through Nix; the source matches its retained output
+exactly. All declared systems pass flake evaluation. No dependency or compiler
+version was changed. The weather-reading engine remains for the next step;
+this increment only removes the duplicate preset definitions.
