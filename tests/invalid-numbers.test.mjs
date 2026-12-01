@@ -1,3 +1,4 @@
+import {pageSourceSync} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -26,7 +27,7 @@ test('in play an invalid number is logged with its stack, and play goes on', () 
 
 // The game must warn rather than throw, from its first statement on.
 test('the game installs the warning reporter before anything else runs', () => {
-  const lines = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8').split('\n');
+  const lines = pageSourceSync().split('\n');
   const statements = lines.filter(l => l.trim() && !l.startsWith('//') && !l.startsWith('import '));
   assert.equal(statements[0], 'setInvalidNumberReporter(warnOnInvalidNumber);');
 });

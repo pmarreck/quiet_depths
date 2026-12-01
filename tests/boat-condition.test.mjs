@@ -1,9 +1,10 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,elm]=await Promise.all([read('src/index.html'),read('src/app.js'),read('elm/BoatCondition.elm')]);
+const [page,app,elm]=await Promise.all([read('src/index.html'),pageSource(),read('elm/BoatCondition.elm')]);
 const ids=['hull-value','hull-limits','hull-bar','system-status','repair','subsystems','buoyancy-readout'];
 
 test('the boat panel’s condition readouts are drawn only by their Elm view',()=>{
@@ -22,7 +23,7 @@ test('damage control from the Elm view is the only order and keeps its guard',()
  if(kind!=='repair'||view==='orbit'||!canIssue(state,context()))return;
  assignDamageControl();updateUI();
 });`));
- assert.ok(app.includes(' boatCondition.ports.boatReading.send(boatReading(s,limit,canIssue(s,context())));'),'the repair button follows the same command guard');
+ assert.ok(app.includes(" page.boatCondition.ports.boatReading.send(boatReading(s,limit,canIssue(s,page.context())));"),'the repair button follows the same command guard');
 });
 
 test('the status line names faults in their established order and colors',()=>{

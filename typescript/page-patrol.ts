@@ -1,0 +1,7 @@
+// A normalized worker snapshot as the page consumes it. Legacy inputs keep
+// the broader World type; page-only settings and known wire alternatives are
+// required here, together with the watch state the worker always supplies.
+import type {World} from './patrol-world.ts';
+import type {PageWorld} from './page-world.ts';
+import type {patrolDifficulty} from './difficulty.ts';
+export type PagePatrol=World&PageWorld&{difficulty:ReturnType<typeof patrolDifficulty>;watchWarnings:NonNullable<World['watchWarnings']>};

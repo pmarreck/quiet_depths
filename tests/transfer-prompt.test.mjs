@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 // The save transfer's notice and replace question in the briefing: drawn by
 // elm/TransferPrompt.elm, worded by typescript/page-saves.ts, which acts on the answer.
 // scripts/browser-briefing-check.mjs works them in a real browser, importing
@@ -7,7 +8,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake, saves] = await Promise.all(['src/index.html', 'src/app.js', 'elm/TransferPrompt.elm', 'flake.nix', 'typescript/page-saves.ts'].map(read));
+const [page, app, elm, flake, saves] = await Promise.all(['src/index.html', 'src/app.js', 'elm/TransferPrompt.elm', 'flake.nix', 'typescript/page-saves.ts'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the notice and the question are drawn by their Elm view where the page drew them', () => {
   assert.match(page, /<input id="transfer-input" type="file" hidden>\n<div id="transfer-root"><\/div>\n<div id="seed-root"><\/div><button id="start"/);

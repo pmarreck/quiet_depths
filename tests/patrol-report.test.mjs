@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {createGame,restore,step,endPatrolEarly} from './elm-sim.mjs';
 // The patrol report (typescript/patrol-report.ts), from patrols ended the
 // ways a player ends them: early at the pickup (the scenario saves), by
@@ -66,7 +67,7 @@ test('a boat hunted down at periscope depth reports its loss', () => {
 
 test('the report is drawn by its Elm view inside the dialog the page opens after the draw', async () => {
   const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-  const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/PatrolReport.elm', 'flake.nix'].map(read));
+  const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/PatrolReport.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));
   assert.match(page, /<dialog id="result-dialog" aria-labelledby="result-title"><div id="patrol-report-root"><\/div><\/dialog>/);
   assert.match(elm, /button \[ id "another-patrol", class "start-button", onClick AnotherPatrol \] \[ text "ANOTHER PATROL " \]/);
   assert.ok(app.includes("patrolReportView.ports.reportOrder.subscribe(()=>{$('result-dialog').close();openBriefing();});"));

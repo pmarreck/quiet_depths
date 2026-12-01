@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 // The sound toggle in the top bar: worded by soundToggleReading
 // (typescript/panel-readings.ts), drawn by elm/SoundToggle.elm, toggled by
 // the page. scripts/browser-settings-check.mjs presses it in a real browser.
@@ -7,7 +8,7 @@ import {readFile} from 'node:fs/promises';
 import {soundToggleReading} from '../src/panel-readings.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake, elmJson] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SoundToggle.elm', 'flake.nix', 'elm.json'].map(read));
+const [page, app, elm, flake, elmJson] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SoundToggle.elm', 'flake.nix', 'elm.json'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('before any audio status, the toggle carries only on or off', () => {
   assert.deepEqual(soundToggleReading(false, null), {on: false, audio: []});

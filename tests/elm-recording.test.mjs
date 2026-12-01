@@ -1,3 +1,4 @@
+import {pageSourceSync} from './page-source.mjs';
 // Play recorded under the Elm simulation: the page's simulation module keeps
 // each call by name and arguments, the adapter reports the orders it sends
 // for it and the world the worker holds once the reply lands, and the
@@ -80,7 +81,7 @@ test('a recorder under the Elm simulation needs the adapter\'s reports', async (
 });
 
 test('the page records under the Elm simulation, the recorder hearing the adapter', async () => {
-  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const app = pageSourceSync();
   assert.ok(!app.includes("get('sim')"), 'there is one simulation');
   assert.ok(app.includes('elmSimulation(workerTransport(worker),{reports:playRecording??undefined,'), 'the recorder hears each call\'s orders and world');
 });

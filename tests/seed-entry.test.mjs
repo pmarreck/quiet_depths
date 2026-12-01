@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 // The new patrol's seed in the briefing: drawn by elm/SeedEntry.elm, its
 // text and status held by the page, which refuses a seed that is not a
 // number when a patrol begins. scripts/browser-briefing-check.mjs works it
@@ -8,7 +9,7 @@ import {readFile} from 'node:fs/promises';
 import {parsePatrolSeed} from '../src/mission-panel.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, field, flake, saves] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SeedEntry.elm', 'elm/TypedField.elm', 'flake.nix', 'typescript/page-saves.ts'].map(read));
+const [page, app, elm, field, flake, saves] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SeedEntry.elm', 'elm/TypedField.elm', 'flake.nix', 'typescript/page-saves.ts'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the seed is drawn by its Elm view where the page drew it, before Begin Mission', () => {
   assert.match(page, /<div id="seed-root"><\/div><button id="start"/);

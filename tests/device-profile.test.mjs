@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -6,7 +7,7 @@ import {createGame,refreshReadings} from './elm-sim.mjs';
 import {viewMessage} from '../src/status-readings.js';
 
 const page=await readFile(new URL('../src/index.html',import.meta.url),'utf8');
-const app=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
+const app=await pageSource();
 const picker=await readFile(new URL('../elm/MissionPicker.elm',import.meta.url),'utf8');
 const rovTools=await readFile(new URL('../elm/RovTools.elm',import.meta.url),'utf8');
 const settingsPanel=await readFile(new URL('../elm/SettingsPanel.elm',import.meta.url),'utf8');

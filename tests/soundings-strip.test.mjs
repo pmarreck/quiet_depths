@@ -1,9 +1,10 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,elm]=await Promise.all([read('src/index.html'),read('src/app.js'),read('elm/Soundings.elm')]);
+const [page,app,elm]=await Promise.all([read('src/index.html'),pageSource(),read('elm/Soundings.elm')]);
 const ids=['soundings','below-label','below-keel','water-depth','seabed-advice','wind-value'];
 
 test('the soundings strip is drawn only by its Elm view',()=>{
@@ -21,7 +22,7 @@ test('the soundings strip is drawn only by its Elm view',()=>{
 
 test('each frame sends the measured clearance with the figures formatted as before',()=>{
  assert.match(app,/const soundingsStrip=globalThis\.Elm\.Soundings\.init\(\{node:\$\('soundings-root'\)\}\);/);
- assert.ok(app.includes(' soundingsStrip.ports.soundingsReading.send(soundingsReading(seabed,droneSounding,env.wind));'));
+ assert.ok(app.includes(" page.soundingsStrip.ports.soundingsReading.send(soundingsReading(seabed,droneSounding,env.wind));"));
 });
 
 test('clearance advice keeps its thresholds, wording and styling',()=>{

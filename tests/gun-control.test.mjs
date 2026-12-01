@@ -1,9 +1,10 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,elm,mobile,torpedo]=await Promise.all([read('src/index.html'),read('src/app.js'),read('elm/GunControl.elm'),read('src/mobile.css'),read('elm/TorpedoControl.elm')]);
+const [page,app,elm,mobile,torpedo]=await Promise.all([read('src/index.html'),pageSource(),read('elm/GunControl.elm'),read('src/mobile.css'),read('elm/TorpedoControl.elm')]);
 
 test('the deck gun and noisemaker are drawn only by their Elm view, beside torpedo control',()=>{
  assert.match(page,/<section class="weapons"><div id="torpedo-control-root"><\/div><div id="gun-control-root"><\/div><\/section>/);
@@ -28,11 +29,11 @@ test('every deck gun order has the rule its control had, and the target is the p
  const handler=app.match(/gunControl\.ports\.gunOrder\.subscribe\(\(\{kind,target,seq\}\)=>\{\n([\s\S]*?)\n\}\);/)[1].split('\n');
  assert.deepEqual(handler,[' gunHandled=Math.max(gunHandled,seq);'," if(kind==='target')gunTarget=target;",' const command=gunOrders[kind];',
   " if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();",' updateUI();']);
- assert.ok(app.includes("openEnabled:able(gunOrders.open.enabled),decoyEnabled:able(gunOrders.decoy.enabled),handled:gunHandled"));
+ assert.ok(app.includes("openEnabled:able(page.gunOrders.open.enabled),decoyEnabled:able(page.gunOrders.decoy.enabled),handled:page.gunHandled"));
  // The aim command and a contact's selection read and set the same choice.
  assert.ok(app.includes("aim:{enabled:()=>view==='gun'&&feedActive(state,'gun')&&!!gunTarget,run:()=>{const id=gunTarget,"));
  assert.match(app,/contactsPanel\.ports\.contactOrder\.subscribe\(\(\{id,seq\}\)=>\{contactsHandled=Math\.max\(contactsHandled,seq\);selected=id;gunTarget=selected;/);
- assert.ok(app.includes("const wanted=gunTarget||selected||'';gunTarget=options.some(o=>o.id===wanted)?wanted:'';"));
+ assert.ok(app.includes("const wanted=page.gunTarget||page.selected||'';page.gunTarget=options.some(o=>o.id===wanted)?wanted:'';"));
  // A chosen target is held until handled; opening the sight and deploying claim no new sequence number.
  assert.match(elm,/if reading\.handled >= model\.seq then/);
  assert.match(elm,/gunOrder \{ kind = "target", target = chosen, seq = model\.seq \+ 1 \}/);

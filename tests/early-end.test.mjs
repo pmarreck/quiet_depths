@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {createGame,restore,save,endPatrolEarly} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {earlyEndOffered,earlyEndRule,pickupRadius}=elmModules.earlyEnd;
@@ -144,7 +145,7 @@ test('partial successes are their own tally and count half toward service stars'
 });
 
 test('the end-mission dialog asks in Elm, opens on its heading and sends only its two answers',async()=>{
- const [elm,app,page,flake]=await Promise.all([read('elm/EndMission.elm'),read('src/app.js'),read('src/index.html'),read('flake.nix')]);
+ const [elm,app,page,flake]=await Promise.all([read('elm/EndMission.elm'),pageSource(),read('src/index.html'),read('flake.nix')]);
  assert.match(page,/<dialog id="end-mission-dialog" aria-labelledby="end-mission-title"><div id="end-mission-root"><\/div><\/dialog>/);
  assert.match(flake,/ elm\/EndMission\.elm /);
  assert.deepEqual([...elm.matchAll(/Answer "(\w+)"/g)].map(m=>m[1]),['end','continue']);

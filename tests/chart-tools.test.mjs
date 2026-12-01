@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {chartToolsReading} from '../src/station-tools-readings.js';
 import {createGame} from './elm-sim.mjs';
 // The chart's tools are an Elm view; the page words the home button, says
@@ -8,7 +9,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/ChartTools.elm', 'flake.nix'].map(read));
+const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/ChartTools.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));
 const IDS = 'chart-tools|chart-zoom-out|chart-zoom-in|center-chart|clear-route|plot-home|recon-place';
 
 test('the chart\'s tools are drawn only by their Elm view, which the page still moves by its id', () => {

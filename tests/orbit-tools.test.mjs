@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 // The orbit camera's controls: worded by orbitToolsReading
 // (typescript/orbit-tools.ts), drawn by elm/OrbitTools.elm, the page acting
 // on each order. scripts/browser-orbit-check.mjs works them in a real browser.
@@ -10,7 +11,7 @@ import {rememberReadings} from '../src/worker-readings.js';
 import {followButtons, orbitToolsReading} from '../src/orbit-tools.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/OrbitTools.elm', 'flake.nix'].map(read));
+const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/OrbitTools.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));
 const shot = (id, owner = 'player') => ({id, owner, x: 0, y: 0, depth: 10});
 function withEquipment(s){
  const readings=fixtureReadings({});readings.equipment.outputs.sonar=call('equipment.operatingFraction',s.systems.sonar);
@@ -61,5 +62,5 @@ test('the controls are drawn by their Elm view, started per group where the page
 test('each order does what its button did, and Pause takes focus once the tools are drawn', () => {
   assert.ok(app.includes(" if(kind==='toggle')changeOrbit();\n else if(kind==='pause')setPaused(!paused);\n else if(kind==='zoomIn'&&orbit)zoomOrbit(1/1.2);\n else if(kind==='zoomOut'&&orbit)zoomOrbit(1.2);\n else if(kind==='follow')followDigit(digit);"));
   assert.ok(app.includes("requestAnimationFrame(()=>document.getElementById('orbit-pause')?.focus({preventScroll:true}));"));
-  assert.ok(app.includes(' {const reading=orbitToolsReading(s,view,paused,follow.follow,!!scene,shortcuts.label(\'KeyV\'));for(const tools of orbitViews)tools.ports.orbitReading.send(reading);}'));
+  assert.ok(app.includes(" {const reading=orbitToolsReading(s,page.view,page.paused,page.follow.follow,!!page.scene,page.shortcuts.label('KeyV'));for(const tools of page.orbitViews)tools.ports.orbitReading.send(reading);}"));
 });

@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {rovReading} from '../src/extras-readings.js';
 import {createGame} from './elm-sim.mjs';
 import {droneStatus} from '../src/vehicle-status.js';
@@ -9,7 +10,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/RovTools.elm', 'flake.nix'].map(read));
+const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/RovTools.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));
 const IDS = 'drone-tools|drone-monitor|drone-monitor-text|monitor-recall|monitor-boat|drone-instruments|rov-steering-hint|rov-key-hint|deploy-drone|recall-drone|drone-photo';
 
 test('the ROV\'s four groups are drawn by one Elm view, each started with its group', () => {
@@ -29,7 +30,7 @@ test('each command is checked when it arrives, and the photograph button keeps i
   assert.ok(app.includes("recall:{enabled:()=>state.drone.mode==='remote',run:()=>recallDrone(state)}"));
   assert.ok(app.includes("photo:{enabled:()=>view==='drone'&&feedActive(state,'drone')&&state.photoCooldown===0,run:takePhoto}"));
  const s=createGame('survey',31),c={rov:true,compact:true,rovTouch:true,deployEnabled:false,recallEnabled:true,photoEnabled:true,photoKey:'F',keyHint:'Pitch keys',inverted:true};
- const reading=rovReading(s,{...droneStatus(s),outrunning:true,warning:'Recover ROV'},c);assert.equal(reading.tools.photoLabel,'SURVEY PHOTO');assert.equal(reading.tools.photoKey,'F');assert.equal(reading.tools.photoEnabled,true);assert.equal(reading.tools.deployEnabled,false);assert.ok(app.includes("photoKey:shortcuts.label('KeyF')"));
+ const reading=rovReading(s,{...droneStatus(s),outrunning:true,warning:'Recover ROV'},c);assert.equal(reading.tools.photoLabel,'SURVEY PHOTO');assert.equal(reading.tools.photoKey,'F');assert.equal(reading.tools.photoEnabled,true);assert.equal(reading.tools.deployEnabled,false);assert.ok(app.includes("photoKey:page.shortcuts.label('KeyF')"));
   assert.match(elm, /\[ text \(t\.photoLabel \+\+ " "\), kbd \[\] \[ text t\.photoKey \] \]/, 'the label no longer replaces the key');
  assert.equal(reading.monitor.danger,true);assert.equal(reading.monitor.caution,false);assert.equal(reading.monitor.text,'Recover ROV');const caution=rovReading(s,{...droneStatus(s),outrunning:false,warning:'Recover ROV'},c);assert.equal(caution.monitor.danger,false);assert.equal(caution.monitor.caution,true);assert.match(reading.steering.text,/Swipe up to pitch down/);
 });

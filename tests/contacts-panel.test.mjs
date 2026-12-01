@@ -1,9 +1,10 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,elm,ui]=await Promise.all([read('src/index.html'),read('src/app.js'),read('elm/ContactsPanel.elm'),read('typescript/ui.ts')]);
+const [page,app,elm,ui]=await Promise.all([read('src/index.html'),pageSource(),read('elm/ContactsPanel.elm'),read('typescript/ui.ts')]);
 
 test('the contacts panel is drawn only by its Elm view, in place in the right panel',()=>{
  assert.match(page,/<div id="contacts-panel-root"><\/div>/);
@@ -25,7 +26,7 @@ test('an empty list says so, and a selection is the page\'s, turning a working p
  assert.equal(handler,"contactsHandled=Math.max(contactsHandled,seq);selected=id;gunTarget=selected;const c=state.contacts.find(c=>c.id===selected);"+
   "if(c&&view==='scope'&&feedActive(state,'scope')&&canIssue(state,context())){state.scopeSteerBearing=null;state.scopeAngle=relativeBearing(c.bearing,state.heading);}updateUI();");
  // The reading is worded by typescript/page-readings.ts (tests/page-readings.test.mjs) and sent with the handled count.
- assert.ok(app.includes("contactsPanel.ports.contactsReading.send(contactsPanelReading(s,selected,contactsHandled));"));
+ assert.ok(app.includes("page.contactsPanel.ports.contactsReading.send(contactsPanelReading(s,page.selected,page.contactsHandled));"));
  // A selection is held until handled.
  assert.match(elm,/if reading\.handled >= model\.seq then/);
  assert.match(elm,/contactOrder \{ id = chosen, seq = model\.seq \+ 1 \}/);

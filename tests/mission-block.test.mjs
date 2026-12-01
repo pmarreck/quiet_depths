@@ -1,9 +1,10 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,elm]=await Promise.all([read('src/index.html'),read('src/app.js'),read('elm/MissionBlock.elm')]);
+const [page,app,elm]=await Promise.all([read('src/index.html'),pageSource(),read('elm/MissionBlock.elm')]);
 const body=(fn,next)=>elm.match(new RegExp(`\\n${fn} r =\\n([\\s\\S]*?)\\n\\n\\n${next}`))[1].replace(/\s+/g,' ').trim();
 
 test('the mission block is drawn only by its Elm view',()=>{
@@ -15,7 +16,7 @@ test('the mission block is drawn only by its Elm view',()=>{
  }
  assert.doesNotMatch(app,/querySelector\('\.extraction'\)/);
  assert.match(elm,/div \[ class "extraction", hidden r\.convoy \]/);
- assert.ok(app.includes(' missionBlock.ports.missionReading.send(missionReading(s,m,objective,extract,pickup));'));
+ assert.ok(app.includes(" page.missionBlock.ports.missionReading.send(missionReading(s,m,objective,extract,pickup));"));
 });
 
 test('pickup and the return home replace the objective in their established order',()=>{

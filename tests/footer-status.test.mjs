@@ -1,9 +1,10 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,elm]=await Promise.all([read('src/index.html'),read('src/app.js'),read('elm/FooterStatus.elm')]);
+const [page,app,elm]=await Promise.all([read('src/index.html'),pageSource(),read('elm/FooterStatus.elm')]);
 
 test('the bottom bar status group is drawn only by its Elm view',()=>{
  assert.match(page,/<footer class="bottom-bar"><div id="footer-status-root"><\/div><div id="mobile-footer-root"><\/div>/);
@@ -12,7 +13,7 @@ test('the bottom bar status group is drawn only by its Elm view',()=>{
   assert.match(elm,new RegExp(`id "${id}"`),'the Elm view renders #'+id);
   assert.doesNotMatch(app,new RegExp(`\\$\\('${id}'\\)`),'app.js must not write #'+id+' directly');
  }
- assert.ok(app.includes(' footerStatus.ports.footerReading.send(footerReading(s,getSoundings(s).belowKeel));'));
+ assert.ok(app.includes(" page.footerStatus.ports.footerReading.send(footerReading(s,getSoundings(s).belowKeel));"));
 });
 
 test('suspicion shows only when the patrol allows it, and reads red above 30%',()=>{

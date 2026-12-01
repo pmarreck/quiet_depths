@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -25,7 +26,7 @@ test('a point on the heading-up rim names the bearing at that angle from the act
 });
 
 test('every Elm program that the page starts is compiled into the browser bundle',async()=>{
- const [app,flake]=await Promise.all([read('src/app.js'),read('flake.nix')]);
+ const [app,flake]=await Promise.all([pageSource(),read('flake.nix')]);
  const started=[...app.matchAll(/globalThis\.Elm\.(\w+)\.init/g)].map(m=>m[1]);
  assert.ok(started.includes('HelmCompass'));
  const bundle=flake.match(/elm make ((?:elm\/\w+\.elm )+)--optimize --output=mission-picker\.js/)[1];

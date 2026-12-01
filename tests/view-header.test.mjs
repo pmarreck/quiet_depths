@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -6,7 +7,7 @@ import {createGame} from './elm-sim.mjs';
 import {stationHint} from '../src/panel-readings.js';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,header,hints]=await Promise.all([read('src/index.html'),read('src/app.js'),read('elm/ViewHeader.elm'),read('elm/ViewHints.elm')]);
+const [page,app,header,hints]=await Promise.all([read('src/index.html'),pageSource(),read('elm/ViewHeader.elm'),read('elm/ViewHints.elm')]);
 const HEADER=['view-label','view-subtitle','lamp-copy','view-tag','bow-readout','sight-bearings','sight-relative','sight-order','compass','look-heading'],HINTS=['view-hint','view-range'];
 
 test('the view header and the line under the view are drawn only by their Elm views',()=>{
@@ -39,9 +40,9 @@ test('view readings preserve station wording, live tags, bearings and sonar imag
  assert.equal(viewHintsReading(world,env,context('sonar')).range,'VISIBILITY 4.5 KM');
  assert.equal(viewHintsReading(world,env,context('chart')).range,'ZOOM 3.0×');
  assert.equal(viewHintsReading(world,env,context('drone',{active:false})).range,'');
- assert.ok(app.includes('viewHeader.ports.headerReading.send(viewHeaderReading(s,viewContext));'));
- assert.ok(app.includes('viewHints.ports.hintsReading.send(viewHintsReading(s,env,viewContext));'));
- assert.ok(app.includes('archived:photoArchive(s).length,instrument}'));
+ assert.ok(app.includes("page.viewHeader.ports.headerReading.send(viewHeaderReading(s,viewContext));"));
+ assert.ok(app.includes("page.viewHints.ports.hintsReading.send(viewHintsReading(s,env,viewContext));"));
+ assert.ok(app.includes("archived:photoArchive(s).length,instrument:page.instrument}"));
 });
 
 // Each station's line under the view names what that station does; the

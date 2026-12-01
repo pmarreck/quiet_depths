@@ -1,9 +1,10 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,elm]=await Promise.all([read('src/index.html'),read('src/app.js'),read('elm/TorpedoControl.elm')]);
+const [page,app,elm]=await Promise.all([read('src/index.html'),pageSource(),read('elm/TorpedoControl.elm')]);
 const fn=(name,next)=>elm.match(new RegExp(`\\n${name} [a-z]+ =\\n([\\s\\S]*?)\\n\\n\\n${next}`))[1].replace(/\s+/g,' ').trim();
 
 test('torpedo control is drawn only by its Elm view, beside the deck gun panel',()=>{
@@ -27,7 +28,7 @@ test('every torpedo order has a guarded handler with the rule its control had',(
  const handler=app.match(/torpedoControl\.ports\.torpedoOrder\.subscribe\(\(\{kind,value,seq\}\)=>\{\n([\s\S]*?)\n\}\);/)[1].split('\n');
  assert.deepEqual(handler,[' torpedoHandled=Math.max(torpedoHandled,seq);',' const command=torpedoOrders[kind];',
   " if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run(value);",' updateUI();']);
- assert.ok(app.includes('fireEnabled:able(torpedoOrders.fire.enabled),runEnabled:able(torpedoOrders.run.enabled),handled:torpedoHandled'));
+ assert.ok(app.includes("fireEnabled:able(page.torpedoOrders.fire.enabled),runEnabled:able(page.torpedoOrders.run.enabled),handled:page.torpedoHandled"));
  // A set run is held until handled, as on the helm sliders; a launch claims no new sequence number.
  assert.match(elm,/if reading\.handled >= model\.seq then/);
  assert.match(elm,/torpedoOrder \{ kind = "fire", value = 0, seq = model\.seq \}/);

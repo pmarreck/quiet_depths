@@ -1,9 +1,10 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,strip,caption]=await Promise.all([read('src/index.html'),read('src/app.js'),read('elm/StationStrip.elm'),read('elm/HelmCaption.elm')]);
+const [page,app,strip,caption]=await Promise.all([read('src/index.html'),pageSource(),read('elm/StationStrip.elm'),read('elm/HelmCaption.elm')]);
 const chain=(source,fn,next)=>source.match(new RegExp(`${fn} r =\\n([\\s\\S]*?)\\n\\n\\n${next}`))[1].replace(/\s+/g,' ').trim();
 const words=source=>Object.fromEntries([...source.matchAll(/^ {8}(\w+) ->\n {12}"([^"]+)"$/gm)].map(m=>[m[1],m[2]]));
 
@@ -15,8 +16,8 @@ test('the station strip and helm caption are drawn only by their Elm views',()=>
   assert.match(elm,new RegExp(`id "${id}"`),'the Elm view renders #'+id);
   assert.doesNotMatch(app,new RegExp(`\\$\\('${id}'\\)`),'app.js must not write #'+id+' directly');
  }
- assert.ok(app.includes(' stationStrip.ports.stationReading.send(stationReading(s,env,clock));'));
- assert.ok(app.includes(" helmCaption.ports.helmCaptionReading.send({drone,mode:drone?String(v.mode):''});"));
+ assert.ok(app.includes(" page.stationStrip.ports.stationReading.send(stationReading(s,env,clock));"));
+ assert.ok(app.includes(" page.helmCaption.ports.helmCaptionReading.send({drone,mode:drone?String(s.drone.mode):''});"));
 });
 
 test('the station status names the first condition that applies',()=>{

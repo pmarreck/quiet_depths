@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {mobileVitalsReading,mobileHelmReading} from '../src/extras-readings.js';
 import {subActionsReading} from '../src/station-tools-readings.js';
 import {createGame} from './elm-sim.mjs';
@@ -11,7 +12,7 @@ import {readFile} from 'node:fs/promises';
 // words what they show; scripts/browser-panels-check.mjs works them in a
 // browser at a phone's size.
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,flake,vitals,helm,footer,boat,pointer]=await Promise.all(['src/index.html','src/app.js','flake.nix','elm/MobileVitals.elm','elm/MobileHelm.elm','elm/MobileFooter.elm','elm/MobileBoatActions.elm','typescript/page-pointer.ts'].map(read));
+const [page,app,flake,vitals,helm,footer,boat,pointer]=await Promise.all(['src/index.html','src/app.js','flake.nix','elm/MobileVitals.elm','elm/MobileHelm.elm','elm/MobileFooter.elm','elm/MobileBoatActions.elm','typescript/page-pointer.ts'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the phone\'s vital figures are drawn only by their Elm view, the page wording each',()=>{
  assert.match(page,/<div id="mobile-vitals-root"><\/div>/);
@@ -46,7 +47,7 @@ test('the phone\'s fixed helm is drawn by its Elm view, its orders checked as co
  assert.doesNotMatch(page,/data-key=/,'no held control stays in the page');
  assert.ok(app.includes("if(o.kind==='speed'&&pilotEnabled())order('speed',o.detent?throttleDetent(o.value):o.value);"));
  assert.ok(app.includes("else if(o.kind==='rovStop'&&view==='drone'&&pilotEnabled())applyHelmKeys(state,context(),new Set(['rovStop']),0);"));
- assert.ok(app.includes('mobileHelmReading(v,{rov,rovTouch,engineHint,enabled:canIssue(s,context())&&pilotEnabled(),held:keys})'));
+ assert.ok(app.includes("mobileHelmReading(v,{rov,rovTouch,engineHint:page.engineHint,enabled:canIssue(s,page.context())&&page.pilotEnabled(),held:page.keys})"));
  const helmValue={heading:359.7,targetHeading:7,depth:12.4,targetDepth:90,speed:2.84,targetSpeed:3};
  const reading=mobileHelmReading(helmValue,{rov:false,rovTouch:false,engineHint:'Available',enabled:false,held:new Set(['KeyA'])});
  assert.deepEqual(reading.heading,{actual:'000°',requested:'REQ 007°'});assert.deepEqual(reading.depth,{actual:'12 m',requested:'REQ 90 m'});assert.match(reading.speed.requested,/^THR .*%$/);assert.equal(reading.stepsEnabled,false);assert.deepEqual(reading.held,['KeyA']);
@@ -68,7 +69,7 @@ test('the phone\'s drawer tabs, time rate and sub actions are drawn by Elm views
  assert.ok(app.includes("const command=boatOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run(value);"));
  assert.ok(app.includes("decoy:{enabled:()=>state.decoys>0,"));
  assert.ok(app.includes("dieselMode:{enabled:()=>state.engine==='diesel',run:mode=>routeDieselPower(mode)}"));
- const enabled={engine:false,silent:true,stop:false,decoy:true,repair:false,diesel:true};assert.deepEqual(subActionsReading(createGame('recon',31),enabled,[]).enabled,enabled);assert.ok(app.includes('subActionsReading(s,{engine:able(boatOrders.engine)'));
+ const enabled={engine:false,silent:true,stop:false,decoy:true,repair:false,diesel:true};assert.deepEqual(subActionsReading(createGame('recon',31),enabled,[]).enabled,enabled);assert.ok(app.includes("subActionsReading(s,{engine:able(page.boatOrders.engine)"));
  assert.ok(app.includes("function openDrawer(next){drawer=next;document.body.dataset.drawer=next;$('drawer-backdrop').classList.remove('hidden');sendFooter();}"),'the page still opens the drawers, which its stylesheets follow');
 });
 
@@ -78,7 +79,7 @@ test('the phone\'s watch strip is drawn by its Elm view from the page\'s wording
  assert.doesNotMatch(page,/id="watch-(time|elapsed|limit)"|class="watch-strip"/);
  assert.ok(!/\$\('watch-(time|elapsed|limit)'\)/.test(app),'the page no longer writes the strip');
  assert.ok(flake.includes('elm/WatchStrip.elm'));
- assert.ok(app.includes('watchStrip.ports.watchReading.send(watchReading(s,env,clock,limit));'));
+ assert.ok(app.includes("page.watchStrip.ports.watchReading.send(watchReading(s,env,clock,limit));"));
  assert.equal(shipClock(13.9999),'1359');
  assert.deepEqual(watchReading({time:125.9},{date:'1972-03-04'},shipClock(13.9999),300),{time:'1972-03-04 1359Z',elapsed:'02:05',limit:'300 m'});
  assert.match(strip,/div \[ class "watch-strip" \]/);

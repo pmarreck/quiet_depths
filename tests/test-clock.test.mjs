@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {loopFixture} from './page-loop-fixture.mjs';
 import {createGame} from './elm-sim.mjs';
 // The test clock: under ?test-clock a check may hold the patrol's clock still while it works
@@ -8,7 +9,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {testClockAllowed} from '../src/timing-settings.js';
 
-const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+const app = await pageSource();
 
 test('only ?test-clock offers the hold', () => {
   assert.deepEqual(['', '?sim=elm', '?toast-ms=100', '?record', '?testclock'].map(testClockAllowed), [false, false, false, false, false]);

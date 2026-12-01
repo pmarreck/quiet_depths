@@ -1,9 +1,10 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,elm]=await Promise.all([read('src/index.html'),read('src/app.js'),read('elm/DroneBay.elm')]);
+const [page,app,elm]=await Promise.all([read('src/index.html'),pageSource(),read('elm/DroneBay.elm')]);
 
 test('the drone bay panel is drawn only by its Elm view',()=>{
  assert.match(page,/<div id="drone-bay-root"><\/div><\/div><div id="captains-log-root"><\/div>/);
@@ -13,7 +14,7 @@ test('the drone bay panel is drawn only by its Elm view',()=>{
   assert.doesNotMatch(app,new RegExp(`\\$\\('${id}'\\)`),'app.js must not write #'+id+' directly');
  }
  assert.match(elm,/section \[ class "drone-bay" \]/);
- assert.ok(app.includes(" droneBay.ports.droneBayReading.send(droneBayReading(s));\n"));
+ assert.ok(app.includes(" page.droneBay.ports.droneBayReading.send(droneBayReading(s));\n"));
 });
 
 test('the bay advice follows the drone: lost, stowed, or out on its link',()=>{

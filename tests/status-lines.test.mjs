@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {createGame, refreshReadings} from './elm-sim.mjs';
 // The status lines: worded by typescript/status-readings.ts, drawn by
 // elm/StatusLines.elm started per group, the page sending them once a frame.
@@ -8,7 +9,7 @@ import {pauseReading, powerStatus, boatResources, serviceRecordText, viewMessage
 import {propulsion} from '../src/power-plant.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/StatusLines.elm', 'flake.nix'].map(read));
+const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/StatusLines.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the pause button names its key, and what pressing it will do', () => {
   assert.deepEqual(pauseReading(false, 'Esc'), {text: 'PAUSE · ESC', title: 'Pause or resume [Esc]', label: 'Pause patrol', short: 'Pause'});
@@ -50,9 +51,9 @@ test('the lines are drawn by their Elm view, started per group where the page dr
 });
 
 test('the page sends the lines once a frame, and at once when the service record or the replay changes', () => {
-  assert.ok(app.includes(' updateExtras(s,env,v);sendStatus();'));
-  assert.ok(app.includes(' status.message=viewMessage(s,view,optical&&!active,shortcuts.label(\'KeyP\'));'));
-  assert.ok(app.includes(' status.resources=boatResources(s,status.engine);'), 'the resources line reads the power status the page holds, not the page\'s markup');
+  assert.ok(app.includes(" updateExtras(s,env,v);page.sendStatus();"));
+  assert.ok(app.includes(" page.status.message=viewMessage(s,page.view,optical&&!active,page.shortcuts.label('KeyP'));"));
+  assert.ok(app.includes(" page.status.resources=boatResources(s,page.status.engine);"), 'the resources line reads the power status the page holds, not the page\'s markup');
   assert.ok(app.includes(' try{status.service=serviceRecordText(serviceRecord(localStorage));sendStatus();}catch{}'));
   assert.ok(app.includes('status.replay=replayLabels[clip.event.kind];sendStatus();'));
   assert.ok(app.includes('for(const line of statusViews)line.ports.statusPause.subscribe(()=>setPaused(!paused));'));

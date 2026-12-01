@@ -1,9 +1,10 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,elm]=await Promise.all([read('src/index.html'),read('src/app.js'),read('elm/ResourcePanel.elm')]);
+const [page,app,elm]=await Promise.all([read('src/index.html'),pageSource(),read('elm/ResourcePanel.elm')]);
 
 test('the resource gauges are drawn only by their Elm view',()=>{
  assert.match(page,/<div id="resources-root"><\/div>/);
@@ -12,7 +13,7 @@ test('the resource gauges are drawn only by their Elm view',()=>{
  assert.match(elm,/b \[ id \(g\.key \+\+ "-value"\), style "color" \(levelColor g\.level\) \]/);
  assert.match(elm,/i \[ id \(g\.key \+\+ "-bar"\), style "width" \(String\.fromFloat g\.level \+\+ "%"\) \]/);
  assert.doesNotMatch(app,/\$\(id\+'-(value|bar)'\)/);
- assert.ok(app.includes(' resourcePanel.ports.resourceReading.send(resourceReading(s));'));
+ assert.ok(app.includes(" page.resourcePanel.ports.resourceReading.send(resourceReading(s));"));
 });
 
 test('a store below 20% reads red, and each gauge keeps its label',()=>{

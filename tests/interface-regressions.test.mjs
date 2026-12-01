@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {createGame,save,restore,freshShip,heardContact,refreshReadings} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 import {readingsOf,rememberReadings} from '../src/worker-readings.js';
@@ -14,7 +15,7 @@ import {readFile} from 'node:fs/promises';
 
 test('every mission picker port has a browser adapter in the declared direction',async()=>{
  const elm=await readFile(new URL('../elm/MissionPicker.elm',import.meta.url),'utf8');
- const js=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
+ const js=await pageSource();
  const declared=[...elm.matchAll(/^port (\w+)\s*:\s*(.+)$/gm)].map(([,name,signature])=>{
   const type=/\b(Cmd|Sub) msg$/.exec(signature);
   assert.ok(type,'unrecognized port signature for '+name);

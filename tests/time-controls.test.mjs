@@ -1,9 +1,10 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,elm,footer]=await Promise.all([read('src/index.html'),read('src/app.js'),read('elm/TimeControls.elm'),read('elm/MobileFooter.elm')]);
+const [page,app,elm,footer]=await Promise.all([read('src/index.html'),pageSource(),read('elm/TimeControls.elm'),read('elm/MobileFooter.elm')]);
 
 test('the footer\'s time controls are drawn only by their Elm view',()=>{
  assert.match(page,/<div id="time-controls-root"><\/div><\/footer>/);

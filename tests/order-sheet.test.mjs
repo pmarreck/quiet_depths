@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 // The phone's exact helm order sheet: worded by orderSheetReading
 // (typescript/panel-readings.ts), drawn by elm/OrderSheet.elm, its orders
 // checked by the page as commands.
@@ -8,7 +9,7 @@ import {orderSheetReading, depthReading, speedReading} from '../src/panel-readin
 import {throttlePercent} from '../src/power-plant.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/OrderSheet.elm', 'flake.nix'].map(read));
+const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/OrderSheet.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));
 const sub = {heading: 31.4, targetHeading: 45, depth: 12, targetDepth: 40, speed: 3.24, targetSpeed: 6};
 
 test('a closed sheet says nothing', () => {
@@ -43,6 +44,6 @@ test('the sheet is drawn by its Elm view, which never writes the field while the
 
 test('the sheet\'s orders are checked as the commands they were', () => {
   assert.ok(app.includes("else if(kind==='set'&&orderAxis&&view!=='orbit'&&canIssue(state,context())&&pilotEnabled()){\n  const lever=orderAxis==='speed'&&view!=='drone'?throttleOrder(value):value;\n  order(orderAxis,from==='slider'&&orderAxis==='speed'&&detent?throttleDetent(lever):lever);"));
-  assert.ok(app.includes("orderSheet.ports.orderSheetReading.send({...orderSheetReading(orderAxis,v,rov,s.noise),enabled:canIssue(s,context())&&pilotEnabled(),handled:orderSheetHandled});"));
+  assert.ok(app.includes("page.orderSheet.ports.orderSheetReading.send({...orderSheetReading(page.orderAxis,v,rov,s.noise),enabled:canIssue(s,page.context())&&page.pilotEnabled(),handled:page.orderSheetHandled});"));
   assert.ok(app.includes("if(!['heading','depth','speed'].includes(axis))return;closeDrawer();orderAxis=axis;updateUI();"));
 });

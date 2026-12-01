@@ -1,10 +1,11 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {helmStatusText} from '../src/helm-status.js';
 
 const read=name=>readFile(new URL('../src/'+name,import.meta.url),'utf8');
-const [page,app,helmCss]=await Promise.all([read('index.html'),read('app.js'),read('helm.css')]);
+const [page,app,helmCss]=await Promise.all([read('index.html'),pageSource(),read('helm.css')]);
 const statusLines=await readFile(new URL('../elm/StatusLines.elm',import.meta.url),'utf8');
 
 test('the one-line helm status reports actual and ordered heading, depth and speed',()=>{
@@ -20,7 +21,7 @@ test('widescreen keeps the helm on Periscope & Controls and the ROV, with a stat
  // The status line is drawn by elm/StatusLines.elm where the page had it.
  assert.match(page,/<div id="status-helm-root"><\/div>/);
  assert.match(statusLines,/div \[ id "helm-status", class "helm-status" \] \[ text reading\.helm \]/);
- assert.ok(app.includes(" status.helm=helmStatusText(s,throttlePercent(s.targetSpeed));"));
+ assert.ok(app.includes(" page.status.helm=helmStatusText(s,throttlePercent(s.targetSpeed));"));
  const wide=helmCss.slice(helmCss.indexOf('@media (min-width:1101px)'));
  assert.ok(wide.length<helmCss.length,'widescreen rules sit in a min-width query above the compact layout');
  const hidden='body:not(.orbiting):is([data-station=sonar],[data-station=chart],[data-station=tower],[data-station=gun],[data-station=photos])';

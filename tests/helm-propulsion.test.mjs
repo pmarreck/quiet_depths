@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -14,7 +15,7 @@ test('the Elm propulsion view is the only source of the propulsion controls',asy
 });
 
 test('every order the Elm propulsion view sends has a guarded handler in the app',async()=>{
- const [app,elm]=await Promise.all([read('src/app.js'),read('elm/HelmPropulsion.elm')]);
+ const [app,elm]=await Promise.all([pageSource(),read('elm/HelmPropulsion.elm')]);
  const sent=new Set([...elm.matchAll(/kind = "(\w+)"/g)].map(m=>m[1]));
  assert.deepEqual([...sent].sort(),['dieselMode','engine','silent']);
  const table=app.match(/const propulsionOrders=\{([\s\S]*?)\n\};/);
@@ -26,7 +27,7 @@ test('every order the Elm propulsion view sends has a guarded handler in the app
 });
 
 test('a helm axis holds the player’s slider value until the app reports that order handled',async()=>{
- const [app,elm]=await Promise.all([read('src/app.js'),read('elm/HelmAxis.elm')]);
+ const [app,elm]=await Promise.all([pageSource(),read('elm/HelmAxis.elm')]);
  // Readings that predate an order must not snap the slider back a step: the
  // view keeps its value until a reading has handled >= the order's sequence.
  assert.match(elm,/if reading\.handled >= model\.seq then/);
@@ -48,7 +49,7 @@ test('a helm axis holds the player’s slider value until the app reports that o
 });
 
 test('the heading axis, with its turn buttons, comes only from the Elm helm view',async()=>{
- const [page,app]=await Promise.all([read('src/index.html'),read('src/app.js')]);
+ const [page,app]=await Promise.all([read('src/index.html'),pageSource()]);
  // The compass stays its own Elm program beside the heading axis view.
  assert.match(page,/<div class="helm-group course-control"><div id="heading-axis-root"><\/div><div id="helm-compass" class="helm-compass-frame" aria-hidden="true"><div id="helm-compass-root"><\/div><\/div><\/div>/);
  for(const id of ['port','starboard','heading','heading-value','heading-order'])

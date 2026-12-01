@@ -1,9 +1,10 @@
+import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,elm]=await Promise.all([read('src/index.html'),read('src/app.js'),read('elm/OperationCard.elm')]);
+const [page,app,elm]=await Promise.all([read('src/index.html'),pageSource(),read('elm/OperationCard.elm')]);
 
 test('the operation card is drawn only by its Elm view',()=>{
  assert.match(page,/<div id="operation-card-root"><\/div>/);
@@ -27,7 +28,7 @@ test('every order the card sends has a guarded handler, and the buttons follow t
  command.run();updateUI();
 });`));
  for(const [flag,kind] of [['startEnabled',"operationOrders['start-rescue']"],['approachEnabled','operationOrders.approach'],['holdEnabled','operationOrders.hold']])
-  assert.ok(app.includes(`${flag}:able(${kind}.enabled)`),flag);
+  assert.ok(app.includes(`${flag}:able(page.${kind}.enabled)`),flag);
 });
 
 test('the card shows the rescue start only while a rescue can still begin or is under way',()=>{

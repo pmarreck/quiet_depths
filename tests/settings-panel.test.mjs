@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 // The settings dialog's contents are drawn by elm/SettingsPanel.elm;
 // typescript/page-keys.ts keeps the status line's wording, listens for the
 // replacement key while a shortcut is chosen, and sends each shortcut with its
@@ -8,7 +9,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake, keys] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SettingsPanel.elm', 'flake.nix', 'typescript/page-keys.ts'].map(read));
+const [page, app, elm, flake, keys] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SettingsPanel.elm', 'flake.nix', 'typescript/page-keys.ts'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the dialog is a mount for its Elm view, and the page no longer builds its contents', () => {
   assert.match(page, /<dialog id="settings-dialog" aria-labelledby="settings-title"><div id="settings-root"><\/div><\/dialog>/);

@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 // The commanding officer in the briefing: drawn by elm/CaptainEntry.elm, the
 // name and a suggested one held by the page, which words the service
 // records. scripts/browser-briefing-check.mjs works it in a real browser.
@@ -6,7 +7,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/CaptainEntry.elm', 'flake.nix'].map(read));
+const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/CaptainEntry.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the captain\'s entry is drawn by its Elm view where the page drew it', () => {
   assert.match(page, /<div id="captain-root"><\/div>\n<div id="patrol-briefing-controls"><\/div>/);

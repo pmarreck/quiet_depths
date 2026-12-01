@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 // The current patrol in the briefing: drawn by elm/CurrentPatrol.elm, worded
 // by the page, which acts on its orders: copying the seed, reusing the
 // setup, and continuing the patrol, the only way to continue one from the
@@ -7,7 +8,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake, navigation] = await Promise.all(['src/index.html', 'src/app.js', 'elm/CurrentPatrol.elm', 'flake.nix', 'typescript/briefing-navigation.ts'].map(read));
+const [page, app, elm, flake, navigation] = await Promise.all(['src/index.html', 'src/app.js', 'elm/CurrentPatrol.elm', 'flake.nix', 'typescript/briefing-navigation.ts'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the current patrol is drawn by its Elm view where the page drew it', () => {
   assert.match(page, /<div id="current-patrol-root"><\/div>\n<div id="captain-root"><\/div>/);

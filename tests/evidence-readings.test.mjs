@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {createGame, refreshReadings} from './elm-sim.mjs';
 // The recon panel and the photographs: worded by typescript/evidence-readings.ts,
 // drawn by elm/ReconPanel.elm, elm/PhotoGallery.elm and elm/PhotoDialog.elm.
@@ -8,7 +9,7 @@ import {readFile} from 'node:fs/promises';
 import {reconPanelReading, photoMetadata, photoCards} from '../src/evidence-readings.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, gallery, dialog, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/PhotoGallery.elm', 'elm/PhotoDialog.elm', 'flake.nix'].map(read));
+const [page, app, gallery, dialog, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/PhotoGallery.elm', 'elm/PhotoDialog.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the recon panel says what the task needs next, and its stage and progress', () => {
   const s = createGame('recon', 1972);
@@ -50,8 +51,8 @@ test('the three views stand where the page drew them, and the page no longer bui
 
 test('a recon request is checked as the command it was, and the gallery is sent only when it changes', () => {
   assert.ok(app.includes("if(kind==='request'&&view!=='orbit'&&canIssue(state,context())&&reconRequest.enabled())reconRequest.run();"));
-  assert.ok(app.includes('reconView.ports.reconReading.send(reconPanelReading(s,reconPlacement,!!chart.reconArea,canIssue(s,context())&&reconRequest.enabled()));'));
-  assert.ok(app.includes("key=archive.map(p=>p.id).join(',')+'|'+(view==='photos');if(key!==galleryKey){galleryKey=key;galleryView.ports.galleryReading.send({shown:view==='photos',photos:photoCards(archive)});}"));
+  assert.ok(app.includes("page.reconView.ports.reconReading.send(reconPanelReading(s,page.reconPlacement,!!page.chart.reconArea,canIssue(s,page.context())&&page.reconRequest.enabled()));"));
+  assert.ok(app.includes("key=archive.map(p=>p.id).join(',')+'|'+(page.view==='photos');if(key!==page.galleryKey){page.galleryKey=key;page.galleryView.ports.galleryReading.send({shown:page.view==='photos',photos:photoCards(archive)});}"));
   assert.equal([...app.matchAll(/galleryKey='';/g)].length, 3, 'a new patrol and each new photograph refresh the gallery');
   assert.doesNotMatch(app, /\bphotoKey\s*=/, 'the old key is gone everywhere');
   assert.ok(app.includes("requestAnimationFrame(()=>{$('photo-dialog').showModal();updateUI();sound.update();});"));

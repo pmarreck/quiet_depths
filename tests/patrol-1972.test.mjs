@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {createGame,step,save,restore,contact,fire,call} from './elm-sim.mjs';
 import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 import * as elmModules from './elm-modules.mjs';
@@ -35,7 +36,7 @@ test('patrol seeds distinguish random selection, exact decimal values, and inval
 });
 
 test('every statically required application control exists in the HTML exactly once',async()=>{
- const html=await readFile(new URL('../src/index.html',import.meta.url),'utf8'),app=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
+ const html=await readFile(new URL('../src/index.html',import.meta.url),'utf8'),app=await pageSource();
  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size,'HTML IDs must be unique');
  const required=new Set([...app.matchAll(/(?:\$\(|bindCommand\()'([^']+)'/g)].map(m=>m[1]));
  // Elm views the page mounts render some controls. An id comes from the page or
@@ -49,7 +50,7 @@ test('every statically required application control exists in the HTML exactly o
 });
 
 test('each modal takes its accessible name from its own heading',async()=>{
- const html=await readFile(new URL('../src/index.html',import.meta.url),'utf8'),app=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
+ const html=await readFile(new URL('../src/index.html',import.meta.url),'utf8'),app=await pageSource();
  const dialogs=[...html.matchAll(/<dialog\s+([^>]+)>([\s\S]*?)<\/dialog>/g)];
  assert.ok(dialogs.length>0);
  for(const [,attributes,content] of dialogs){

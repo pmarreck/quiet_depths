@@ -1,3 +1,4 @@
+import {pageSource} from './page-source.mjs';
 import {gunToolsReading} from '../src/station-tools-readings.js';
 import {createGame} from './elm-sim.mjs';
 // The deck gun's tools over its sight are an Elm view; the page's own
@@ -8,7 +9,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/GunTools.elm', 'flake.nix'].map(read));
+const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/GunTools.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the deck gun\'s tools are drawn by their Elm view, the trigger showing its bound key', () => {
   assert.match(page, /<div id="gun-tools-root"><\/div>/);
@@ -17,12 +18,12 @@ test('the deck gun\'s tools are drawn by their Elm view, the trigger showing its
   assert.ok(flake.includes('elm/GunTools.elm'));
   assert.match(elm, /\[ id "gun-trigger"\n\s+, attribute "data-key" "KeyJ"/, 'the trigger is a held control the page\'s listeners find');
   assert.match(elm, /\[ text "HOLD TO FIRE ", kbd \[\] \[ text r\.fireKey \] \]/);
-  assert.ok(app.includes("fireKey:shortcuts.label('KeyJ')"), 'the trigger shows the key bound to Fire deck gun');
+  assert.ok(app.includes("fireKey:page.shortcuts.label('KeyJ')"), 'the trigger shows the key bound to Fire deck gun');
  const s=createGame('recon',31),c={gun:true,active:true,fireKey:'J',canIssue:false,held:true,aimEnabled:true};assert.equal(gunToolsReading(s,c).triggerEnabled,false);assert.equal(gunToolsReading(s,c).held,true);assert.equal(gunToolsReading(s,c).aimEnabled,false);s.gun.ammo=0;assert.equal(gunToolsReading(s,{...c,canIssue:true}).triggerEnabled,false);assert.equal(gunToolsReading(s,{...c,canIssue:true}).aimEnabled,true);
   assert.match(elm, /classList \[ \( "held", r\.triggerEnabled && r\.held \) \]/, 'a disabled trigger never shows held');
 });
 
 test('the aim is checked as the command it was', () => {
   assert.ok(app.includes("gunTools.ports.gunToolsOrder.subscribe(kind=>{const command=gunToolOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();updateUI();});"));
-  assert.ok(app.includes("aimEnabled:canIssue(s,context())&&gunToolOrders.aim.enabled()"));
+  assert.ok(app.includes("aimEnabled:canIssue(s,page.context())&&page.gunToolOrders.aim.enabled()"));
 });
