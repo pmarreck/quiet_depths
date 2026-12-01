@@ -10,7 +10,7 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Playtest fixes (owner feedback 2026-11-27)
 
-- [ ] Fix torpedo-follow camera saves that the station importer rejects, preserve legacy close-camera imports and reset transient follow state when changing patrols (context: docs/plan_context/simulation-to-elm.md, "Strict browser entry and station controllers").
+- [x] Fix torpedo-follow camera save round trips, preserve legacy close-camera imports, reset transient follow targets across patrols, reject the previous entry/validator with three regressions and pass 994 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Torpedo-follow station save round trips"; done 2026-12-01 06:47 EST; commit 6153c27).
 
 
 
@@ -32,7 +32,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 - [x] Read chart selection and finite affiliation labels from worker snapshots, retire unused observation bias, replace quadratic membership with sets, preserve 189 worlds and original chart/label/bias answers plus saved types, accept four preapproved bounds, and pass 974 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Chart selection and contact affiliations from the worker"; done 2026-12-01 04:07 EST; commit 8ba4b93).
 
-- [x] Read patrol reports, credited sinkings and fleet survivors from worker snapshots; preserve 900 independent worlds, 3,540 reports, 15 errors, 973 fleet answers, persistence and saved types, accept three preapproved linear baselines, and pass 961 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Patrol reports and sinking credits from the worker"; done 2026-12-01 03:31 EST; commit 74d2989).
 
 
 
