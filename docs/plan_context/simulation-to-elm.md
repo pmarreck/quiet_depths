@@ -3700,3 +3700,29 @@ and result, with an undefined-view omission control.
 Elm formatting/review and strict TypeScript pass. The full ./test passes 894
 Node tests and all eight browser checks. The five fixed-size predicates need
 no growing-input axis. Implementation: ce819b7.
+
+## Offline station explanations from the worker
+
+The worker now supplies offline headlines, explanations, touch advice and the
+fact that a lowered-mast keyboard hint is appropriate. The page selects the
+station message, preserves the caller's visibility flag and inserts its current
+shortcut label. Unknown station names retain the previous drone-message
+fallback. The TypeScript explanation rules and equipment threshold checks are
+retired, with their public input/output types preserved by normalized compiler
+equality and a missing-touch-hint control.
+
+Both transports preserve 6,648 captured TypeScript answers over 277 worlds,
+six station selections and four visibility/key contexts. They include every
+launch-refusal case, periscope and camera damage/depth boundaries, lost-drone
+text with special characters and rebound shortcut labels. Held repairs retain
+the previous explanation until delivery; repairing the periscope past 20%
+changes the explanation and restores its keyboard hint. Returned objects are
+isolated, malformed fields preserve the cache, and the group is outside World.
+
+The full gate initially caught a device-markup check tied to the removed
+TypeScript implementation line. It now verifies the actual worker/page message
+output, retaining every keyboard-only, touch-hint and stylesheet assertion.
+All 16 affected focused checks pass. The final ./test passes 899 Node tests
+and all eight browser checks, including strict TypeScript and Elm
+formatting/review. The four fixed-size messages need no growing-input axis.
+Implementation: f8505b6.

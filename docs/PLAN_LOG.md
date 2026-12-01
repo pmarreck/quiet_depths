@@ -313,3 +313,7 @@ Publication evidence: the first public release commit, 7fe8e4d4300d0354bbc721a32
 - [x] [Elm migration] Generate weather/time presets from canonical Elm definitions, preserve prior values and types, reject stale catalogs and malformed exports, and pass 850 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Canonical condition presets"; done 2026-11-30 20:57 EST; commit 4ec6452).
 - [x] [Elm migration] Read weather from worker snapshots, retire the TypeScript weather/setup engine, carry captured readings through replay, preserve geometry and rule assertions, and pass 861 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Weather readings from the worker"; done 2026-11-30 21:16 EST; commit 41a901a).
 - [x] [Elm migration] Qualify Elm carrier rules under explicit fatal-hit criteria, preserve catalog defaults, reject malformed criteria, match 216 independent states and pass 863 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Qualifying custom carrier criteria"; done 2026-11-30 21:19 EST; commit bcacf00).
+
+## Retired 2026-12-01
+
+- [x] [Elm migration] Retire TypeScript carrier, calendar and warning engines, move carrier assertions to qualified Elm helpers, generate the clock constant, retain independent calendar and type checks, and pass 868 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Retiring carrier, calendar and warning rule copies"; done 2026-11-30 21:33 EST; commit 811756c).
