@@ -2959,8 +2959,12 @@ counts exactly N calls, with five identical samples per size. A private VM
 control repeats calculations N times per contact, returns the same answers,
 and fails the growth bound. This measures those calls, not all CPU work.
 The existing extraction counts remain unchanged. `combat_bearings` history
-is UNBASELINED, observation 7e2699cc4268b3c2bc330643a0795047-combat_bearings;
-no new anchor was accepted. Its initialization needs owner approval too.
+was initially UNBASELINED, observation
+7e2699cc4268b3c2bc330643a0795047-combat_bearings. You approved that exact
+anchor on 2026-11-30 ("Approve bearing baseline"). Approval epoch
+3f8d1efedac58abc0970d72db4c834b8-approve is recorded. Fresh seed-31 run
+236ade200f10c413c112f0d1c9ccd761-combat_bearings passes its declared and
+historical bounds, with the same N calculations at each size.
 
 Full ./test passes 841 Node tests and all eight browser checks, with Elm
 formatting and review clean. The focused reading, geometry and retained
@@ -3137,3 +3141,48 @@ All notice expectations remain unchanged. The superseded gate was stopped,
 and the corrected full gate passed all 832 Node tests and all eight browser
 checks, with strict TypeScript and Elm formatting/review clean. Implementation:
 3e4f3ff.
+
+## Objective panel readings from the worker
+
+The mission objective's label, text, progress and advice now come from Elm
+beside each worker world. The page keeps only seed parsing and replay setup in
+its mission-panel module. The projection uses the canonical mission catalog,
+operation conditions, rescue criteria, survey criteria and existing decimal
+formatter. A returned page record is a copy, so local display edits cannot
+change cached metadata. An inconsistent rescue without its required site or
+station conditions produces no objective reading; the page reader rejects it
+instead of inventing an instruction.
+
+The unchanged TypeScript supplied 560 distinct panels across all twelve
+missions and both patrol lengths. Cases cover search visibility, extraction,
+losses and wreck marks, photographic/tracking progress, transit rounding,
+renamed/empty/missing targets, rescue assessment/holding/completion and survey
+scans, camera availability and findings. Both worker transports match all of
+them. Create/restore checks cover every mission, and tick checks follow a
+survey through whole-second progress changes with its ROV lost. The first
+moving fixture rested on the sloping seabed and slowed below scanning speed;
+it was moved higher above the bottom, still within the unchanged scanner range.
+Its assertion that scanning continues is preserved.
+
+With that page import removed, the unused TypeScript survey engine and its
+source stub are retired. The original survey comparison block is removed with
+its implementation; periscope parity remains. All existing survey behavior,
+custom-criterion and generated-catalog identity assertions remain, running on
+Elm. The facade derives the survey criterion object from the shared catalog.
+
+The first full gate caught a catalog identity bug hidden by source-focused
+checks: the facade imported the TypeScript catalog directly, while the built
+page imported the emitted JavaScript catalog. Equal records were different
+objects. The facade now traverses the same public missions module as the page.
+The strict identity assertion is retained; a structural comparison would have
+hidden the defect. The corrected full gate verifies the emitted-module path.
+
+
+## Standing baseline approval
+
+On 2026-11-30 you stated: "I preapprove of all measured baselines."
+Measured baselines therefore need no further approval question. Acceptance
+still names the exact eligible observation and records this standing approval
+as its reason. Keep measurement validity, correctness, leak checks, declared
+growth bounds and independent controls as acceptance gates; do not manufacture
+measurements or bypass a failed check to initialize a baseline.

@@ -1,13 +1,12 @@
-import {createGame,save,restore} from './elm-sim.mjs';
+import {createGame,save,restore,refreshReadings} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {updateOperation,updateSurvey}=elmModules.missions;
-const {addScan,scanRate,surveyComplete}=elmModules.wreckSurvey;
+const {addScan,scanRate,surveyComplete,surveyCriteria}=elmModules.wreckSurvey;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {MISSIONS} from '../src/missions.js';
 import {objectiveState} from '../src/mission-panel.js';
-import {surveyCriteria} from '../src/wreck-survey.js';
 
 // Reference behavior recorded from r83: strict range cutoffs, an inclusive
 // speed band, sonar condition scaling, and identical results after a restore.
@@ -80,7 +79,7 @@ test('the Elm mission definition supplies the survey criteria used by the briefi
  assert.ok(survey.desc.includes(`Pass within ${c.horizontalRange} m horizontally and ${c.verticalRange} m vertically at ${c.slowestKnots}–${c.fastestKnots} knots.`));
  assert.ok(survey.desc.includes(`Collect ${c.scanSeconds} seconds across as many passes as you need, or take ${words[c.photographs]} ROV photos`));
  assert.equal(survey.short,`Scan the wreck or take ${c.photographs} ROV photographs`);
- const state=objectiveState(surveyAt(1972,0,10,0,100));
+ const state=objectiveState(refreshReadings(surveyAt(1972,0,10,0,100)));
  assert.equal(state.text,`0/${c.scanSeconds} s scan · 0/${c.photographs} camera angles`);
  assert.ok(state.advice.endsWith(`at ${c.slowestKnots}–${c.fastestKnots} kn, within ${c.horizontalRange} m horizontally and ${c.verticalRange} m vertically. Slow passes add up.`));
 });

@@ -191,6 +191,7 @@ export const trackEstimates = {
 };
 
 export const wreckSurvey = {
+  get surveyCriteria() { return missionOf('survey').objective; },
   addScan: (scan, rate, dt, c) => call('wreckSurvey.addScan', scan, rate, dt, c),
   scanRate: (pass, c) => call('wreckSurvey.scanRate', pass, c),
   surveyComplete: (op, c) => call('wreckSurvey.surveyComplete', op, c),
@@ -201,7 +202,7 @@ export const watchWarnings = {
 };
 
 // A mission's record in the catalog the Nix build generates from elm/PatrolMission.elm.
-import {missions as catalog} from '../typescript/mission-catalog.ts';
+import {MISSIONS as catalog} from '../src/missions.js';
 const missionOf = id => {
   const mission = catalog.find(m => m.id === id);
   if (!mission) throw new Error('Unknown patrol mission: ' + id);

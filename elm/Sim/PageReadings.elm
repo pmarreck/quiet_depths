@@ -12,6 +12,7 @@ import Sim.EarlyEnd as EarlyEnd
 import Sim.Environment as Environment
 import Sim.Extraction as Extraction
 import Sim.Operation as Operation
+import Sim.PageObjective as PageObjective
 import Sim.PatrolTick as PatrolTick
 import Sim.Pressure as Pressure
 import Sim.Recon as Recon
@@ -31,6 +32,7 @@ encode s =
         , ( "combat", combat s )
         , ( "drone", E.object [ ( "deployReason", E.string (DroneOrders.droneDeployReason s) ) ] )
         , ( "operation", operation s )
+        , ( "objective", PageObjective.encode s )
         , ( "pressure", E.object [ ( "depthLimit", E.float (Pressure.depthLimit s) ), ( "level", E.int (Pressure.pressureLevel s) ) ] )
         , ( "recon", recon s )
         ]

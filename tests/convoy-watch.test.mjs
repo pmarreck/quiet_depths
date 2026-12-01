@@ -1,4 +1,4 @@
-import {createGame,step,save,restore} from './elm-sim.mjs';
+import {createGame,step,save,restore,refreshReadings} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {copyLamp,dotSeconds,makeTransmission,morseScript}=elmModules.signalLamp;
 import {bearing} from '../src/mechanics.js';
@@ -77,6 +77,6 @@ test('an optional signal ship can be replaced, the convoy keeps fighting, and th
 });
 test('a lost survey ROV leaves the automatic scan instructions and its cumulative counter available',()=>{
  const s=createGame('survey');s.drone.mode='lost';s.operation.scan=13;
- const o=objectiveState(s);assert.equal(o.progress,'13/45');assert.match(o.advice,/ROV lost.*automatically.*0\.5–3 kn.*32 m/);
+ const o=objectiveState(refreshReadings(s));assert.equal(o.progress,'13/45');assert.match(o.advice,/ROV lost.*automatically.*0\.5–3 kn.*32 m/);
  assert.doesNotMatch(o.text,/camera/);
 });

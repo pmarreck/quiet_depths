@@ -11,7 +11,7 @@ export const workerReadingsShape = record({extraction: record({
   approach: nullable(record({x: num, y: num, depth: num, radius: num})),
   conditions: nullable(record({range: num, depth: num, onStation: bool, holding: bool})),
   criteria: record({closestRange: num, farthestRange: num, depthTolerance: num, fastestKnots: num, transferSeconds: num}),
-}), pressure: record({depthLimit: num, level: num}), recon: record({
+}), objective: nullable(record({label: str, text: str, progress: str, advice: str})), pressure: record({depthLimit: num, level: num}), recon: record({
   footprint: num, panel: record({phase: str, title: str, detail: str, progress: num,
     canRequest: bool, cooldownRemaining: num, linkLabel: str}),
 })});
