@@ -5,9 +5,21 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {contactsPanelReading} from '../src/page-readings.js';
+import {fixtureReadings} from './reading-fixture.mjs';
+import {rememberReadings} from '../src/worker-readings.js';
+import {signalLamp} from './elm-modules.mjs';
 
 // A patrol at the origin heading north at time 100, with the given contacts and torpedo tracks.
-const patrol = (contacts, torpedoTracks = [], convoy) => ({x: 0, y: 0, heading: 0, time: 100, contacts, torpedoTracks, ...(convoy ? {convoy} : {})});
+const patrol = (contacts, torpedoTracks = [], convoy) => {
+  const s = {x: 0, y: 0, heading: 0, time: 100, contacts, torpedoTracks, ...(convoy ? {convoy} : {})};
+  // These UI fixtures deliberately hold partial contacts. Project their lamp
+  // facts through the narrow Elm API rather than decoding a whole fake world.
+  const lamp = fixtureReadings({}).lamp;
+  if (convoy?.pin) lamp.pin = {radius: signalLamp.reportRadius(convoy.pin, s.time),
+    contact: signalLamp.matchingBearing(convoy.pin, s, s.time, contacts) ?? null};
+  rememberReadings(s, fixtureReadings({lamp}));
+  return s;
+};
 const contact = (id, x, y, extra = {}) => ({id, label: id.toUpperCase(), x, y, range: Math.hypot(x, y), bearing: 0, confidence: .8, age: 1, ...extra});
 
 test('each contact shows its mark, name, what is known of it, range and bearing relative to the bow', () => {

@@ -766,7 +766,7 @@ function updateUI(){
  // The header over the view and the line under it, each worded once.
  const message=stationLamp(s),lampShown=!!message&&['scope','tower'].includes(view)&&active,rel=((s.scopeAngle+540)%360)-180,imaging=view==='sonar'&&instrument!=='bearings';
  viewHeader.ports.headerReading.send({label:viewLabel,subtitle:viewSubtitle,
-  lamp:lampShown?s.ships.find(ship=>ship.id===message.estimate.sender).name.toUpperCase()+' · TELEGRAM '+message.estimate.number+' · '+copyPercent(message)+'% COPIED':'',lampShown,
+  lamp:lampShown?s.ships.find(ship=>ship.id===message.estimate.sender).name.toUpperCase()+' · TELEGRAM '+message.estimate.number+' · '+copyPercent(s)+'% COPIED':'',lampShown,
   tag:optical?active?(paused?'FROZEN':'LIVE FEED'):'OFFLINE':view==='chart'?'SECTOR 07':'HEADING UP',
   bowShown:view==='scope'&&active,bearings:`BOW ${deg(s.heading)}° · VIEW ${deg(scopeBearing(s))}°`,relative:`${Math.abs(rel).toFixed(0)}° ${rel<0?'PORT':'STARBOARD'}`,turning:s.scopeSteerBearing!==null,
   compassShown:optical&&active,marks:[-2,-1,0,1,2].map(i=>deg(absLook+i*(drone?15:7.5/zoom))),look:deg(absLook)+'° TRUE'});

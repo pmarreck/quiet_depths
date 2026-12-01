@@ -372,14 +372,14 @@ export class OceanScene{
    if(mesh.userData.lights)mesh.userData.lights.visible=!sunk&&!underwater&&e.navigationLights&&ship.lights!==false&&!ship.blackout&&d<e.lightRange;
    if(!underwater&&!sunk&&!sub&&d<e.lightRange&&mesh.userData.body){mesh.visible=true;mesh.userData.body.visible=d<e.opticalRange;}
    else if(mesh.userData.body)mesh.userData.body.visible=true;
-   const message=stationLamp(s);
-   if(message&&ship.id===message.estimate.sender&&!sunk&&!underwater&&d<=lampRange(e)){
+   const message=view==='replay'?null:stationLamp(s);
+   if(message&&ship.id===message.estimate.sender&&!sunk&&!underwater&&d<=lampRange(s)){
     let lamp=mesh.userData.signalLamp;
     if(!lamp){
      lamp=new T.Sprite(new T.SpriteMaterial({map:this.glowTexture(),color:0xfff1bd,fog:false,transparent:true,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending}));
      lamp.position.set(...mesh.userData.signalAt);lamp.scale.setScalar(46);mesh.add(lamp);mesh.userData.signalLamp=lamp;
     }
-    mesh.visible=true;lamp.visible=lampLit(message);
+    mesh.visible=true;lamp.visible=lampLit(s);
    }else if(mesh.userData.signalLamp)mesh.userData.signalLamp.visible=false;
    mesh.rotation.order='YXZ';mesh.rotation.y=-rad(ship.heading);
    const swellRoll=Math.sin(time*.8+ship.x)*.012*e.waveScale,swellPitch=Math.sin(time*.55+ship.y)*.008*e.waveScale;

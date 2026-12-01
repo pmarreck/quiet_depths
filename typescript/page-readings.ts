@@ -15,7 +15,7 @@ const mark = (c: PageContact) => c.identified ? (c.kind === 'escort' ? '⌁' : c
 // The contact list: each contact's mark, name, what is known of it, range and relative bearing;
 // and each torpedo heard, with its course once a second fix gives one.
 export function contactsPanelReading(s: PageWorld, selected: string | null, handled: number) {
-  const lampContact = matchingBearing(s.convoy?.pin ?? undefined, s, s.time, s.contacts);
+  const lampContact = matchingBearing(s);
   const contacts = s.contacts.map(c => {
     const {range, bearing} = sonarReading(s, c);
     const known = c.fix?.source === 'lamp' ? 'LAMP FIX · ' + Math.round(s.time - c.fix.time) + ' s old'

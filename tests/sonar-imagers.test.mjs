@@ -7,7 +7,7 @@ import {sampleLine as recordLine,profiles,ImagerPaper} from '../src/sonar-imager
 import {makeWreckPlates} from '../scripts/wreck-plates.mjs';
 import {stationLamp} from '../src/convoy-watch.js';
 import {patrolNotices} from '../src/ui.js';
-import {copyPercent} from '../src/signal-lamp.js';
+const {copyPercent}=elmModules.signalLamp;
 
 const world=()=>({x:0,y:0,depth:85,heading:0,time:0,environment:{chartSeed:1},patrol:{seed:1},ships:[]});
 const plates=makeWreckPlates(),sampleLine=(s,mode,profile,row)=>recordLine(s,mode,profile,row,plates);

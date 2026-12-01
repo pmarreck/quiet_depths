@@ -3182,7 +3182,7 @@ hidden the defect. The corrected full gate verifies the emitted-module path.
 
 On 2026-11-30 you stated: "I preapprove of all measured baselines."
 Measured baselines therefore need no further approval question. Acceptance
-still names the exact eligible observation and records this standing approval
+still names the exact approvable observation and records this standing approval
 as its reason. Keep measurement validity, correctness, leak checks, declared
 growth bounds and independent controls as acceptance gates; do not manufacture
 measurements or bypass a failed check to initialize a baseline.
@@ -3216,3 +3216,47 @@ assertions remain, including the last spare round and malformed saved timers.
 
 The full ./test gate passes 840 Node tests and all eight browser checks, with
 strict TypeScript and Elm formatting/review clean. Implementation: bed2005.
+
+## Lamp readings from the worker
+
+The worker now supplies the selected signal source, Morse light, copied
+percentage, optical range, hail and coarse pin/bearing association. The page
+selects the actual world message by that source, preserving its identity,
+and reads the other facts without reconstructing their rules. The unused
+TypeScript convoy and signal engines and their dedicated lamp comparison
+are retired. Existing gameplay and Morse assertions remain on Elm; the
+convoy/world and signal record declarations pass strict equivalence checks
+against the unchanged TypeScript, including optional-field omission controls.
+
+Both transports match 472 captured TypeScript snapshots across weather,
+light, changing fronts, competing message sources, Morse edges and repeats,
+copy masks, pin age, fresh/stale bearings, ambiguous matches and exclusions.
+A minimal page fixture deliberately supplies a worker choice different from
+the old priority, and adapter checks follow held ticks through light/dark
+intervals and copying progress. Partial contact fixtures use the narrow Elm
+rule API to prepare their worker facts. Replay pictures never carried lamp
+messages, so the renderer preserves their absence explicitly in replay view.
+
+The original SOS test exposed an overspecified harness boundary: a flash
+reads text and elapsed time, but its decoder demanded a full positioned
+estimate. The core flash signature and harness now declare exactly those two
+inputs, with no fabricated defaults. All original timing assertions remain;
+missing elapsed time and malformed text are still rejected. Save validation
+continues to require the complete saved record.
+
+The deterministic probe counts actual optimized-Elm ship-lookup and matching-
+bearing predicates, in separate axes. It guards each instrumentation point,
+uses a private VM, verifies complete answers and holds the other axis fixed.
+At 32/64/128/256 inputs, both axes count exactly 32/64/128/256 operations, with
+five identical samples per size. A second private VM repeats filters N times,
+returns the same answers and fails both growth controls. These counts cover
+those predicates, not all projection CPU work.
+
+Under your standing preapproval, measured observations
+11f5169014dff75648a42abc8d285f1e-lamp_ships and
+e83a6de2d48d54efe0ab9efe86c34a1b-lamp_contacts were accepted as epochs
+ed9d966f13c39e8f59f19e4c5bc74df0-approve and
+5b64db9c2dcd9fe1a8de16aafe0586e0-approve. Fresh seed-31 observations
+61e1cbe301999b9fa55f27bac61855a4-lamp_ships and
+35217b2a3680cae1152a5af071bdcd21-lamp_contacts pass their declared and
+historical bounds. No additional approval question was needed.

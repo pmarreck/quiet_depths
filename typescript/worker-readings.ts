@@ -2,7 +2,9 @@
 import {bool, list, nullable, num, oneOf, record, str, validate} from './page-shape.ts';
 import type {TypeOf} from './page-shape.ts';
 const prompt = record({ask: bool, armed: bool});
-export const workerReadingsShape = record({tubes: record({port: nullable(num), starboard: nullable(num), next: nullable(oneOf('port', 'starboard'))}), extraction: record({
+export const workerReadingsShape = record({lamp: record({selected: nullable(oneOf('allied', 'convoy')), lit: bool,
+  copyPercent: num, range: num, hail: nullable(str), pin: nullable(record({radius: num, contact: nullable(str)})),
+}), tubes: record({port: nullable(num), starboard: nullable(num), next: nullable(oneOf('port', 'starboard'))}), extraction: record({
   whenArmed: prompt, whenDisarmed: prompt, offered: bool,
   partialCredit: bool, partialSummary: nullable(str),
 }), combat: record({maxRun: num, armingTime: num,

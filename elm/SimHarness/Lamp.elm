@@ -52,6 +52,15 @@ bearing =
         |> andMap (optional "side" D.string)
 
 
+{-| A flash reads only the message text and its elapsed transmission time.
+-}
+flash : D.Decoder { estimate : { text : String }, elapsed : Float }
+flash =
+    D.map2 (\text elapsed -> { estimate = { text = text }, elapsed = elapsed })
+        (D.field "estimate" (D.field "text" D.string))
+        (D.field "elapsed" D.float)
+
+
 {-| The functions this module answers for, by the TypeScript name each replaces.
 -}
 function : String -> Maybe (D.Decoder E.Value)
@@ -74,7 +83,7 @@ function name =
                 )
 
         "signalLamp.lampLit" ->
-            Just (call1 (transmission estimate) E.bool Lamp.lampLit)
+            Just (call1 flash E.bool Lamp.lampLit)
 
         "signalLamp.copyLamp" ->
             Just

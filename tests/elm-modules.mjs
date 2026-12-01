@@ -168,7 +168,13 @@ export const seabedRest = {
   touchdownImpact: (descent, speedKnots) => call('seabedRest.touchdownImpact', descent, speedKnots),
 };
 
+export const convoyWatch = {convoyLosses: elmFunction('convoyWatch.convoyLosses')};
 export const signalLamp = {
+  lampLit: elmFunction('signalLamp.lampLit'),
+  copyPercent: elmFunction('signalLamp.copyPercent'),
+  lampRange: elmFunction('signalLamp.lampRange'),
+  reportRadius: elmFunction('signalLamp.reportRadius'),
+  matchingBearing: (...args) => call('signalLamp.matchingBearing', ...args) ?? undefined,
   dotSeconds: call('signalLamp.constants').dotSeconds,
   makeTransmission: (sender, hunter, seed, number, time) => call('signalLamp.makeTransmission', sender, hunter, seed, number, time),
   morseScript: text => {

@@ -208,7 +208,7 @@ makeTransmission sender hunter seed number time =
     }
 
 
-lampLit : Transmission { e | text : String } -> Bool
+lampLit : { m | estimate : { e | text : String }, elapsed : Float } -> Bool
 lampLit m =
     case morseScript m.estimate.text of
         Just script ->

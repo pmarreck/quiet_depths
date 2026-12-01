@@ -172,8 +172,8 @@ export function drawChart(canvas: HTMLCanvasElement, scene: CanvasScene){
   c.fillText((note.kind==='launch'?'LAUNCH ':'SPLASH ')+deg(note.bearing)+'°',x+dx*56,y+dy*56);c.restore();
  }
  if(state.convoy?.pin){
-  const pin=state.convoy.pin,x=sx(pin.x),y=sy(pin.y),radius=reportRadius(pin,state.time)*k;
-  const id=matchingBearing(pin,state,state.time,state.contacts),contact=state.contacts.find(q=>q.id===id);
+  const pin=state.convoy.pin,x=sx(pin.x),y=sy(pin.y),radius=reportRadius(state)*k;
+  const id=matchingBearing(state),contact=state.contacts.find(q=>q.id===id);
   c.strokeStyle='#edcf84';c.fillStyle='#edd59310';c.setLineDash([6,5]);c.beginPath();c.arc(x,y,radius,0,Math.PI*2);c.fill();c.stroke();c.setLineDash([]);
   c.beginPath();c.moveTo(x,y+4);c.lineTo(x,y-9);c.lineTo(x+9,y-6);c.lineTo(x,y-3);c.stroke();
   if(x>=0&&x<=w&&y>=0&&y<=h){

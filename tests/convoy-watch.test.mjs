@@ -4,8 +4,8 @@ const {copyLamp,dotSeconds,makeTransmission,morseScript}=elmModules.signalLamp;
 import {bearing} from '../src/mechanics.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {convoyLosses} from '../src/convoy-watch.js';
-import {copyPercent,lampLit,lampRange,matchingBearing} from '../src/signal-lamp.js';
+const {convoyLosses}=elmModules.convoyWatch;
+const {copyPercent,lampLit,lampRange,matchingBearing}=elmModules.signalLamp;
 import {patrolNotices} from '../src/ui.js';
 import {objectiveState} from '../src/mission-panel.js';
 
@@ -16,6 +16,8 @@ test('lamp flashes the International Morse timing for SOS and leaves a seven-dot
  for(let i=0;i<expected.length*2;i++){
   m.elapsed=(i+.5)*dotSeconds;assert.equal(lampLit(m),expected[i%expected.length]==='1','dot '+i);
  }
+ assert.throws(()=>lampLit({estimate:{text:'SOS'}}),/elapsed/);
+ assert.throws(()=>lampLit({estimate:{text:7},elapsed:0}),/string/i);
  assert.equal(morseScript('E E').letters[1].start,8);
  assert.equal(morseScript('2').marks.map(v=>v.end-v.start).join(''),'11333');
 });

@@ -2,8 +2,7 @@ import {transmissionNotice} from './sonar-transmitters.ts';
 import {operatingFraction} from './equipment.ts';
 import {bottomCall, batteryCall} from './watch-warnings.ts';
 import {suspicionLabel} from './suspicion.ts';
-import {DAY_SECONDS, environmentAt} from './environment.ts';
-import {lampRange} from './signal-lamp.ts';
+import {DAY_SECONDS} from './environment.ts';
 import {signalHail, stationLamp} from './convoy-watch.ts';
 import {threats, etaText} from './torpedo-watch.ts';
 import {bearing, delta, distance} from './mechanics.ts';
@@ -36,7 +35,7 @@ export function patrolNotices(s: World, opticalActive: boolean, soundOn: boolean
   if (lamp && !lamp.delivered) {
     const sender = s.ships.find(v => v.id === lamp.estimate.sender);
     if (sender && !s.reports?.some(r => ['convoy-hail', 'allied-hail'].includes(r.id) && s.time - r.time < 18))
-      notices.push({id: 'signal-watch', text: signalHail(sender, lampRange(environmentAt(s)))});
+      notices.push({id: 'signal-watch', text: signalHail(s)});
   }
   const pin = s.convoy?.pin;
   if (pin && !s.reports.some(r => r.id === 'telegram-' + pin.number && s.time - r.time < 18)) {

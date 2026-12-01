@@ -11,6 +11,7 @@ import Sim.DroneOrders as DroneOrders
 import Sim.EarlyEnd as EarlyEnd
 import Sim.Environment as Environment
 import Sim.Extraction as Extraction
+import Sim.LampReadings as LampReadings
 import Sim.Operation as Operation
 import Sim.PageObjective as PageObjective
 import Sim.PatrolTick as PatrolTick
@@ -28,6 +29,11 @@ fields s =
 
 encode : World -> E.Value
 encode s =
+    let
+        environment : Environment.Environment
+        environment =
+            Environment.environmentAt (PatrolTick.sky s)
+    in
     E.object
         [ ( "tubes", tubeReadings s )
         , ( "extraction", extraction (Extraction.fromWorld s) )
@@ -36,7 +42,8 @@ encode s =
         , ( "operation", operation s )
         , ( "objective", PageObjective.encode s )
         , ( "pressure", E.object [ ( "depthLimit", E.float (Pressure.depthLimit s) ), ( "level", E.int (Pressure.pressureLevel s) ) ] )
-        , ( "recon", recon s )
+        , ( "recon", recon environment s )
+        , ( "lamp", LampReadings.encode environment s )
         ]
 
 
@@ -96,13 +103,9 @@ operation s =
         ]
 
 
-recon : World -> E.Value
-recon s =
+recon : Environment.Environment -> World -> E.Value
+recon environment s =
     let
-        environment : Environment.Environment
-        environment =
-            Environment.environmentAt (PatrolTick.sky s)
-
         panel : Recon.Panel
         panel =
             Recon.reconStatus environment.storm { time = s.time, depth = s.depth, recon = Just s.recon }

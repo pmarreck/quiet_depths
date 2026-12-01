@@ -10,7 +10,7 @@ import type {isOpponent} from './fleet-action.ts';
 import type {incidentalHull} from './carrier.ts';
 import type {TrafficPatrol, TrafficVessel} from './traffic-types.ts';
 import type {imagerClue, leaveClue, activeClue, searchClue} from './suspicion.ts';
-import type {updateConvoyRaid, updateLamp, updateAlliedWatch, resolveConvoyCharge, convoyLosses, validAlliedWatch} from './convoy-watch.ts';
+import type {ConvoyWorld} from './convoy-watch-types.ts';
 import type {HullContactPatrol} from './hull-contact-types.ts';
 import type {ReconWorld} from './recon-types.ts';
 import type {applyReconPacket} from './track-estimates.ts';
@@ -47,8 +47,7 @@ interface SimFields {
 type Slices = [
   Patrol,
   PatrolLayout, Boat, Slice<typeof recordWake>, HunterPatrol, TrafficPatrol, Slice<typeof imagerClue>, Slice<typeof leaveClue>, Slice<typeof activeClue>,
-  Slice<typeof searchClue>, Slice<typeof updateConvoyRaid>, Slice<typeof updateLamp>, Slice<typeof updateAlliedWatch>,
-  Slice<typeof resolveConvoyCharge>, Slice<typeof convoyLosses>, Slice<typeof validAlliedWatch>, HullContactPatrol,
+  Slice<typeof searchClue>, ConvoyWorld, HullContactPatrol,
   ReconWorld, Slice<typeof applyReconPacket>, CombatWorld,
   Slice<typeof updateAcoustics>, TrackingListener,
   Slice<typeof observeTorpedo>, Slice<typeof activeVolleys>, Slice<typeof photoArchive>, Slice<typeof scopeWashed>,
