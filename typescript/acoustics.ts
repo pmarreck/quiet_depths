@@ -1,5 +1,4 @@
 // Mirrored in elm/Sim/Acoustics.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.
-import {reportInvalidNumber} from './invalid-numbers.ts';
 import {exp} from './sim-math.ts';
 // Constant-speed, flat-interface approximation. Typical speeds: NOAA,
 // https://oceanservice.noaa.gov/facts/sound.html . Not a full ocean acoustic model.
@@ -13,7 +12,7 @@ type Perceived = {distance: number; delay: number; pan: number; gain: number; cu
 export interface Sound extends Source {
   id: number; time: number; power: number; heard: boolean; heardAt?: number; perceived?: Perceived; own?: boolean; [key: string]: unknown;
 }
-type Patrol = Listener & {time: number; soundSequence: number; acoustics: Sound[]};
+export type AcousticsPatrol = Listener & {time: number; soundSequence: number; acoustics: Sound[]};
 
 export function airWaterPath(horizontal: number, airHeight: number, waterDepth: number): number {
   const r = Math.abs(horizontal), h = Math.max(0, airHeight), d = Math.max(0, waterDepth);
@@ -69,27 +68,4 @@ export function aircraftSound(plane: {x: number; y: number; altitude?: number; s
   const depth = Math.max(0, listener.depth || 0), under = depth > 1, distance = Math.hypot(plane.x - listener.x, plane.y - listener.y, (plane.altitude || 0) + depth);
   return {distance, gain: plane.hull <= 0 || distance > 6000 ? 0 : .28 / (1 + (distance / 500) ** 1.5) * (under ? .35 * exp(-depth / 90) : 1),
     pan: spatialPan(plane, listener), cutoff: under ? Math.max(90, 700 / (1 + depth / 25)) : 2200, frequency: 68 + (plane.speed || 0) * .35, bladeRate: 12};
-}
-
-export function emitSound(s: Patrol, data: Source & Record<string, unknown>): Sound {
-  if (data.power !== undefined && !(Number.isFinite(data.power) && (data.power as number) >= 0)) reportInvalidNumber('emitSound power', data.power as number);
-  const source: Sound = {id: s.soundSequence++, time: s.time, power: 1, heard: false, ...data};
-  s.acoustics.push(source);
-  return source;
-}
-
-export function launchNoise(s: Patrol, launcher: {x: number; y: number; depth?: number}, own = false): void {
-  emitSound(s, {type: 'launch', x: launcher.x, y: launcher.y, depth: launcher.depth ?? 0, power: .75, own});
-}
-
-export function updateAcoustics(s: Patrol, onBlast?: (source: Sound, distance: number) => void, onReceipt?: (source: Sound) => void): void {
-  for (const source of s.acoustics) {
-    if (source.heard || s.time - source.time < propagationTime(source, s)) continue;
-    source.heard = true; source.heardAt = s.time;
-    const perceived = source.perceived = perceivedSound(source, s);
-    if (perceived.gain >= .002) onReceipt?.(source);
-    if (source.type === 'blast') onBlast?.(source, perceived.distance);
-  }
-  // Retain enough history to resume without replaying old sounds; bound storage.
-  s.acoustics = s.acoustics.filter(e => s.time - e.time < 120).slice(-96);
 }

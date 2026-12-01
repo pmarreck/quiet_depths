@@ -1,5 +1,4 @@
 import {test} from 'node:test';
-import assert from 'node:assert/strict';
 import * as ts from '../src/acoustics.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
@@ -38,33 +37,4 @@ test('Elm propagation, pan and perceived loudness match the TypeScript for every
   sameResults(await elm('acoustics.propagationTime', cases), cases.map(([s, l]) => ts.propagationTime(s, l)));
   sameResults(await elm('acoustics.spatialPan', cases), cases.map(([s, l]) => ts.spatialPan(s, l)));
   sameResults(await elm('acoustics.perceivedSound', cases), cases.map(([s, l]) => ts.perceivedSound(s, l)));
-});
-
-test('the Elm acoustics hear, record and forget sounds in the TypeScript order', async () => {
-  const random = seeded(33), cases = [];
-  for (let i = 0; i < 120; i++) {
-    const now = 100 + random() * 200, count = Math.floor(random() * 140), sounds = Array.from({length: count}, (_, j) => {
-      const s = source(random, j + 1);
-      s.time = now - random() * 180;
-      if (random() < .2) {s.heard = true; s.heardAt = s.time + 1;}
-      return s;
-    });
-    cases.push([now, listener(random), sounds]);
-  }
-  // Boundaries random inputs never reach: a sound at the listener with a gain
-  // of exactly 0.002, one just under it, and sounds exactly 120 s old.
-  const here = {x: 10, y: 20, depth: 30, heading: 0}, at = (id, time, power) => ({id, time, type: 'sweep', x: 10, y: 20, depth: 30, power, heard: false});
-  cases.push([250, here, [at(1, 250, .002), at(2, 250, .0019999), at(3, 130, 1), at(4, 130.0000001, 1), {...at(5, 130, 1), heard: true, heardAt: 131}]]);
-  // Ticks where every sound is heard: settled at 96, one too many, and one sound
-  // exactly 120 s old, each against the full update's result.
-  const settled = count => Array.from({length: count}, (_, j) => ({...at(j + 1, 200 + j * .1, 1), heard: true, heardAt: 201}));
-  cases.push([250, here, settled(96)], [250, here, settled(97)], [250, here, [...settled(40), {...at(41, 130, 1), heard: true, heardAt: 131}]], [250, here, []]);
-  const expected = cases.map(([now, l, sounds]) => {
-    const s = {...l, time: now, soundSequence: 0, acoustics: structuredClone(sounds)}, events = [];
-    ts.updateAcoustics(s, (source, distance) => events.push(['blast', source.id, distance]), source => events.push(['received', source.id]));
-    return {sounds: s.acoustics, events};
-  });
-  assert.ok(expected.some(r => r.sounds.length === 96), 'the corpus reaches the 96-sound limit');
-  assert.ok(expected.some(r => r.events.some(e => e[0] === 'blast')), 'the corpus hears a blast');
-  sameResults(await elm('acoustics.update', cases), expected);
 });

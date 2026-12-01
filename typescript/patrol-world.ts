@@ -9,15 +9,15 @@ import type {HunterPatrol, Hunter} from './hunter-types.ts';
 import type {isOpponent} from './fleet-action.ts';
 import type {CarrierVessel} from './carrier-types.ts';
 import type {TrafficPatrol, TrafficVessel} from './traffic-types.ts';
-import type {imagerClue, leaveClue, activeClue, searchClue} from './suspicion.ts';
+import type {SuspicionPatrol, SuspicionWatch} from './suspicion.ts';
 import type {ConvoyWorld} from './convoy-watch-types.ts';
 import type {HullContactPatrol} from './hull-contact-types.ts';
 import type {ReconWorld} from './recon-types.ts';
 import type {ReconPacketPatrol} from './track-estimates.ts';
 import type {CombatWorld} from './combat-types.ts';
-import type {updateAcoustics} from './acoustics.ts';
+import type {AcousticsPatrol} from './acoustics.ts';
 import type {TrackingListener} from './tracking-types.ts';
-import type {observeTorpedo} from './torpedo-watch.ts';
+import type {Watch as TorpedoWatch} from './torpedo-watch.ts';
 import type {activeVolleys} from './fleet-action.ts';
 import type {photoArchive} from './photos.ts';
 import type {scopeWashed} from './environment.ts';
@@ -46,17 +46,15 @@ interface SimFields {
 }
 type Slices = [
   Patrol,
-  PatrolLayout, Boat, Slice<typeof recordWake>, HunterPatrol, TrafficPatrol, Slice<typeof imagerClue>, Slice<typeof leaveClue>, Slice<typeof activeClue>,
-  Slice<typeof searchClue>, ConvoyWorld, HullContactPatrol,
+  PatrolLayout, Boat, Slice<typeof recordWake>, HunterPatrol, TrafficPatrol, SuspicionPatrol, ConvoyWorld, HullContactPatrol,
   ReconWorld, ReconPacketPatrol, CombatWorld,
-  Slice<typeof updateAcoustics>, TrackingListener,
-  Slice<typeof observeTorpedo>, Slice<typeof activeVolleys>, Slice<typeof photoArchive>, Slice<typeof scopeWashed>,
+  AcousticsPatrol, TrackingListener,
+  TorpedoWatch, Slice<typeof activeVolleys>, Slice<typeof photoArchive>, Slice<typeof scopeWashed>,
   WreckListener,
 ];
-type Vessel<F extends (...args: never[]) => unknown> = NonNullable<Parameters<F>[1]>;
 // Functions the simulation hands a single vessel, by the vessel parameter they declare.
 type VesselSlices = [
-  Hunter, TrafficVessel, Vessel<typeof imagerClue>, Vessel<typeof leaveClue>, Vessel<typeof activeClue>, Vessel<typeof searchClue>,
+  Hunter, TrafficVessel, SuspicionWatch,
   Parameters<typeof isOpponent>[0], CarrierVessel,
 ];
 type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never;
