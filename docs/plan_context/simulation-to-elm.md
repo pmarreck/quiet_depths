@@ -3561,3 +3561,29 @@ formatting/review pass. No new growth axis is needed for this fixed-size record.
 The full ./test passes 874 Node tests and all eight browser checks, with
 strict TypeScript and Elm formatting/review clean. The generated source
 matches the independently built Nix catalog. Implementation: d2fbfd2.
+
+## ROV status readings from the worker
+
+Worker snapshots now include deployment state, three-dimensional range,
+available return speed, closing-speed and pickup eligibility, and warning text.
+The TypeScript page reads a copied status record; the rule and return-speed
+copies are retired. Elm's existing mode serializer and status encoder serve
+both the worker projection and narrow rule harness.
+
+Both worker transports match 600 answers captured from the unchanged
+TypeScript at 80f43cf, including 120 vertical-offset cases, all four modes,
+propulsion thresholds, signed boat speeds, pickup and link boundaries, and all
+six warning categories. Numeric answers use a relative tolerance. Held launch
+and recall replies preserve the previous reading until delivery, and each tick
+matches the canonical rule. Malformed fields preserve the last valid cache,
+returned objects are isolated, and optional-mobility behavior remains tested.
+The prior input and output types pass a compiler equality check with an
+omission control.
+
+Hull attachment and surfaced geometry retain their TypeScript/Elm comparisons.
+Tether painting checks the recorded actor mode, so partial replay pictures do
+not need complete patrol readings. Existing ROV recovery assertions now call
+the qualified Elm rule. No new growth axis is needed for the fixed-size status.
+
+The full ./test passes 880 Node tests and all eight browser checks, including
+strict TypeScript and Elm formatting/review. Implementation: f0f844b.
