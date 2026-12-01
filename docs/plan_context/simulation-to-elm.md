@@ -3186,3 +3186,8 @@ still names the exact eligible observation and records this standing approval
 as its reason. Keep measurement validity, correctness, leak checks, declared
 growth bounds and independent controls as acceptance gates; do not manufacture
 measurements or bypass a failed check to initialize a baseline.
+
+The corrected full ./test gate passes 836 Node tests and all eight browser
+checks, including the strict catalog identity assertion against emitted modules.
+Strict TypeScript, Elm formatting/review and mutation-target validation are
+clean. Implementation: 400bf30.

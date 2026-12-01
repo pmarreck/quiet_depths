@@ -8,15 +8,16 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 - [x] Qualify linear extraction-reading work over independent ship and photograph axes; the deterministic tests and quadratic control pass, and full ./test passes 842 Node tests and all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Extraction reading growth"; done 2026-11-30 17:12 EST).
 - [x] Accept the two extraction-reading anchors after your answer "Approve both baselines"; fresh ship and photograph runs pass their declared and historical bounds (context: docs/plan_context/simulation-to-elm.md, "Extraction reading growth"; done 2026-11-30 18:06 EST).
-- [x] Approve the firing-bearing performance anchor? Answer: Approved, with standing preapproval for all measured baselines; the exact anchor is accepted and a fresh run passes declared and historical bounds (context: docs/plan_context/simulation-to-elm.md, "Weapon readings from the worker"; done 2026-11-30 19:32 EST).
+- [x] Approve the firing-bearing performance anchor? Answer: Approved, with standing preapproval for all measured baselines; the exact anchor is accepted and a fresh run passes declared and historical bounds (context: docs/plan_context/simulation-to-elm.md, "Weapon readings from the worker"; done 2026-11-30 19:32 EST; commit 400bf30).
 
 
 ## Playtest fixes (owner feedback 2026-11-27)
 
-- [x] Stopping a play recording leaves the worker running, including a recorded call already in flight; four regressions fail before the fix and pass afterward, and an active recorder still rejects unsolicited reports (context: docs/plan_context/simulation-to-elm.md, "Extraction readings from the worker"; done 2026-11-30 16:52 EST).
 
 
 ## Elm migration
+
+- [x] Read mission-objective text and progress from worker snapshots; retire the TypeScript survey engine, preserve public catalog identity and existing gameplay assertions, and pass 836 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Objective panel readings from the worker"; done 2026-11-30 19:38 EST; commit 400bf30).
 
 - [x] Read pressure and reconnaissance status and footprint from worker snapshots; retire their TypeScript engines, preserve all gameplay assertions, and pass 832 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Pressure and reconnaissance readings from the worker"; done 2026-11-30 19:20 EST; commit 3e4f3ff).
 
