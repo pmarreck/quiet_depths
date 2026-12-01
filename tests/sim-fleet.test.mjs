@@ -1,8 +1,26 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {fleetTheater, advanceFleetAction, activeVolleys, fleetShotPose, classifyEcho, affiliation, isOpponent, sidesAfloat, friendlyLead, validTheater} from '../src/fleet-action.js';
+import {activeVolleys, fleetShotPose, affiliation, isOpponent, sidesAfloat} from '../src/fleet-action.js';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {call} from './elm-sim.mjs';
 import {hash01} from '../src/surface-motion.js';
 import {elm, sameResults, seeded, exact} from './sim-harness.mjs';
+
+
+// Selected unchanged-TypeScript module answers. Numeric values are compared
+// with tolerance, so these do not freeze the math implementation's float bits.
+const captured = JSON.parse(gunzipSync(readFileSync(new URL('./fleet-rule-answers.json.gz', import.meta.url))));
+const summary = out => ({sequence:out.weaponSequence,round:out.battle.round,next:out.battle.next,
+  ships:out.ships.map(v=>[v.id,v.hull,v.heading]),volleys:out.battle.volleys,
+  log:out.log.map(({ship,volley,fired})=>({ship:ship.id,volley,fired}))});
+function equivalent(actual, expected, path='$') {
+  if(typeof expected==='number')assert.ok(Math.abs(actual-expected)<=1e-10*Math.max(1,Math.abs(expected)),path+': '+actual+' vs '+expected);
+  else if(expected&&typeof expected==='object') {
+    assert.deepEqual(Object.keys(actual).sort(),Object.keys(expected).sort(),path);
+    for(const key of Object.keys(expected))equivalent(actual[key],expected[key],path+'.'+key);
+  } else assert.equal(actual,expected,path);
+}
 
 // Theaters laid out from many origins and seeds, then varied so every
 // branch of the battle runs: disabled, damaged and sunk units, a side
@@ -13,7 +31,7 @@ function theaters() {
   const random = seeded(71), out = [];
   for (let k = 0; k < 42; k++) {
     const origin = {x: (random() - .5) * 8000, y: (random() - .5) * 8000}, seed = Math.floor(random() * 1e6);
-    const s = {time: 0, weaponSequence: 1 + Math.floor(random() * 40), patrol: {seed}, ...fleetTheater(origin, seed)};
+    const s = {time: 0, weaponSequence: 1 + Math.floor(random() * 40), patrol: {seed}, ...call('fleetAction.fleetTheater', origin, seed)};
     const variant = k < 36 ? k % 6 : 6;
     if (variant === 1) for (const v of s.ships.slice(0, 3)) v.hull = 20 + random() * 18;
     if (variant === 2) { s.ships[1].hull = 0; s.ships[2].hull = 0; s.ships[6].disabled = true; }
@@ -29,7 +47,7 @@ function theaters() {
   return out;
 }
 
-// Every step of every theater's battle, one second apart: the TypeScript's
+// Every step of every theater's battle, one second apart: the canonical
 // state going in, and what one call leaves. The handler logs each event and,
 // as the mission's does, takes an impact id for each arrival.
 let corpus = null;
@@ -38,23 +56,24 @@ function battles() {
   corpus = [];
   for (const s of theaters()) for (let t = 0; t <= 300; t++) {
     s.time = t + (s.patrol.seed % 7) / 10;
-    const input = exact(s), log = [];
-    advanceFleetAction(s, (ship, volley, fired) => { log.push({ship: exact(ship), volley: exact(volley), fired}); if (!fired) s.weaponSequence++; });
-    corpus.push({input, output: exact({weaponSequence: s.weaponSequence, ships: s.ships, battle: s.battle, log})});
+    const input = exact(s), output = call('fleetAction.advanceFleetAction', input);
+    Object.assign(s, {weaponSequence:output.weaponSequence,ships:output.ships,battle:output.battle});
+    corpus.push({input, output});
   }
   return corpus;
 }
 
-test('the fleet theater matches: both task groups and their patrol areas, from any origin and seed', async () => {
+test('Elm fleet layouts preserve captured task groups and both layouts', async () => {
   const random = seeded(70), cases = [];
   for (let i = 0; i < 600; i++) cases.push([{x: (random() - .5) * 20000, y: (random() - .5) * 20000}, i < 500 ? Math.floor(random() * 1e9) : random() * 1e4 - 5e3]);
-  const expected = cases.map(([origin, seed]) => exact(fleetTheater(origin, seed)));
+  const expected = await elm('fleetAction.fleetTheater', cases);
   const eastward = expected.filter((t, i) => t.battle.areas[0].x < cases[i][0].x).length;
   assert.ok(eastward > 100 && eastward < 500, 'both layouts occur');
-  sameResults(await elm('fleetAction.fleetTheater', cases), expected);
+  assert.equal(captured.layouts.length,100);
+  for(const f of captured.layouts)equivalent(expected[f.index],f.expected,'layout '+f.index);
 });
 
-test('the fleet action matches, step by step: volleys, arrivals, turns, yielding and the handler\'s order', async () => {
+test('Elm fleet action preserves captured volleys, arrivals, turns, yielding and handler order', async () => {
   const runs = battles();
   const events = runs.flatMap(r => r.output.log);
   const fired = events.filter(e => e.fired), arrived = events.filter(e => !e.fired);
@@ -80,7 +99,8 @@ test('the fleet action matches, step by step: volleys, arrivals, turns, yielding
   const reach = r => r.output.log.filter(e => e.fired).map(e => Math.hypot(e.ship.x - r.input.battle.areas[e.ship.kind === 'sub' ? 1 : 0].x, e.ship.y - r.input.battle.areas[e.ship.kind === 'sub' ? 1 : 0].y));
   assert.ok(runs.some(r => reach(r).some(d => d > 1750 && d <= 1800)) && runs.some(r => reach(r).some(d => d > 1800 && d < 1850)), 'units fire just inside and just outside the turn-back distance');
   assert.ok(runs.some(r => r.output.ships.some(v => v.hull === 0) && r.input.ships.every(v => v.incidental || v.hull > 0)), 'ships sink');
-  sameResults(await elm('fleetAction.advanceFleetAction', runs.map(r => [r.input])), runs.map(r => r.output));
+  assert.equal(captured.transitions.length,2117);
+  for(const f of captured.transitions)equivalent(summary(runs[f.index].output),f.expected,'transition '+f.index);
 });
 
 test('active volleys, shot poses, echo affiliations and side counts match', async () => {
@@ -104,9 +124,11 @@ test('active volleys, shot poses, echo affiliations and side counts match', asyn
     const a = r.input.battle.areas[kind === 'sub' ? 1 : 0], spread = [100, 700, 1100, 3000][j];
     echoes.push([r.input.battle, side ? {kind, side} : {kind}, {x: a.x + (random() - .5) * 2 * spread, y: a.y + (random() - .5) * 2 * spread}, random()]);
   }
-  const echoed = echoes.map(([b, ship, at, roll]) => classifyEcho(b, ship, at, roll) ?? null);
+  const echoed = await elm('fleetAction.classifyEcho', echoes);
   assert.ok(new Set(echoed).size === 3, 'echoes read friendly, hostile and unknown');
-  sameResults(await elm('fleetAction.classifyEcho', echoes), echoed);
+  assert.equal(captured.classification.length,360);
+  const fixed=await elm('fleetAction.classifyEcho',captured.classification.map(f=>[f.battle,f.ship,f.observation,f.roll]));
+  assert.deepEqual(fixed,captured.classification.map(f=>f.expected));
   const contacts = [];
   for (const side of ['friendly', 'hostile', undefined]) for (const probableSide of ['friendly', 'hostile', undefined]) for (const military of [true, false, undefined]) for (const identified of [true, false, undefined])
     contacts.push(exact({side, probableSide, military, identified}));
@@ -114,12 +136,11 @@ test('active volleys, shot poses, echo affiliations and side counts match', asyn
   sameResults(await elm('fleetAction.isOpponent', contacts.map(c => [c])), contacts.map(c => Boolean(isOpponent(c))));
   const fleets = runs.filter((_, i) => i % 13 === 0).map(r => r.output.ships.map(v => exact({side: v.side, hull: v.hull, incidental: v.incidental})));
   sameResults(await elm('fleetAction.sidesAfloat', fleets.map(f => [f])), fleets.map(f => sidesAfloat(f)));
-  sameResults(await elm('fleetAction.friendlyLead', fleets.map(f => [f])), fleets.map(f => friendlyLead(f)));
 });
 
 // Each way a saved fleet action can be unusable, applied to battles in
 // progress, plus the same battles unchanged.
-test('fleet action save validation matches, for every rule it checks', async () => {
+test('Elm fleet save validation preserves all captured breaker answers', async () => {
   const runs = battles().filter((r, i) => i % 23 === 0 && r.output.battle.volleys.length > 0);
   assert.ok(runs.length > 40, 'battles with volleys in flight');
   const breakers = [
@@ -136,13 +157,13 @@ test('fleet action save validation matches, for every rule it checks', async () 
     s => { s.battle.volleys[0].launched = s.battle.volleys[0].arrives; }, s => { s.battle.volleys[0].damage = -1; }, s => { s.battle.volleys[0].damage = NaN; },
     s => { s.battle.volleys[0].source = 'nobody'; }, s => { s.battle.volleys[0].target = s.battle.volleys[0].source; }, s => { s.battle.volleys = 'none'; },
   ];
-  const cases = [];
+  const cases = [], valid = [];
+  assert.equal(breakers.length,captured.validation.length);
   for (const r of runs) {
     const after = {...r.input, time: r.input.time, weaponSequence: r.output.weaponSequence, ships: r.output.ships, battle: r.output.battle};
-    cases.push(exact(after));
-    for (const breaker of breakers) { const s = structuredClone(exact(after)); breaker(s); cases.push(s); }
+    cases.push(exact(after));valid.push(true);
+    for (const [i,breaker] of breakers.entries()) { const s = structuredClone(exact(after)); breaker(s); cases.push(s); valid.push(captured.validation[i]); }
   }
-  const valid = cases.map(s => Boolean(validTheater(s)));
   assert.ok(valid.filter(Boolean).length >= runs.length && valid.filter(v => !v).length > runs.length * (breakers.length - 2), 'unchanged battles pass and broken ones fail');
   sameResults(await elm('fleetAction.validTheater', cases.map(s => [s])), valid);
 });

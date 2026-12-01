@@ -24,7 +24,7 @@ import type {scopeWashed} from './environment.ts';
 import type {WreckListener} from './patrol-report-types.ts';
 import type {Transmitters} from './sonar-transmitters.ts';
 import type {WatchWarnings} from './watch-warnings.ts';
-import type {fleetTheater} from './fleet-action.ts';
+import type {Battle} from './fleet-action.ts';
 
 interface SearchArea {x: number; y: number; radius: number; targets: string[]; recognized: string[]; located: boolean; activeSeconds: number; protectedTime: number}
 interface PatrolLayout {
@@ -40,7 +40,7 @@ interface SimFields {
   version: number; phase: string; pingAge: number; pingCooldown: number; photoCooldown: number; decoys: number; alert: number;
   scopeAngle: number; scopeSteerBearing: number | null; towerAngle: number; towerPitch: number; lightning: Strike[]; nextLightningAt: number; nextId: number;
   imagers: Transmitters; soundBearings: {x: number; y: number; bearing: number; time: number; kind: string}[]; watchWarnings?: WatchWarnings;
-  imagingTime?: number; shock: number; reconArchivedSequence: number; photoSequence: number; battle?: ReturnType<typeof fleetTheater>['battle'];
+  imagingTime?: number; shock: number; reconArchivedSequence: number; photoSequence: number; battle?: Battle;
   newYearWatch?: number; captain?: string; patrolId?: string; route: ({x: number; y: number; radius?: number}) | null;
   noisemaker?: {x: number; y: number; depth: number; heading: number; speed: number; time: number};
 }
