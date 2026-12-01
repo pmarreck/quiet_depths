@@ -135,11 +135,13 @@
             echo "Regenerate typescript/environment-catalog.ts with elm/ExportEnvironment.elm and scripts/export-environment.mjs" >&2
             exit 1
           }
+          node scripts/elm-port-types.mjs --check
           ln -s ${threeTypes}/node_modules node_modules
           tsc --project tsconfig.json --noEmit false --outDir "$TMPDIR/typed-game"
           tsc --project tsconfig.worker.json --noEmit false --outDir "$TMPDIR/typed-worker"
           cp "$TMPDIR/typed-game/"*.js src/
           elm make elm/MissionPicker.elm elm/SonarTabs.elm elm/EngineTelegraph.elm elm/HelmCompass.elm elm/HelmPropulsion.elm elm/HelmAxis.elm elm/Soundings.elm elm/BoatCondition.elm elm/DroneBay.elm elm/StationStrip.elm elm/HelmCaption.elm elm/CaptainsLog.elm elm/MissionBlock.elm elm/OperationCard.elm elm/FooterStatus.elm elm/ResourcePanel.elm elm/TorpedoControl.elm elm/GunControl.elm elm/ContactsPanel.elm elm/ViewHeader.elm elm/ViewHints.elm elm/TimeControls.elm elm/RedBeacon.elm elm/StatusTicker.elm elm/PressureWarning.elm elm/Toast.elm elm/MobileVitals.elm elm/MobileHelm.elm elm/MobileFooter.elm elm/MobileBoatActions.elm elm/PatrolReport.elm elm/WatchStrip.elm elm/PeriscopeTools.elm elm/SonarTools.elm elm/RovTools.elm elm/GunTools.elm elm/ChartTools.elm elm/OrderSheet.elm elm/SettingsPanel.elm elm/SoundToggle.elm elm/SeedEntry.elm elm/CaptainEntry.elm elm/CurrentPatrol.elm elm/TransferPrompt.elm elm/OrbitTools.elm elm/ReconPanel.elm elm/PhotoGallery.elm elm/PhotoDialog.elm elm/StatusLines.elm elm/PingButton.elm elm/EndMission.elm --optimize --output=mission-picker.js
+          node scripts/check-elm-port-surface.mjs mission-picker.js
           node scripts/build-sim-worker.mjs sim-worker.js
           runHook postBuild
         '';

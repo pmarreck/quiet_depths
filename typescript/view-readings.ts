@@ -1,3 +1,4 @@
+import type {ViewHeader_Reading,ViewHints_Reading,WatchStrip_Reading} from './elm-ports.ts';
 // View wording and display geometry extracted from app.js's updateUI. The
 // worker supplies rules; these functions assemble the Elm views' readings.
 import {stationLamp} from './convoy-watch.ts';
@@ -12,7 +13,7 @@ export interface ViewContext {
  view:string;active:boolean;optical:boolean;paused:boolean;zoom:number;look:number;
  chart:{zoom:number;follow:boolean};archived:number;instrument:string;
 }
-export function viewHeaderReading(s:World,c:ViewContext){
+export function viewHeaderReading(s:World,c:ViewContext):ViewHeader_Reading{
  const {view,active,optical,paused,zoom,look,chart,archived}=c,drone=view==='drone';
  const labels:Record<Station,[string,string]>={
   photos:['PHOTOGRAPHIC EVIDENCE',archived+' ARCHIVED EXPOSURES'],
@@ -32,11 +33,11 @@ export function viewHeaderReading(s:World,c:ViewContext){
   bowShown:view==='scope'&&active,bearings:`BOW ${deg(s.heading)}° · VIEW ${deg(scopeBearing(s))}°`,relative:`${Math.abs(rel).toFixed(0)}° ${rel<0?'PORT':'STARBOARD'}`,turning:s.scopeSteerBearing!==null,
   compassShown:optical&&active,marks:[-2,-1,0,1,2].map(i=>deg(look+i*(drone?15:7.5/zoom))),look:deg(look)+'° TRUE'};
 }
-export function viewHintsReading(s:World,env:Environment,c:ViewContext){
+export function viewHintsReading(s:World,env:Environment,c:ViewContext):ViewHints_Reading{
  const {view,active,chart,archived,instrument}=c,drone=view==='drone',v=s.drone;
  const hint=stationHint(view,active,archived);
  const range=drone?(active?`HDG ${deg(v.heading)}° · ${v.speed.toFixed(1)} KN · ${v.depth.toFixed(0)} M`:''):view==='chart'?`ZOOM ${chart.zoom.toFixed(1)}×`:'VISIBILITY '+(env.opticalRange/1000).toFixed(1)+' KM';
  return view==='sonar'&&instrument!=='bearings'?{hint:instrument==='scribbler'?'Seafloor strip · newest returns at the top':'Forward sweep · elevation increases upward',range:''}:{hint,range};
 }
 export const shipClock=(hour:number):string=>new Date(Math.floor(hour*3600)*1000).toISOString().slice(11,16).replace(':','');
-export function watchReading(s:Pick<World,'time'>,env:Pick<Environment,'date'>,clock:string,limit:number){return {time:env.date+' '+clock+'Z',elapsed:logTime(s.time),limit:limit+' m'};}
+export function watchReading(s:Pick<World,'time'>,env:Pick<Environment,'date'>,clock:string,limit:number):WatchStrip_Reading{return {time:env.date+' '+clock+'Z',elapsed:logTime(s.time),limit:limit+' m'};}
