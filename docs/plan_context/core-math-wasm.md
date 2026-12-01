@@ -472,6 +472,9 @@ errors and world digests across 17 recordings in Node 24.22.1, Chromium
 build's trace hash on every recording. There were no shared-math command
 errors. The narrower five-kernel provider also agreed across those runtimes,
 and the expanded provider changed results on 14 of the 17 recordings.
+The selective build subsequently matched all 25,080 calls and final world
+digests in Linux WebKitGTK 2.54.2 using MiniBrowser. Safari on Apple
+hardware still needs a check.
 Synthetic diesel-assist, fuel-leak, fuel-fire and deep-dive cases matched
 between the two builds and included 92 calls to `cbrt` and 60 to `expm1`.
 The selective build preserved all 472 frozen lamp readings, including 20
