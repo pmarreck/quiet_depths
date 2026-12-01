@@ -8,6 +8,8 @@ module Sim.Finite exposing
     , below
     , bounded
     , cosine
+    , divide
+    , divisor
     , fromFloat
     , hypot3
     , larger
@@ -243,6 +245,27 @@ nonZero (Finite v) =
 
     else
         Just (NonZero v)
+
+
+{-| Check a Float before it becomes a divisor. Ordinary arithmetic can stay
+on Float while zero or an invalid domain still requires a caller decision.
+-}
+divisor : Float -> Maybe NonZero
+divisor raw =
+    case settle (fromFloat raw) of
+        Within v ->
+            nonZero v
+
+        _ ->
+            Nothing
+
+
+{-| A partial division whose result must be handled immediately. It cannot
+be used as a Float or carry a saturation into later arithmetic unnoticed.
+-}
+divide : Float -> NonZero -> Settled
+divide numerator denominator =
+    settle (over (fromFloat numerator) denominator)
 
 
 {-| Check a square-root input without wrapping ordinary arithmetic. Invalid

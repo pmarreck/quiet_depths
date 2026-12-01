@@ -40,6 +40,7 @@ converted =
     [ [ "Sim", "CombatGeometry" ]
     , [ "Sim", "HunterReports" ]
     , [ "Sim", "SavedNumbers" ]
+    , [ "Sim", "TorpedoRun" ]
     ]
 
 

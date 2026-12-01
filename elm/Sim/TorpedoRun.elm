@@ -8,6 +8,7 @@ strikes once armed. Its wake is kept for 40 seconds.
 -}
 
 import Sim.CombatGeometry as Geometry
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.Ordnance exposing (Aloft)
@@ -39,9 +40,23 @@ updateTorpedoes dt start =
 run : Float -> Torpedo -> Firing s p n -> ( Torpedo, Firing s p n )
 run dt p0 s0 =
     let
+        remainingFlight : Float
+        remainingFlight =
+            case F.divisor Torpedo.torpedoSpeed of
+                Just speed ->
+                    case F.divide (M.max 0 (p0.runLimit - p0.traveled)) speed of
+                        F.Within value ->
+                            F.value value
+
+                        _ ->
+                            0
+
+                Nothing ->
+                    0
+
         flight : Float
         flight =
-            M.min dt (M.min (M.max 0 (Torpedo.torpedoLife - p0.age)) (M.max 0 (p0.runLimit - p0.traveled) / Torpedo.torpedoSpeed))
+            M.min dt (M.min (M.max 0 (Torpedo.torpedoLife - p0.age)) remainingFlight)
 
         travel : Float
         travel =
@@ -92,10 +107,6 @@ that would overshoot the course's depth this moment stops at it.
 move : Float -> Float -> Course -> Torpedo -> Torpedo
 move flight travel course p =
     let
-        heading : Float
-        heading =
-            Geometry.wrap (p.heading + M.clamp (negate flight * 10) (flight * 10) (Mechanics.delta course.heading p.heading))
-
         drop : Float
         drop =
             course.depth - p.depth
@@ -124,22 +135,38 @@ move flight travel course p =
             else
                 depthStep
 
-        horizontal : Float
-        horizontal =
-            sqrt (travel ^ 2 - dz ^ 2)
+        horizontalResult : Maybe F.Finite
+        horizontalResult =
+            F.nonNegative (travel * travel - dz * dz) |> Maybe.map F.squareRoot
     in
-    { p
-        | heading = heading
-        , pitch =
-            if M.isZero dz then
-                0
+    case horizontalResult of
+        Nothing ->
+            -- An invalid movement must not put invalid coordinates into the
+            -- projectile. Keep its last position for this moment.
+            p
 
-            else
-                atan2 (negate dz) horizontal
-        , depth = p.depth + dz
-        , x = p.x + sin (Mechanics.rad heading) * horizontal
-        , y = p.y + cos (Mechanics.rad heading) * horizontal
-    }
+        Just checked ->
+            let
+                heading : Float
+                heading =
+                    Geometry.wrap (p.heading + M.clamp (negate flight * 10) (flight * 10) (Mechanics.delta course.heading p.heading))
+
+                horizontal : Float
+                horizontal =
+                    F.value checked
+            in
+            { p
+                | heading = heading
+                , pitch =
+                    if M.isZero dz then
+                        0
+
+                    else
+                        atan2 (negate dz) horizontal
+                , depth = p.depth + dz
+                , x = p.x + sin (Mechanics.rad heading) * horizontal
+                , y = p.y + cos (Mechanics.rad heading) * horizontal
+            }
 
 
 {-| A torpedo that passes through the decoy it followed resumes its search at

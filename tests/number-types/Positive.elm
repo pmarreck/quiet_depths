@@ -30,7 +30,12 @@ main =
 
 settled : F.Pending -> E.Value
 settled pending =
-    case F.settle pending of
+    settledResult (F.settle pending)
+
+
+settledResult : F.Settled -> E.Value
+settledResult outcome =
+    case outcome of
         Within value ->
             E.object [ ( "kind", E.string "within" ), ( "value", E.float (F.value value) ) ]
 
@@ -49,6 +54,16 @@ quotient numerator denominator =
 
         Just divisor ->
             settled (F.over numerator divisor)
+
+
+division : Float -> Float -> E.Value
+division numerator denominator =
+    case F.divisor denominator of
+        Nothing ->
+            E.object [ ( "kind", E.string "invalid" ) ]
+
+        Just checked ->
+            settledResult (F.divide numerator checked)
 
 
 maybeNumber : Maybe Float -> E.Value
@@ -187,4 +202,19 @@ report =
         , ( "roots", E.list root [ 0, negate 0, 0.25, 1, 4, 9, 2.2250738585072014e-308, 5.0e-324, 1.0e308 ] )
         , ( "rejectedRoots", E.list (F.nonNegative >> (==) Nothing >> E.bool) [ -1, -2.2250738585072014e-308, -5.0e-324, 1.7976931348623157e308, -1.7976931348623157e308, 1 / 0, -1 / 0, 0 / 0 ] )
         , ( "scatter", E.list scatter (List.range 0 4095) )
+        , ( "divisions"
+          , E.list identity
+                [ division 6 2
+                , division 6 -2
+                , division 0 -2
+                , division 1 0
+                , division 1 (1 / 0)
+                , division 1 (0 / 0)
+                , division 1 1.7976931348623157e308
+                , division 1.0e308 2.2250738585072014e-308
+                , division 2.2250738585072014e-308 2
+                , division -2.2250738585072014e-308 2
+                , division (0 / 0) 1
+                ]
+          )
         ]

@@ -31,6 +31,8 @@ const fixtures=join(project,'tests/number-types'),negative=[
  {file:'UnsettledQuotient.elm',title:'TYPE MISMATCH',words:['Finite','Pending']},
  {file:'UncheckedRoot.elm',title:'TYPE MISMATCH',words:['NonNegative','Finite']},
  {file:'ForgedRoot.elm',title:'NAMING ERROR',words:['NonNegative']},
+ {file:'UncheckedDivision.elm',title:'TYPE MISMATCH',words:['NonZero','Finite']},
+ {file:'UnsettledDivision.elm',title:'TYPE MISMATCH',words:['Settled','Float']},
 ];
 assert.deepEqual(readdirSync(fixtures).sort(),['Positive.elm',...negative.map(r=>r.file)].sort(),'every compiler fixture must be checked');
 function compile(file){
@@ -61,6 +63,7 @@ for(const row of report.geometry){
 for(const kind of ['box','sphere'])assert.equal(report.geometry.find(row=>row.kind===kind&&row.id===0)?.actual,0,kind+': a stationary point inside the body is a hit');
 for(const [kind,count]of Object.entries(counts))assert.ok(count.hit>100&&count.miss>100,kind+' must cover hits and misses');
 const minimum=2.2250738585072014e-308,rootInputs=[0,0,.25,1,4,9,minimum,minimum,1e308];
+assert.deepEqual(JSON.parse(JSON.stringify(report.divisions)),[{kind:'within',value:3},{kind:'within',value:-3},{kind:'within',value:0},...Array.from({length:4},()=>({kind:'invalid'})),{kind:'beyond'},{kind:'within',value:minimum},{kind:'within',value:-minimum},{kind:'indeterminate'}]);
 assert.equal(report.roots.length,rootInputs.length);
 for(let i=0;i<rootInputs.length;i++)assert.ok(Object.is(report.roots[i],Math.sqrt(rootInputs[i])),'root boundary '+i);
 assert.deepEqual(JSON.parse(JSON.stringify(report.rejectedRoots)),Array(8).fill(true));
