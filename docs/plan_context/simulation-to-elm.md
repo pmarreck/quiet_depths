@@ -3765,3 +3765,40 @@ four-part inputs, so it introduces no growing-input axis. app.js remains at
 884 code lines; this change replaces its calls in place, with its planned
 strict TypeScript extraction handling the larger UI split.
 Implementation: 2f291a6.
+
+## Detection and torpedo watch readings from the worker
+
+Worker snapshots now supply the suspicion label and selected incoming torpedo
+fixes. The page selects the cached label and clones the returned fixes; it no
+longer scans ships or filters tracks. ETA wording still formats the caller's
+rate and pause context. The label codec retains the original four-value union.
+The label reader now takes its patrol rather than separate level/ship inputs;
+saved suspicion/watch types and the threat/ETA interfaces remain unchanged.
+
+The canonical label rule accepts a pursuit predicate so typed ship records and
+legacy narrow test inputs share it without allocating an intermediate list.
+Both transports match 200 captured mixed-world answers. Frozen TypeScript
+answers retain all 2,072 original threat-selection cases and 32 finite label
+cases; four NaN label checks retain their previous result. Held replies preserve
+the old facts until delivery, and every tick agrees with the canonical worker;
+a fresh eight-second-old fix expires on the next tick. Malformed fields preserve
+the cache and returned fix mutations do not change subsequent reads.
+
+The original TypeScript label and filter comparisons are retired. Existing
+instant-replay fixtures refresh readings after direct observation/time edits;
+their course, ETA, stale-fix and save-validation assertions remain intact. All
+53 core focused checks and 69 additional notice/audio/consumer checks pass.
+Normalized compiler equality preserves the pre-increment watch and saved types,
+threat inputs/results, ETA inputs/results and finite label results; an omitted
+course fails the type control.
+
+Two independent optimized probes count ship and track predicates only while
+this projection runs. Each performs 32/64/128/256 visits for those input sizes,
+with five identical samples per size. Separate quadratic controls retain the
+answers while violating the linear bound. The owner's standing preapproval
+accepts observations beb09805af75891e0ffd35bbafe7f442-watch_ships and
+c9fa8ebdc18d33879dc5e9e5f0ef90b5-watch_tracks; fresh historical rechecks pass.
+
+Strict TypeScript, Elm formatting/review and the final ./test pass: 911 Node
+tests and all eight browser checks.
+Implementation: 1edba37.
