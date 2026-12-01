@@ -16,6 +16,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Elm migration
 
+- [x] Read periscope-wash eligibility from worker snapshots; retire TypeScript mast commands, retain renderer geometry and travel/save assertions, and pass 847 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Periscope-wash eligibility from the worker"; done 2026-11-30 20:30 EST; commit dbd8e7d).
+
 - [x] Read lamp selection, Morse flashes, copy progress, range, hails and pin associations from worker snapshots; retire TypeScript convoy/signal engines, qualify both linear axes, accept their preapproved baselines, and pass 842 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Lamp readings from the worker"; done 2026-11-30 20:14 EST; commit 5d897ad).
 
 - [x] Read bow-tube ammunition and readiness from worker snapshots; retire unused TypeScript tube helpers, preserve firing and legacy-save assertions, and pass 840 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Bow-tube readings from the worker"; done 2026-11-30 19:49 EST; commit bed2005).
@@ -30,7 +32,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 - [x] Retire six TypeScript modules outside the page runtime import graph, preserve their type contracts, and validate all mutation campaign test targets; full ./test passes 831 Node tests and all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Retiring rules outside the page import closure"; done 2026-11-30 18:11 EST; commit e93374c).
 
-- [x] Move ROV launch eligibility into worker readings, retire the unused TypeScript boat and drone engine, and restore imported sessions through the worker; four backup regressions fail before the fix and pass after it, and full ./test passes 843 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "ROV launch readings from the worker"; done 2026-11-30 17:55 EST; commit 33dff05).
 
 
 - [ ] Move the simulation to Elm leaf-first, each module proven against the TypeScript by differential tests, then switch the game loop and saves (context: docs/plan_context/simulation-to-elm.md). Ported: exact arithmetic, equipment, watch warnings, debrief, seabed rest, torpedo tubes, hull design, acoustics, foundering, torpedo watch, difficulty, sonar transmitters, recon photos, convoy tracking, wreck survey, periscope, power plant, rescue operation, carrier rules, surface motion, patrol calendar, coast, ROV flight, contact readings, patrol search, surface wake, mechanics, seafloor, combat geometry, vehicle status, pressure, suspicion, environment, signal lamp, patrol reports, track estimates, hull contacts, systems, replay events, fleet action, mess watch, mission objectives, hostile tracks, cold watch, early end, air support, torpedo runs, combat, orbital reconnaissance, contact reports, convoy and allied lamp watch, rescues and surveys, missions (85.2% of simulation code lines at 8dc0920).

@@ -3287,3 +3287,6 @@ as do hull/lens geometry and soundings parity. The existing model test now
 calls the Elm command and still verifies physical travel, reversal in place,
 a mid-travel save, the hidden mast and unchanged fixed masts. Existing storm
 behavior assertions also query Elm and retain their original expectations.
+
+The full ./test gate passes 847 Node tests and all eight browser checks, with
+strict TypeScript and Elm formatting/review clean. Implementation: dbd8e7d.
