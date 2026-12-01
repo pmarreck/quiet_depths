@@ -4078,3 +4078,24 @@ header, hint and elapsed-time outputs are rejected. Existing view and mobile
 tests now call the pure builders while retaining their Elm structure and page
 wiring assertions. Strict TypeScript and the full local gate pass: 974 Node
 tests and all eight required browser checks.
+
+## Station tools and mobile readings in strict TypeScript
+
+Commit 8ca2184 moves the periscope, chart, boat-action and gun-tool wording
+into station-tools-readings.ts, and the sonar, mobile-vitals, mobile-helm and
+ROV display records into extras-readings.ts. Command handlers and their live
+guards stay in the page; the builders receive their enabled flags and bound
+keys. Worker readers continue to supply equipment, feed, suspicion and ROV
+facts. The mobile helm uses a complete heading/depth/speed target map rather
+than constructing untyped property names. No dependency or simulation rule
+is added.
+
+Private comparisons evaluate the original app.js expressions and require equal
+complete records: 8,544 station-tool readings on 89 patrol/equipment worlds,
+and 2,736 mobile/sonar/ROV readings on 38 worlds, including all four ROV modes,
+14 mode/warning combinations, and nose-pitch alternatives. Existing tests now
+invoke the builders, preserving their Elm structure, accessibility, command
+guard and key-binding assertions. A test-variable shadowing error was fixed
+before the final run. Strict TypeScript, all 974 Node tests and all eight
+required browser checks pass. The entry script is down to 851 code lines;
+its remaining orchestration still needs extraction and strict typing.
