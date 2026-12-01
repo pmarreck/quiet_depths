@@ -2,7 +2,7 @@ import {pageSource} from './page-source.mjs';
 import {createGame,restore,step,endPatrolEarly} from './elm-sim.mjs';
 // The patrol report (typescript/patrol-report.ts), from patrols ended the
 // ways a player ends them: early at the pickup (the scenario saves), by
-// running out the clock, and by diving past the hull's limit.
+// running out of power, and by diving past the hull's limit.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -34,15 +34,14 @@ test('a patrol ended early at the pickup reports what it brought home', () => {
   }
 });
 
-test('a patrol that runs out its window reports the recall', () => {
-  // Deep and silent, as a captain hides; left at periscope depth the boat is hunted down.
+test('a patrol that runs out of battery and fuel reports the recall', () => {
   const s = createGame('recon', 71);
-  Object.assign(s, {targetDepth: 60, silent: true, targetSpeed: 2});
-  played(s);
+  Object.assign(s, {battery: 0, fuel: 0});
+  step(s, .25);
   assert.equal(s.status, 'expired');
   const report = patrolReport(s, 'Captain Pip Puddles');
-  assert.equal(report.title, 'The window has closed.');
-  assert.equal(report.body, 'Command has recalled the patrol after 30 simulated minutes. Time compression is useful, but keep an eye on the clock.');
+  assert.equal(report.title, 'Power exhausted.');
+  assert.equal(report.body, 'The sub could no longer power its systems. Command recalled the patrol.');
 });
 
 test('a boat driven past its depth limit reports where the hull gave way', () => {

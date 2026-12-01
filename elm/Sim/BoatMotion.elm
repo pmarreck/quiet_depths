@@ -248,8 +248,8 @@ keepDepth dt s =
     }
 
 
-{-| The propeller, the noise, and the plant's fuel, battery and air. An
-exhausted battery left too long ends the patrol, which is the `Err`.
+{-| The propeller, the noise, and the plant's fuel, battery and air. When both
+energy reserves are spent, the patrol ends with `Err`.
 -}
 runPlant : Float -> Propulsion -> Bool -> Moving w -> Result (Moving w) (Moving w)
 runPlant dt power diesel s =
@@ -334,26 +334,16 @@ runPlant dt power diesel s =
                     , oxygen = M.clamp 0 100 (turning.oxygen - dt * (0.024 + (1 - Equipment.operatingFraction turning.systems.oxygen) * 0.1))
                 }
     in
-    if not diesel && M.isZero fed.battery then
-        let
-            warned : Moving w
-            warned =
-                case fed.unpoweredSince of
-                    Nothing ->
-                        Mechanics.log "Battery exhausted. Restore diesel power before the emergency watch ends." Damage { fed | unpoweredSince = Just fed.time }
+    if M.isZero fed.battery && M.isZero fed.fuel then
+        Err (Mechanics.log "Ship’s power exhausted. Command recalled the patrol." Damage { fed | status = Status.Expired })
 
-                    Just _ ->
-                        fed
+    else if not diesel && M.isZero fed.battery then
+        case fed.unpoweredSince of
+            Nothing ->
+                Ok (Mechanics.log "Battery exhausted. Reach snorkel depth and start the diesel." Damage { fed | unpoweredSince = Just fed.time })
 
-            since : Float
-            since =
-                Maybe.withDefault fed.time warned.unpoweredSince
-        in
-        if M.isZero warned.fuel || warned.time - since >= 120 then
-            Err (Mechanics.log "Ship’s power exhausted. Command recalled the patrol." Damage { warned | status = Status.Expired })
-
-        else
-            Ok warned
+            Just _ ->
+                Ok fed
 
     else
         Ok { fed | unpoweredSince = Nothing }

@@ -1,7 +1,6 @@
 T="tests/equipment.test.mjs tests/seabed-rest.test.mjs tests/vehicle-recovery.test.mjs tests/invalid-numbers.test.mjs tests/patrol-1972.test.mjs tests/drone-readings.test.mjs"; S=elm/Sim
 m $S/Systems.elm 's/M.clamp 0 25 \(start.flood/M.clamp 0 26 (start.flood/' flood-cap "$T"
 m $S/DroneOrders.elm 's/s.depth \+ 8 < M.min 279/s.depth + 9 < M.min 279/' recall-clearance "$T"
-m $S/BoatMotion.elm 's/warned.time - since >= 120 then/warned.time - since >= 121 then/' power-watch "$T"
 m $S/DamageControl.elm 's/if flooded.water > 4 && rate > 0/if flooded.water > 5 \&\& rate > 0/' flood-alarm "$T"
 m $S/DamageControl.elm 's/s.flood - dt \* 0.045 \* crew/s.flood - dt * 0.05 * crew/' pump-repair "$T"
 m $S/DamageControl.elm 's/negate dt \* drawn.fuelLeak \* 0.012/negate dt * drawn.fuelLeak * 0.024/' ignition-odds "$T"

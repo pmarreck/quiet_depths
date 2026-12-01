@@ -143,9 +143,7 @@ encodeOdds o =
 encodeTiming : PatrolMission.PatrolTiming -> E.Value
 encodeTiming t =
     E.object
-        [ ( "standardWindow", E.int t.standardWindow )
-        , ( "longerWindow", E.int t.longerWindow )
-        , ( "protectedTransit", E.int t.protectedTransit )
+        [ ( "protectedTransit", E.int t.protectedTransit )
         , ( "searchSeconds", E.int t.searchSeconds )
         ]
 

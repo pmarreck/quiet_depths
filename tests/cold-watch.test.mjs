@@ -131,17 +131,25 @@ test('surfaced hull and periscope leave different wakes, with old foam persistin
  s.time+=26;recordWake(s,sea);assert.equal(s.wake.length,0);
 });
 
-test('both plants have hotel loads, speed costs energy per mile, and powerless idle patrols end',()=>{
+test('both plants have hotel loads and speed costs energy per mile',()=>{
  for(const field of ['diesel','electric']){
   const cost=v=>energyDraw(v,0,0)[field];assert.ok(cost(0)>0);
   assert.ok(cost(16)/16>cost(8)/8);assert.equal(cost(-4),cost(4));
   const s=createGame('survey',7);Object.assign(s,{ships:[],x:0,y:0,depth:0,targetDepth:0,speed:0,targetSpeed:0,engine:field,dieselMode:'drive'});
   const reserve=field==='diesel'?'fuel':'battery',before=s[reserve];step(s,6);assert.ok(s[reserve]<before);
  }
- const s=createGame('survey',17);Object.assign(s,{battery:0,fuel:20,engine:'electric',ships:[],speed:0,targetSpeed:0});
+});
+
+test('a flat battery leaves time to recover on diesel until both reserves are empty',()=>{
+ const s=createGame('survey',17);Object.assign(s,{battery:0,fuel:20,engine:'electric',ships:[],speed:0,targetSpeed:0,depth:0,targetDepth:0});
  step(s,1);assert.equal(s.status,'patrol');const r=restore(save(s));assert.equal(r.unpoweredSince,s.unpoweredSince);
- r.depth=r.targetDepth=0;r.engine='diesel';step(r,1);assert.equal(r.unpoweredSince,undefined);
- for(let i=0;i<3;i++)step(s,60);assert.equal(s.status,'expired');
+ for(let i=0;i<3;i++)step(r,60);
+ assert.equal(r.status,'patrol');assert.equal(r.battery,0);assert.ok(r.time-r.unpoweredSince>120);
+ r.engine='diesel';r.dieselMode='charge';step(r,1);
+ assert.equal(r.unpoweredSince,undefined);assert.ok(r.battery>0);
+ r.fuel=0;step(r,.25);assert.equal(r.status,'patrol','the bank can supply power without diesel');
+ Object.assign(r,{engine:'diesel',dieselMode:'drive',battery:0,fuel:.0001});
+ step(r,.25);assert.equal(r.fuel,0);assert.equal(r.status,'expired','the generator spends the last fuel');
 });
 
 test('holiday greetings follow the calendar aboard ship and fall silent during combat',()=>{

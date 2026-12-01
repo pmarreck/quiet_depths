@@ -255,7 +255,7 @@ shipStruck scale point i ship s =
                 AirSupport.raiseCarrierAlarm signaled (setShip i signaled s)
 
             else
-                setShip i signaled s
+                setShip i signaled s |> AirSupport.raiseConvoyAlarm ship
 
         damaged : Ship
         damaged =

@@ -16,7 +16,7 @@ m $S/BoatMotion.elm 's/\(negate dt \* 1.8\) \(dt \* 1.8\)/(negate dt * 1.9) (dt 
 m $S/BoatMotion.elm 's/M.abs turn < M.abs yaw then/M.abs turn <= M.abs yaw then/' yaw-overshoot "$T"
 m $S/BoatMotion.elm 's/M.min -4 error/M.min -3 error/' surface-demand "$T"
 m $S/BoatMotion.elm 's/ballast \* 0.72/ballast * 0.7/' ballast-lift "$T"
-m $S/BoatMotion.elm 's/warned.time - since >= 120 then/warned.time - since >= 121 then/' power-watch "$T"
+m $S/BoatMotion.elm 's/M.isZero fed.battery && M.isZero fed.fuel/M.isZero fed.battery || M.isZero fed.fuel/' power-reserves tests/cold-watch.test.mjs
 m $S/BoatMotion.elm 's/if s.depth < 2 then/if s.depth < 1 then/' surface-air "$T"
 m $S/DamageControl.elm 's/if flooded.water > 4 && rate > 0/if flooded.water > 5 \&\& rate > 0/' flood-alarm "$T"
 m $S/DamageControl.elm 's/repaired.water - 12\) \* 0.012/repaired.water - 12) * 0.013/' soaking "$T"

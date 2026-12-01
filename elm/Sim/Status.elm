@@ -2,7 +2,8 @@ module Sim.Status exposing (Status(..), statusName, statuses)
 
 {-| Where a patrol stands: under way, or ended as a success, a loss, a
 partial success brought home early, a withdrawal with nothing aboard, a
-compromise, a recall when time or power ran out, or the convoy lost.
+compromise, a recall after power or the fleet objective was lost, or the
+convoy lost. Recall also includes old saves ended by a deadline.
 -}
 
 

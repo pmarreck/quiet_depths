@@ -51,6 +51,14 @@ updateAircraft visibility dt start =
     else if not (List.any (\p -> 0 < p.hull) s.aircraft) then
         { s | airSupport = { support | status = Spent } }
 
+    else if support.convoySearch /= Nothing then
+        if List.any (\p -> 0 < p.hull && p.phase /= Return) s.aircraft then
+            s
+
+        else
+            { s | airSupport = { support | status = Spent } }
+                |> Mechanics.log "Intercepted radio traffic. Convoy scouts are returning to Greybank for fuel." Info
+
     else
         let
             lastReport : Float
@@ -103,7 +111,7 @@ fly visibility dt start s =
         , s
         )
 
-    else if p.phase == Return then
+    else if p.phase == Return || scoutNeedsFuel p s then
         let
             home : { x : Float, y : Float }
             home =
@@ -121,16 +129,23 @@ fly visibility dt start s =
             ( { p | phase = Gone }, s )
 
         else
-            ( { p | heading = Mechanics.bearing p home, bank = 0, x = p.x + (home.x - p.x) * travel / remaining, y = p.y + (home.y - p.y) * travel / remaining }, s )
+            ( { p | phase = Return, heading = Mechanics.bearing p home, bank = 0, x = p.x + (home.x - p.x) * travel / remaining, y = p.y + (home.y - p.y) * travel / remaining }, s )
 
     else
         let
             ( pursued, after ) =
-                case s.airSupport.lastKnown of
-                    Just report ->
-                        pursue visibility dt p report s
+                case ( s.airSupport.convoySearch, s.airSupport.lastKnown ) of
+                    ( Just center, _ ) ->
+                        if (p.phase /= Takeoff || M.notLess s.time p.takeoffUntil) && canSee visibility p s then
+                            pursue True dt p (fromReport (Reports.playerReport s)) s
 
-                    Nothing ->
+                        else
+                            ( scout dt s.time center p, s )
+
+                    ( Nothing, Just report ) ->
+                        pursue (canSee visibility p s) dt p report s
+
+                    ( Nothing, Nothing ) ->
                         ( p, s )
         in
         ( { pursued
@@ -141,26 +156,61 @@ fly visibility dt start s =
         )
 
 
+{-| The aircraft turn home with enough flight time to reach Greybank
+directly and still have a reserve. A sighting does not refill the tanks.
+-}
+scoutNeedsFuel : Aircraft -> Skies s p d -> Bool
+scoutNeedsFuel p s =
+    case ( s.airSupport.convoySearch, s.airSupport.launchAt ) of
+        ( Just _, Just launched ) ->
+            s.time - launched + Mechanics.distance p s.airSupport.base / p.speed + 24 >= 8 * 60
+
+        _ ->
+            False
+
+
+{-| Follow a tangent biased outward from the impact site. This widens each
+turn at a steady rate and resumes around the incident after a lost sighting.
+-}
+scout : Float -> Float -> { x : Float, y : Float } -> Aircraft -> Aircraft
+scout dt time center p =
+    if p.phase == Takeoff && time < p.takeoffUntil then
+        steer dt (aheadOf p p.heading) p
+
+    else if (p.phase == Approach || p.phase == Takeoff) && 500 < Mechanics.distance p center then
+        steer dt center { p | phase = Approach }
+
+    else
+        steer dt (aheadOf p (Mechanics.bearing p center + 106)) { p | phase = Search, egress = Nothing }
+
+
+aheadOf : Aircraft -> Float -> { x : Float, y : Float }
+aheadOf p heading =
+    { x = p.x + sin (Mechanics.rad heading) * 1000, y = p.y + cos (Mechanics.rad heading) * 1000 }
+
+
+canSee : { e | subVisualRange : Float } -> Aircraft -> Skies s p d -> Bool
+canSee visibility p s =
+    let
+        distance : Float
+        distance =
+            Mechanics.distance p s
+
+        sensitivity : Float
+        sensitivity =
+            Maybe.andThen .detection s.difficulty |> Maybe.withDefault 1
+    in
+    (s.depth <= 2 && distance < M.min 2600 visibility.subVisualRange * sensitivity)
+        || (s.depth <= 15 && 0 < s.systems.periscope && distance < 400 * sensitivity * Periscope.scopeExtension s)
+
+
 {-| An aircraft working a report: it refreshes the report when it can see the
 boat, moves through its phases, turns at 22 degrees a second toward its
 destination, climbs or dives toward its working height, and attacks.
 -}
-pursue : { e | subVisualRange : Float } -> Float -> Aircraft -> AirReport -> Skies s p d -> ( Aircraft, Skies s p d )
-pursue visibility dt p told s0 =
+pursue : Bool -> Float -> Aircraft -> AirReport -> Skies s p d -> ( Aircraft, Skies s p d )
+pursue visible dt p told s0 =
     let
-        d : Float
-        d =
-            Mechanics.distance p s0
-
-        sensitivity : Float
-        sensitivity =
-            Maybe.andThen .detection s0.difficulty |> Maybe.withDefault 1
-
-        visible : Bool
-        visible =
-            (s0.depth <= 2 && d < M.min 2600 visibility.subVisualRange * sensitivity)
-                || (s0.depth <= 15 && 0 < s0.systems.periscope && d < 400 * sensitivity * Periscope.scopeExtension s0)
-
         ( s, report ) =
             if visible then
                 let
@@ -187,7 +237,7 @@ pursue visibility dt p told s0 =
 
         ahead : { x : Float, y : Float }
         ahead =
-            { x = p.x + sin (Mechanics.rad p.heading) * 1000, y = p.y + cos (Mechanics.rad p.heading) * 1000 }
+            aheadOf p p.heading
 
         phase : Phase
         phase =
@@ -248,35 +298,35 @@ pursue visibility dt p told s0 =
 
                 _ ->
                     ( phase, p.egress, { x = target.x, y = target.y } )
+    in
+    ( steer dt destination { p | phase = nextPhase, egress = egress }, s ) |> attack visible r report
 
+
+steer : Float -> { x : Float, y : Float } -> Aircraft -> Aircraft
+steer dt destination p =
+    let
         turn : Float
         turn =
             M.clamp (negate dt * 22) (dt * 22) (Mechanics.delta (Mechanics.bearing p destination) p.heading)
 
         desiredAltitude : Float
         desiredAltitude =
-            if nextPhase == Attack then
+            if p.phase == Attack then
                 65
 
             else
                 180
-
-        turned : Aircraft
-        turned =
-            { p
-                | phase = nextPhase
-                , egress = egress
-                , heading = CombatGeometry.wrap (p.heading + turn)
-                , bank =
-                    if M.isZero turn then
-                        0
-
-                    else
-                        M.clamp -0.5 0.5 (negate turn / M.max dt 0.001 * 0.02)
-                , altitude = p.altitude + M.clamp (negate dt * 10) (dt * 5) (desiredAltitude - p.altitude)
-            }
     in
-    ( turned, s ) |> attack visible r report
+    { p
+        | heading = CombatGeometry.wrap (p.heading + turn)
+        , bank =
+            if M.isZero turn then
+                0
+
+            else
+                M.clamp -0.5 0.5 (negate turn / M.max dt 0.001 * 0.02)
+        , altitude = p.altitude + M.clamp (negate dt * 10) (dt * 5) (desiredAltitude - p.altitude)
+    }
 
 
 {-| The attack run: within 900 m and off its cooldown, an aircraft strafes a

@@ -1,9 +1,9 @@
-module Sim.AirSupport exposing (AirReport, AirSupport, Aircraft, Skies, Sortie(..), fromReport, raiseCarrierAlarm, requestSupport, sortieName, sorties, toReport)
+module Sim.AirSupport exposing (AirReport, AirSupport, Aircraft, Skies, Sortie(..), fromReport, raiseCarrierAlarm, raiseConvoyAlarm, requestSupport, sortieName, sorties, toReport)
 
 {-| Enemy air support: hunters that hold the player in their sights call for
 aircraft, which arm and launch from the carrier's deck or the island
-airstrip; a strike on the carrier scrambles its fighters at once. Flying
-the sortie is `Sim.AircraftFlight`.
+airstrip. A strike can also scramble a flight to search the incident area.
+Flying the sortie is `Sim.AircraftFlight`.
 -}
 
 import PatrolMission exposing (Mission(..))
@@ -107,7 +107,13 @@ toReport r =
 
 
 type alias AirSupport =
-    { status : Sortie, requestedAt : Maybe Float, launchAt : Maybe Float, base : { x : Float, y : Float }, lastKnown : Maybe AirReport }
+    { status : Sortie
+    , requestedAt : Maybe Float
+    , launchAt : Maybe Float
+    , base : { x : Float, y : Float }
+    , lastKnown : Maybe AirReport
+    , convoySearch : Maybe { x : Float, y : Float }
+    }
 
 
 type alias Aircraft =
@@ -176,7 +182,7 @@ raiseCarrierAlarm carrier s =
                     alarm =
                         { x = carrier.x, y = carrier.y, time = s.time, depth = Just 0, heading = Just 0, speed = Just 0, reason = Just "an explosion near the carrier" }
                 in
-                prepareSortie (Just carrier) alarm s
+                prepareSortie (Just carrier) (Just alarm) s
 
             else
                 s
@@ -192,10 +198,36 @@ raiseCarrierAlarm carrier s =
     { armed | ships = List.map alerted armed.ships }
 
 
+{-| A hit on the attack convoy calls Greybank. Aircraft search the struck
+ship's position until they have a sighting of their own.
+-}
+raiseConvoyAlarm : Ship -> Skies s p d -> Skies s p d
+raiseConvoyAlarm ship s =
+    let
+        support : AirSupport
+        support =
+            s.airSupport
+    in
+    if s.mission /= Convoy || ship.kind == Submarine || not (FleetTheater.isOpponent ship) || ship.incidental == Just True || Maybe.andThen .airSupport s.difficulty == Just False || support.convoySearch /= Nothing then
+        s
+
+    else
+        let
+            tasked : Skies s p d
+            tasked =
+                { s | airSupport = { support | convoySearch = Just { x = ship.x, y = ship.y } } }
+        in
+        if support.status == Idle || support.status == Spent then
+            prepareSortie Nothing Nothing tasked
+
+        else
+            tasked
+
+
 {-| Aircraft arm on the report: two seconds on the carrier's deck, 45 to 59
 on the island.
 -}
-prepareSortie : Maybe Ship -> AirReport -> Skies s p d -> Skies s p d
+prepareSortie : Maybe Ship -> Maybe AirReport -> Skies s p d -> Skies s p d
 prepareSortie carrier report s =
     let
         support : AirSupport
@@ -210,7 +242,7 @@ prepareSortie carrier report s =
                 Nothing ->
                     ( 45 + toFloat (floor (hash01 s.patrol.seed 591 * 15)), "Intercepted radio traffic. Island aircraft are preparing to launch." )
     in
-    { s | airSupport = { support | lastKnown = Just report, status = Arming, requestedAt = Just s.time, launchAt = Just (s.time + wait) } }
+    { s | airSupport = { support | lastKnown = report, status = Arming, requestedAt = Just s.time, launchAt = Just (s.time + wait) } }
         |> Mechanics.log text Warning
 
 
@@ -300,7 +332,7 @@ hear carrier v s =
                 s
 
             else if support.status == Idle then
-                prepareSortie carrier (fromReport report) s
+                prepareSortie carrier (Just (fromReport report)) s
 
             else
                 { s | airSupport = { support | lastKnown = Just (fromReport report) } }
@@ -355,7 +387,11 @@ launch carrier s =
                             ++ " airborne."
 
                     Nothing ->
-                        "Aircraft airborne from Greybank. They still have to reach the patrol area."
+                        if support.convoySearch /= Nothing then
+                            "Scouts airborne from Greybank. The convoy has called for a search."
+
+                        else
+                            "Aircraft airborne from Greybank. They still have to reach the patrol area."
         in
         { s | airSupport = { support | status = Airborne }, aircraft = s.aircraft ++ launched, weaponSequence = nextSequence }
             |> Mechanics.log text Warning

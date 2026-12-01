@@ -65,12 +65,13 @@ encodeAirReport r =
 
 airSupport : D.Decoder AirSupport
 airSupport =
-    D.map5 AirSupport
+    D.map6 AirSupport
         (D.field "status" (named "sortie" Air.sortieName Air.sorties))
         (D.field "requestedAt" (D.nullable D.float))
         (D.field "launchAt" (D.nullable D.float))
         (D.field "base" point)
         (D.field "lastKnown" (D.nullable airReport))
+        (optional "convoySearch" point)
 
 
 encodeAirSupport : AirSupport -> E.Value
@@ -81,12 +82,14 @@ encodeAirSupport a =
             Maybe.map encode >> Maybe.withDefault E.null
     in
     E.object
-        [ ( "status", E.string (Air.sortieName a.status) )
-        , ( "requestedAt", orNull E.float a.requestedAt )
-        , ( "launchAt", orNull E.float a.launchAt )
-        , ( "base", E.object [ ( "x", E.float a.base.x ), ( "y", E.float a.base.y ) ] )
-        , ( "lastKnown", orNull encodeAirReport a.lastKnown )
-        ]
+        ([ ( "status", E.string (Air.sortieName a.status) )
+         , ( "requestedAt", orNull E.float a.requestedAt )
+         , ( "launchAt", orNull E.float a.launchAt )
+         , ( "base", E.object [ ( "x", E.float a.base.x ), ( "y", E.float a.base.y ) ] )
+         , ( "lastKnown", orNull encodeAirReport a.lastKnown )
+         ]
+            ++ present [ ( "convoySearch", Maybe.map (\p -> E.object [ ( "x", E.float p.x ), ( "y", E.float p.y ) ]) a.convoySearch ) ]
+        )
 
 
 aircraft : D.Decoder Aircraft

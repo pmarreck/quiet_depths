@@ -110,6 +110,3 @@ m $PE 's/if s3.mission == Transit && done && s3.status == Patrol then/if False t
 m $PE 's/\[ Intercept, Convoy, BigKahuna \]/[ Convoy, BigKahuna ]/' silent-extraction "$T"
 m $PE 's/Mechanics.distance s5 s5.home < 400/Mechanics.distance s5 s5.home < 30/' pickup-range "$T"
 m $PE 's/\(FleetTheater.sidesAfloat s6.ships\).friendly < 2/(FleetTheater.sidesAfloat s6.ships).friendly < 1/' fleet-broken "$T"
-m $PE 's/toFloat PatrolMission.patrolTiming.standardWindow\n/toFloat PatrolMission.patrolTiming.standardWindow + 1\n/' window-standard "$T"
-m $PE 's/toFloat PatrolMission.patrolTiming.longerWindow \+ area.protectedTime/toFloat PatrolMission.patrolTiming.longerWindow/' window-long "$T"
-m $PE 's/ && not \(s7.mission == Tiebreaker && s7.phase == Extract\) then/ then/' window-fleet-extract "$T"

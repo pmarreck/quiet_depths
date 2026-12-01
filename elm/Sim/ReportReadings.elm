@@ -157,6 +157,7 @@ body s =
         "A neutral vessel was lost. Your patrol has been recalled. Identify a silhouette before trusting a seeker."
 
     else if s.status == Expired then
+        -- Only historical patrols can have ended on the mission clock.
         case s.search of
             Just _ ->
                 "The extended patrol window closed. Command recalled the sub."
@@ -182,10 +183,14 @@ ending afloat summary s =
     else if s.status == Won && s.convoy /= Nothing then
         { title = "Convoy secured.", body = victory s }
 
+    else if s.status == Expired && M.isZero s.battery && M.isZero s.fuel then
+        { title = "Power exhausted.", body = "The sub could no longer power its systems. Command recalled the patrol." }
+
     else if s.mission == Tiebreaker && s.status == Expired && afloat.friendly < 2 then
         { title = "Fleet recalled.", body = "Fewer than two friendly vessels survived to earn extraction clearance." }
 
     else if s.status == Expired && (s.unpoweredSince |> Maybe.map (\since -> M.isZero s.fuel || s.time - since >= 120) |> Maybe.withDefault False) then
+        -- Recognize the old battery watch in reports restored from saves.
         { title = "Power exhausted.", body = "The sub could no longer power its systems. Command recalled the patrol." }
 
     else

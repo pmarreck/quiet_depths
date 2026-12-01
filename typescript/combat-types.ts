@@ -27,7 +27,7 @@ export interface Aircraft extends Aloft {
   id: string; name: string; heading: number; speed: number; hull: number; phase: string; takeoffUntil: number; attack: number; bank: number;
   bombDropped: boolean; previous?: Aloft; egress?: number;
 }
-export interface AirSupport {status: string; requestedAt: number | null; launchAt: number | null; base: Point; lastKnown: Report | null}
+export interface AirSupport {status: string; requestedAt: number | null; launchAt: number | null; base: Point; lastKnown: Report | null; convoySearch?: Point}
 export interface Blast extends Point3 {
   id: number; delay: number; totalDelay: number; airTime?: number; airHeight?: number; age: number; exploded: boolean; kind: string;
   splashed?: boolean; explodedAt?: number; convoyCharge?: boolean;

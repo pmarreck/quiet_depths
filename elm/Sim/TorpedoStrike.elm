@@ -233,6 +233,7 @@ struckBy p struck s =
                         in
                         if sunk.military == Just True then
                             setShip i sunk s
+                                |> AirSupport.raiseConvoyAlarm ship
                                 |> Systems.addDebrief
                                     ("Your torpedo struck "
                                         ++ (if sunk.side == Just Friendly then

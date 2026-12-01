@@ -224,7 +224,7 @@ log =
 
 {-| Tracking time for the shadowing mission, then the objective judged: a
 convoy lost or saved, the transit's gate reached, extraction opened or
-reached, the fleet action lost, or the patrol window closed.
+reached, or the fleet action lost.
 -}
 conclude : Float -> World -> World
 conclude dt s0 =
@@ -313,26 +313,9 @@ conclude dt s0 =
 
             else
                 s5
-
-        s7 : World
-        s7 =
-            if s6.mission == Tiebreaker && s6.phase == Objective && s6.status == Patrol && (FleetTheater.sidesAfloat s6.ships).friendly < 2 then
-                Systems.addDebrief "Too few friendly vessels remained to establish the lead. Command recalled the patrol." { s6 | status = Expired }
-
-            else
-                s6
-
-        window : Float
-        window =
-            case s7.search of
-                Just area ->
-                    toFloat PatrolMission.patrolTiming.longerWindow + area.protectedTime
-
-                Nothing ->
-                    toFloat PatrolMission.patrolTiming.standardWindow
     in
-    if window < s7.time && s7.status == Patrol && not (s7.mission == Tiebreaker && s7.phase == Extract) then
-        log "Patrol window closed. Command orders withdrawal." Warning { s7 | status = Expired }
+    if s6.mission == Tiebreaker && s6.phase == Objective && s6.status == Patrol && (FleetTheater.sidesAfloat s6.ships).friendly < 2 then
+        Systems.addDebrief "Too few friendly vessels remained to establish the lead. Command recalled the patrol." { s6 | status = Expired }
 
     else
-        s7
+        s6

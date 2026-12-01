@@ -306,7 +306,7 @@ createGame missionId seed options =
             , runSetting = 4320
             , projectiles = []
             , aircraft = []
-            , airSupport = { status = Idle, requestedAt = Nothing, launchAt = Nothing, base = { x = -3200, y = 3400 }, lastKnown = Nothing }
+            , airSupport = { status = Idle, requestedAt = Nothing, launchAt = Nothing, base = { x = -3200, y = 3400 }, lastKnown = Nothing, convoySearch = Nothing }
             , blasts = []
             , gunRounds = []
             , noisemaker = Nothing

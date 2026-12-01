@@ -295,11 +295,10 @@ patrolRecord m f =
             Nothing
 
 
-{-| The torpedo run setting, reports, the air support's timing and last
-report of the boat, and the route.
+{-| The torpedo run setting, reports, the air sortie and the route.
 -}
-stores : Fields -> Bool
-stores f =
+stores : Mission -> Fields -> Bool
+stores mission f =
     let
         t : Float
         t =
@@ -330,12 +329,20 @@ stores f =
 
         support : D.Decoder Bool
         support =
-            D.map5 (\status _ a b c -> List.member status [ "idle", "arming", "airborne", "spent" ] && a && b && c)
+            D.map6
+                (\status _ a b c search ->
+                    List.member status [ "idle", "arming", "airborne", "spent" ]
+                        && a
+                        && b
+                        && c
+                        && (search == Nothing || (mission == Convoy && status /= "idle"))
+                )
                 (D.field "status" D.string)
                 (D.field "base" (D.map2 Tuple.pair (D.field "x" finite) (D.field "y" finite)))
                 (timing "requestedAt")
                 (timing "launchAt")
                 lastKnown
+                (optional "convoySearch" (D.map2 Tuple.pair (D.field "x" finite) (D.field "y" finite)))
 
         route : Bool
         route =
@@ -537,6 +544,6 @@ check m f =
         |> Maybe.andThen sky
         |> Maybe.andThen systems
         |> Maybe.andThen (patrolRecord m)
-        |> Maybe.andThen (\g -> ensure (stores g && site m g && sides m g && submarineDepths g) g)
+        |> Maybe.andThen (\g -> ensure (stores m g && site m g && sides m g && submarineDepths g) g)
         |> Maybe.map traffic
         |> Maybe.andThen blasts
