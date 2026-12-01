@@ -832,3 +832,31 @@ The comparison was repeated after moving a heading calculation into the valid
 movement branch as elm-review required. NoRawPartialOperations now covers all
 four checked-number consumers; all 44 injected bypasses fail. The full local
 gate passed 1,002 Node tests and all eight browser checks in commit 5ef2c84.
+
+## Wake and lamp bearing geometry (2026-12-01)
+
+SurfaceWake now checks interpolation divisors, heading conversion and wake
+exposure before computing a sample. An absent crossing is represented by
+Maybe instead of a negative infinity sentinel. Its existing side-by-side
+renderer test compares over 4,000 ordinary and boundary crossings. The same
+suite checks wake growth and aging. The old Elm code emits nonfinite wakes for
+infinite and NaN speeds, which the regression now rejects.
+
+LampBearingGeometry checks the observer-to-region distance and refines the
+radius ratio to Unit before calling arcsine. The observer must be outside the
+region, and a negative radius can no longer associate a bearing. It preserves
+the old order of multiplication and division when converting angles. A
+before-and-after compiled harness comparison matched 4,096 cases just inside
+and outside the angular edge, with 2,048 matches and 2,048 misses. The old
+worker associates a contact with a negative-radius region and fails the new
+regression. The compiler rejects a Finite passed directly to arcsine, and the
+positive fixture checks both endpoints, neighboring invalid values and zero.
+Both converted modules are covered by the raw-operation review rule.
+
+Shock is the first stored world field converted in this pass. The opaque
+Shock type owns the two-second impact duration, exact zero and checked decay.
+World and standalone boat decoders reject negative and nonfinite durations,
+and both encoders write the existing numeric JSON field. The worker's direct
+world-load path previously accepted invalid shock values even when the save
+checks caught them. The new test fails on that old path, verifies canonical
+zero, and steps a restored half-second duration to zero in two ticks.

@@ -276,3 +276,31 @@ beat-native result.
 First install and qualify the separate shared functions on the current game.
 The paired API is a later measured optimization candidate; do not silently
 introduce fragile compiler-output rewrites merely because the experiment did.
+
+### Seven recordings on the public hard-case revision (2026-12-01)
+
+The packaged scalar module at
+[eee0662](https://github.com/pmarreck/core_math_wasm/commit/eee0662eb981f8cfe5112c698c1bfe7f11e0de67)
+was tested here with the shipped 5ef2c84 worker. The probe installed only
+binary64 sin, cos and atan2 in each worker realm and compared results, errors
+and every call's world digest on Node 24.22.2 and Chromium 157.0.8103.78.
+
+| Recording | Matching shared calls | First differing native call, zero-based | Shared final digest |
+| --- | ---: | ---: | --- |
+| Recon | 1,962 | 4 | `2crsisr3cld` |
+| Survey | 2,431 | 629 | `20u2v4tum4` |
+| Tiebreaker | 1,892 | 108 | `1z2eptx6w3l` |
+| Big Kahuna | 2,097 | 79 | `10jw8vfbw4` |
+| Wolf in the Henhouse | 783 | 84 | `12tg3u4f8f` |
+| Sneaky Seamen | 2,122 | 5 | `13of7c1vkvs` |
+| Surface Rescue | 849 | 24 | `tac05hn8b5` |
+
+There were zero shared replay errors in the 12,136 matched calls. The public
+contract reports 7,787,966 hard, boundary and random binary64 cases across
+seven exports. It still describes a possible atan2 trap when its certified
+fallback cannot resolve rounding. Before shipping the scalar provider, ask
+for trap-free behavior on finite inputs, or document a precise supported range
+that the host can enforce. Then verify the actual startup path, replay oracles
+and browsers with the pinned artifact. The additional inverse trig kernels
+and paired sincos can be adopted separately. Prioritize binary64 powers and
+exponential functions if later replay traces show those operations diverge.
