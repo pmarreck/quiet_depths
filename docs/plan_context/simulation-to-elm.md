@@ -4221,3 +4221,26 @@ The active patrol engine is now Elm: creation, ticks, actions, restoration and r
 The page's remaining direct writes are the previously established `Sim.PatrolOrders` interface, not a second state integrator. They represent helm/route/engine/aim orders, transmitter selection, damage-control requests, photo cooldown and archive bookkeeping, and patrol identity. Elm applies those requests and simulates their effects; for example, `Sim.DamageControl` enforces crew and power availability. The adapter still reports writes outside the allowed interface. This preserves the chosen order boundary rather than introducing a new command protocol during the audit.
 
 The blanket dual-change rule for copied simulation rules is retired. Changes to paired frontend geometry and wire contracts must still keep those representations aligned. Numeric domain types and stored-field rules remain next; NaN/signed-zero compatibility helpers stay until those invariants are established. Deterministic transcendental work and the conditional `core_math_wasm` integration remain separately open, and the original golden worktree remains held until the full cutover criteria are met.
+
+## Shared patrol UI
+
+The simulation migration moved the patrol engine, save restoration,
+actions, and rule-derived readings into Elm. The browser still has
+151 tracked TypeScript files and about 9,500 lines as of the start of
+this work. They include Three.js rendering and models, audio, browser
+storage and input adapters, as well as UI state and presentation.
+The owner asked to move more of the UI into Elm before a future
+Roc + Joy rewrite.
+
+The first pass moves the station tabs and their equipment-dependent rendering,
+plus the mobile drawer state and toggles, while preserving the controls'
+markup and behavior. Browser adapters apply the selected drawer to
+the existing page layout and route station choices through the existing
+camera, controls, and save behavior. This gives the station and drawer
+views typed actions without requiring their display code to manipulate
+browser or Three.js objects.
+
+Continue with shared station selection, pause, contact selection and
+dialog transitions. Treat save and replay restoration as navigation
+inputs so they share the same rules as buttons and keys. Keep rendering,
+audio, browser storage, and input adapters at the effect boundary.

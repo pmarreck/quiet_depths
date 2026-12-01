@@ -115,7 +115,7 @@ state.photoArchive=library;
 try{saved=resumablePatrol(await restore(localStorage.getItem('quiet-depths-v1')),undefined);}catch{}
 let scene:OceanScene|null=null;
 try{scene=new OceanScene($('world'));}catch(e){console.warn('WebGL unavailable',e);toast('WebGL unavailable. Sonar and chart are available.');view='sonar';}
-const held=new HeldInput(),keys=held.keys,commandControls:PanelPage['commandControls']=[];let drawer:string|null=null;
+const held=new HeldInput(),keys=held.keys,commandControls:PanelPage['commandControls']=[];
 const context=()=>({view,cameraDepth:scene?.listener?.view===view?scene.listener.depth:undefined,invertRovPitch:shortcuts.inverted(),paused:!patrolStarted||paused||!!replay,modal:!!document.querySelector('dialog[open]')});
 const pilotEnabled=()=>view!=='orbit'&&(view!=='drone'||state.drone.mode==='remote');
 const compactLayout=matchMedia('(max-width:1100px)');
@@ -150,14 +150,14 @@ function persist(){
  saveWarning=warning;
 }
 function order(axis:'heading'|'depth'|'speed',value:number){return setHelmOrder(state,context(),axis,value);}
-function closeDrawer(){drawer=null;document.body.removeAttribute('data-drawer');$('drawer-backdrop').classList.add('hidden');sendFooter();}
+function closeDrawer(){mobileFooter.ports.mobileDrawerRequest.send(null);}
 function setRate(r:number){rate=r;sendTime();}
 // The phone's footer shows which drawer is open and the time rate.
-function sendFooter(){mobileFooter.ports.mobileFooterReading.send({drawer:drawer??'',rate,timeEnabled:canIssue(state,context())});}
+function sendFooter(){mobileFooter.ports.mobileFooterReading.send({rate,timeEnabled:canIssue(state,context())});}
 // The Elm time controls show the rate, whether it may change now, and the autosave.
 function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(state,context()),save:saveStatus,handled:timeHandled});sendFooter();}
 function setPaused(p:boolean){paused=p;held.clear();pointer.cancelDrag();document.body.classList.toggle('paused',p);updateUI();sound.update();persist();}
-function setView(v:string){if(v==='drone'&&!state.difficulty.drone)return;zooms[view]=zoom;zoom=zooms[v]||1;orderAxis=null;if(v==='scope'&&state.systems.periscope===0)v='tower';view=v;document.body.classList.toggle('orbiting',v==='orbit');held.clear();pointer.cancelDrag();closeDrawer();all('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-pressed',String(b.dataset.view===v));});updateUI();sound.update();}
+function setView(v:string){if(v==='drone'&&!state.difficulty.drone)return;zooms[view]=zoom;zoom=zooms[v]||1;orderAxis=null;if(v==='scope'&&state.systems.periscope===0)v='tower';view=v;document.body.classList.toggle('orbiting',v==='orbit');held.clear();pointer.cancelDrag();closeDrawer();updateUI();sound.update();}
 function changeOrbit(){
  if(view==='orbit'){follow=NO_FOLLOW;if(orbit)delete orbit.focus;setView(previousView);document.getElementById('open-orbit')?.focus();return;}
  if(!scene||!state.difficulty.orbitCamera||context().modal||!patrolStarted)return;
@@ -321,7 +321,7 @@ const {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,
  get orderAxis(){return orderAxis;},set orderAxis(value){orderAxis=value;}
 });
 
-const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis}=pageControls({
+const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis}=pageControls({
  openBriefing,
  openOrder,
  get timeHandled(){return timeHandled;},set timeHandled(value){timeHandled=value;},
@@ -343,8 +343,6 @@ const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationStrip,helm
  pilotEnabled,
  order,
  closeDrawer,
- openDrawer,
- get drawer(){return drawer;},
  get rate(){return rate;},
  setRate,
  doPing,
@@ -382,8 +380,6 @@ const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationStrip,helm
 let orderSheetHandled=0;
 
 // The report's only order: another patrol, from the briefing.
-
-// A drawer's tab opens it, or closes it if open; the rate steps 1×, 5×, 20× and back.
 
 // The fixed helm's orders, each checked as the command it stands for when it arrives.
 
@@ -443,7 +439,6 @@ $('choose-mission').onclick=openBriefing;
 
 $('guide').onclick=()=>{held.clear();$('help-dialog').showModal();updateUI();};$('close-help').onclick=()=>{$('help-dialog').close();updateUI();};$('new-patrol').onclick=()=>{$('help-dialog').close();openBriefing();};requiredQuery('.brand').onclick=e=>{e.preventDefault();openBriefing();};
 all('dialog').forEach(d=>d.addEventListener('close',()=>{held.clear();updateUI();}));
-all('[data-view]').forEach(b=>b.onclick=()=>{if(b.dataset.view)setView(b.dataset.view);});
 
 // The Elm deck gun panel sends orders; the visual target is the page's own
 // choice, which the gun sight's aim command reads, and the rest are checked
@@ -546,7 +541,7 @@ function stepFailed(error:unknown){
 $('patrol-interrupted').addEventListener('cancel',event=>event.preventDefault());
 $('reload-patrol').addEventListener('click',()=>location.reload());
 
-function openDrawer(next:string){drawer=next;document.body.dataset.drawer=next;$('drawer-backdrop').classList.remove('hidden');sendFooter();}
+function openDrawer(next:string){mobileFooter.ports.mobileDrawerRequest.send(next);}
 function renderSound(){
  soundToggle.ports.soundReading.send(soundToggleReading(sound.on,audioStatus));
 }
@@ -589,7 +584,7 @@ const panels=pagePanels({
  operationCard,pressureWarning,boatCondition,
  droneBay,compass,helmCaption,
  propulsionPanel,gunTools,redBeacon,
- chartTools,watchStrip,stationStrip,
+ chartTools,watchStrip,stationNav,stationStrip,
  soundingsStrip,pingView,contactsPanel,
  torpedoControl,gunControl,mobileBoat,
  resourcePanel,footerStatus,viewHeader,

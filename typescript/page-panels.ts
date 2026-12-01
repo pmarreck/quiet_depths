@@ -70,6 +70,7 @@ export interface PanelPage {
  readonly redBeacon:View<'RedBeacon'>;
  readonly chartTools:View<'ChartTools'>;
  readonly watchStrip:View<'WatchStrip'>;
+ readonly stationNav:View<'StationNav'>;
  readonly stationStrip:View<'StationStrip'>;
  readonly soundingsStrip:View<'Soundings'>;
  readonly pingView:View<'PingButton'>;
@@ -91,7 +92,6 @@ export interface PanelPage {
 export function pagePanels(page:PanelPage){
  const $=(id:string)=>{const el=document.getElementById(id);if(!el)throw new Error('Missing page element: '+id);return el;};
  const query=(selector:string)=>{const el=document.querySelector<HTMLElement>(selector);if(!el)throw new Error('Missing page element: '+selector);return el;};
- const all=(selector:string)=>[...document.querySelectorAll<HTMLElement>(selector)];
 function updateTicker(notices:ReturnType<typeof patrolNotices>){page.statusTicker.ports.tickerReading.send(notices.map(n=>({id:n.id,text:n.text,critical:!!n.critical})));}
 let lastLogHead:World['events'][number]|undefined|null=null,lastLogCount=-1,logSequence=0;
 const logKeys=new WeakMap<object,number>();
@@ -116,7 +116,6 @@ function updateUI(){
  if(!m)throw new Error('The patrol has no mission in the catalog');
  if(page.view==='scope'&&s.systems.periscope===0)page.view='tower';
  page.status.pause=pauseReading(page.paused,page.shortcuts.label('Escape'));
- query('[data-view=drone]').classList.toggle('hidden',!s.difficulty.drone);
  page.missionBlock.ports.missionReading.send(missionReading(s,m,objective,extract,pickup));
  {const able=(enabled:()=>boolean)=>canIssue(s,page.context())&&enabled();
   page.operationCard.ports.operationReading.send({...operationReading(s,objective.advice),startEnabled:able(page.operationOrders['start-rescue'].enabled),
@@ -142,8 +141,7 @@ function updateUI(){
   page.propulsionPanel.ports.propulsionReading.send({engine:s.engine,silent:s.silent,dieselMode:s.dieselMode,modes:page.dieselModeOptions,routing:s.engine==='diesel'&&!drone,hint:page.engineHint,
    electricEnabled:able(page.propulsionOrders.engine.enabled),dieselEnabled:able(page.propulsionOrders.engine.enabled),silentEnabled:able(page.propulsionOrders.silent.enabled),routingEnabled:able(page.propulsionOrders.dieselMode.enabled)});}
  const active=feedActive(s,page.view),tower=page.view==='tower',gun=page.view==='gun',absLook=drone?s.drone.heading:gun?wrapHeading(s.heading+s.gun.angle):tower?wrapHeading(s.heading+s.towerAngle):scopeBearing(s),optical=page.view==='scope'||drone||tower||gun;
- const scopeTab=query('[data-view=scope]'),droneTab=query('[data-view=drone]');scopeTab.classList.toggle('hidden',s.systems.periscope===0);droneTab.classList.toggle('damaged',s.drone.mode==='lost');droneTab.innerHTML='<span>04</span> '+(s.drone.mode==='lost'?'DRONE LOST':'DRONE');
- all('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===page.view);b.setAttribute('aria-pressed',String(b.dataset.view===page.view));});
+ page.stationNav.ports.stationNavReading.send({active:page.view,scopeAvailable:s.systems.periscope!==0,rovAvailable:s.difficulty.drone,rovLost:s.drone.mode==='lost'});
  const world=$('world');if(!active&&world.dataset.online!=='false')page.scene?.clear();world.dataset.online=String(active);world.style.display=active?'block':'none';world.setAttribute('aria-hidden',String(!active));world.style.opacity='1';
  const lensHealth=page.view==='scope'?s.systems.periscope:drone?s.drone.camera:100;
  world.style.filter=active?lensFilter(lensHealth):'';

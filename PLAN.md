@@ -10,6 +10,7 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 
 ## Elm migration
 
+- [ ] Move shared patrol UI state into Elm for a future Roc + Joy port. Elm owns station tab rendering and mobile drawer selection. Next move the active station, pause, selected contact and dialog transitions behind typed browser effects (context: docs/plan_context/simulation-to-elm.md, "Shared patrol UI").
 
 
 
@@ -39,7 +40,7 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 
 ## Future features
 
-- [ ] Deferred, not near-term (owner, 2026-11-30): Roc + Joy research, followed possibly by yet another rewrite; evaluate determinism, speed, platform fit and migration cost before deciding (context: docs/plan_context/roc-joy.md).
+- [ ] Deferred until requested: Roc + Joy research, followed possibly by yet another rewrite. Evaluate determinism, speed, platform fit and migration cost before deciding (context: docs/plan_context/roc-joy.md).
 
 - [ ] Once the cutover is complete, delete branch cutover-goldens and its worktree (owner 2026-11-30 16:02 EST): its recorded TypeScript answers depend on this Node's Math results, which the owner's core_math_wasm will change, and with the TypeScript gone they could only be re-recorded from Elm itself (context: docs/plan_context/simulation-to-elm.md, "The goldens stay on their branch").
 - [ ] When the mechatron-prime agent provides a public-project cache GitHub-hosted runners can read (requested 2026-11-29 at the owner's ask; acknowledged: the fleet Attic is private and its publication is off pending a CPU-portability review), add it to the Pages workflow as a substituter, so deploys stop rebuilding what Mechatron built; its measured benefit is small: with the fork pinned (34847e5), a hosted run builds the compiler from source in about 70 s of a 9-minute run, and the audit at b3520eb found nixpkgs' 0.19.2 compiler and its whole closure on cache.nixos.org, fetched by GitHub; a separate compiler target was proposed and then withdrawn at mechatron-prime's ask until the fork is pinned, reviewed and needs one (context: docs/plan_context/numerics.md, "Pinning the fork's 0.19.4 beta" and "The compiler's cache audit").

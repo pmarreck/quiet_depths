@@ -25,7 +25,7 @@ export interface ControlsPage extends Pick<Actions,'reconState'|'doPing'|'assign
  openBriefing():void;openOrder(axis:string):void;timeHandled:number;sendTime():void;readonly chart:PointerChart;readonly state:PagePatrol;readonly view:string;context():Parameters<typeof canIssue>[1];instrument:'bearings'|Instrument;
  readonly selectedProfiles:Record<Instrument,Profile>;currentPaper():ImagerPaper;sonarRange:number;readonly pointer:ReturnType<typeof pagePointer>;
  setView(view:string):void;updateUI():void;orderAxis:'heading'|'depth'|'speed'|null;orderSheetHandled:number;pilotEnabled():boolean;
- order(axis:'heading'|'depth'|'speed',value:number):boolean;closeDrawer():void;openDrawer(name:string):void;readonly drawer:string|null;readonly rate:number;setRate(rate:number):void;
+ order(axis:'heading'|'depth'|'speed',value:number):boolean;closeDrawer():void;readonly rate:number;setRate(rate:number):void;
  start(setup:MissionPicker_Setup):void;readonly shortcuts:{label(key:string):string};difficulty:ReturnType<typeof patrolDifficulty>;
  conditionChoices(catalog:Record<string,{name:string}>):{id:string;name:string}[];gunTarget:string;gunHandled:number;contactsHandled:number;torpedoHandled:number;selected:string|null;
  readonly sound:{update():void};changeOrbit():void;setPaused(paused:boolean):void;readonly paused:boolean;readonly orbit:Orbit|null;zoomOrbit(factor:number):void;followDigit(digit:number):void;
@@ -37,6 +37,8 @@ const compass=globalThis.Elm.HelmCompass.init({node:$('helm-compass-root')});
 const soundingsStrip=globalThis.Elm.Soundings.init({node:$('soundings-root')});
 const boatCondition=globalThis.Elm.BoatCondition.init({node:$('boat-condition-root')});
 const droneBay=globalThis.Elm.DroneBay.init({node:$('drone-bay-root')});
+const stationNav=globalThis.Elm.StationNav.init({node:$('station-nav-root')});
+stationNav.ports.stationChosen.subscribe(view=>page.setView(view));
 const stationStrip=globalThis.Elm.StationStrip.init({node:$('station-strip-root')});
 for(const [button,order] of Object.entries({
  'blow-ballast':'blowBallast','start-emergency-diesel':'startEmergencyDiesel','repair-electrical':'repairElectrical',
@@ -100,9 +102,13 @@ orderSheet.ports.orderSheetOrder.subscribe(({kind,from,value,detent,seq})=>{
 });
 for(const tools of periscopeTools)tools.ports.periscopeOrder.subscribe(kind=>{const command=ownKey(page.periscopeOrders,kind)?page.periscopeOrders[kind]:undefined;if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run();page.updateUI();});
 patrolReportView.ports.reportOrder.subscribe(()=>{$('result-dialog').close();page.openBriefing();});
-mobileFooter.ports.mobileFooterOrder.subscribe(({kind,panel})=>{
- if(kind==='panel'){if(page.drawer===panel)page.closeDrawer();else page.openDrawer(panel);}
- else if(kind==='time'&&page.view!=='orbit'&&canIssue(page.state,page.context()))page.setRate(page.rate===1?5:page.rate===5?20:1);
+mobileFooter.ports.mobileDrawerChanged.subscribe(panel=>{
+ if(panel===null)delete document.body.dataset.drawer;
+ else document.body.dataset.drawer=panel;
+ $('drawer-backdrop').classList.toggle('hidden',panel===null);
+});
+mobileFooter.ports.mobileTimeStep.subscribe(()=>{
+ if(page.view!=='orbit'&&canIssue(page.state,page.context()))page.setRate(page.rate===1?5:page.rate===5?20:1);
  page.updateUI();
 });
 mobileBoat.ports.subActionsOrder.subscribe(({kind,value})=>{const command=ownKey(page.boatOrders,kind)?page.boatOrders[kind]:undefined;if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run(value);page.updateUI();});
@@ -223,5 +229,5 @@ galleryView.ports.galleryOpen.subscribe(id=>{
  requestAnimationFrame(()=>{$('photo-dialog').showModal();page.updateUI();page.sound.update();});
 });
 photoView.ports.photoClose.subscribe(()=>$('photo-dialog').close());
-return {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis};
+return {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis};
 }

@@ -7,6 +7,7 @@ import {helmStatusText} from '../src/helm-status.js';
 const read=name=>readFile(new URL('../src/'+name,import.meta.url),'utf8');
 const [page,app,helmCss]=await Promise.all([read('index.html'),pageSource(),read('helm.css')]);
 const statusLines=await readFile(new URL('../elm/StatusLines.elm',import.meta.url),'utf8');
+const stationNav=await readFile(new URL('../elm/StationNav.elm',import.meta.url),'utf8');
 
 test('the one-line helm status reports actual and ordered heading, depth and speed',()=>{
  assert.equal(helmStatusText({heading:49.4,targetHeading:359.7,depth:38.4,targetDepth:90,speed:2.84},18.2),
@@ -17,7 +18,9 @@ test('the one-line helm status reports actual and ordered heading, depth and spe
 
 test('widescreen keeps the helm on Periscope & Controls and the ROV, with a status line elsewhere',()=>{
  assert.match(page,/<link rel="stylesheet" href="mobile\.css">\n<link rel="stylesheet" href="helm\.css">/,'helm.css loads last so its widescreen rules apply');
- assert.match(page,/<button data-view="scope" data-short="Scope" class="active"><span>01<\/span> PERISCOPE<span class="wide-label"> &amp; CONTROLS<\/span><\/button>/);
+ assert.match(page,/<nav id="station-nav-root" class="stations" aria-label="Stations"><\/nav>/);
+ assert.match(stationNav,/\{ key = "scope", short = "Scope", label = "PERISCOPE" \}/);
+ assert.match(stationNav,/\[ span \[ class "wide-label" \] \[ text " & CONTROLS" \] \]/);
  // The status line is drawn by elm/StatusLines.elm where the page had it.
  assert.match(page,/<div id="status-helm-root"><\/div>/);
  assert.match(statusLines,/div \[ id "helm-status", class "helm-status" \] \[ text reading\.helm \]/);

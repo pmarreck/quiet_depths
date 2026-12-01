@@ -179,12 +179,18 @@ await page.until(`!document.getElementById('result-dialog').open && document.get
 // The phone layout: the gun station's contacts drawer shows the deck gun, not torpedo control's heading and tubes.
 await page.send('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 2, mobile: true});
 await beginPatrol(page, url, 'wolf-in-the-henhouse');
+const startingStation = await page.evaluate(`document.querySelector('.stations [aria-pressed="true"]').dataset.view`);
+await click('[data-view="gun"]');
+await page.until(`document.body.dataset.station === 'gun' && document.querySelector('[data-view="gun"]').getAttribute('aria-pressed') === 'true'`);
+await click('[data-panel="contacts"]');
+await page.until(`document.body.dataset.drawer === 'contacts' && document.querySelector('[data-panel="contacts"]').getAttribute('aria-expanded') === 'true'`);
 const phone = show('phone gun station', await page.evaluate(`(() => {
-  document.body.dataset.station = 'gun'; document.body.dataset.drawer = 'contacts';
   const display = q => { const e = document.querySelector(q); return e ? getComputedStyle(e).display : 'missing'; };
   return {heading: display('.torpedo-control>.section-heading'), tubes: display('.torpedo-control>.tubes'), gun: display('.gun-control')};
 })()`));
 assert.deepEqual(phone, {heading: 'none', tubes: 'none', gun: 'block'});
+await click(`[data-view="${startingStation}"]`);
+await page.until(`document.body.dataset.station === ${JSON.stringify(startingStation)} && !document.body.dataset.drawer && document.querySelector('[data-panel="contacts"]').getAttribute('aria-expanded') === 'false'`);
 // The phone's vital figures, worded by the page.
 show('phone vitals', await eventually(() => page.evaluate(`[...document.querySelectorAll('#mobile-vitals > *')].map(e => e.textContent)`), vitals => {
   assert.deepEqual(vitals.slice(0, 3).map(t => t.split(' ')[0]), ['H', 'Bat', 'O₂']);

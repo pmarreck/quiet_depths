@@ -1,9 +1,7 @@
-port module MobileFooter exposing (Model, Msg, Order, Reading, main)
+port module MobileFooter exposing (Drawer, Model, Msg, Reading, main)
 
-{-| The phone's footer: a tab for each drawer, marked open while its drawer
-is, and the time rate, which steps 1×, 5×, 20× and back. JavaScript opens
-and closes the drawers and checks a rate as the command it is when it
-arrives; this view shows them.
+{-| The phone's footer owns which drawer is open. The host projects that
+choice onto the page and checks time-rate commands against the patrol.
 -}
 
 import Browser
@@ -13,66 +11,120 @@ import Html.Events exposing (onClick)
 
 
 type alias Reading =
-    { drawer : String, rate : Int, timeEnabled : Bool }
-
-
-{-| A drawer's tab pressed, or the time rate stepped.
--}
-type alias Order =
-    { kind : String, panel : String }
+    { rate : Int, timeEnabled : Bool }
 
 
 port mobileFooterReading : (Reading -> msg) -> Sub msg
 
 
-port mobileFooterOrder : Order -> Cmd msg
+port mobileDrawerRequest : (Maybe String -> msg) -> Sub msg
+
+
+port mobileDrawerChanged : Maybe String -> Cmd msg
+
+
+port mobileTimeStep : () -> Cmd msg
+
+
+type Drawer
+    = Mission
+    | Contacts
+    | Boat
+    | Recon
 
 
 type alias Model =
-    Reading
+    { reading : Reading, drawer : Maybe Drawer }
 
 
 type Msg
     = Read Reading
-    | Tab String
+    | SetDrawer (Maybe String)
+    | Toggle Drawer
     | Time
+
+
+drawerKey : Drawer -> String
+drawerKey drawer =
+    case drawer of
+        Mission ->
+            "mission"
+
+        Contacts ->
+            "contacts"
+
+        Boat ->
+            "boat"
+
+        Recon ->
+            "recon"
+
+
+changeDrawer : Maybe Drawer -> Model -> ( Model, Cmd Msg )
+changeDrawer next model =
+    if next == model.drawer then
+        ( model, Cmd.none )
+
+    else
+        ( { model | drawer = next }, mobileDrawerChanged (Maybe.map drawerKey next) )
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         Read r ->
-            ( r, Cmd.none )
+            ( { model | reading = r }, Cmd.none )
 
-        Tab panel ->
-            ( model, mobileFooterOrder { kind = "panel", panel = panel } )
+        SetDrawer requested ->
+            case requested of
+                Nothing ->
+                    changeDrawer Nothing model
+
+                Just name ->
+                    if name == drawerKey Recon then
+                        changeDrawer (Just Recon) model
+
+                    else
+                        ( model, Cmd.none )
+
+        Toggle panel ->
+            if model.drawer == Just panel then
+                changeDrawer Nothing model
+
+            else
+                changeDrawer (Just panel) model
 
         Time ->
-            ( model, mobileFooterOrder { kind = "time", panel = "" } )
+            ( model, mobileTimeStep () )
 
 
 {-| Each drawer's tab: its panel and its label.
 -}
-tabs : List ( String, String )
+tabs : List ( Drawer, String )
 tabs =
-    [ ( "mission", "MISSION" ), ( "contacts", "CONTACTS" ), ( "boat", "SUB" ) ]
+    [ ( Mission, "MISSION" ), ( Contacts, "CONTACTS" ), ( Boat, "SUB" ) ]
 
 
 view : Model -> Html Msg
-view r =
+view model =
+    let
+        r : Reading
+        r =
+            model.reading
+    in
     div [ class "mobile-footer-actions" ]
         (List.map
             (\( panel, label ) ->
                 button
-                    [ attribute "data-panel" panel
+                    [ attribute "data-panel" (drawerKey panel)
                     , attribute "aria-expanded"
-                        (if r.drawer == panel then
+                        (if model.drawer == Just panel then
                             "true"
 
                          else
                             "false"
                         )
-                    , onClick (Tab panel)
+                    , onClick (Toggle panel)
                     ]
                     [ text label ]
             )
@@ -93,8 +145,8 @@ view r =
 main : Program () Model Msg
 main =
     Browser.element
-        { init = \_ -> ( { drawer = "", rate = 1, timeEnabled = False }, Cmd.none )
+        { init = \_ -> ( { drawer = Nothing, reading = { rate = 1, timeEnabled = False } }, Cmd.none )
         , update = update
         , view = view
-        , subscriptions = \_ -> mobileFooterReading Read
+        , subscriptions = \_ -> Sub.batch [ mobileFooterReading Read, mobileDrawerRequest SetDrawer ]
         }

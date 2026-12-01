@@ -61,16 +61,17 @@ test('the phone\'s drawer tabs, time rate and sub actions are drawn by Elm views
  assert.ok(!/\$\('mobile-(engine|silent|stop|decoy|repair|diesel-mode|time)'\)|all\('\[data-panel\]'\)/.test(app),'the page no longer reaches into them');
  for(const name of ['MobileFooter','MobileBoatActions'])assert.ok(flake.includes(`elm/${name}.elm`),name);
  assert.match(footer,/div \[ class "mobile-footer-actions" \]/);
- assert.match(footer,/\[ \( "mission", "MISSION" \), \( "contacts", "CONTACTS" \), \( "boat", "SUB" \) \]/);
- assert.match(footer,/attribute "aria-expanded"\n\s+\(if r\.drawer == panel then/);
+ assert.match(footer,/\[ \( Mission, "MISSION" \), \( Contacts, "CONTACTS" \), \( Boat, "SUB" \) \]/);
+ assert.match(footer,/attribute "aria-expanded"\n\s+\(if model\.drawer == Just panel then/);
  assert.match(boat,/div \[ class "mobile-boat-actions" \]/);
  assert.match(boat,/label \[ class "diesel-routing", hidden \(not r\.diesel\) \]/);
- assert.ok(app.includes("if(kind==='panel'){if(page.drawer===panel)page.closeDrawer();else page.openDrawer(panel);}"));
+ assert.match(footer,/Toggle panel ->\n\s+if model\.drawer == Just panel then\n\s+changeDrawer Nothing model\n\s+else\n\s+changeDrawer \(Just panel\) model/);
  assert.ok(app.includes("const command=ownKey(page.boatOrders,kind)?page.boatOrders[kind]:undefined;if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run(value);"));
  assert.ok(app.includes("decoy:{enabled:()=>page.state.decoys>0,"));
  assert.ok(app.includes("dieselMode:{enabled:()=>page.state.engine==='diesel',run:(mode:string)=>routeDieselPower(mode)}"));
  const enabled={engine:false,silent:true,stop:false,decoy:true,repair:false,diesel:true};assert.deepEqual(subActionsReading(createGame('recon',31),enabled,[]).enabled,enabled);assert.ok(app.includes("subActionsReading(s,{engine:able(page.boatOrders.engine)"));
- assert.ok(app.includes("function openDrawer(next:string){drawer=next;document.body.dataset.drawer=next;$('drawer-backdrop').classList.remove('hidden');sendFooter();}"),'the page still opens the drawers, which its stylesheets follow');
+ assert.ok(app.includes("mobileFooter.ports.mobileDrawerChanged.subscribe(panel=>{"),'the page projects Elm’s selection onto the drawer layout');
+ assert.ok(app.includes("function openDrawer(next:string){mobileFooter.ports.mobileDrawerRequest.send(next);}"));
 });
 
 test('the phone\'s watch strip is drawn by its Elm view from the page\'s wording',async()=>{
