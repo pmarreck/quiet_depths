@@ -1,3 +1,4 @@
+import {refreshCrew,updateCrew} from './crew-reading-fixture.mjs';
 import {createGame,contact,step,fire,save,restore,freshShip} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {launchHostileTorpedo,updateCombat}=elmModules.combat;
@@ -8,12 +9,13 @@ import {test} from 'node:test';
 import {patrolNotices} from '../src/ui.js';
 const {disciplinaryFinding}=elmModules.patrolReports;
 import {floorSurface} from '../src/seafloor.js';
-import {crewOnAlert} from '../src/mess-watch.js';
-import {crewPeriod,quietForSleep,CrewAmbience} from '../src/crew-ambience.js';
+const {crewOnAlert}=elmModules.messWatch;
+import {crewPeriod,quietForSleep as pageQuietForSleep,CrewAmbience} from '../src/crew-ambience.js';
 import {nudgeHelm,setHelmOrder} from '../src/controls.js';
 import {ReplayRecorder} from '../src/instant-replay.js';
 import {founderingPose,wreckVisible} from '../src/foundering.js';
 
+const quietForSleep=s=>pageQuietForSleep(refreshCrew(s));
 const quiet=()=>{const s=createGame('recon',42);Object.assign(s,{x:0,y:0,speed:0,targetSpeed:0,depth:40,targetDepth:40,heading:0,targetHeading:0,scope:false,ships:[],contacts:[]});return s;};
 const text=s=>patrolNotices(s,false,false).map(n=>n.text);
 const target=(id,y,military=true)=>({id,name:id,kind:'sub',x:0,y,depth:40,heading:0,speed:0,hull:100,alert:0,attack:999,military});
@@ -138,10 +140,10 @@ test('night snores are infrequent, and a nearby enemy or battle cuts off an acti
  s.gunRounds=[{}];assert.equal(quietForSleep(s),false);s.gunRounds=[];
  const gain={gain:{setTargetAtTime(){}},connect(){}},ctx={currentTime:1,createGain:()=>gain},crew=new CrewAmbience(ctx,{});
  const times=[];let stopped=0;crew.playSnore=()=>times.push(ctx.currentTime);
- for(let i=0;i<200;i++){s.time=i*19;ctx.currentTime=s.time/20;crew.update(s,{hour:2},true);}
+ for(let i=0;i<200;i++){s.time=i*19;ctx.currentTime=s.time/20;updateCrew(crew,s,{hour:2},true);}
  assert.ok(times.length>=2&&times.length<25);
  assert.ok(times.slice(1).every((t,i)=>t-times[i]>=45));
- crew.snore={gain,source:{stop(){stopped++;}}};s.ships[0].y=300;crew.update(s,{hour:3},true);
+ crew.snore={gain,source:{stop(){stopped++;}}};s.ships[0].y=300;updateCrew(crew,s,{hour:3},true);
  assert.equal(stopped,1);assert.equal(crew.snore,null);
 });
 
@@ -150,7 +152,7 @@ function crewWatch(){
  const crew=new CrewAmbience(context,{});
  crew.speak=line=>{voices.push(line);return true;};crew.note=(...args)=>notes.push(args);
  crew.playSnore=()=>voices.push('snore');crew.playMusic=()=>voices.push('music');
- const listen=(s,h)=>{context.currentTime=s.time;crew.update(s,{hour:h},true);};
+ const listen=(s,h)=>{context.currentTime=s.time;updateCrew(crew,s,{hour:h},true);};
  return {voices,notes,listen};
 }
 
@@ -201,10 +203,10 @@ test('an alert cuts off playing mess voices and scheduled clinks without stoppin
  const ctx={currentTime:1,createGain:()=>({...node(),gain:param()}),createBufferSource:source,createOscillator:source};
  const crew=new CrewAmbience(ctx,{}),s=quiet();s.time=1;
  for(const clip of ['steak','goodnight','hit','hit-alt','leak','leak-alt'])crew.clips.set(clip,{});
- crew.update(s,{hour:10},true);
+ updateCrew(crew,s,{hour:10},true);
  crew.speak('steak',.12,true);crew.note(1840,ctx.currentTime+.12,.19,.023);
  const [voice,clink]=sources;s.ships=[target('enemy',1700)];s.hull-=5;s.flood=1;
- crew.update(s,{hour:23},true);
+ updateCrew(crew,s,{hour:23},true);
  assert.equal(voice.stopped,'now');assert.equal(clink.stopped,'now');assert.equal(crew.routineSources.size,0);
  assert.equal(sources.length,4);for(const urgent of sources.slice(2))assert.equal(urgent.stopped,undefined);
 });

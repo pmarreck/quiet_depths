@@ -8,6 +8,7 @@ import Json.Encode as E
 import PatrolCriteria
 import Sim.BoatSensors as BoatSensors
 import Sim.Combat as Combat
+import Sim.CrewReadings as CrewReadings
 import Sim.DroneOrders as DroneOrders
 import Sim.EarlyEnd as EarlyEnd
 import Sim.Environment as Environment
@@ -46,7 +47,8 @@ encode s =
             Environment.environmentAt (PatrolTick.sky s)
     in
     E.object
-        [ ( "watch", WatchReadings.encode s )
+        [ ( "crew", CrewReadings.encode s )
+        , ( "watch", WatchReadings.encode s )
         , ( "equipment", EquipmentReadings.encode s )
         , ( "alert", E.object [ ( "seriousRepairs", E.bool (RepairAlert.seriousRepairs s) ) ] )
         , ( "plant", PlantReadings.encode s )

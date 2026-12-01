@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {activeVolleys, fleetShotPose, affiliation, isOpponent, sidesAfloat} from '../src/fleet-action.js';
+import {activeVolleys, fleetShotPose, affiliation, sidesAfloat} from '../src/fleet-action.js';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {call} from './elm-sim.mjs';
@@ -133,7 +133,6 @@ test('active volleys, shot poses, echo affiliations and side counts match', asyn
   for (const side of ['friendly', 'hostile', undefined]) for (const probableSide of ['friendly', 'hostile', undefined]) for (const military of [true, false, undefined]) for (const identified of [true, false, undefined])
     contacts.push(exact({side, probableSide, military, identified}));
   sameResults(await elm('fleetAction.affiliation', contacts.map(c => [c])), contacts.map(c => affiliation(c)));
-  sameResults(await elm('fleetAction.isOpponent', contacts.map(c => [c])), contacts.map(c => Boolean(isOpponent(c))));
   const fleets = runs.filter((_, i) => i % 13 === 0).map(r => r.output.ships.map(v => exact({side: v.side, hull: v.hull, incidental: v.incidental})));
   sameResults(await elm('fleetAction.sidesAfloat', fleets.map(f => [f])), fleets.map(f => sidesAfloat(f)));
 });

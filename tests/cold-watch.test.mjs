@@ -1,3 +1,4 @@
+import {updateCrew} from './crew-reading-fixture.mjs';
 import {createGame,step,ping,fire,save,restore,dropDepthCharge} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {launchNoise}=elmModules.acoustics;
@@ -147,13 +148,13 @@ test('holiday greetings follow the calendar aboard ship and fall silent during c
  const s=createGame('intercept',17),ctx={currentTime:1,createGain:()=>({gain:{setTargetAtTime(){}},connect(){}})};
  const crew=new CrewAmbience(ctx,{}),heard=[];crew.speak=id=>{heard.push(id);return true;};crew.note=()=>{};crew.playSnore=()=>{};crew.playMusic=()=>{};
  for(const ship of s.ships)ship.x+=15000;s.environment.startDay=0;s.environment.startHour=0;
- crew.update(s,environmentAt(s),false);assert.deepEqual(heard,[]);
- crew.update(s,environmentAt(s),true);crew.update(s,environmentAt(s),true);assert.deepEqual(heard,['happy-new-year']);
- const r=restore(save(s));crew.update(r,environmentAt(r),true);assert.deepEqual(heard,['happy-new-year']);
+ updateCrew(crew,s,environmentAt(s),false);assert.deepEqual(heard,[]);
+ updateCrew(crew,s,environmentAt(s),true);updateCrew(crew,s,environmentAt(s),true);assert.deepEqual(heard,['happy-new-year']);
+ const r=restore(save(s));updateCrew(crew,r,environmentAt(r),true);assert.deepEqual(heard,['happy-new-year']);
  s.environment.startDay=359;s.environment.startHour=18;
- for(let slot=0;slot<40;slot++){s.time=slot*19;ctx.currentTime+=20;const hour=18+(s.time%500)/120;crew.update(s,{holiday:'christmas',day:359,hour},true);}
+ for(let slot=0;slot<40;slot++){s.time=slot*19;ctx.currentTime+=20;const hour=18+(s.time%500)/120;updateCrew(crew,s,{holiday:'christmas',day:359,hour},true);}
  assert.ok(heard.includes('merry-christmas'));
  const count=heard.length;s.alert=80;s.environment.startDay=0;s.time=0;delete s.newYearWatch;
- crew.update(s,environmentAt(s),true);assert.equal(heard.length,count);
+ updateCrew(crew,s,environmentAt(s),true);assert.equal(heard.length,count);
  assert.equal(patrolCalendar(358,23,DAY_SECONDS/24).holiday,'christmas');
 });

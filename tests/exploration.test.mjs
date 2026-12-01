@@ -1,3 +1,4 @@
+import {updateCrew} from './crew-reading-fixture.mjs';
 import {createGame,step,ping,save,restore,getSoundings} from './elm-sim.mjs';
 import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import {test} from 'node:test';
@@ -108,9 +109,9 @@ test('recordings resolve offline, coffee stays in its watches, and distant audib
  for(const h of [12,18])assert.deepEqual(lines(h),new Set(['steak','chicken','ice-cream','mmm','horse','elephant']));
  assert.ok(lines(7.2).has('eggs'));assert.ok(lines(14.2).has('coffee'));assert.equal(crewPeriod(23.1),'lights-out');
  const s=createGame('recon',1),context={currentTime:0,createGain:()=>({gain:{setTargetAtTime(){}},connect(){}})},crew=new CrewAmbience(context,{}),heard=[];
- crew.speak=line=>heard.push(line);crew.update(s,{hour:10},true);
+ crew.speak=line=>heard.push(line);updateCrew(crew,s,{hour:10},true);
  const id=Array.from({length:150},(_,i)=>i).find(i=>hash01(s.patrol.seed,i+8520)<.22),event={id,type:'thunder',perceived:{distance:2100}};
  crew.distantSound(s,{...event,perceived:{distance:50}});assert.equal(crew.reaction,null);
- crew.distantSound(s,event);context.currentTime=2;crew.update(s,{hour:10},true);assert.equal(heard.length,1);assert.match(heard[0],/what-noise|hear-that/);
+ crew.distantSound(s,event);context.currentTime=2;updateCrew(crew,s,{hour:10},true);assert.equal(heard.length,1);assert.match(heard[0],/what-noise|hear-that/);
  crew.distantSound(s,event);assert.equal(crew.reaction,null);
 });

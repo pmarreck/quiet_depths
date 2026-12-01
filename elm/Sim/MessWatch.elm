@@ -1,4 +1,4 @@
-module Sim.MessWatch exposing (Aircraft, CrewPeriod(..), CrewWatch, crewOnAlert, crewPeriod, launchWatchSeconds, messClips, messLine, periodName, recordLocalLaunch)
+module Sim.MessWatch exposing (Aircraft, Alerts, CrewPeriod(..), CrewWatch, alertStates, crewOnAlert, crewPeriod, launchWatchSeconds, messClips, messLine, periodName, recordLocalLaunch)
 
 {-| Whether the crew is on alert, which silences the mess-deck chatter, and
 what they say at meals. The crew stays alert through action stations, damage
@@ -88,7 +88,7 @@ crewOnAlert actionStations s =
                 Nothing ->
                     False
     in
-    (actionStations && (PatrolMission.briefing s.mission).crewWatch == ActionStations)
+    (actionStations && atActionStations s.mission)
         || s.silent
         || (30 < s.alert)
         || (0 < s.shock)
@@ -105,6 +105,27 @@ crewOnAlert actionStations s =
         || List.any (\shot -> shot.underwater && nearby s (Volleys.fleetShotPose shot s.time)) (Volleys.activeVolleys s)
         || List.any (\v -> 0 < v.hull && Theater.isOpponent v && (nearby s v || v.tracking == Just Tracking || v.tracking == Just Searching)) s.ships
         || List.any (\plane -> 0 < plane.hull && plane.phase /= Gone && plane.phase /= Down && nearby s plane) s.aircraft
+
+
+{-| Both alert modes share the same off-duty threat and repair scan.
+-}
+type alias Alerts =
+    { onAlert : Bool, offDutyAlert : Bool }
+
+
+atActionStations : Mission -> Bool
+atActionStations mission =
+    (PatrolMission.briefing mission).crewWatch == ActionStations
+
+
+alertStates : CrewWatch w b c t p a -> Alerts
+alertStates s =
+    let
+        offDutyAlert : Bool
+        offDutyAlert =
+            crewOnAlert False s
+    in
+    { onAlert = offDutyAlert || atActionStations s.mission, offDutyAlert = offDutyAlert }
 
 
 type CrewPeriod

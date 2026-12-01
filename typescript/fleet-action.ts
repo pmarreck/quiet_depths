@@ -12,7 +12,6 @@ export function activeVolleys(s:TrafficShots){
  return s.traffic?.volleys.length?mission.concat(s.traffic.volleys):mission;
 }
 export interface Battle {areas:Area[];volleys:Volley[];round:number;next:number}
-export const isOpponent = (v:{military?:boolean;side?:Side}) => v.military && v.side !== 'friendly';
 export function sidesAfloat(ships:readonly {side?:Side;hull:number;incidental?:boolean}[]){
   let friendly=0,hostile=0;
   for(const v of ships)if(!v.incidental&&v.hull>0){if(v.side==='friendly')friendly++;else if(v.side==='hostile')hostile++;}

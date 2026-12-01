@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {EveningRadio,radioWindow,songs} from '../src/evening-radio.js';
 import {interiorStation,stationMix,weatherMix} from '../src/station-audio.js';
-import {crewOnAlert} from '../src/mess-watch.js';
+import {messWatch} from './elm-modules.mjs';
+const {crewOnAlert}=messWatch;
 
 test('all eight shipped songs contain independently decodable frames throughout the random-access range',async()=>{
  assert.deepEqual(songs,[1,2,3,4,5,6,7,8]);

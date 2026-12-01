@@ -8,6 +8,7 @@ import Json.Encode as E
 import PatrolMission exposing (Mission)
 import Sim.AircraftPhase as AircraftPhase exposing (Phase)
 import Sim.Boat exposing (Limits, Systems)
+import Sim.CrewReadings as CrewReadings
 import Sim.FleetVolleys exposing (Volley)
 import Sim.MessWatch as MessWatch exposing (CrewPeriod(..))
 import Sim.Ship as Ship exposing (Ship)
@@ -121,6 +122,9 @@ function name =
                     (arg 0 (D.map4 (\x y time quiet -> { x = x, y = y, time = time, crewQuietUntil = quiet }) (D.field "x" D.float) (D.field "y" D.float) (D.field "time" D.float) (D.field "crewQuietUntil" D.float)))
                     (arg 1 point)
                 )
+
+        "messWatch.readings" ->
+            Just (D.map CrewReadings.encode (arg 0 watch))
 
         "messWatch.crewOnAlert" ->
             Just (D.map2 (\s stations -> E.bool (MessWatch.crewOnAlert stations s)) (arg 0 watch) (arg 1 D.bool))

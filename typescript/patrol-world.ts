@@ -6,7 +6,6 @@ import type {Patrol} from './missions-types.ts';
 import type {Boat} from './systems-types.ts';
 import type {recordWake} from './surface-wake.ts';
 import type {HunterPatrol, Hunter} from './hunter-types.ts';
-import type {isOpponent} from './fleet-action.ts';
 import type {CarrierVessel} from './carrier-types.ts';
 import type {TrafficPatrol, TrafficVessel} from './traffic-types.ts';
 import type {SuspicionPatrol, SuspicionWatch} from './suspicion.ts';
@@ -55,7 +54,7 @@ type Slices = [
 // Functions the simulation hands a single vessel, by the vessel parameter they declare.
 type VesselSlices = [
   Hunter, TrafficVessel, SuspicionWatch,
-  Parameters<typeof isOpponent>[0], CarrierVessel,
+  {military?:boolean;side?:'friendly'|'hostile'}, CarrierVessel,
 ];
 type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never;
 type ShipOf<T> = T extends {ships: readonly (infer E)[]} ? E : never;
