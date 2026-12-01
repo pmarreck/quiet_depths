@@ -3626,3 +3626,29 @@ All 16 focused reading, replay and audio checks pass. The full ./test passes
 883 Node tests and all eight browser checks, with strict TypeScript and Elm
 formatting/review clean. The predicate visits the fixed equipment set and needs
 no growing-input axis. Implementation: 5ea5799.
+
+## Retiring the inactive fleet engine
+
+The unused TypeScript fleet constructor, battle advancement, classification,
+save validation and friendly-lead helper are retired. The saved Battle shape
+remains explicit; compiler equality checks preserve it and Volley, including
+an optional-warning omission control. Volley geometry, live side counts and
+affiliation comparisons remain paired with Elm.
+
+The battle tests now run the canonical Elm rules. Their existing behavioral
+assertions remain: firing and arrivals, damage at sunk targets, yielding,
+outnumbered holds, handler order, sinking and turn-back boundaries. Independent
+answers captured from TypeScript at 80f43cf cover 100 layouts and 2,117 selected
+event/round transitions, plus 360 classification boundaries. Forty validation
+breaker results were invariant across 197 valid TypeScript battle samples and
+remain checked across the Elm battle corpus. The fixture compresses to 176,108
+bytes and compares numeric values with tolerance, rather than freezing float
+bits or complete patrols.
+
+All 22 focused checks and the full ./test pass: 883 Node tests and all eight
+browser checks, including strict TypeScript and Elm formatting/review. The
+existing fleet mutation lists also run against the committed code: 53
+executions reject 51 mutants. The two survivors repeat the same equivalent
+flight-length mutation. For valid patrol times, earlier checks already require
+launched <= time < arrives, making the additional flight-length comparison
+redundant. There are no unknown or unapplied results. Implementation: ad217d5.
