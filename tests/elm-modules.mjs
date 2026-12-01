@@ -380,7 +380,7 @@ export const rescueOperation = {
   casualtyDepth: elmFunction('rescueOperation.casualtyDepth'),
 };
 
-export const messWatch = {crewOnAlert:(s,stations=true)=>call('messWatch.crewOnAlert',s,stations)};
+export const messWatch = {crewPeriod:h=>call('messWatch.crewPeriod',h),crewOnAlert:(s,stations=true)=>call('messWatch.crewOnAlert',s,stations)};
 
 export const repairAlert = {seriousRepairs: s => call('sim.readings', s).alert.seriousRepairs};
 

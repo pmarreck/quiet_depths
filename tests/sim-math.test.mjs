@@ -145,7 +145,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
       continue;
     }
     if (prefix === 'messWatch') {
-      assert.equal(first, '// Crew alert rules are computed in Elm and arrive with every worker world.');
+      assert.equal(first, '// Crew alert and audio rules are computed in Elm and arrive with every worker world.');
       continue;
     }
     if (prefix === 'equipment') {

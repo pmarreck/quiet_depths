@@ -1,4 +1,4 @@
-module Sim.MessWatch exposing (Aircraft, Alerts, CrewPeriod(..), CrewWatch, alertStates, crewOnAlert, crewPeriod, launchWatchSeconds, messClips, messLine, periodName, recordLocalLaunch)
+module Sim.MessWatch exposing (Aircraft, Alerts, CrewPeriod(..), CrewWatch, alertStates, crewOnAlert, crewPeriod, hushed, launchWatchSeconds, messClips, messLine, periodName, recordLocalLaunch)
 
 {-| Whether the crew is on alert, which silences the mess-deck chatter, and
 what they say at meals. The crew stays alert through action stations, damage
@@ -89,8 +89,7 @@ crewOnAlert actionStations s =
                     False
     in
     (actionStations && atActionStations s.mission)
-        || s.silent
-        || (30 < s.alert)
+        || hushed s
         || (0 < s.shock)
         || (0 < s.flood)
         || M.truthy (toFloat s.pressureAlarm)
@@ -105,6 +104,13 @@ crewOnAlert actionStations s =
         || List.any (\shot -> shot.underwater && nearby s (Volleys.fleetShotPose shot s.time)) (Volleys.activeVolleys s)
         || List.any (\v -> 0 < v.hull && Theater.isOpponent v && (nearby s v || v.tracking == Just Tracking || v.tracking == Just Searching)) s.ships
         || List.any (\plane -> 0 < plane.hull && plane.phase /= Gone && plane.phase /= Down && nearby s plane) s.aircraft
+
+
+{-| Hush gain and spontaneous reactions during silent running or high alert.
+-}
+hushed : { s | silent : Bool, alert : Float } -> Bool
+hushed s =
+    s.silent || (30 < s.alert)
 
 
 {-| Both alert modes share the same off-duty threat and repair scan.

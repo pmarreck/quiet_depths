@@ -6,7 +6,9 @@ module SimHarness.MessWatch exposing (function)
 import Json.Decode as D
 import Json.Encode as E
 import PatrolMission exposing (Mission)
+import Sim.AirSupport as Air
 import Sim.AircraftPhase as AircraftPhase exposing (Phase)
+import Sim.AudioReadings as AudioReadings
 import Sim.Boat exposing (Limits, Systems)
 import Sim.CrewReadings as CrewReadings
 import Sim.FleetVolleys exposing (Volley)
@@ -103,6 +105,31 @@ watch =
             )
 
 
+type alias AudioWatch =
+    { silent : Bool
+    , alert : Float
+    , projectiles : List D.Value
+    , shells : List D.Value
+    , gunRounds : List D.Value
+    , blasts : List D.Value
+    , impacts : List D.Value
+    , airSupport : { status : Air.Sortie }
+    }
+
+
+audioWatch : D.Decoder AudioWatch
+audioWatch =
+    D.map8 AudioWatch
+        (D.field "silent" D.bool)
+        (D.field "alert" D.float)
+        (D.field "projectiles" (D.list D.value))
+        (D.field "shells" (D.list D.value))
+        (D.field "gunRounds" (D.list D.value))
+        (D.field "blasts" (D.list D.value))
+        (D.field "impacts" (D.list D.value))
+        (D.field "airSupport" (D.map (\status -> { status = status }) (D.field "status" (named Air.sortieName Air.sorties))))
+
+
 period : D.Decoder (Maybe CrewPeriod)
 period =
     D.nullable (named MessWatch.periodName [ Sleep, Breakfast, Coffee, Meal, Music, LightsOut ])
@@ -122,6 +149,9 @@ function name =
                     (arg 0 (D.map4 (\x y time quiet -> { x = x, y = y, time = time, crewQuietUntil = quiet }) (D.field "x" D.float) (D.field "y" D.float) (D.field "time" D.float) (D.field "crewQuietUntil" D.float)))
                     (arg 1 point)
                 )
+
+        "messWatch.audioReadings" ->
+            Just (D.map2 (\s hour -> AudioReadings.encode hour s) (arg 0 audioWatch) (arg 1 D.float))
 
         "messWatch.readings" ->
             Just (D.map CrewReadings.encode (arg 0 watch))

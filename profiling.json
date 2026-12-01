@@ -317,6 +317,29 @@
         1.9,
         2.1
       ]
+    },
+    {
+      "name": "audio_rest",
+      "definition": "audio-rest-list-work-v1",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "./scripts/run-reading-probe",
+        "tests/audio-reading-probe.mjs",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        0.9,
+        1.1
+      ]
     }
   ]
 }

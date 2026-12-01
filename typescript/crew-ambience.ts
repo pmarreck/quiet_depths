@@ -1,5 +1,5 @@
 import {hash01, type Environment} from './environment.ts';
-import {crewOnAlert, crewPeriod, messClips, messLine} from './mess-watch.ts';
+import {crewOnAlert, crewPeriod, crewHushed, crewRestClear, messClips, messLine} from './mess-watch.ts';
 import {EveningRadio} from './evening-radio.ts';
 import type {World} from './patrol-world.ts';
 export {crewPeriod};
@@ -9,8 +9,7 @@ type Voice = AudioScheduledSourceNode;
 type Routine = boolean | 'holiday';
 
 export function quietForSleep(s: World, alert = crewOnAlert(s)): boolean {
-  return !alert && !s.projectiles.length && !s.shells.length && !s.gunRounds.length && !s.blasts.length && !s.impacts.length &&
-    s.airSupport.status !== 'arming' && s.airSupport.status !== 'airborne';
+  return !alert && crewRestClear(s);
 }
 
 export class CrewAmbience {
@@ -98,7 +97,7 @@ export class CrewAmbience {
   }
 
   distantSound(s: World, event: {type?: string; id: number; perceived?: {distance: number}}): void {
-    if (this.state !== s || this.reaction || s.silent || s.alert > 30 || this.context.currentTime < this.nextChatter) return;
+    if (this.state !== s || this.reaction || crewHushed(s) || this.context.currentTime < this.nextChatter) return;
     if (!['blast', 'detonation', 'thunder', 'collapse', 'implosion'].includes(event.type as string) || !((event.perceived?.distance as number) >= 500)) return;
     const roll = hash01(s.patrol.seed, event.id + 8520);
     if (roll < .22) this.reaction = {at: this.context.currentTime + 1.2, line: roll < .11 ? 'what-noise' : 'hear-that'};
@@ -110,8 +109,8 @@ export class CrewAmbience {
       this.state = s; this.lastHull = s.hull; this.lastFlood = s.flood; this.slot = -1;
       this.nextHit = this.nextLeak = this.nextSnore = this.nextChatter = 0; this.reaction = null; this.goodnightDay = -1; this.lastLine = '';
     }
-    const now = this.context.currentTime, quiet = s.silent || s.alert > 30;
-    const alert = crewOnAlert(s), period = crewPeriod(e.hour), sleeping = active && period === 'sleep' && quietForSleep(s, alert);
+    const now = this.context.currentTime, quiet = crewHushed(s);
+    const alert = crewOnAlert(s), period = crewPeriod(s), sleeping = active && period === 'sleep' && quietForSleep(s, alert);
     const holidayQuiet = e.holiday && active && !crewOnAlert(s, false);
     if (!holidayQuiet) this.stopGroup(this.holidaySources);
     if (!active || alert) this.stopGroup(this.routineSources);

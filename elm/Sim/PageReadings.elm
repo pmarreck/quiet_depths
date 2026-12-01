@@ -6,6 +6,7 @@ from its save. The page holds only presentation state and chooses a reading.
 
 import Json.Encode as E
 import PatrolCriteria
+import Sim.AudioReadings as AudioReadings
 import Sim.BoatSensors as BoatSensors
 import Sim.Combat as Combat
 import Sim.CrewReadings as CrewReadings
@@ -47,7 +48,8 @@ encode s =
             Environment.environmentAt (PatrolTick.sky s)
     in
     E.object
-        [ ( "crew", CrewReadings.encode s )
+        [ ( "audio", AudioReadings.encode environment.hour s )
+        , ( "crew", CrewReadings.encode s )
         , ( "watch", WatchReadings.encode s )
         , ( "equipment", EquipmentReadings.encode s )
         , ( "alert", E.object [ ( "seriousRepairs", E.bool (RepairAlert.seriousRepairs s) ) ] )

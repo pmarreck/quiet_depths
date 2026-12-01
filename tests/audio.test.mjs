@@ -3,7 +3,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {SoundSystem} from '../src/audio.js';
 import {aircraftSound,engineSound} from '../src/acoustics.js';
-import {crewPeriod} from '../src/crew-ambience.js';
+import {messWatch as canonicalMessWatch} from './elm-modules.mjs';
+const {crewPeriod}=canonicalMessWatch;
 import {powerPlant} from './elm-modules.mjs';
 import {readingsOf,rememberReadings} from '../src/worker-readings.js';
 
