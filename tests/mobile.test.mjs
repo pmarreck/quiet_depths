@@ -15,7 +15,7 @@ test('the phone\'s vital figures are drawn only by their Elm view, the page word
  assert.match(vitals,/div \[ id "mobile-vitals", class "mobile-vitals", attribute "aria-label" "Essential vehicle status" \]/);
  assert.match(vitals,/span \[\] \[ text \(f\.label \+\+ " "\), b \[ classList \[ \( "danger", f\.danger \) \] \] \[ text f\.value \] \]/);
  assert.ok(app.includes("{label:'H',value:String(Math.round(s.hull)),danger:s.hull<45},{label:'Bat',value:String(Math.round(s.battery)),danger:s.battery<20},{label:'O₂',value:String(Math.round(s.oxygen)),danger:s.oxygen<20}],sounding:{text:'Keel '+Math.round(below)+'m',danger:below<10}"));
- assert.ok(app.includes("suspicion:s.difficulty.showSuspicion?{text:suspicionLabel(s.alert,s.ships)+' '+Math.round(s.alert)+'%',danger:s.alert>40}:null"));
+ assert.ok(app.includes("suspicion:s.difficulty.showSuspicion?{text:suspicionLabel(s)+' '+Math.round(s.alert)+'%',danger:s.alert>40}:null"));
  assert.ok(app.includes("{label:'ROV',value:Math.round(s.drone.battery)+'%',danger:s.drone.battery<15}"),'the ROV\'s own figures while it is driven');
  assert.ok(!/innerHTML=rov\?/.test(app),'no figure is written into the page as markup');
 });

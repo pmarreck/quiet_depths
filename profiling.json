@@ -173,6 +173,54 @@
         1.9,
         2.1
       ]
+    },
+    {
+      "name": "watch_ships",
+      "definition": "watch-reading-work-v1",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "./scripts/run-reading-probe",
+        "tests/watch-reading-probe.mjs",
+        "ships",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        1.9,
+        2.1
+      ]
+    },
+    {
+      "name": "watch_tracks",
+      "definition": "watch-reading-work-v1",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "./scripts/run-reading-probe",
+        "tests/watch-reading-probe.mjs",
+        "tracks",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        1.9,
+        2.1
+      ]
     }
   ]
 }

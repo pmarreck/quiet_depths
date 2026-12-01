@@ -937,7 +937,7 @@ function updateExtras(s,env,v){
  status.resources=boatResources(s,status.engine);
  mobileVitals.ports.vitalsReading.send(rov?{figures:[{label:'ROV',value:Math.round(s.drone.battery)+'%',danger:s.drone.battery<15},{label:'Hull',value:String(Math.round(s.drone.hull)),danger:false},{label:'Link',value:Math.round(ds.distance)+'/100m',danger:false}],sounding:{text:'Bottom '+Math.round(below)+'m',danger:below<10},suspicion:null}
   :{figures:[{label:'H',value:String(Math.round(s.hull)),danger:s.hull<45},{label:'Bat',value:String(Math.round(s.battery)),danger:s.battery<20},{label:'O₂',value:String(Math.round(s.oxygen)),danger:s.oxygen<20}],sounding:{text:'Keel '+Math.round(below)+'m',danger:below<10},
-   suspicion:s.difficulty.showSuspicion?{text:suspicionLabel(s.alert,s.ships)+' '+Math.round(s.alert)+'%',danger:s.alert>40}:null});
+   suspicion:s.difficulty.showSuspicion?{text:suspicionLabel(s)+' '+Math.round(s.alert)+'%',danger:s.alert>40}:null});
  {const able=command=>canIssue(s,context())&&command.enabled(),d=s.drone;
   const reading={
    tools:{shown:rov,deployEnabled:able(rovOrders.deploy),recallEnabled:able(rovOrders.recall),photoLabel:s.mission==='survey'?'SURVEY PHOTO':'PHOTO',photoKey:shortcuts.label('KeyF'),photoEnabled:able(rovOrders.photo),keyHint:rov?shortcuts.rovKeyHint():''},

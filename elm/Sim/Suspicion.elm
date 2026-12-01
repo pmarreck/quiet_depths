@@ -1,4 +1,4 @@
-module Sim.Suspicion exposing (Clue, Patrol, Watcher, activeClue, imagerClue, leaveClue, searchClue, searchSeconds, suspicionLabel)
+module Sim.Suspicion exposing (Clue, Patrol, Watcher, activeClue, imagerClue, leaveClue, searchClue, searchSeconds, suspicionLabel, suspicionLabelWith)
 
 {-| What the enemy suspects. A clue names a chart square, not a firing
 solution; a watcher who has one searches it until it goes stale, making an
@@ -51,7 +51,14 @@ searchSeconds pursuit =
 
 suspicionLabel : Float -> List { b | tracking : Maybe String } -> String
 suspicionLabel level ships =
-    if level >= 60 && List.any (\v -> v.tracking == Just "tracking") ships then
+    suspicionLabelWith (\v -> v.tracking == Just "tracking") level ships
+
+
+{-| Share the label rule with typed ship records without converting their list.
+-}
+suspicionLabelWith : (ship -> Bool) -> Float -> List ship -> String
+suspicionLabelWith isTracking level ships =
+    if level >= 60 && List.any isTracking ships then
         "Under pursuit"
 
     else if level >= 30 then

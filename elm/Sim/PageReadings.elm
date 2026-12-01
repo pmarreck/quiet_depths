@@ -29,6 +29,7 @@ import Sim.Torpedo as Torpedo
 import Sim.TorpedoTubes as Tubes
 import Sim.VehicleReadings as VehicleReadings
 import Sim.ViewMessages as ViewMessages
+import Sim.WatchReadings as WatchReadings
 import Sim.World exposing (World)
 
 
@@ -45,7 +46,8 @@ encode s =
             Environment.environmentAt (PatrolTick.sky s)
     in
     E.object
-        [ ( "equipment", EquipmentReadings.encode s )
+        [ ( "watch", WatchReadings.encode s )
+        , ( "equipment", EquipmentReadings.encode s )
         , ( "alert", E.object [ ( "seriousRepairs", E.bool (RepairAlert.seriousRepairs s) ) ] )
         , ( "plant", PlantReadings.encode s )
         , ( "plantDisplay", PlantDisplay.encode s )

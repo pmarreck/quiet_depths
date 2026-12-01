@@ -5,6 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {deg,headingReading,depthReading,speedReading,soundingsReading,boatReading,depthPresets} from '../src/panel-readings.js';
 import {depthLimit} from '../src/pressure.js';
+import {fixtureReadings} from './reading-fixture.mjs';
 import {refreshEquipment} from './equipment-reading-fixture.mjs';
 import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 import {SYSTEM_NAMES} from '../src/equipment.js';
@@ -135,10 +136,10 @@ test('the operation range reads unconfirmed until the site is located, then adds
 
 test('the footer reading words suspicion, noise and clearance as the bar showed them',async()=>{
  const {footerReading}=await import('../src/panel-readings.js');
- const {suspicionLabel}=await import('../src/suspicion.js');
  const s={difficulty:{showSuspicion:true},alert:30.4,ships:[],noise:68.5};
- assert.deepEqual(footerReading(s,213.6),{show:true,alert:30.4,alertText:suspicionLabel(30.4,[]).toUpperCase()+' 30%',noiseText:'SELF NOISE 69 dB',clearanceText:'KEEL CLEARANCE 214 m'});
- assert.equal(footerReading({...s,difficulty:{}},0).show,false);
+ rememberReadings(s,fixtureReadings({watch:{suspicion:'Searching',threats:[]}}));
+ assert.deepEqual(footerReading(s,213.6),{show:true,alert:30.4,alertText:'SEARCHING 30%',noiseText:'SELF NOISE 69 dB',clearanceText:'KEEL CLEARANCE 214 m'});
+ const hidden={...s,difficulty:{}};rememberReadings(hidden,readingsOf(s));assert.equal(footerReading(hidden,0).show,false);
 });
 
 test('resource gauges show a damaged store’s remaining capacity',async()=>{

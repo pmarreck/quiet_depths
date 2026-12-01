@@ -148,7 +148,7 @@ export function operationReading(s: {mission: string; x: number; y: number; oper
 export interface FooterReading {show: boolean; alert: number; alertText: string; noiseText: string; clearanceText: string}
 
 export function footerReading(s: {difficulty: {showSuspicion?: unknown}; alert: number; ships: readonly {tracking?: string | null}[]; noise: number}, belowKeel: number): FooterReading {
-  return {show: !!s.difficulty.showSuspicion, alert: Number(s.alert), alertText: suspicionLabel(s.alert, s.ships).toUpperCase() + ' ' + Math.round(s.alert) + '%',
+  return {show: !!s.difficulty.showSuspicion, alert: Number(s.alert), alertText: suspicionLabel(s).toUpperCase() + ' ' + Math.round(s.alert) + '%',
     noiseText: 'SELF NOISE ' + Math.round(s.noise) + ' dB', clearanceText: 'KEEL CLEARANCE ' + Math.round(belowKeel) + ' m'};
 }
 

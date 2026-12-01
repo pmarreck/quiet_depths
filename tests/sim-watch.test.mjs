@@ -1,7 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as foundering from '../src/foundering.js';
-import * as watch from '../src/torpedo-watch.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
 const surface = ['merchant', 'escort', 'fishing', 'carrier'];
@@ -32,19 +31,6 @@ test('Elm wreck visibility matches the TypeScript for charted, settled, collapse
     }
   for (let i = 0; i < 300; i++) cases.push([{kind: [...surface, 'sub'][i % 5], hull: 0, settled: random() < .5, sunkAt: random() * 100, sinkDepth: random() * 80}, random() * 300]);
   sameResults(await elm('foundering.wreckVisible', cases), cases.map(([v, now]) => foundering.wreckVisible(v, now)));
-});
-
-test('Elm threat selection matches the page for fresh, stale and expired fixes', async () => {
-  const random = seeded(43), cases = [];
-  const track = (id, time, arrival) => ({id, time, arrival, x: id * 3, y: 100, depth: 50, speed: 40, inboundRun: true, fixes: 2, activeAt: time, activeX: id * 3, activeY: 100, course: 180});
-  for (const now of [0, 10, 100]) for (const age of [-1, 0, 7.999, 8, 8.001, 20]) for (const arrival of [null, now - .001, now, now + 1]) cases.push([now, [track(1, now - age, arrival)]]);
-  for (let i = 0; i < 2000; i++) {
-    const now = 100 + random() * 200;
-    cases.push([now, Array.from({length: i % 13}, (_, j) => track(j + 1, now - random() * 20, j % 4 ? now + (random() - .5) * 40 : null))]);
-  }
-  const expected = cases.map(([time, torpedoTracks]) => watch.threats({time, torpedoTracks}));
-  assert.ok(expected.some(a => a.length > 0) && expected.some(a => a.length === 0));
-  sameResults(await elm('torpedoWatch.threats', cases), expected);
 });
 
 test('the carrier model dimensions match the canonical simulation dimensions', async () => {

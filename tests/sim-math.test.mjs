@@ -139,7 +139,11 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
       continue;
     }
     const first = readFileSync(source, 'utf8').split('\n')[0];
-    if (!['equipment', 'earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp', 'patrolCalendar', 'watchWarnings', 'patrolReports', 'powerPlant'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
+    if (!['equipment', 'suspicion', 'torpedoWatch', 'earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp', 'patrolCalendar', 'watchWarnings', 'patrolReports', 'powerPlant'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
+    if (prefix === 'suspicion' || prefix === 'torpedoWatch') {
+      assert.equal(first, prefix === 'suspicion' ? '// Suspicion wording is computed in Elm and arrives with every worker world.' : '// Torpedo threat readings are computed in Elm and arrive with every worker world.');
+      continue;
+    }
     if (prefix === 'equipment') {
       assert.equal(first, '// Equipment outputs, labels and optics are computed in Elm and arrive with every worker world.');
       continue;

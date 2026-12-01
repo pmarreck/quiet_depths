@@ -1,4 +1,4 @@
-import {createGame,save,restore,step,ping} from './elm-sim.mjs';
+import {createGame,save,restore,step,ping,refreshReadings} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {observeTorpedo,gameEcho}=elmModules.torpedoWatch;
 import {test} from 'node:test';
@@ -71,7 +71,7 @@ test('master and enemy-event switches apply independently of orbit and wait for 
 test('active contacts keep separate fixes through passive pulses and lose stale ETA warnings',()=>{
  const s=createGame('recon',22);Object.assign(s,{x:0,y:0,depth:55,time:1});
  const shot={id:1,x:0,y:600,depth:55,orderedDepth:55,aim:{x:s.x,y:s.y},owner:'enemy',diverted:false};
- const emit=(time,x,y,active,id=1)=>{s.time=time;observeTorpedo(s,gameEcho(s,{...shot,id,x,y},time,24),active);};
+ const emit=(time,x,y,active,id=1)=>{s.time=time;observeTorpedo(s,gameEcho(s,{...shot,id,x,y},time,24),active);refreshReadings(s);};
  emit(1,0,600,false);assert.equal(s.torpedoTracks.length,0);
  emit(1,0,600,true);emit(1,0,600,true);assert.equal(s.torpedoTracks[0].fixes,1);
  emit(2,12,400,false);emit(3,0,300,false);assert.equal(s.torpedoTracks[0].course,null);
@@ -82,7 +82,7 @@ test('active contacts keep separate fixes through passive pulses and lose stale 
  assert.equal(etaText(33,3,5,false),'30 patrol s (6 real s)');assert.equal(etaText(33,3,1,true),'30 patrol s (paused)');
  assert.deepEqual(restore(save(s)).torpedoTracks,s.torpedoTracks);
  emit(4,0,310,false);assert.equal(threats(s).length,0);
- emit(5,0,270,false);s.time+=9;assert.equal(threats(s).length,0);
+ emit(5,0,270,false);s.time+=9;refreshReadings(s);assert.equal(threats(s).length,0);
  const old=JSON.parse(save(s));delete old.torpedoTracks;delete old.difficulty.instantReplay;
  assert.deepEqual(restore(JSON.stringify(old)).torpedoTracks,[]);assert.equal(restore(JSON.stringify(old)).difficulty.instantReplay,false);
  s.torpedoTracks[0].activeAt=1e10;assert.equal(restore(save(s)),null);

@@ -29,7 +29,7 @@ export function patrolNotices(s: World, opticalActive: boolean, soundOn: boolean
   if (s.fuelLeak > 0) notices.push({id: 'fuel-leak', text: 'Fuel tank leaking · Assign damage control'});
   if (s.flood > 0) notices.push({id: 'flood', text: 'Taking on water'});
   if (s.repair > 0) notices.push({id: 'repair', text: 'Damage control working'});
-  if (s.difficulty?.showSuspicion !== false && s.alert >= 12) notices.push({id: 'detection', text: suspicionLabel(s.alert, s.ships) + ' · enemy suspicion ' + Math.round(s.alert) + '%'});
+  if (s.difficulty?.showSuspicion !== false && s.alert >= 12) notices.push({id: 'detection', text: suspicionLabel(s) + ' · enemy suspicion ' + Math.round(s.alert) + '%'});
   if (s.mission === 'tiebreaker' && s.phase === 'extract') notices.push({id: 'fleet-clearance', text: 'Fleet lead confirmed · extraction open'});
   const lamp = stationLamp(s);
   if (lamp && !lamp.delivered) {
