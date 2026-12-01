@@ -158,6 +158,10 @@ export const patrolCalendar = {
 };
 
 export const powerPlant = {
+  generatorOutput: elmFunction('powerPlant.generatorOutput'),
+  batteryOutput: elmFunction('powerPlant.batteryOutput'),
+  propulsion: elmFunction('powerPlant.propulsion'),
+  dieselRoutingStatus: elmFunction('powerPlant.dieselRoutingStatus'),
   energyDraw: (speed, chargeRate, assistDrain) => call('powerPlant.energyDraw', speed, chargeRate, assistDrain),
 };
 

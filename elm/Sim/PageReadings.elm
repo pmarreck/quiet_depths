@@ -18,6 +18,7 @@ import Sim.LampReadings as LampReadings
 import Sim.Operation as Operation
 import Sim.PageObjective as PageObjective
 import Sim.PatrolTick as PatrolTick
+import Sim.PlantReadings as PlantReadings
 import Sim.Pressure as Pressure
 import Sim.Recon as Recon
 import Sim.Torpedo as Torpedo
@@ -38,7 +39,8 @@ encode s =
             Environment.environmentAt (PatrolTick.sky s)
     in
     E.object
-        [ ( "finding", FindingReadings.encode s )
+        [ ( "plant", PlantReadings.encode s )
+        , ( "finding", FindingReadings.encode s )
         , ( "environment", EnvironmentReadings.encode environment )
         , ( "tubes", tubeReadings s )
         , ( "extraction", extraction (Extraction.fromWorld s) )

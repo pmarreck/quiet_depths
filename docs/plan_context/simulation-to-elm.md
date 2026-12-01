@@ -3526,3 +3526,34 @@ No worker payload, performance definition, dependency or compiler version change
 
 The full ./test passes 868 Node tests and all eight browser checks, with
 strict TypeScript and Elm formatting/review clean. Implementation: a00f1da.
+
+## Power-plant readings from the worker
+
+The worker computes generator and battery output, the propulsion record and
+diesel routing alongside each snapshot. The harness and worker share the
+propulsion codec. The page validates and reads those values, copying returned
+propulsion records, and no longer calculates generator/shaft/battery allocation
+or assist. The prior plant input shape, propulsion output and routing union are
+preserved by strict type equivalence, including a missing-output-field control.
+
+The nominal electric/surface ratings are generated from Elm with the existing
+page-preset catalog. Independent former-TypeScript constants and a synthetic
+exporter verify their values; an invalid rating fails before source is emitted.
+The throttle lever's forward/reverse mapping stays paired as input/display
+geometry in throttle.ts. Mode names and their input guard remain page data.
+
+Both transports match 570 captured TypeScript plant answers spanning all diesel
+modes, generator/fuel/bank/motor/propeller health thresholds, surface/snorkel/deep
+positions, fuel and battery limits, silent running and all eight routing states.
+Numeric answers use a small relative tolerance. Restore, a held diesel-routing
+order and every tick also match the canonical rules. The reading is outside the
+saved World. Missing output fields are rejected without changing the previous
+cached reading, and changing a returned output cannot change the next read.
+
+Existing plant rule assertions now call Elm, while nominal-data, mode-guard,
+throttle and renderer comparisons remain. UI tests that clone a patrol refresh
+its worker reading. The audio fixture adds a partial aircraft record, so it
+refreshes only the plant group through the narrow Elm API after changing engine
+condition; its original gain/offline assertions are unchanged. Those checks,
+the captured-answer suite, strict TypeScript, type-contract controls and Elm
+formatting/review pass. No new growth axis is needed for this fixed-size record.

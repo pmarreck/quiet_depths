@@ -5,6 +5,7 @@ module SimHarness.Boat exposing (function)
 
 import Json.Decode as D
 import Json.Encode as E
+import Sim.PlantReadings as PlantReadings
 import Sim.PowerPlant as Plant
 import Sim.RovFlight as Rov
 import Sim.SurfaceMotion as Motion
@@ -92,18 +93,6 @@ propulsion =
         |> andMap (D.field "astern" D.float)
         |> andMap (D.field "chargeRate" D.float)
         |> andMap (D.field "assistDrain" D.float)
-
-
-encodePropulsion : Plant.Propulsion -> E.Value
-encodePropulsion p =
-    E.object
-        [ ( "generator", E.float p.generator )
-        , ( "drive", E.float p.drive )
-        , ( "ahead", E.float p.ahead )
-        , ( "astern", E.float p.astern )
-        , ( "chargeRate", E.float p.chargeRate )
-        , ( "assistDrain", E.float p.assistDrain )
-        ]
 
 
 sea : D.Decoder (Motion.Sea {})
@@ -273,7 +262,7 @@ function name =
             Just (call1 D.float E.float Plant.throttleOrder)
 
         "powerPlant.propulsion" ->
-            Just (call1 plant encodePropulsion Plant.propulsion)
+            Just (call1 plant PlantReadings.propulsion Plant.propulsion)
 
         "powerPlant.dieselRoutingStatus" ->
             Just (call2 plant propulsion E.string Plant.dieselRoutingStatus)

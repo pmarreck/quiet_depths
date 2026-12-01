@@ -1,4 +1,4 @@
-import {createGame} from './elm-sim.mjs';
+import {createGame, refreshReadings} from './elm-sim.mjs';
 // The status lines: worded by typescript/status-readings.ts, drawn by
 // elm/StatusLines.elm started per group, the page sending them once a frame.
 import {test} from 'node:test';
@@ -18,10 +18,10 @@ test('the pause button names its key, and what pressing it will do', () => {
 test('the power status, the phone\'s resources and the service record read as before', () => {
   const s = createGame('recon', 1972), plant = propulsion(s);
   assert.equal(powerStatus(s, plant), 'BATTERY POWER');
-  assert.equal(powerStatus({...s, engine: 'diesel', depth: 30}, plant), 'INTAKE SUBMERGED');
-  assert.equal(powerStatus({...s, engine: 'diesel', depth: 0, fuel: 0}, plant), 'NO FUEL');
+  assert.equal(powerStatus(refreshReadings({...s, engine: 'diesel', depth: 30}), plant), 'INTAKE SUBMERGED');
+  assert.equal(powerStatus(refreshReadings({...s, engine: 'diesel', depth: 0, fuel: 0}), plant), 'NO FUEL');
   assert.match(boatResources(s, 'BATTERY POWER'), /^FUEL \d+\/\d+% · BATTERY \d+\/\d+% · OXYGEN \d+% · BATTERY POWER · \d+\.\d kn available$/);
-  assert.equal(boatResources({...s, silent: true}, 'X').split(' · ').at(-1), Math.min(3, propulsion(s).ahead).toFixed(1) + ' kn available', 'running silent caps the speed at 3 knots');
+  assert.equal(boatResources(refreshReadings({...s, silent: true}), 'X').split(' · ').at(-1), Math.min(3, propulsion(s).ahead).toFixed(1) + ' kn available', 'running silent caps the speed at 3 knots');
   assert.equal(serviceRecordText({ships: 4, submarines: 1, doubleHunts: 0}), '4 ships sunk · 1 submarines sunk · 0 two-submarine patrols');
 });
 

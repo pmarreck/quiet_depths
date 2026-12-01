@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {SoundSystem} from '../src/audio.js';
 import {aircraftSound,engineSound} from '../src/acoustics.js';
 import {crewPeriod} from '../src/crew-ambience.js';
+import {powerPlant} from './elm-modules.mjs';
+import {readingsOf,rememberReadings} from '../src/worker-readings.js';
 
 test('dramatic loss stays silent and does not open a device when Sound is OFF',()=>{
  const s=createGame(),sound=new SoundSystem(()=>s,()=>({paused:false,modal:true}));s.status='lost';
@@ -82,7 +84,12 @@ test('engine oscillators start at the current pitch and smooth later speed chang
   assert.equal(propeller.frequency.targets.at(-1),changed.bladeRate);
   assert.equal(sound.ctx.oscillators[3].startFrequency,aircraftSound(plane,s).frequency);
   assert.equal(sound.ctx.oscillators[4].startFrequency,aircraftSound(plane,s).bladeRate);
-  s.systems.engine=50;sound.update();assert.equal(sound.ownGain.gain.targets.at(-1),.015);
-  s.systems.engine=19;sound.update();assert.equal(sound.ownGain.gain.targets.at(-1),0);
+  const condition=value=>{
+   s.systems.engine=value;const p=powerPlant.propulsion(s);
+   rememberReadings(s,{...readingsOf(s),plant:{generator:powerPlant.generatorOutput(s),battery:powerPlant.batteryOutput(s),propulsion:p,routing:powerPlant.dieselRoutingStatus(s,p)}});
+   sound.update();
+  };
+  condition(50);assert.equal(sound.ownGain.gain.targets.at(-1),.015);
+  condition(19);assert.equal(sound.ownGain.gain.targets.at(-1),0);
  }finally{if(descriptor)Object.defineProperty(globalThis,'window',descriptor);else delete globalThis.window;}
 });

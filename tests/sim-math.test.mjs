@@ -139,7 +139,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
       continue;
     }
     const first = readFileSync(source, 'utf8').split('\n')[0];
-    if (!['earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp', 'patrolCalendar', 'watchWarnings', 'patrolReports'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
+    if (!['earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp', 'patrolCalendar', 'watchWarnings', 'patrolReports', 'powerPlant'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
     if (prefix === 'convoyWatch' || prefix === 'signalLamp') {
       assert.equal(first, '// ' + (prefix === 'convoyWatch' ? 'Lamp and convoy' : 'Signal') + ' rules are computed in Elm and arrive with every worker world.');
       continue;
@@ -162,6 +162,11 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
     }
     if (prefix === 'missions' || prefix === 'operation') {
       assert.equal(first, prefix === 'missions' ? '// The patrol catalog and operation readings come from Elm.' : '// Operation rules are computed in Elm and arrive with every worker world.');
+      continue;
+    }
+    if (prefix === 'powerPlant') {
+      assert.equal(first, '// Power-plant rules are computed in Elm and arrive with every worker world.');
+      assert.ok(readFileSync(new URL('../typescript/throttle.ts', import.meta.url), 'utf8').startsWith('// Mirrored geometry in elm/Sim/PowerPlant.elm:'));
       continue;
     }
     if (prefix === 'patrolReports') {

@@ -7,6 +7,7 @@ same definitions as the simulation.
 import Json.Encode as E
 import Sim.Environment as Environment
 import Sim.PatrolCalendar as Calendar
+import Sim.PowerPlant as Plant
 
 
 port environmentCatalog : E.Value -> Cmd msg
@@ -46,6 +47,8 @@ main =
                         [ ( "weatherPresets", E.object (List.map (\id -> ( Environment.weatherIdName id, weather (Environment.weather id) )) Environment.weatherIds) )
                         , ( "timePresets", E.object (List.map time Environment.timeIds) )
                         , ( "daySeconds", E.float Calendar.daySeconds )
+                        , ( "surfaceKnots", E.float Plant.surfaceKnots )
+                        , ( "electricKnots", E.float Plant.electricKnots )
                         ]
                     )
                 )

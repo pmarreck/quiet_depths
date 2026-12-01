@@ -17,7 +17,10 @@ for (const [id, preset] of Object.entries(payload.timePresets)) {
 }
 if (typeof payload.daySeconds !== 'number' || !Number.isFinite(payload.daySeconds) || payload.daySeconds <= 0)
   throw new Error('Invalid canonical patrol clock period');
-console.log('// Generated from elm/Sim/Environment.elm by the Nix build.');
+for (const name of ['surfaceKnots', 'electricKnots'])
+  if (typeof payload[name] !== 'number' || !Number.isFinite(payload[name]) || payload[name] <= 0)
+    throw new Error('Invalid canonical plant rating: ' + name);
+console.log('// Generated from Elm page preset definitions by the Nix build.');
 for (const name of ['weatherPresets', 'timePresets']) {
   // Entries preserve arbitrary own keys, including __proto__, without object-
   // literal prototype semantics. The generated type describes the same data.
@@ -25,3 +28,4 @@ for (const name of ['weatherPresets', 'timePresets']) {
   console.log('export const ' + name + ' = Object.freeze(Object.fromEntries(' + JSON.stringify(Object.entries(value)) + ')) as ' + JSON.stringify(value) + ';');
 }
 console.log('export const daySeconds = ' + JSON.stringify(payload.daySeconds) + ';');
+for (const name of ['surfaceKnots', 'electricKnots']) console.log('export const ' + name + ' = ' + JSON.stringify(payload[name]) + ';');

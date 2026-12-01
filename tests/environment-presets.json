@@ -60,5 +60,7 @@
       "hour": 22
     }
   },
-  "DAY_SECONDS": 2880
+  "DAY_SECONDS": 2880,
+  "SURFACE_KNOTS": 20.5,
+  "ELECTRIC_KNOTS": 16
 }

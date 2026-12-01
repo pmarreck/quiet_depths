@@ -8,7 +8,7 @@ import {environment as weatherRules} from './elm-modules.mjs';
 const {environmentAt}=weatherRules;
 import {collectInvalidNumbers} from '../src/invalid-numbers.js';
 import {feedActive} from '../src/controls.js';
-import {propulsion} from '../src/power-plant.js';
+const {propulsion}=elmModules.powerPlant;
 import {signalOpacity,drawSonarGlass,lensFilter} from '../src/instrument-damage.js';
 
 function boat(mission='shadow'){

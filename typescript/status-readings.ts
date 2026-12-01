@@ -18,7 +18,7 @@ export function pauseReading(paused: boolean, key: string): PauseReading {
 export function powerStatus(s: Powered, plant: ReturnType<typeof propulsion>): string {
   const source = s.engine === 'diesel' ? (s.depth > 14 ? 'INTAKE SUBMERGED' : !s.fuel ? 'NO FUEL' : !plant.generator ? 'GENERATOR / FUEL OFFLINE' : s.depth <= 1 ? 'SURFACE DIESEL' : 'SNORKEL DIESEL')
     : batteryOutput(s) ? 'BATTERY POWER' : 'BATTERY UNAVAILABLE';
-  return [source, dieselRoutingStatus(s, plant)].filter(Boolean).join(' · ');
+  return [source, dieselRoutingStatus(s)].filter(Boolean).join(' · ');
 }
 
 // The phone's line of the boat's stores, power and the speed available.
