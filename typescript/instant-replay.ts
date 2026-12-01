@@ -1,3 +1,5 @@
+import {carryEnvironment} from './environment-readings.ts';
+import {interpolateEnvironment} from './replay-environment.ts';
 import {scopeExtension} from './periscope.ts';
 import {boatLocal} from './surface-motion.ts';
 // The recorder owns only pictures of the renderable world. Neither playback
@@ -26,7 +28,7 @@ type Frame=ReturnType<typeof picture>;
 export type Clip={event:TimedEvent;frames:Frame[];wall:number};
 const copies=<T extends object>(items:T[])=>items.map(item=>({...item}));
 function picture(s:World){
-  return {time:s.time,wavePhase:s.wavePhase,wake:s.wake?.slice()??[],flood:s.flood,imploded:s.imploded,x:s.x,y:s.y,depth:s.depth,heading:s.heading,speed:s.speed,pitch:s.pitch,
+  const frame = {time:s.time,wavePhase:s.wavePhase,wake:s.wake?.slice()??[],flood:s.flood,imploded:s.imploded,x:s.x,y:s.y,depth:s.depth,heading:s.heading,speed:s.speed,pitch:s.pitch,
     verticalSpeed:s.verticalSpeed,planes:s.planes,rudder:s.rudder,propRpm:s.propRpm,propAngle:s.propAngle,
     scopeAngle:s.scopeAngle,towerAngle:s.towerAngle,towerPitch:s.towerPitch,scope:s.scope,scopeTravel:scopeExtension(s),cavitation:s.cavitation,
     mission:s.mission,environment:s.environment,patrol:s.patrol,difficulty:s.difficulty,systems:{...s.systems},
@@ -34,6 +36,8 @@ function picture(s:World){
     ships:copies(s.ships),aircraft:copies(s.aircraft),projectiles:s.projectiles.map(p=>({...p,path:p.path.slice(-32)})),
     battle:{volleys:copies(activeVolleys(s))},
     impacts:copies(s.impacts),lightning:copies(s.lightning),blasts:copies(s.blasts),shells:copies(s.shells),gunRounds:copies(s.gunRounds)};
+  carryEnvironment(s, frame);
+  return frame;
 }
 const waitTime={ground:1.2,collision:1.2,blast:5,torpedo:3,'near-miss':.15,collapse:2,sinking:1};
 const lead=5, aftermath=1.2;
@@ -116,8 +120,10 @@ export function replayPicture(clip:Clip,time:number){
   const i=clip.frames.findIndex(f=>f.time>time);
   if(i<=0)return i<0?clip.frames[clip.frames.length-1]:clip.frames[0];
   const a=clip.frames[i-1],b=clip.frames[i],f=(time-a.time)/(b.time-a.time);
-  return {...tween(a,b,f),time,ships:actors(a.ships,b.ships,f),projectiles:actors(a.projectiles,b.projectiles,f),
+  const frame = {...tween(a,b,f),time,ships:actors(a.ships,b.ships,f),projectiles:actors(a.projectiles,b.projectiles,f),
     aircraft:actors(a.aircraft,b.aircraft,f),drone:tween(a.drone,b.drone,f)};
+  interpolateEnvironment(a, b, frame, f);
+  return frame;
 }
 export function replayCamera(frame:Frame,event:TimedEvent,rotation:{yaw:number;pitch:number;zoom:number}){
   const volley=frame.battle?.volleys.find(p=>p.id===event.shot&&p.underwater);
@@ -159,11 +165,15 @@ export class ReplayPlayback {
   constructor(clip:Clip){
     this.clip=clip;
     this.cursor=Math.max(clip.frames[0].time,clip.event.time-lead);
-    this.world={...replayPicture(clip,this.cursor)};
+    const frame = replayPicture(clip,this.cursor);
+    this.world={...frame};
+    carryEnvironment(frame, this.world);
   }
   advance(seconds:number){
     this.cursor+=seconds;
-    Object.assign(this.world,replayPicture(this.clip,this.cursor),{time:this.cursor});
+    const frame = replayPicture(this.clip,this.cursor);
+    Object.assign(this.world,frame,{time:this.cursor});
+    carryEnvironment(frame, this.world);
     return this.cursor<=this.clip.event.time+aftermath;
   }
   camera(){return replayCamera(this.world,this.clip.event,this.rotation);}

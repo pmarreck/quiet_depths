@@ -5,7 +5,8 @@ const {keelLimit}=elmModules.hullContacts;
 const {restingStealth,seabedWear,sweepClutter,touchdownChance,touchdownDamage,touchdownImpact}=elmModules.seabedRest;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {environmentAt} from '../src/environment.js';
+import {environment as weatherRules} from './elm-modules.mjs';
+const {environmentAt}=weatherRules;
 
 // Resting on the bottom trades mobility for stealth. A gentle landing is safe,
 // a hard one risks damage, and moving along the seabed wears the outer hull.

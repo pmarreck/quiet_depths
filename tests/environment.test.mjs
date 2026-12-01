@@ -1,10 +1,10 @@
 import {createGame,step,isVisible,dropDepthCharge,save,restore,getSoundings} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {AIR_SOUND_SPEED,WATER_SOUND_SPEED,airWaterPath,propagationTime,emitSound,updateAcoustics}=elmModules.acoustics;
-const {soundings,scopeWashed}=elmModules.environment;
+const {soundings,scopeWashed,environmentAt}=elmModules.environment;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {environmentAt,DAY_SECONDS,WEATHER,TIMES,surfaceHeight} from '../src/environment.js';
+import {DAY_SECONDS,WEATHER,TIMES,surfaceHeight} from '../src/environment.js';
 import {waterColumnLight} from '../src/sea-shading.js';
 import {perceivedSound,engineSound} from '../src/acoustics.js';
 import {collectInvalidNumbers} from '../src/invalid-numbers.js';
@@ -29,7 +29,7 @@ test('a stopped rescue boat rides a late weather front without snapping, includi
  for(const rate of [1,20]){
   const s=createGame('surface-rescue',21,{weather:'clear',changing:true});
   Object.assign(s,{time:924,speed:0,targetSpeed:0,depth:0,targetDepth:0,pitch:0});
-  let previous=sea.boatSurfacePose(s),peakPitch=0,peakRoll=0,peakHeave=0;
+  let previous=sea.boatSurfacePose(s,environmentAt(s)),peakPitch=0,peakRoll=0,peakHeave=0;
   while(s.time<961){
    step(s,rate/32,{timeRate:rate});
    const pose=sea.boatSurfacePose(s);
@@ -164,7 +164,7 @@ test('a damaging pressure front is applied only once, including after save/load'
 });
 
 test('weather and time names are looked up only among the defined ones, never on the object prototype',async()=>{
- const {makeEnvironment,environmentAt}=await import('../src/environment.js'),{createGame,save,restore}=await import('./elm-sim.mjs');
+ const {makeEnvironment,environmentAt}=elmModules.environment,{createGame,save,restore}=await import('./elm-sim.mjs');
  for(const name of ['constructor','toString','__proto__','hasOwnProperty','valueOf']){
   assert.equal(makeEnvironment(7,{weather:name}).startWeather,'clear',name);
   assert.equal(makeEnvironment(7,{timeOfDay:name}).startHour,18,name);

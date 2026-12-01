@@ -8,29 +8,17 @@ import Json.Encode as E
 import Sim.BoatSensors as Sensors
 import Sim.Coast as Coast
 import Sim.Environment as Env
+import Sim.EnvironmentReadings as EnvironmentReadings
 import Sim.PatrolCalendar as Calendar
 import Sim.SaveParts exposing (config, encodeConfig)
 import SimHarness.Codec exposing (andMap, arg, call1, call2, call3, point)
-
-
-encodeHoliday : Maybe Calendar.Holiday -> E.Value
-encodeHoliday holiday =
-    case holiday of
-        Just Calendar.NewYear ->
-            E.string "new-year"
-
-        Just Calendar.Christmas ->
-            E.string "christmas"
-
-        Nothing ->
-            E.null
 
 
 encodeDay : Calendar.Day -> E.Value
 encodeDay d =
     E.object
         [ ( "date", E.string d.date )
-        , ( "holiday", encodeHoliday d.holiday )
+        , ( "holiday", EnvironmentReadings.encodeHoliday d.holiday )
         , ( "day", E.int d.day )
         , ( "cycle", E.float d.cycle )
         , ( "illumination", E.float d.illumination )
@@ -80,49 +68,6 @@ boat =
         |> andMap (lenient "pitch")
         |> andMap (optional "scope" D.bool |> D.map (Maybe.withDefault False))
         |> andMap (optional "scopeTravel" D.float)
-
-
-direction : Env.Direction -> E.Value
-direction d =
-    E.object [ ( "x", E.float d.x ), ( "y", E.float d.y ), ( "z", E.float d.z ) ]
-
-
-encodeEnvironment : Env.Environment -> E.Value
-encodeEnvironment e =
-    E.object
-        ([ ( "cloud", E.float e.cloud )
-         , ( "rain", E.float e.rain )
-         , ( "storm", E.float e.storm )
-         , ( "waveScale", E.float e.waveScale )
-         , ( "waveSpeed", E.float e.waveSpeed )
-         , ( "wind", E.float e.wind )
-         , ( "visibility", E.float e.visibility )
-         , ( "weather", E.string e.weather )
-         , ( "weatherId", E.string (Env.weatherIdName e.weatherId) )
-         , ( "hour", E.float e.hour )
-         , ( "sunAltitude", E.float e.sunAltitude )
-         , ( "daylight", E.float e.daylight )
-         , ( "twilight", E.float e.twilight )
-         , ( "phase", E.string (Env.phaseName e.phase) )
-         , ( "fog", E.float e.fog )
-         , ( "date", E.string e.date )
-         , ( "holiday", encodeHoliday e.holiday )
-         , ( "day", E.int e.day )
-         , ( "cycle", E.float e.cycle )
-         , ( "illumination", E.float e.illumination )
-         , ( "moonDirection", direction e.moonDirection )
-         , ( "clearLight", E.float e.clearLight )
-         , ( "moonLight", E.float e.moonLight )
-         , ( "sunDirection", direction e.sunDirection )
-         , ( "opticalRange", E.float e.opticalRange )
-         , ( "subVisualRange", E.float e.subVisualRange )
-         , ( "lightRange", E.float e.lightRange )
-         , ( "navigationLights", E.bool e.navigationLights )
-         , ( "seaState", E.int e.seaState )
-         , ( "flash", E.float e.flash )
-         ]
-            ++ List.filterMap identity [ Maybe.map (\t -> ( "sampledAt", E.float t )) e.sampledAt, Maybe.map (\w -> ( "wavePhase", E.float w )) e.wavePhase ]
-        )
 
 
 pose : D.Decoder { x : Float, y : Float, heading : Float, depth : Float, pitch : Float, roll : Float }
@@ -232,7 +177,7 @@ function name =
                 )
 
         "environment.environmentAt" ->
-            Just (call1 boat encodeEnvironment Env.environmentAt)
+            Just (call1 boat EnvironmentReadings.encode Env.environmentAt)
 
         "environment.boatSurfacePose" ->
             Just (call1 boat encodePose (\s -> Sensors.boatSurfacePose s (Env.environmentAt s) s.time))

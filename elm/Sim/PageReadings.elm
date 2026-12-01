@@ -11,6 +11,7 @@ import Sim.Combat as Combat
 import Sim.DroneOrders as DroneOrders
 import Sim.EarlyEnd as EarlyEnd
 import Sim.Environment as Environment
+import Sim.EnvironmentReadings as EnvironmentReadings
 import Sim.Extraction as Extraction
 import Sim.LampReadings as LampReadings
 import Sim.Operation as Operation
@@ -36,7 +37,8 @@ encode s =
             Environment.environmentAt (PatrolTick.sky s)
     in
     E.object
-        [ ( "tubes", tubeReadings s )
+        [ ( "environment", EnvironmentReadings.encode environment )
+        , ( "tubes", tubeReadings s )
         , ( "extraction", extraction (Extraction.fromWorld s) )
         , ( "combat", combat s )
         , ( "drone", E.object [ ( "deployReason", E.string (DroneOrders.droneDeployReason s) ) ] )

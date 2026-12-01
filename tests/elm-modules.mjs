@@ -103,6 +103,8 @@ export const earlyEnd = {
 };
 
 export const environment = {
+  makeEnvironment: elmFunction('environment.makeEnvironment'),
+  environmentAt: elmFunction('environment.environmentAt'),
   scopeWashed: elmFunction('environment.scopeWashed'),
   soundings: (waterDepth, referenceDepth, keelOffset = 5) => call('environment.soundings', waterDepth, referenceDepth, keelOffset),
 };

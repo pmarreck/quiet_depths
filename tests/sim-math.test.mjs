@@ -164,6 +164,10 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
       assert.equal(first, prefix === 'missions' ? '// The patrol catalog and operation readings come from Elm.' : '// Operation rules are computed in Elm and arrive with every worker world.');
       continue;
     }
+    if (prefix === 'environment') {
+      assert.equal(first, '// Mirrored geometry in elm/Sim/BoatSensors.elm: change both; tests/sim-weather.test.mjs holds them equal.');
+      continue;
+    }
     if (prefix === 'periscope') {
       assert.equal(first, '// Mirrored geometry in elm/Sim/Periscope.elm: change both; tests/sim-objectives.test.mjs holds them equal.');
       continue;

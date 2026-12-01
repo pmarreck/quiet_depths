@@ -1,4 +1,4 @@
-import {createGame,save,restore,freshShip,heardContact} from './elm-sim.mjs';
+import {createGame,save,restore,freshShip,heardContact,refreshReadings} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 import {readingsOf,rememberReadings} from '../src/worker-readings.js';
 const {launchTorpedo}=elmModules.combat;
@@ -135,7 +135,8 @@ test('heavy seas increase bounded optical motion while a paused observation stay
  const calm=createGame('recon',1972,{timeOfDay:'day',weather:'clear',changing:false}),storm=createGame('recon',1972,{timeOfDay:'day',weather:'storm',changing:false});
  let calmPower=0,stormPower=0;
  for(let t=0;t<60;t+=.25){
-  calm.time=storm.time=t;const a=environment.boatSurfacePose(calm),b=environment.boatSurfacePose(storm);
+  calm.time=storm.time=t;refreshReadings(calm);refreshReadings(storm);
+  const a=environment.boatSurfacePose(calm),b=environment.boatSurfacePose(storm);
   for(const key of ['pitch','roll']){assert.ok(Number.isFinite(a[key])&&Number.isFinite(b[key]));assert.ok(Math.abs(b[key])<.1);calmPower+=a[key]**2;stormPower+=b[key]**2;}
   assert.deepEqual(environment.boatSurfacePose(storm),b);
  }

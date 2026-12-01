@@ -3,7 +3,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as THREE from '../vendor/three.module.js';
-import {environmentAt} from '../src/environment.js';
+import {environment as weatherRules} from './elm-modules.mjs';
+const {environmentAt}=weatherRules;
 import {initialOrbit,orbitVerticalFov} from '../src/controls.js';
 
 // Rebase imports only: the browser vendor directory is copied beside source

@@ -1,4 +1,4 @@
-T="tests/sim-weather.test.mjs"; E=elm/Sim/Environment.elm
+T="tests/environment-readings.test.mjs tests/environment-sky.test.mjs tests/environment.test.mjs tests/sim-weather.test.mjs tests/scope-readings.test.mjs"; E=elm/Sim/Environment.elm; B=elm/Sim/BoatSensors.elm
 m $E 's/    19830604/    19830605/' default-seed "$T"
 m $E 's/toFloat \(Bitwise.shiftRightZfBy 0 \(M.toInt32 seed\)\)/toFloat (M.toInt32 seed)/' unsigned "$T"
 m $E 's/hash01 seed 750 \* 4/hash01 seed 751 * 4/' random-hour "$T"
@@ -45,7 +45,7 @@ m $E 's/\(\(age - 0.22\) \/ 0.05\)/((age - 0.2) \/ 0.05)/' second-pulse "$T"
 m $E 's/\/ 14000\)\)/\/ 15000))/' flash-distance "$T"
 m $E 's/M.max brightest \(pulse/(\\_ -> identity) brightest (pulse/' brightest "$T"
 m $E 's/Maybe.map \(\\_ -> time\) s.wavePhase/Maybe.map (\\_ -> s.time) s.wavePhase/' sampled-at "$T"
-m $E 's/forward = negate design.scopeZ/forward = design.scopeZ/' scope-forward "$T"
-m $E 's/down = negate \(scopeEyeHeight s\)/down = scopeEyeHeight s/' scope-down "$T"
-m $E 's/surfaceHeight eye.x eye.y s.time e \+ 0.15/surfaceHeight eye.x eye.y s.time e + 0.1/' spray "$T"
-m $E 's/belowKeel = waterDepth - referenceDepth - keelOffset/belowKeel = waterDepth - referenceDepth/' keel "$T"
+m $B 's/forward = negate design.scopeZ/forward = design.scopeZ/' scope-forward "$T"
+m $B 's/down = negate \(scopeEyeHeight s\)/down = scopeEyeHeight s/' scope-down "$T"
+m $B 's/surfaceHeight eye.x eye.y s.time e \+ 0.15/surfaceHeight eye.x eye.y s.time e + 0.1/' spray "$T"
+m $B 's/belowKeel = waterDepth - referenceDepth - keelOffset/belowKeel = waterDepth - referenceDepth/' keel "$T"

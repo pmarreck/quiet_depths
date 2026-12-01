@@ -9,7 +9,8 @@ import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DAY_SECONDS} from '../src/patrol-calendar.js';
-import {environmentAt} from '../src/environment.js';
+import {environment as weatherRules} from './elm-modules.mjs';
+const {environmentAt}=weatherRules;
 import {recordWake} from '../src/surface-wake.js';
 import {CrewAmbience} from '../src/crew-ambience.js';
 

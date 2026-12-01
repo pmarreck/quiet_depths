@@ -19,7 +19,6 @@ import {refreshChanged, refreshMirror} from '../src/world-mirror.js';
 import {markReplay} from '../src/replay-events.js';
 import {reportInvalidNumber} from '../src/invalid-numbers.js';
 import {PAGE_FIELDS, restorePageFields} from '../src/page-fields.js';
-import {environmentAt} from '../src/environment.js';
 import {isDeepStrictEqual} from 'node:util';
 
 const OUTGOING_SLEEP = /(function _Platform_setupOutgoingPort\(name\)\s*\{[\s\S]*?var init = )_Process_sleep\(0\);/;
@@ -165,7 +164,7 @@ export function contact(s, ship, method) {
 // rather than ignored.
 export function isVisible(s, ship, look = null, env) {
   if (env === undefined) return call('patrolContacts.isVisible', sent(s), ship, look);
-  const base = environmentAt(s), changed = Object.keys(env).filter(k => !isDeepStrictEqual(env[k], base[k]));
+  const base = call('environment.environmentAt', s), changed = Object.keys(env).filter(k => !isDeepStrictEqual(env[k], base[k]));
   if (changed.some(k => k !== 'opticalRange')) throw new Error('isVisible can change only the optical range, not ' + changed.join(', '));
   return call('patrolContacts.isVisible', sent(s), ship, look, {opticalRange: env.opticalRange});
 }

@@ -3315,3 +3315,49 @@ The first full gate caught the new exporter reusing the mission exporter's
 port name. Its port is now uniquely named; the collision check is unchanged.
 The corrected full ./test passes 850 Node tests and all eight browser checks.
 Strict TypeScript and Elm formatting/review are clean. Implementation: 4ec6452.
+
+## Weather readings from the worker
+
+The worker now serializes the environment it already computes once for the
+other page readings. The complete codec moves from the qualification harness
+into Sim.EnvironmentReadings and is shared by both callers. The page validates
+that record, keeps it outside the saved world and returns independent copies,
+including both direction vectors. A rejected reply leaves the previous complete
+reading intact. The public environment shape is preserved by a strict compiler
+check, including an omitted-optional-field negative control.
+
+The TypeScript weather engine and setup helper are retired. Briefing and photo
+preset data still come from the canonical generated catalog. Hull motion, wave
+geometry, the periscope eye and soundings remain paired with Elm; the 3,000-case
+geometry comparison now supplies the same canonical environment to both geometry
+implementations. Existing weather behavior assertions run on Elm, including the
+original setup/6,000-sky corpora, fog, holidays and exact flash boundaries. Another
+204 random setup answers and 289 complete readings were captured from the unchanged
+TypeScript reference. Numeric weather answers use a relative tolerance rather
+than floating-point bit goldens; enums, booleans, dates and field presence remain
+exact. Both worker transports match the captured readings.
+
+Replay pictures have a separate weakly held weather channel because they are
+partial render pictures. Capture, interpolation and playback explicitly carry
+it across their copies. Continuous readings and direction components interpolate
+between recorded snapshots; hours and moon cycles wrap. Categorical readings
+hold until the next snapshot. Flashes hold too, so a later strike never appears
+before its recorded frame. Wave phase is anchored to the picture's clock, while
+legacy pictures without a phase omit both clock fields. The interpolation policy
+is exhaustive over the environment type and restricts each policy to a compatible
+field type. Playback performs no weather-rule calculation and writes no live save.
+
+Focused checks cover restore, held worker replies, every tick, malformed records,
+direction-copy isolation, recorded-picture isolation, replay clock/cycle wrapping,
+light/wind blending, flash timing and legacy absent clocks. An initial replay
+clock fixture mixed a legacy picture with a phased one; separate phased and
+legacy fixtures now retain the intended assertions. Strict page/worker TypeScript
+and Elm formatting/review pass. Mutation targets now include the retained sky
+behavior and captured readings; the older campaign's moved BoatSensors targets
+also point at their current module. No historical mutation kill count is claimed.
+
+The first full gate found one remaining fog test that edited the patrol clock
+and then queried the page's cached getter. That rule assertion now queries Elm,
+just like the other hand-edited weather fixtures. The paused-observation test
+explicitly refreshes the worker reading after editing its clock and still
+exercises the page's default geometry path. All original assertions remain.
