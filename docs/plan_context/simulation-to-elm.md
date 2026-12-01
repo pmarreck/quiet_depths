@@ -3726,3 +3726,42 @@ All 16 affected focused checks pass. The final ./test passes 899 Node tests
 and all eight browser checks, including strict TypeScript and Elm
 formatting/review. The four fixed-size messages need no growing-input axis.
 Implementation: f8505b6.
+
+## Equipment condition readings from the worker
+
+The worker now supplies four device outputs, the pressure-hull caption, all
+14 system captions, four ROV part captions and scope/ROV lens condition and
+availability. Elm reuses the canonical operating-fraction and condition-label
+rules. Static names and keys live in a small data module, shared with the wire
+schema without a dependency cycle through the readings cache.
+
+Controls, sonar drawing, transmission notices, boat/ROV panels and optical
+capture consume those readings. Visual glass and lens effects still use the
+condition value. Optical capture's internal second argument is now a lens
+record containing condition and availability; it uses the worker's flag before
+probing a renderer. A consumer test deliberately opposes the condition and
+flag to catch a reintroduced threshold calculation. The TypeScript scalar
+operating-fraction and condition-label implementations are retired.
+
+Both transports preserve 68 independent TypeScript worlds: rotated damage and
+repair-ceiling combinations plus individual hull/system/ROV mapping cases.
+Held sonar repairs retain the old output and OFFLINE caption until delivery,
+then cross the 20% boundary; every tick matches the canonical narrow rules.
+Malformed outputs, missing system labels and invalid optic flags preserve the
+previous cache. Returned lens records are isolated and equipment readings stay
+outside World and saves.
+
+Panel render fixtures retain their intentional missing/non-finite fields and
+refresh only the equipment group through canonical narrow rules. Orbit-tool
+fixtures now supply those readings too; their existing follow, toggle and
+transmission assertions remain unchanged. The first full run caught the three
+orbit fixtures without readings; corrected focused checks all pass. Normalized
+compiler equality preserves boat/ROV panel inputs and outputs and equipment
+data types, with a required-label omission control.
+
+Strict TypeScript, Elm formatting/review and the final ./test pass: 903 Node
+tests and all eight browser checks. The projection has fixed 14-system and
+four-part inputs, so it introduces no growing-input axis. app.js remains at
+884 code lines; this change replaces its calls in place, with its planned
+strict TypeScript extraction handling the larger UI split.
+Implementation: 2f291a6.
