@@ -3802,3 +3802,41 @@ c9fa8ebdc18d33879dc5e9e5f0ef90b5-watch_tracks; fresh historical rechecks pass.
 Strict TypeScript, Elm formatting/review and the final ./test pass: 911 Node
 tests and all eight browser checks.
 Implementation: 1edba37.
+
+## Crew alert eligibility from the worker
+
+Worker snapshots supply ordinary and off-duty alert flags. The page selects a
+flag without inspecting repairs, ships, projectiles, volleys or aircraft. The
+canonical combined query shares one off-duty scan and adds the mission's
+standing action-stations flag for the ordinary mode, replacing two scans in
+routine patrols with one. Existing scalar distance math stays unchanged;
+SIMD work is deferred pending evidence of a numeric bottleneck.
+
+Frozen TypeScript answers preserve both modes for 1,660 trigger/near-miss
+inputs and the original selected-mode answers. Both transports preserve 216
+independent complete worlds across every mission, including repair, range,
+tracking, allegiance, aircraft and projectile cases. Held repair replies keep
+the old flags until delivery; every tick matches the canonical narrow query.
+Malformed flags retain the previous cache. Crew readings remain outside World.
+
+Inactive local-launch helpers and the unused opponent predicate are retired;
+400 independent launch/radius answers and all 81 opponent combinations remain
+checked against Elm. The saved ship type now names the retired predicate's
+fields explicitly. Normalized compiler equality preserves World, Ship, alert
+inputs/results and the still-paired audio period interface, with a missing-
+military-field control. Browser clock bands and clip selection continue in the
+next reading increment.
+
+Directly edited audio fixtures refresh the crew group through narrow canonical
+queries. Their intentionally untyped neutral side and missing aircraft phase
+map to equivalent non-friendly/active inputs without changing the fixture or
+weakening the production decoder. Existing voice, holiday, snore, range,
+goodnight, damage and launch-watch assertions remain intact.
+
+Four independent optimized probes count actual distance checks for projectiles,
+volleys, ships and aircraft. Each performs 32/64/128/256 checks, with five
+identical samples per size; all four answer-preserving quadratic controls are
+rejected. The owner's standing preapproval accepts those valid linear anchors,
+and all four fresh historical rechecks pass. The final ./test passes 925 Node
+tests and all eight browser checks, including strict TypeScript and Elm
+formatting/review. Implementation: 50d8535.
