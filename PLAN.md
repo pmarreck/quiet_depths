@@ -14,6 +14,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Elm migration
 
+- [x] Read power-source status and available speed from worker snapshots; preserve 570 independent numeric/text answers, held routing/silent orders, resource formatting and type contracts, and pass 888 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Power-source status and available speed from the worker"; done 2026-11-30 23:35 EST; commit e1f4c4e).
+
 - [x] Retire the inactive TypeScript fleet engine; retain captured layout, transition, classification and validation answers, preserve battle types and behavior assertions, pass 883 Node tests plus all eight browser checks, and reject every non-equivalent fleet mutant (context: docs/plan_context/simulation-to-elm.md, "Retiring the inactive fleet engine"; done 2026-11-30 23:24 EST; commit ad217d5).
 
 - [x] Read serious repair alerts from worker snapshots; preserve 988 independent answers, repair-boundary behavior, audio synthesis and type contracts, and pass 883 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Repair alerts from the worker"; done 2026-11-30 23:01 EST; commit 5ea5799).
@@ -32,7 +34,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 - [x] Qualify Elm carrier rules under explicit fatal-hit criteria, preserve catalog defaults, reject malformed criteria, match 216 independent states and pass 863 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Qualifying custom carrier criteria"; done 2026-11-30 21:19 EST; commit bcacf00).
 
-- [x] Read weather from worker snapshots, retire the TypeScript weather/setup engine, carry captured readings through replay, preserve geometry and rule assertions, and pass 861 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Weather readings from the worker"; done 2026-11-30 21:16 EST; commit 41a901a).
 
 
 

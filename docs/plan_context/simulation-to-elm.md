@@ -3652,3 +3652,25 @@ executions reject 51 mutants. The two survivors repeat the same equivalent
 flight-length mutation. For valid patrol times, earlier checks already require
 launched <= time < arrives, making the additional flight-length comparison
 redundant. There are no unknown or unapplied results. Implementation: ad217d5.
+
+## Power-source status and available speed from the worker
+
+The worker now supplies the power-source/routing status line and available
+speed, including the silent-running cap. The page's powerStatus getter and
+resource line read those answers while preserving resource formatting and
+their previous input/output types. Compiler equality checks include an input
+omission control. The underlying plant readings remain unchanged.
+
+Both transports preserve 570 TypeScript answers across 19 distinct status
+lines. Every case checks the formatted available-speed text as well as its
+numeric value, so a difference at a rounding boundary cannot hide inside the
+numeric tolerance. Held routing and silent-running orders preserve the prior
+reading until delivery; per-tick checks confirm the new values. Malformed
+readings preserve the last valid cache, and the new group stays outside World.
+
+The first full run caught two raw zero comparisons in the new Elm projection.
+They now use the established Sim.Math.isZero helper; the arithmetic guard is
+unchanged. All 26 focused checks pass after that correction. The full ./test
+passes 888 Node tests and all eight browser checks, including strict TypeScript
+and Elm formatting/review. These fixed-size readings need no growing-input
+axis. Implementation: e1f4c4e.
