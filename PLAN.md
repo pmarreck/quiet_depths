@@ -6,7 +6,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Fast, deterministic checks (owner, 2026-11-29)
 
-- [x] Accept the two extraction-reading anchors after your answer "Approve both baselines"; fresh ship and photograph runs pass their declared and historical bounds (context: docs/plan_context/simulation-to-elm.md, "Extraction reading growth"; done 2026-11-30 18:06 EST).
 - [x] Approve the firing-bearing performance anchor? Answer: Approved, with standing preapproval for all measured baselines; the exact anchor is accepted and a fresh run passes declared and historical bounds (context: docs/plan_context/simulation-to-elm.md, "Weapon readings from the worker"; done 2026-11-30 19:32 EST; commit 400bf30).
 
 
@@ -15,6 +14,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 
 ## Elm migration
+
+- [x] Generate weather/time presets from canonical Elm definitions, preserve prior values and types, reject stale catalogs and malformed exports, and pass 850 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Canonical condition presets"; done 2026-11-30 20:57 EST; commit 4ec6452).
 
 - [x] Read periscope-wash eligibility from worker snapshots; retire TypeScript mast commands, retain renderer geometry and travel/save assertions, and pass 847 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Periscope-wash eligibility from the worker"; done 2026-11-30 20:30 EST; commit dbd8e7d).
 

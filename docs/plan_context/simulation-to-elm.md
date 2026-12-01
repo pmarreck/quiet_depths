@@ -3310,3 +3310,8 @@ The new exporter builds through Nix; the source matches its retained output
 exactly. All declared systems pass flake evaluation. No dependency or compiler
 version was changed. The weather-reading engine remains for the next step;
 this increment only removes the duplicate preset definitions.
+
+The first full gate caught the new exporter reusing the mission exporter's
+port name. Its port is now uniquely named; the collision check is unchanged.
+The corrected full ./test passes 850 Node tests and all eight browser checks.
+Strict TypeScript and Elm formatting/review are clean. Implementation: 4ec6452.
