@@ -2,7 +2,7 @@
 
 Completed work and QA evidence are in the [plan log](docs/PLAN_LOG.md).
 Measured performance baselines are preapproved; keep correctness, validity and growth controls as acceptance gates (context: docs/plan_context/simulation-to-elm.md, "Standing baseline approval").
-Elm now owns the patrol engine. Until page readings move into worker replies, changes to rules still called by the page must update both their TypeScript and Elm copies; presentation geometry stays paired (context: docs/plan_context/simulation-to-elm.md).
+Elm owns the patrol engine and rule-derived page readings. Keep paired frontend geometry, settings and worker protocol contracts aligned (context: docs/plan_context/simulation-to-elm.md).
 
 ## Fast, deterministic checks (owner, 2026-11-29)
 
@@ -16,6 +16,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Elm migration
 
+- [x] Retire the final five unused TypeScript rule exports, port wake/replay fixtures to canonical interfaces, retain beam boundaries and renderer comparisons, preserve the saved-world type, reject direct and aliased reintroductions, and pass 994 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Final unused rule retirement and engine boundary audit"; done 2026-12-01 07:05 EST; commit 8f31b1e).
+
 - [x] Check dynamic DOM controls and restored station/paper types, reject coerced names with regressions that fail on the old validators, and pass 990 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Checked DOM and station restore boundaries"; done 2026-12-01 06:05 EST; commit 43ad539).
 
 - [x] Preserve normalized constructor, restore and save callback types, validate real worker snapshots and legacy photo/settings defaults, reject an out-of-order null restore control, and pass 985 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Normalized constructor and save callback types"; done 2026-12-01 05:56 EST; commit 6d3123e).
@@ -26,11 +28,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 - [x] Extract the strict TypeScript animation loop and settle replay pictures as distinct from live worlds; preserve 12 original frame traces, replace clock source checks with deterministic behavior checks, reject five broken controls, and pass 974 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Typed animation loop and replay pictures"; done 2026-12-01 04:51 EST; commit fa3b625).
 
-- [x] Extract strict TypeScript builders for station tools, sonar, mobile helm/vitals and ROV displays; preserve 11,280 original readings across patrol, equipment and ROV states, retain command/view assertions, and pass 974 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Station tools and mobile readings in strict TypeScript"; done 2026-12-01 04:35 EST; commit 8ca2184).
-
-- [x] Extract view headers, hints, ship clock and watch-strip readings into strict TypeScript; preserve 2,760 original outputs, retain view structure assertions, and pass 974 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "View headers, hints and watch readings in strict TypeScript"; done 2026-12-01 04:24 EST; commit a66096a).
-
-- [x] Read chart selection and finite affiliation labels from worker snapshots, retire unused observation bias, replace quadratic membership with sets, preserve 189 worlds and original chart/label/bias answers plus saved types, accept four preapproved bounds, and pass 974 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Chart selection and contact affiliations from the worker"; done 2026-12-01 04:07 EST; commit 8ba4b93).
 
 
 
@@ -63,12 +60,14 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 
 
-- [ ] Move the simulation to Elm leaf-first, each module proven against the TypeScript by differential tests, then switch the game loop and saves (context: docs/plan_context/simulation-to-elm.md). Ported: exact arithmetic, equipment, watch warnings, debrief, seabed rest, torpedo tubes, hull design, acoustics, foundering, torpedo watch, difficulty, sonar transmitters, recon photos, convoy tracking, wreck survey, periscope, power plant, rescue operation, carrier rules, surface motion, patrol calendar, coast, ROV flight, contact readings, patrol search, surface wake, mechanics, seafloor, combat geometry, vehicle status, pressure, suspicion, environment, signal lamp, patrol reports, track estimates, hull contacts, systems, replay events, fleet action, mess watch, mission objectives, hostile tracks, cold watch, early end, air support, torpedo runs, combat, orbital reconnaissance, contact reports, convoy and allied lamp watch, rescues and surveys, missions (85.2% of simulation code lines at 8dc0920).
+
+
+- [ ] Finish the Elm migration’s numeric and deterministic-math work; the active patrol engine, restoration, actions and rule-derived readings are now Elm, with frontend geometry and protocol contracts retained (context: docs/plan_context/simulation-to-elm.md, "Final unused rule retirement and engine boundary audit").
 	- [ ] Build the owner's number rules as types in both languages, for the partial operations (division, sqrt, acos, asin, log, powers) and stored world fields while +, - and * stay on Float (owner, 2026-11-28) (non-negative, unit-range and non-zero types with total operations, saturation to ±MAX and ±MIN, no negative zero, saves rejecting saturated values), piloted on one module, then the mirrored modules, with a check rejecting raw partial operations in simulation code, and multiplicative fades ending by an explicit threshold rather than by underflow reaching zero (context: docs/plan_context/numerics.md); taken up once the TypeScript is deleted, so the rules are written once rather than in both languages (agent's sequencing, 2026-11-28).
 		- [ ] Once the number rules make NaN and negative zero impossible, remove the simulation's emulations of JavaScript's NaN and signed-zero handling (Sim.Math's notLess, isZero, max, min, abs, truthy and their uses), returning to Elm's operators (owner 2026-11-29: "remove our workarounds"; the fork's fixes cover none of them; context: docs/plan_context/numerics.md, "Pinning the fork's 0.19.4 beta").
 	- [ ] The cutover (owner 2026-11-30 13:04 EST: "Let's do the cutover"; tests ported too), in five stages (context: docs/plan_context/simulation-to-elm.md, "The cutover"):
-		- [ ] Page readings from the worker: remove the page's calls into simulation rules; extraction, weapon, ROV launch/status, operation, pressure, reconnaissance, mission-objective, bow-tube, lamp, periscope-wash, weather, disciplinary, repair-alert, camera-feed, offline-station, equipment-condition, detection/watch, crew-alert, audio-eligibility, sonar-transmission, patrol-notice, patrol-report, chart/contact and power-plant readings now use worker snapshots, checked against captured TypeScript answers (context: docs/plan_context/simulation-to-elm.md, "Extraction readings from the worker").
-		- [ ] Finish deleting unused TypeScript rules and their original comparison tests as page readings move; the patrol engine and adapter fallback are removed. Delete the rest of the TypeScript simulation, the adapter's TypeScript mode and the dual-change rule; the owner's playtest recording joins the corpus first if they kept one.
+		- [x] Read rule-derived page facts from worker snapshots, covering extraction, weapons, ROV, operations, pressure, recon, objectives, tubes, lamps, weather, alerts, feeds, equipment, watch, crew, audio eligibility, transmissions, notices, reports, contacts and power (context: docs/plan_context/simulation-to-elm.md, "Final unused rule retirement and engine boundary audit"; done 2026-12-01 07:05 EST; commit 8f31b1e).
+		- [x] Delete unused TypeScript simulation rules and their original comparisons, retire the engine/fallback mode and blanket dual-change rule, and retain paired frontend geometry, settings and protocol contracts plus the allowed page-order boundary (context: docs/plan_context/simulation-to-elm.md, "Final unused rule retirement and engine boundary audit"; done 2026-12-01 07:05 EST; commit 8f31b1e).
 		- [ ] Deterministic math functions for the simulation, so every engine plays a seed identically: core_math_wasm assessment found correct browser-worker f64 batching but no game-sized single-CPU speedup and incomplete f64 transcendental coverage; revisit when kernels or a measured larger batch justify integration, retaining the own-functions fallback and numeric-type sequencing (owner, 2026-12-01) (context: docs/plan_context/core-math-wasm.md; docs/plan_context/numerics.md, "What math functions of our own would cost").
 - [x] Migrate the final browser entry, command controller and Elm view setup to strict TypeScript, preserve original commands/messages through actual wiring, reject stale-state and omission controls, retain existing assertions and pass 991 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Strict browser entry and station controllers"; done 2026-12-01 06:34 EST; commit 64ad920).
 
