@@ -3498,3 +3498,9 @@ The pure JavaScript contact-row case keeps its existing runner. No new dependenc
 or compiler version is introduced. The changed Elm probe commands preserve
 existing cohorts and pass their historical bounds. All declared systems pass
 flake evaluation; that is not a claim of native ARM or macOS execution.
+
+The combined full ./test passes 870 Node tests and all eight browser checks,
+including strict TypeScript and Elm formatting/review. Implementation:
+794aaca. All seven fresh historical growth checks pass. The original cleanup
+gate failure was corrected without retaining the retired designation engine
+or weakening the saved-record assertions.
