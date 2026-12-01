@@ -3523,3 +3523,6 @@ unchanged, and the other retained public types and data stay available.
 
 The affected focused suite passes 63 checks, and strict TypeScript passes.
 No worker payload, performance definition, dependency or compiler version changes.
+
+The full ./test passes 868 Node tests and all eight browser checks, with
+strict TypeScript and Elm formatting/review clean. Implementation: a00f1da.

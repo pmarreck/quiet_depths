@@ -6,7 +6,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Fast, deterministic checks (owner, 2026-11-29)
 
-- [x] Approve the firing-bearing performance anchor? Answer: Approved, with standing preapproval for all measured baselines; the exact anchor is accepted and a fresh run passes declared and historical bounds (context: docs/plan_context/simulation-to-elm.md, "Weapon readings from the worker"; done 2026-11-30 19:32 EST; commit 400bf30).
 
 
 ## Playtest fixes (owner feedback 2026-11-27)
@@ -14,6 +13,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 
 ## Elm migration
+
+- [x] Retire inactive TypeScript equipment, transmitter, energy, random-state, log and propeller helpers; retain geometry, live calculations and gameplay assertions, and pass 868 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Retiring inactive equipment and mechanics helpers"; done 2026-11-30 22:09 EST; commit a00f1da).
 
 - [x] Read disciplinary findings from workers, retire unused recon/report/debrief mutations, preserve saved types and inverse designation coverage, prepare the shared Nix measurement harness, accept the preapproved linear anchor and pass 870 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Disciplinary findings from the worker"; done 2026-11-30 21:58 EST; commit 794aaca).
 
