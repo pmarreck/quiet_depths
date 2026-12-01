@@ -3213,3 +3213,6 @@ save validation. The five new checks and Elm formatting/review pass.
 The original bow-tube/launch-pitch comparison block is retired with its
 implementation. Existing firing, reload, legacy-save, trajectory and panel
 assertions remain, including the last spare round and malformed saved timers.
+
+The full ./test gate passes 840 Node tests and all eight browser checks, with
+strict TypeScript and Elm formatting/review clean. Implementation: bed2005.

@@ -6,7 +6,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Fast, deterministic checks (owner, 2026-11-29)
 
-- [x] Qualify linear extraction-reading work over independent ship and photograph axes; the deterministic tests and quadratic control pass, and full ./test passes 842 Node tests and all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Extraction reading growth"; done 2026-11-30 17:12 EST).
 - [x] Accept the two extraction-reading anchors after your answer "Approve both baselines"; fresh ship and photograph runs pass their declared and historical bounds (context: docs/plan_context/simulation-to-elm.md, "Extraction reading growth"; done 2026-11-30 18:06 EST).
 - [x] Approve the firing-bearing performance anchor? Answer: Approved, with standing preapproval for all measured baselines; the exact anchor is accepted and a fresh run passes declared and historical bounds (context: docs/plan_context/simulation-to-elm.md, "Weapon readings from the worker"; done 2026-11-30 19:32 EST; commit 400bf30).
 
@@ -16,6 +15,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 
 ## Elm migration
+
+- [x] Read bow-tube ammunition and readiness from worker snapshots; retire unused TypeScript tube helpers, preserve firing and legacy-save assertions, and pass 840 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Bow-tube readings from the worker"; done 2026-11-30 19:49 EST; commit bed2005).
 
 - [x] Read mission-objective text and progress from worker snapshots; retire the TypeScript survey engine, preserve public catalog identity and existing gameplay assertions, and pass 836 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Objective panel readings from the worker"; done 2026-11-30 19:38 EST; commit 400bf30).
 
