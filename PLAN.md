@@ -14,6 +14,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Elm migration
 
+- [x] Extract view headers, hints, ship clock and watch-strip readings into strict TypeScript; preserve 2,760 original outputs, retain view structure assertions, and pass 974 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "View headers, hints and watch readings in strict TypeScript"; done 2026-12-01 04:24 EST; commit a66096a).
+
 - [x] Read chart selection and finite affiliation labels from worker snapshots, retire unused observation bias, replace quadratic membership with sets, preserve 189 worlds and original chart/label/bias answers plus saved types, accept four preapproved bounds, and pass 974 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Chart selection and contact affiliations from the worker"; done 2026-12-01 04:07 EST; commit 8ba4b93).
 
 - [x] Read patrol reports, credited sinkings and fleet survivors from worker snapshots; preserve 900 independent worlds, 3,540 reports, 15 errors, 973 fleet answers, persistence and saved types, accept three preapproved linear baselines, and pass 961 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Patrol reports and sinking credits from the worker"; done 2026-12-01 03:31 EST; commit 74d2989).
@@ -57,7 +59,7 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 		- [ ] Finish deleting unused TypeScript rules and their original comparison tests as page readings move; the patrol engine and adapter fallback are removed. Delete the rest of the TypeScript simulation, the adapter's TypeScript mode and the dual-change rule; the owner's playtest recording joins the corpus first if they kept one.
 		- [ ] Deterministic math functions for the simulation, so every engine plays a seed identically: core_math_wasm assessment found correct browser-worker f64 batching but no game-sized single-CPU speedup and incomplete f64 transcendental coverage; revisit when kernels or a measured larger batch justify integration, retaining the own-functions fallback and numeric-type sequencing (owner, 2026-12-01) (context: docs/plan_context/core-math-wasm.md; docs/plan_context/numerics.md, "What math functions of our own would cost").
 - [ ] Migrate app.js, the last first-party browser script, to strict TypeScript as its UI moves to Elm; its replay frames must then satisfy the scene's World parameter, which today they meet only at run time (context: docs/plan_context/simulation-to-elm.md, "app.js to strict TypeScript, in stages").
-	- [ ] The rest of updateUI's readings (view header and hints, station and watch strips, gun, torpedo and periscope tools, chart tools, boat actions), then the frame loop, leaving a small typed entry module; settle the replay frames' World shape. The prerequisite scopeWashed, stationLamp, copyPercent, environmentAt and objectiveState readings now arrive in worker replies; continue their page assembly under answer A.
+	- [ ] The rest of updateUI's readings (gun, torpedo and periscope tools, chart tools, boat actions, mobile helm, sonar and ROV displays), then the frame loop, leaving a small typed entry module; settle the replay frames' World shape. The prerequisite scopeWashed, stationLamp, copyPercent, environmentAt and objectiveState readings now arrive in worker replies; continue their page assembly under answer A.
 
 
 ## Optional follow-ups, independent of the Elm migration

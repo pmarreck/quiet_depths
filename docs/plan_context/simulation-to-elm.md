@@ -4061,3 +4061,20 @@ before the finite-label type correction remain diagnostic observations.
 Elm review, strict TypeScript, the saved-type proof, captured leaf checks,
 behavior/table checks and all eight growth/control checks pass. The full local
 `./test` passes 974 Node tests and all eight browser checks.
+
+## View headers, hints and watch readings in strict TypeScript
+
+Commit a66096a extracts the header, station hints, ship clock and watch-strip
+wording from app.js into view-readings.ts. The page still supplies its live
+station, camera, pause and archive settings; simulation facts continue to come
+from worker readers. The existing shared log-time formatter preserves the
+watch strip's elapsed time. Unused direct lamp imports leave the entry script.
+
+A private comparison runs the original app.js expressions against the extracted
+functions on 23 patrol worlds and 2,760 complete reading records, including
+48 visible lamp messages. Station, feed, pause, zoom, sonar instrument, archive
+count and chart-follow combinations retain their original output. Altered
+header, hint and elapsed-time outputs are rejected. Existing view and mobile
+tests now call the pure builders while retaining their Elm structure and page
+wiring assertions. Strict TypeScript and the full local gate pass: 974 Node
+tests and all eight required browser checks.
