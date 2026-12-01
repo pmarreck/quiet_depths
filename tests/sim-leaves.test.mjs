@@ -2,7 +2,6 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as watch from '../src/watch-warnings.js';
 import * as debrief from '../src/debrief.js';
-import * as tubes from '../src/torpedo-tubes.js';
 import {SUB_DESIGN} from '../src/hull-design.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
@@ -35,18 +34,6 @@ test('the Elm debrief keeps, merges and trims lines as the TypeScript does', asy
   const expected = cases.map(([time, text, list]) => {const state = {time, debrief: list.map(e => ({...e}))}; debrief.addDebrief(state, text); return state.debrief;});
   assert.ok(expected.some(list => list.length === 48), 'the corpus reaches the 48-line limit');
   sameResults(await elm('debrief.add', cases), expected);
-});
-
-test('the Elm bow tubes report rounds, reloads and the next tube as the TypeScript does', async () => {
-  const random = seeded(14), states = [];
-  for (const torps of [0, 1, 2, 3, 6]) for (const [port, starboard] of [[0, 0], [5, 5], [3, 9], [9, 3], [12, 12]]) for (const time of [0, 3, 5, 9, 15])
-    states.push([{time, torps, tubeReadyAt: {port, starboard}}]);
-  for (let i = 0; i < 300; i++) states.push([{time: random() * 40, torps: Math.floor(random() * 7), tubeReadyAt: {port: random() * 40, starboard: random() * 40}}]);
-  sameResults(await elm('torpedoTubes.tubes', states), states.map(([s]) => tubes.torpedoTubes(s)));
-  const pitches = [];
-  for (const age of [0, 0.5, 0.75, 0.76, 1.2, 1.5, 1.6]) for (const elapsed of [-0.1, 0, 0.016, 0.3]) pitches.push([0.2, -0.1, age, elapsed, 1.5]);
-  for (let i = 0; i < 300; i++) {const duration = .5 + random() * 2; pitches.push([random() - .5, random() - .5, random() * duration * 1.2, random() * .2, duration]);}
-  sameResults(await elm('torpedoTubes.exitPitch', pitches), pitches.map(p => tubes.exitPitch(...p)));
 });
 
 test('the Elm hull design carries the TypeScript dimensions', async () => {

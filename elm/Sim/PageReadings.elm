@@ -17,6 +17,7 @@ import Sim.PatrolTick as PatrolTick
 import Sim.Pressure as Pressure
 import Sim.Recon as Recon
 import Sim.Torpedo as Torpedo
+import Sim.TorpedoTubes as Tubes
 import Sim.World exposing (World)
 
 
@@ -28,7 +29,8 @@ fields s =
 encode : World -> E.Value
 encode s =
     E.object
-        [ ( "extraction", extraction (Extraction.fromWorld s) )
+        [ ( "tubes", tubeReadings s )
+        , ( "extraction", extraction (Extraction.fromWorld s) )
         , ( "combat", combat s )
         , ( "drone", E.object [ ( "deployReason", E.string (DroneOrders.droneDeployReason s) ) ] )
         , ( "operation", operation s )
@@ -118,4 +120,27 @@ recon s =
                 , ( "linkLabel", E.string panel.linkLabel )
                 ]
           )
+        ]
+
+
+tubeReadings : World -> E.Value
+tubeReadings s =
+    let
+        ready : Tubes.Tubes
+        ready =
+            Tubes.tubes { time = s.time, torps = s.torps, portReadyAt = s.tubeReadyAt.port_, starboardReadyAt = s.tubeReadyAt.starboard }
+
+        name : Tubes.Tube -> String
+        name tube =
+            case tube of
+                Tubes.Port ->
+                    "port"
+
+                Tubes.Starboard ->
+                    "starboard"
+    in
+    E.object
+        [ ( "port", ready.port_ |> Maybe.map E.float |> Maybe.withDefault E.null )
+        , ( "starboard", ready.starboard |> Maybe.map E.float |> Maybe.withDefault E.null )
+        , ( "next", ready.next |> Maybe.map (name >> E.string) |> Maybe.withDefault E.null )
         ]

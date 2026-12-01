@@ -3191,3 +3191,25 @@ The corrected full ./test gate passes 836 Node tests and all eight browser
 checks, including the strict catalog identity assertion against emitted modules.
 Strict TypeScript, Elm formatting/review and mutation-target validation are
 clean. Implementation: 400bf30.
+
+## Bow-tube readings from the worker
+
+Each worker world now carries the port/starboard reload times, or null when
+that tube has no round, and the next ready tube. The page reader returns a copy
+of that answer. The wire schema restricts the next tube to port, starboard or
+null; a deliberately invalid value is rejected. Ammunition and reload rules
+are no longer duplicated in TypeScript. The unused TypeScript initialization,
+validation and launch-pitch helpers are removed too; no renderer called them.
+
+The unchanged TypeScript supplied 200 readiness cases across zero, one and
+multiple rounds, equal and unequal reload times, and times just before, at and
+after readiness. Both worker transports match them. Adapter checks cover
+create, restore, two held launch replies and every reload tick: the selected
+tube changes only when its reply lands, and countdowns advance afterward.
+The first launch fixture included a contact side tag rejected by its save
+contract; using a normal unidentified bearing fixes the input while preserving
+save validation. The five new checks and Elm formatting/review pass.
+
+The original bow-tube/launch-pitch comparison block is retired with its
+implementation. Existing firing, reload, legacy-save, trajectory and panel
+assertions remain, including the last spare round and malformed saved timers.
