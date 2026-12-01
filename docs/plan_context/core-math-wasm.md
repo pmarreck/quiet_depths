@@ -167,3 +167,38 @@ integration candidate is the recorded contact-bearing divergence at call 13.
 Await the exact packaged revision, public ABI and qualification evidence; then
 check that bearing before any full-patrol substitution. No dependency or worker math change has been made from this report.
 Numeric-type work continues independently.
+
+## Binary64 atan2 now available (2026-12-01 08:31 EST)
+
+Published revision [f8349ccc](https://github.com/pmarreck/core_math_wasm/commit/f8349ccc4ce2796ef2c67c0176beb29d56f44d66)
+adds the scalar cr_atan2(y, x) export and the batch atan2 word. This closes the
+atan2 gap noted in the earlier assessments. Quiet Depths independently built
+the exact committed scalar package through Nix, verified clean provenance and
+zero Wasm imports, and consumed the public export without implementation imports.
+
+The recorded witness has y bits c0877d9553fb9f75 and x bits 4091290ee4d9cf7f.
+Our Node consumer returned bfe334e681d829bb from Wasm and bfe334e681d829bc from
+native Math.atan2, reproducing the one-ULP discrepancy. Wasm's answer is the
+one the upstream MPFR qualification identifies. Fifteen axis, signed-zero and
+NaN-classification cases passed here too. This is a useful deterministic-math
+result, not a newly measured simulation speedup.
+
+The library agent reports all six packaged variants passing 33,367 directed
+MPFR rows, including its pinned hard cases, 4,096 deterministic random pairs
+and this witness. Its actual 1,962-call replay probe used the shipped worker
+from Quiet Depths a148d7c and a temporary worker-realm override. Sharing atan2
+removed its same-input atan2 mismatches, but the first world divergence remained
+at call index 4: a contact y coordinate and its fix differed by one ULP. The
+trace then found 74 sine and 42 cosine differences for identical arguments.
+Binary64 sin and cos are being qualified upstream next. Those browser/replay
+results are upstream reports; the direct Node consumer result above ran here.
+
+The [public ABI contract](https://github.com/pmarreck/core_math_wasm/blob/f8349ccc4ce2796ef2c67c0176beb29d56f44d66/docs/scalar-contract.md)
+also documents a tiny-angle fallback guard that can trap outside its certified
+domain or if its bounds do not resolve rounding. Game integration must qualify
+the actual input domain and failure behavior as well as full replay agreement.
+The isolated witness does not establish a total f64 replacement.
+
+No production dependency or game math override was added. Reassess the complete
+worker boundary when the next exact packaged trig revision and replay evidence
+arrive; preserve the remaining precision, numeric-type and replay constraints.

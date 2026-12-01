@@ -806,3 +806,29 @@ NoRawPartialOperations now also covers SavedNumbers. Its required control
 discovers three checked-number consumers and rejects all 33 injected bypasses.
 The browser check is a storage adapter constraint, qualified against the
 canonical Elm contract; it does not add a second patrol engine.
+
+## Torpedo movement partial operations (2026-12-01)
+
+TorpedoRun now uses a checked nonzero divisor for its remaining run time and a
+NonNegative square-root argument for horizontal movement. Ordinary arithmetic
+stays on Float. Fixed squares use multiplication, independently compared with
+the prior power operation over 200,009 binary64 cases including signed zero,
+subnormals, infinities and NaN. An invalid run-time division allows no further
+flight; an invalid horizontal movement keeps the projectile's last position
+for that moment instead of introducing invalid coordinates.
+
+Finite.divisor checks a Float domain, and Finite.divide returns Settled so a
+caller must handle range or indeterminate results before using a Float. Two
+additional compiler consumers must fail: an unchecked divisor and treating the
+settled result as a Float. Zero, nonfinite and saturated divisors, signed-zero
+normalization, overflow, positive/negative underflow-to-MIN and indeterminate
+numerators have explicit positive-consumer checks. The earlier over/Pending
+interface remains for the original geometry pilot.
+
+A private comparison ran the actual compiled combat updater before and after
+this change on 4,096 torpedo cases: 1,638 moved, 1,024 stayed stationary, and
+1,434 ended. All returned combat data, including RNG state, matched exactly.
+The comparison was repeated after moving a heading calculation into the valid
+movement branch as elm-review required. NoRawPartialOperations now covers all
+four checked-number consumers; all 44 injected bypasses fail. The full local
+gate passed 1,002 Node tests and all eight browser checks in commit 5ef2c84.
