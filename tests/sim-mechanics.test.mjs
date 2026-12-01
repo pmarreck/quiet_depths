@@ -55,5 +55,4 @@ test('the Elm seafloor and ROV attachment geometry match the TypeScript', async 
   sameResults(await elm('vehicleStatus.isSurfaced', depths), depths.map(([s]) => vehicle.isSurfaced(s)));
   const hulls = Array.from({length: 600}, () => {const h = {x: random() * 100, y: random() * 100, heading: random() * 360, depth: random() * 300 - 5, pitch: (random() - .5) * .3}; if (random() < .5) h.roll = (random() - .5) * .3; return [h];});
   sameResults(await elm('vehicleStatus.tetherAttachment', hulls), hulls.map(([h]) => vehicle.tetherAttachment(h)));
-  sameResults(await elm('vehicleStatus.recoveryDock', hulls), hulls.map(([h]) => vehicle.recoveryDock(h)));
 });

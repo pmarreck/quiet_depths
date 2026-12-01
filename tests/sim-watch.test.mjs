@@ -16,8 +16,6 @@ test('Elm sinking poses, depths and descent match the TypeScript for every surfa
   }
   sameResults(await elm('foundering.founderingPose', poses), poses.map(([k, d]) => foundering.founderingPose(k, d)));
   sameResults(await elm('foundering.submergedDepth', surface.map(k => [k])), surface.map(foundering.submergedDepth));
-  const ages = [-1, 0, 13, 26, 40, ...Array.from({length: 200}, () => random() * 40)].map(a => [a]);
-  sameResults(await elm('foundering.descentSpeed', ages), ages.map(([a]) => foundering.descentSpeed(a)));
 });
 
 test('Elm wreck visibility matches the TypeScript for charted, settled, collapsed and sinking vessels', async () => {

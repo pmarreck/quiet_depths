@@ -1,4 +1,4 @@
-// Mirrored in elm/Sim/SonarTransmitters.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.
+// Mirrored geometry in elm/Sim/SonarTransmitters.elm: renderer profile dimensions stay paired; tests/sim-leaves.test.mjs holds them equal.
 // The imaging sonars as the simulation sees them: which instruments are
 // transmitting, how far each profile reaches, how much it exposes the boat to
 // a listening enemy, and what falls inside each instrument's beam. Drawing
@@ -18,15 +18,3 @@ export const transmitterProfiles = {
   survey: {range:1600, exposure:.24},
   detail: {range:650, exposure:.56},
 } as const satisfies Record<Profile,{range:number;exposure:number}>;
-type Pose = {x:number; y:number; depth:number; heading:number};
-const radians = Math.PI/180;
-
-export function scanSector(eye:Pose, object:{x:number;y:number;depth?:number}, mode:Instrument, range:number) {
-  const dx=object.x-eye.x, dy=object.y-eye.y, a=eye.heading*radians;
-  const along=dx*Math.sin(a)+dy*Math.cos(a), across=dx*Math.cos(a)-dy*Math.sin(a);
-  const dz=(object.depth??0)-eye.depth;
-  if(Math.hypot(dx,dy,dz)>range)return false;
-  // The Painter's cone admits only objects ahead: |across| < 1.2·along fails when along <= 0.
-  return mode==='painter' ? Math.abs(across)<along*1.2 && Math.abs(dz)<along*.65 :
-    dz>=0 && Math.abs(along)<Math.max(14,Math.abs(across)*.10);
-}

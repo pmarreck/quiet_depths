@@ -1,11 +1,11 @@
 // The wake's foam ribbons for the renderer, drawn from the trail the
-// simulation records in surface-wake.ts.
+// Elm worker records; surface-wake.ts supplies the live crossing geometry.
 import {expm1} from './sim-math.ts';
 import {surfaceHeight} from './surface-motion.ts';
-import {recordWake,surfaceCrossing,wakeLifetime,type WakeSample} from './surface-wake.ts';
+import {surfaceCrossing,wakeLifetime,type WakeSample} from './surface-wake.ts';
 
-type Boat = Parameters<typeof recordWake>[0];
-type Sea = Parameters<typeof recordWake>[1];
+type Boat = Parameters<typeof surfaceCrossing>[0];
+type Sea = Parameters<typeof surfaceCrossing>[1];
 
 // Each crossing emits a pair of foam crests. Width is their outward travel
 // per second. Thickening and fading the crests leaves open water between them.

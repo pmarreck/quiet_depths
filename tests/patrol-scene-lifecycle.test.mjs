@@ -226,7 +226,7 @@ test('the humpback stroke travels through its visible torso before reaching the 
 });
 
 test('the rendered wake meets at the leading waterline and opens on both sides of the traveled course',async()=>{
- const {recordWake}=await import('../src/surface-wake.js');
+ const {recordWake}=await import('./wake-recording-fixture.mjs');
  const {createSubmarine}=await import('../src/submarine-model.js');
  const {boatSurfacePose}=await import('../src/environment.js');
  const {applyScopePose}=await import('../src/periscope.js');
@@ -265,7 +265,7 @@ test('the rendered wake meets at the leading waterline and opens on both sides o
 });
 
 test('surface foam keeps its original heading through a turn and leaves a gap across a dive',async()=>{
- const {recordWake}=await import('../src/surface-wake.js');
+ const {recordWake}=await import('./wake-recording-fixture.mjs');
  const s=createGame('recon',171),atmosphere=new Atmosphere(new THREE.Scene()),camera=new THREE.PerspectiveCamera();
  Object.assign(s,{x:0,y:0,heading:0,pitch:0,speed:12,depth:0,scope:false});
  const sea={...environmentAt(s),waveScale:0};

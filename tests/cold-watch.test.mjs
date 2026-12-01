@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import {DAY_SECONDS} from '../src/patrol-calendar.js';
 import {environment as weatherRules} from './elm-modules.mjs';
 const {environmentAt}=weatherRules;
-import {recordWake} from '../src/surface-wake.js';
+import {recordWake} from './wake-recording-fixture.mjs';
 import {CrewAmbience} from '../src/crew-ambience.js';
 
 test('all 366 sailing dates are reachable, including leap day, and moon phases follow the UTC watch',()=>{

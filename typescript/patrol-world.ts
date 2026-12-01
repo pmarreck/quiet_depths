@@ -4,7 +4,7 @@
 // another stops compiling here instead of failing during play.
 import type {Patrol} from './missions-types.ts';
 import type {Boat} from './systems-types.ts';
-import type {recordWake} from './surface-wake.ts';
+import type {surfaceCrossing} from './surface-wake.ts';
 import type {HunterPatrol, Hunter} from './hunter-types.ts';
 import type {CarrierVessel} from './carrier-types.ts';
 import type {TrafficPatrol, TrafficVessel} from './traffic-types.ts';
@@ -45,7 +45,7 @@ interface SimFields {
 }
 type Slices = [
   Patrol,
-  PatrolLayout, Boat, Slice<typeof recordWake>, HunterPatrol, TrafficPatrol, SuspicionPatrol, ConvoyWorld, HullContactPatrol,
+  PatrolLayout, Boat, Slice<typeof surfaceCrossing>, HunterPatrol, TrafficPatrol, SuspicionPatrol, ConvoyWorld, HullContactPatrol,
   ReconWorld, ReconPacketPatrol, CombatWorld,
   AcousticsPatrol, TrackingListener,
   TorpedoWatch, Slice<typeof activeVolleys>, Slice<typeof photoArchive>, Slice<typeof scopeWashed>,

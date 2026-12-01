@@ -4,7 +4,7 @@ const {observeTorpedo,gameEcho}=elmModules.torpedoWatch;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {ReplayRecorder,ReplayPlayback} from '../src/instant-replay.js';
-import {replayEvent} from '../src/replay-events.js';
+import {markReplay} from '../src/replay-events.js';
 import {threats,etaText} from '../src/torpedo-watch.js';
 import {patrolNotices} from './notice-reading-fixture.mjs';
 const {seriousRepairs}=elmModules.repairAlert;
@@ -58,7 +58,7 @@ test('master and enemy-event switches apply independently of orbit and wait for 
  for(const [master,extra] of [[false,true],[true,false],[true,true]]){
   const s=createGame('recon',1,{difficulty:{instantReplay:master,enemyReplay:extra,orbitCamera:false}});
   let wall=0;const rec=new ReplayRecorder(s,()=>wall);
-  const mark=(kind,enemy)=>replayEvent(s,{kind,enemy,point:{x:0,y:0,depth:30}});
+  const mark=(kind,enemy)=>markReplay(s,s.time,{kind,enemy,point:{x:0,y:0,depth:30}});
   mark('collapse',true);mark('ground',false);
   assert.equal(rec.pending.length,master?extra?2:1:0);
   if(!master)continue;

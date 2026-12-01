@@ -29,25 +29,27 @@ test('Elm reads difficulty settings as leniently as the TypeScript, with the sam
   sameResults(await elm('difficulty.patrolDifficulty', inputs.map(v => [v ?? null])), inputs.map(v => patrolDifficulty(v)));
 });
 
-test('the Elm sonar transmitters aim exactly as the TypeScript does', async () => {
-  const sonar = await import('../src/sonar-transmitters.js'), random = seeded(16);
+test('Elm sonar keeps renderer profiles and strict beam edges', async () => {
+  const sonar = await import('../src/sonar-transmitters.js');
   assert.deepEqual((await elm('sonarTransmitters.transmitterProfiles'))[0], sonar.transmitterProfiles);
-  // Heading 0 puts along on y and across on x, so each beam edge can be hit exactly.
-  const level = {x: 0, y: 0, depth: 0, heading: 0}, scans = [];
-  for (const [x, y, depth] of [[0, 1600, 0], [0, 1600.001, 0], [12, 10, 0], [11.99, 10, 0], [0, 20, 13], [0, 20, 12.99], [0, 0, 5], [0, -1, 0],
-    [200, 20, 0], [200, 19.99, 0], [5, 14, 0], [5, 13.99, 0], [5, 3, -0.01], [5, 3, 0], [5, 3, undefined]])
-    for (const mode of ['painter', 'scribbler']) scans.push([level, depth === undefined ? {x, y} : {x, y, depth}, mode, 1600]);
-  // A surface object has no depth and counts as depth 0, just above an eye half a meter down.
-  for (const mode of ['painter', 'scribbler']) scans.push([{...level, depth: 0.5}, {x: 5, y: 3}, mode, 1600], [{...level, depth: -0.5}, {x: 5, y: 3}, mode, 1600]);
-  // Directly abeam and astern, where the Painter's cone must not reach.
-  for (const [x, y] of [[0.001, 0], [-3, -0.001], [0, -5]]) scans.push([level, {x, y, depth: 0}, 'painter', 1600]);
-  for (let i = 0; i < 4000; i++) {
-    const eye = {x: (random() - .5) * 400, y: (random() - .5) * 400, depth: random() * 300, heading: random() * 360};
-    const object = {x: eye.x + (random() - .5) * 3000, y: eye.y + (random() - .5) * 3000};
-    if (random() < .9) object.depth = random() * 400;
-    scans.push([eye, object, random() < .5 ? 'painter' : 'scribbler', random() < .5 ? 1600 : 650]);
+  const eye={x:0,y:0,depth:0,heading:0},scans=[],expected=[];
+  // Literal boundary answers, derived from the forward cone and abeam strip.
+  // Every row gives Painter and Scribbler answers in that order.
+  const edges=[
+    [0,1600,0,true,false],[0,1600.001,0,false,false],
+    [12,10,0,false,true],[11.99,10,0,true,true],
+    [0,20,13,false,false],[0,20,12.99,true,false],
+    [0,0,5,false,true],[0,-1,0,false,true],
+    [200,20,0,false,false],[200,19.99,0,false,true],
+    [5,14,0,true,false],[5,13.99,0,true,true],
+    [5,3,-.01,false,false],[5,3,0,false,true],[5,3,undefined,false,true],
+  ];
+  for(const [x,y,depth,painter,scribbler] of edges)for(const [mode,answer]of [['painter',painter],['scribbler',scribbler]]){
+    scans.push([eye,depth===undefined?{x,y}:{x,y,depth},mode,1600]);expected.push(answer);
   }
-  const expected = scans.map(([eye, object, mode, range]) => sonar.scanSector(eye, object, mode, range));
-  assert.ok(expected.filter(Boolean).length > 100 && expected.filter(x => !x).length > 100, 'the corpus lands both inside and outside the beams');
-  sameResults(await elm('sonarTransmitters.scanSector', scans), expected);
+  for(const [depth,painter,scribbler]of [[.5,false,false],[-.5,false,true]])for(const [mode,answer]of [['painter',painter],['scribbler',scribbler]]){
+    scans.push([{...eye,depth},{x:5,y:3},mode,1600]);expected.push(answer);
+  }
+  for(const [x,y]of [[.001,0],[-3,-.001],[0,-5]]){scans.push([eye,{x,y,depth:0},'painter',1600]);expected.push(false);}
+  assert.deepEqual(await elm('sonarTransmitters.scanSector',scans),expected);
 });

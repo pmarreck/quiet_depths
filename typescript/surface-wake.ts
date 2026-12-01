@@ -1,4 +1,4 @@
-// Mirrored in elm/Sim/SurfaceWake.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.
+// Mirrored geometry in elm/Sim/SurfaceWake.elm: live crossing geometry stays paired; tests/sim-boat.test.mjs holds it equal.
 import {scopeEyeHeight,scopeExtension} from './periscope.ts';
 import {boatPoint,surfaceHeight,surfaceMotion} from './surface-motion.ts';
 import {SUB_DESIGN as D} from './hull-design.ts';
@@ -62,12 +62,4 @@ export function surfaceCrossing(s:Boat,sea:Sea):WakeSample|undefined {
  const exposed=Math.sqrt(exposure/D.hullRadius);
  return {x,y,time:s.time,heading:(s.heading+(sign<0?180:0))%360,
   width:speed*.514444*(.22+.20*exposed),strength:Math.min(1,speed/10)*exposed};
-}
-
-export function recordWake(s:Boat,sea:Sea){
- if(s.wake.length&&s.time-s.wake[0].time>wakeLifetime)s.wake=s.wake.filter(p=>s.time-p.time<=wakeLifetime);
- const last=s.wake.at(-1);
- if(last&&s.time-last.time<1)return;
- const sample=surfaceCrossing(s,sea);
- if(sample)s.wake.push(sample);
 }

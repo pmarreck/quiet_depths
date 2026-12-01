@@ -36,7 +36,6 @@ export function founderingPose(kind: SurfaceShip, drop: number) {
 }
 
 export const submergedDepth = (kind: SurfaceShip) => profiles[kind].lastVisible;
-export const descentSpeed = (age: number) => .12 + 1.18 * ease(0, 26, age);
 export const surfaceCollapseAge = 80;
 
 export function wreckVisible(v: Vessel, now: number) {

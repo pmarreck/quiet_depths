@@ -122,7 +122,7 @@ test('the comparison tells NaN, both infinities, both zeros and null apart, and 
 // must be made in both languages. Every TypeScript module the Elm harness
 // mirrors says so on its first line, and names its Elm twin, so nobody edits
 // one side unawares. The mirrored set comes from the harness itself.
-test('every TypeScript module mirrored in Elm says so and names its twin', () => {
+test('every TypeScript module mirrored in Elm says so and names its twin', async () => {
   const harness = new URL('../elm/SimHarness/', import.meta.url), prefixes = new Set();
   for (const file of readdirSync(harness).filter(f => f.endsWith('.elm')))
     for (const [, prefix] of readFileSync(new URL(file, harness), 'utf8').matchAll(/\n {8}"([a-zA-Z]+)\.\w+" ->/g)) prefixes.add(prefix);
@@ -222,12 +222,25 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
       assert.equal(first, "// Mirrored geometry in elm/Sim/FleetVolleys.elm: change both; tests/sim-fleet.test.mjs holds them equal.");
       continue;
     }
+    if(prefix==='surfaceWake'||prefix==='sonarTransmitters'){
+      assert.equal(first,prefix==='surfaceWake'?'// Mirrored geometry in elm/Sim/SurfaceWake.elm: live crossing geometry stays paired; tests/sim-boat.test.mjs holds it equal.':'// Mirrored geometry in elm/Sim/SonarTransmitters.elm: renderer profile dimensions stay paired; tests/sim-leaves.test.mjs holds them equal.');
+      continue;
+    }
     if (prefix === 'combat') {
       assert.equal(first, '// Mirrored geometry in elm/Sim/Combat.elm: change both; tests/charge-altitude-parity.test.mjs holds them equal.');
       continue;
     }
     if (first !== `// Mirrored in elm/Sim/${elm}.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.`) missing.push(file);
   }
+  // Replay delivery is exercised through the worker, without a standalone
+  // harness prefix. Enumerate every retired export directly, including it.
+  const retiredMembers={'surface-wake':'recordWake','sonar-transmitters':'scanSector','vehicle-status':'recoveryDock',foundering:'descentSpeed','replay-events':'replayEvent'};
+  for(const [file,name]of Object.entries(retiredMembers)){
+    const runtime=await import(new URL(`../src/${file}.js`,import.meta.url));
+    assert.equal(Object.hasOwn(runtime,name),false,file+': the retired simulation export stays absent');
+  }
+  assert.ok(simulationModules().has('replay-events'),'the worker protocol remains under the source guard');
+  assert.equal(readFileSync(new URL('../typescript/replay-events.ts',import.meta.url),'utf8').split('\n')[0],'// Mirrored protocol in elm/Sim/ReplayEvents.elm: event records and worker delivery stay paired.');
   assert.ok(prefixes.size > 20, 'the harness mirrors the ported modules');
   assert.deepEqual(missing, []);
 });
