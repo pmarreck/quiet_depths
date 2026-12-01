@@ -276,8 +276,10 @@ export class OceanScene{
   }
   // Orbit and replay views always arrive with their camera.
   const orbitAt=()=>{if(!orbit)throw new Error('An orbiting view needs its orbit camera');return orbit;};
-  const orbiting=view==='orbit'||view==='replay',e=environmentAt(s),drone=view==='drone',tower=view==='tower',gun=view==='gun',listener=view==='replay'?orbitAt().focus??s:drone?s.drone:s;
-  this.updateTerrain(listener.x,listener.y,s.environment.chartSeed);
+  const orbiting=view==='orbit'||view==='replay',e=environmentAt(s),drone=view==='drone',tower=view==='tower',gun=view==='gun';
+  // A followed torpedo can be far from the boat. Center the rendered area there.
+  const viewOrigin=orbiting?orbitAt().focus??s:drone?s.drone:s;
+  this.updateTerrain(viewOrigin.x,viewOrigin.y,s.environment.chartSeed);
   const hull=boatSurfacePose(s,e,time),hullY=-hull.depth;
   const motionDt=this.motionState===s&&this.motionTime!==undefined?time-this.motionTime:0;
   this.motionState=s;this.motionTime=time;
@@ -342,12 +344,12 @@ export class OceanScene{
   }
   this.caustics.causticTime.value=time*(.7+e.waveScale*.2);
   this.caustics.causticStrength.value=(light?.direct??0)*.63*Math.exp(-Math.max(0,s.depth)/37);
-  this.water.position.set(listener.x,0,-listener.y);
+  this.water.position.set(viewOrigin.x,0,-viewOrigin.y);
   const water=this.waterUniforms;
   water.time.value=time;water.wavePhase.value=wavePhaseAt(time,e);
   water.underwater.value=underwater?1:0;
   water.underwaterSun.value=light?.direct??0;
-  water.origin.value.set(listener.x,listener.y);
+  water.origin.value.set(viewOrigin.x,viewOrigin.y);
   for(const k of ['waveScale','daylight','cloud','twilight'] as const)water[k].value=e[k];
   water.fogColor.value.copy(fog);
   water.fogDensity.value=sceneFog.density=underwater?(view==='replay'?Math.min(.006,.60/orbitAt().distance):.009):1.1/e.opticalRange;
@@ -375,7 +377,7 @@ export class OceanScene{
     mesh.userData.parked.children.forEach((plane: T.Object3D,i: number)=>plane.visible=!wreck&&i>=vacant);
    }
    if(wreck&&!mesh.userData.wreck)damageWreck(T,mesh,sub);
-   const d=Math.hypot(listener.x-ship.x,listener.y-ship.y),drop=ship.sinkDepth||0;
+   const d=Math.hypot(viewOrigin.x-ship.x,viewOrigin.y-ship.y),drop=ship.sinkDepth||0;
    mesh.visible=(drone||orbiting||!sub)&&d<(underwater?350:e.opticalRange);
    if(mesh.userData.lights)mesh.userData.lights.visible=!sunk&&!underwater&&e.navigationLights&&ship.lights!==false&&!ship.blackout&&d<e.lightRange;
    if(!underwater&&!sunk&&!sub&&d<e.lightRange&&mesh.userData.body){mesh.visible=true;mesh.userData.body.visible=d<e.opticalRange;}

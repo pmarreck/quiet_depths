@@ -86,6 +86,63 @@ show('V leaves orbit', await eventually(orbit, o => assert.deepEqual([o.tools, o
 await press('KeyV', 'v', 86);
 show('V enters orbit', await eventually(orbit, o => assert.deepEqual([o.tools, o.focused], [true, 'orbit-pause'])));
 
+// Use the same World and camera in Orbit and Replay, well away from the
+// player's boat. A vessel counts as visible only if it changes the WebGL
+// picture. The empty frame also controls for water, bubbles, and lighting.
+const rendering = await page.evaluate(`(async () => {
+  const [{OceanScene}, {elmSimulation, workerTransport}, {bottom}, {followFocus}] = await Promise.all([
+    import('./scene.js'), import('./elm-simulation.js'), import('./mechanics.js'), import('./torpedo-cam.js')
+  ]);
+  const worker = new Worker('sim-worker.js');
+  let scene;
+  try {
+    const sim = await elmSimulation(workerTransport(worker));
+    const world = await sim.create('recon', 1972, {weather:'clear', changing:false});
+    const shot = [800, 1200, 1600, 2000, 2400].map(offset => ({
+      x:world.x+offset, y:world.y+offset, depth:22, id:1, owner:'player'
+    })).find(p => [p.x, p.x+76].every(x => bottom(x,p.y,world.environment.chartSeed)>50));
+    if (!shot) throw new Error('No deep water for the TorpedoCam fixture');
+    const {focus} = followFocus({follow:shot.id,last:null,lostAt:null},[shot],world.time);
+    const camera = {focus, distance:76, yaw:Math.PI/2, pitch:-0.16};
+    const vessel = world.ships.find(v => v.kind==='merchant');
+    if (!vessel) throw new Error('The fixture needs a merchant ship');
+    const canvas = document.createElement('canvas');
+    scene = new OceanScene(canvas);
+    scene.resize(320,240);
+    const gl = scene.renderer.getContext();
+    const empty = new Uint8Array(canvas.width * canvas.height * 4);
+    const occupied = new Uint8Array(empty.length);
+    const rows = [];
+    for (const view of ['replay', 'orbit']) {
+      for (const kind of ['merchant', 'sub']) {
+        world.ships = [];
+        scene.render(world,view,1,world.time,camera);
+        gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,empty);
+        world.ships = [{...vessel,kind,x:shot.x-12,y:shot.y,depth:kind==='sub'?shot.depth:0}];
+        scene.render(world,view,1,world.time,camera);
+        gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,occupied);
+        let changed = 0;
+        for (let i=0; i<empty.length; i+=4) {
+          const red = Math.abs(empty[i]-occupied[i]);
+          const green = Math.abs(empty[i+1]-occupied[i+1]);
+          const blue = Math.abs(empty[i+2]-occupied[i+2]);
+          if (Math.max(red,green,blue)>12) changed++;
+        }
+        rows.push({view,kind,changed,depth:scene.listener.depth});
+      }
+    }
+    return rows;
+  } finally {
+    scene?.renderer.dispose();
+    worker.terminate();
+  }
+})()`);
+show('ships rendered from a submerged camera', rendering);
+for (const {view,kind,changed,depth} of rendering) {
+  assert.ok(depth>10, `${view} fixture must be underwater`);
+  assert.ok(changed>100, `${view} must draw the ${kind} hull, got ${changed} changed pixels`);
+}
+
 const said = heardSince(page.heard);
 console.log('console:', said);
 await page.close();
