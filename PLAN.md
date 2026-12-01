@@ -14,6 +14,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Elm migration
 
+- [x] Read serious repair alerts from worker snapshots; preserve 988 independent answers, repair-boundary behavior, audio synthesis and type contracts, and pass 883 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Repair alerts from the worker"; done 2026-11-30 23:01 EST; commit 5ea5799).
+
 - [x] Retire inactive TypeScript sound, clue and torpedo mutation/validation helpers; preserve explicit saved types, live-query and geometry comparisons and gameplay assertions, and pass 878 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Retiring inactive sound, clue and torpedo mutations"; done 2026-11-30 22:52 EST; commit 15eebf3).
 
 - [x] Read ROV status and warnings from worker snapshots; preserve 600 independent answers, held launch/recall behavior, type contracts and geometry coverage, and pass 880 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "ROV status readings from the worker"; done 2026-11-30 22:43 EST; commit f0f844b).
@@ -32,7 +34,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 - [x] Generate weather/time presets from canonical Elm definitions, preserve prior values and types, reject stale catalogs and malformed exports, and pass 850 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Canonical condition presets"; done 2026-11-30 20:57 EST; commit 4ec6452).
 
-- [x] Read periscope-wash eligibility from worker snapshots; retire TypeScript mast commands, retain renderer geometry and travel/save assertions, and pass 847 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Periscope-wash eligibility from the worker"; done 2026-11-30 20:30 EST; commit dbd8e7d).
 
 
 

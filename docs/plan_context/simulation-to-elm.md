@@ -3606,3 +3606,23 @@ cold-watch assertions already call Elm and remain intact. The focused suite
 passes 74 checks; the full ./test passes 878 Node tests and all eight browser
 checks, with strict TypeScript and Elm formatting/review clean. Implementation:
 15eebf3.
+
+## Repair alerts from the worker
+
+The worker now computes serious repair eligibility with the canonical power
+rules. Its alert reading is separate from the saved patrol's numeric alert
+level. The page's red-alert helper reads that boolean; horn synthesis remains
+in the audio module. Existing repair-alert behavior assertions now call Elm.
+
+Both worker transports match 988 captured TypeScript boundary answers, 124
+active, covering every boat and drone part, condition/repair ceilings, work
+allocation, flooding, water and fire, crew availability, drone modes, battery
+thresholds, intake depth and generator/battery damage. Restore and per-tick
+checks follow an alert clearing as sonar repairs cross 50%. Malformed readings
+leave the last valid cache intact, and the original input/output type contract
+passes compiler equality with an optional-field omission control.
+
+All 16 focused reading, replay and audio checks pass. The full ./test passes
+883 Node tests and all eight browser checks, with strict TypeScript and Elm
+formatting/review clean. The predicate visits the fixed equipment set and needs
+no growing-input axis. Implementation: 5ea5799.
