@@ -114,3 +114,40 @@ worker boundary, cross-engine answers and complete patrol replays. Keep the
 own-functions fallback described in numerics.md. Elm's ordinary application
 code has no synchronous JavaScript FFI, so a library import alone cannot route
 its compiled arithmetic through Wasm.
+
+## Enhanced Forth follow-up, 2026-12-01
+
+The owner's follow-up prompted a fresh packaged-API check of clean committed
+revision 9beb03726fa41f8eabf165a533694ff02120b215, built through immutable Nix
+Git inputs in both baseline and SIMD configurations. At the time of the
+check, GitHub's default branch still reported the earlier 07aa7f8 revision;
+9beb037 was available in the library's local checkout. The assessment did not
+modify that checkout or publish its commit.
+
+The new integer comparisons, bitwise operations, checked powers and bounded
+control flow make substantially more programs expressible. Public API probes
+passed both conditional branches, f64 selection, integer powers, a while loop
+and an indexed loop. A single reusable program reproduced the patrol's actual
+xorshift32 sequence using shifts, xor, masks, a counted loop and signed-state
+conversion. For each variant, seven seeds and counts 0, 1, 4, 32, 128 and 256
+produced 2,989 exact draws and final states across 42 cases. The independent
+JavaScript oracle used the game's 32-bit shift semantics, including negative
+saved states. The library's own random generators were not substituted.
+
+This establishes useful expressiveness, not a measured speedup or integration.
+No timing comparison was made for the new RNG program. The earlier projection
+and transform timings remain observations of the earlier revision only.
+
+The remaining obstacle for guarded floating-point geometry is unchanged:
+the documented comparisons consume i64 values, while fselect consumes an
+integer flag and two already computed f64 candidates. Through the packaged
+compiler, f<, f>, sqrt, fsqrt, atan2 and sin64 were rejected as syntax in both
+variants. Converting 0.1 and 0.2 to integers before comparing demonstrably loses
+their ordering. The documented sin32/cos32/exp32/log32 still round through
+binary32. These controls therefore do not supply the missing f64 domains or
+transcendental precision by themselves.
+
+Keep the production dependency deferred. Revisit for public f64 comparisons,
+sqrt and the required f64 transcendental kernels, or a profiled workload large
+enough to justify its complete worker boundary. Any integration must preserve
+the patrol's saved RNG sequence and qualify the actual browser path.

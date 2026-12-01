@@ -716,3 +716,34 @@ published main at 6da8e0e1. Pinned there:
   about a minute per push, and no project cache is needed for it.
 - **Merged:** yolo got branch `elm-fork-pin` as 34847e5, whose tree is
   the tested branch tree.
+
+## Nonzero divisors after rule retirement (2026-12-01)
+
+The first increment after retiring the unused TypeScript rules strengthens the
+existing geometry pilot. `NonZero` is opaque; a caller refines a finite value
+with `nonZero`, handles zero in context, and passes the witness to `over`.
+The quotient remains `Pending` until explicitly settled. The axis test keeps
+its near-parallel branch, and a stationary sphere path keeps its point test.
+
+The required Nix gate compiles a positive consumer and three consumers that
+must fail type checking: an unrefined pending divisor, a forged witness, and
+an unsettled quotient used as a finite value. Compiler diagnostics must name
+the expected types; unrelated syntax or I/O errors do not count as success.
+The positive consumer compares 6,000 individual box/sphere answers with the
+preserved pre-pilot Float implementation, covering hits, misses, near-parallel
+paths and stationary points inside a body. A private control weakens NonZero
+to an alias of Pending: valid behavior still passes, but the compiler accepts
+the forbidden divisor and the gate rejects that control. Compiler workspaces
+and package-cache writes stay in unique disposable trees.
+
+The existing geometry timing probe retained matching checksums. Before and
+after this increment its best-of-five diagnostic ratios were 1.73 for boxes
+and approximately 2.77/2.76 for spheres versus the preserved Float baseline.
+Those are observations of the full original pilot, not accepted performance
+anchors or a claim that its broader wrappers are free.
+
+The owner's later partial-operation scope remains authoritative: ordinary
+sums, differences and products stay on Float going forward. This increment
+does not complete the number types, stored-field conversion, saturation or
+fade audit, and does not authorize removing the existing NaN/signed-zero
+compatibility functions. Those remain until the required invariants hold.
