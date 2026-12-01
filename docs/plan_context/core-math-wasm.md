@@ -439,3 +439,19 @@ The optimized worker from 192d292 and `ef6544c` shared trig again matched all
 world digests. Every final digest matched the prior shared-trig result. The
 native control diverged from Node on 13 recordings in each browser. The worker
 SHA-256 was `4bf61cbcc1dbdb6ea73fbd32acb392b2fbcc26a5a73ad6aea74e6f5da9fb8556`.
+
+### Optimized binary64 hypot and exp (2026-12-01)
+
+On the recorded inputs, the CORE-MATH team's paired Linux timings put
+`cr_hypot` at 55.9 ns against Elm's 71.7 ns and `cr_exp` at 36.8 ns against
+41.8 ns. On M4 Max, `cr_hypot` improved from Elm's 38.0 ns to 25.6 ns while
+`cr_exp` took 18.3 ns against Elm's 16.0 ns. These figures measure scalar
+calls. [Benchmark and rounding checks](https://github.com/pmarreck/core_math_wasm/blob/927cef68b9d68bab27fb3e2e07238894506715be/docs/boundary-benchmark.md#faster-binary64-hypot-and-exp)
+
+The scalar package at `927cef6` matched all 25,080 calls across 17 records on
+the same worker and runtime versions as the cooldown check. Both the
+trig-only control and the configuration adding `cr_hypot` and `cr_exp`
+matched across Node, Chromium and Firefox. The two configurations produced
+different exact replay data in 13 recordings, starting at call 4 in Recon
+and Seek and Destroy. Version the math provider for replay and measure
+complete worker cost before enabling the extra kernels in production.
