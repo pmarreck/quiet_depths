@@ -3366,3 +3366,25 @@ The corrected full ./test passes 861 Node tests and all eight browser checks.
 Strict page/worker TypeScript and Elm formatting/review pass. Implementation:
 41a901a. This completes the five worker-reading prerequisites for the next
 page-assembly typing step; other page-side rules still remain to move.
+
+## Qualifying custom carrier criteria
+
+Before retiring the TypeScript carrier helpers, a reproduction exposed a gap in
+the Elm qualification harness: it ignored the optional fatal-hit count. With a
+three-hit criterion and one previous hit, the unchanged TypeScript leaves the
+carrier moving after hit two; the harness previously stopped it at the default
+two-hit threshold. Existing custom-criterion behavior tests were still calling
+TypeScript directly, so they did not qualify this path in Elm.
+
+The canonical carrier rules now provide explicit-criterion functions. Their
+existing entry points delegate using the mission catalog's default, preserving
+production behavior. The harness passes an explicit integer criterion to hit,
+flooding, incidental-damage, doomed/descent and saved-carrier checks. Only an
+absent argument uses the mission default; malformed supplied values fail.
+
+Two regression checks failed before the fix. Afterward, all 216 independently
+captured TypeScript states match for two-, three- and four-hit criteria across
+all six helpers. The focused 15-test carrier/sinking/sonar run also passes,
+including existing carrier gameplay and default-helper comparisons. The
+TypeScript helper bodies remain until their consumers' tests move to Elm;
+this increment qualifies the canonical replacement first.

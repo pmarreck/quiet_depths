@@ -5,6 +5,7 @@ module SimHarness.Watch exposing (function)
 
 import Json.Decode as D
 import Json.Encode as E
+import PatrolMission
 import Sim.Carrier as Carrier
 import Sim.ContactReadings as Readings
 import Sim.Foundering as Foundering
@@ -54,10 +55,10 @@ struck =
 
 {-| A saved carrier passes when its counts are whole and the rules hold.
 -}
-validCarrier : D.Value -> Bool
-validCarrier value =
+validCarrier : Int -> D.Value -> Bool
+validCarrier fatal value =
     D.decodeValue
-        (D.map4 (\fighters flood hits hull -> Carrier.validCarrier { fighterCount = fighters, flood = flood, directHits = hits, hull = hull })
+        (D.map4 (\fighters flood hits hull -> Carrier.validCarrierWith fatal { fighterCount = fighters, flood = flood, directHits = hits, hull = hull })
             (D.field "fighterCount" wholeNumber)
             (D.field "flood" D.float)
             (D.field "directHits" safeInt)
@@ -65,6 +66,21 @@ validCarrier value =
         )
         value
         |> Result.withDefault False
+
+
+{-| Only an absent criterion uses the mission default. Malformed values fail.
+-}
+fatalArg : Int -> D.Decoder Int
+fatalArg index =
+    D.list D.value
+        |> D.andThen
+            (\args ->
+                if List.length args > index then
+                    arg index D.int
+
+                else
+                    D.succeed PatrolMission.carrierFatalHits
+            )
 
 
 {-| A number an old save may lack reads as NaN, which the readings treat as
@@ -180,22 +196,22 @@ function name =
                 )
 
         "carrier.registerCarrierHit" ->
-            Just (call1 carrier encodeCarrier Carrier.registerCarrierHit)
+            Just (D.map2 (\ship fatal -> encodeCarrier (Carrier.registerCarrierHitWith fatal ship)) (arg 0 carrier) (fatalArg 1))
 
         "carrier.advanceCarrierFlood" ->
-            Just (call2 carrier D.float encodeCarrier (\c dt -> Carrier.advanceCarrierFlood dt c))
+            Just (D.map3 (\ship dt fatal -> encodeCarrier (Carrier.advanceCarrierFloodWith fatal dt ship)) (arg 0 carrier) (arg 1 D.float) (fatalArg 2))
 
         "carrier.incidentalHull" ->
-            Just (call2 struck D.float E.float Carrier.incidentalHull)
+            Just (D.map3 (\ship damage fatal -> E.float (Carrier.incidentalHullWith fatal ship damage)) (arg 0 struck) (arg 1 D.float) (fatalArg 2))
 
         "carrier.carrierDoomed" ->
-            Just (call1 (D.field "directHits" D.int) E.bool (\hits -> Carrier.carrierDoomed { directHits = hits }))
+            Just (D.map2 (\hits fatal -> E.bool (Carrier.carrierDoomedWith fatal { directHits = hits })) (arg 0 (D.field "directHits" D.int)) (fatalArg 1))
 
         "carrier.carrierDescentFactor" ->
-            Just (call1 (D.field "directHits" D.int) E.float (\hits -> Carrier.carrierDescentFactor { directHits = hits }))
+            Just (D.map2 (\hits fatal -> E.float (Carrier.carrierDescentFactorWith fatal { directHits = hits })) (arg 0 (D.field "directHits" D.int)) (fatalArg 1))
 
         "carrier.validCarrier" ->
-            Just (D.map (validCarrier >> E.bool) (arg 0 D.value))
+            Just (D.map2 (\ship fatal -> E.bool (validCarrier fatal ship)) (arg 0 D.value) (fatalArg 1))
 
         "contactReadings.observationBias" ->
             Just (call3 D.float D.string method E.float Readings.observationBias)

@@ -1,4 +1,4 @@
-module Sim.Carrier exposing (Carrier, advanceCarrierFlood, carrierDescentFactor, carrierDoomed, carrierGroup, carrierId, carrierSize, incidentalHull, registerCarrierHit, validCarrier)
+module Sim.Carrier exposing (Carrier, advanceCarrierFlood, advanceCarrierFloodWith, carrierDescentFactor, carrierDescentFactorWith, carrierDoomed, carrierDoomedWith, carrierGroup, carrierId, carrierSize, incidentalHull, incidentalHullWith, registerCarrierHit, registerCarrierHitWith, validCarrier, validCarrierWith)
 
 {-| The fleet carrier of the carrier hunt: how direct hits doom her, how she
 floods and settles, and the floor other damage cannot push her below until
@@ -67,7 +67,12 @@ type alias Carrier a =
 flood and stops her; further hits remove what buoyancy remains.
 -}
 registerCarrierHit : Carrier a -> Carrier a
-registerCarrierHit ship =
+registerCarrierHit =
+    registerCarrierHitWith fatalHits
+
+
+registerCarrierHitWith : Int -> Carrier a -> Carrier a
+registerCarrierHitWith fatal ship =
     let
         hits : Int
         hits =
@@ -80,7 +85,7 @@ registerCarrierHit ship =
                 , hull =
                     M.max 1
                         (ship.hull
-                            - (if hits <= fatalHits then
+                            - (if hits <= fatal then
                                 30
 
                                else
@@ -90,7 +95,7 @@ registerCarrierHit ship =
                 , flood = M.max ship.flood (toFloat (hits * 2))
             }
     in
-    if fatalHits <= hits then
+    if fatal <= hits then
         { hit | disabled = True, speed = 0 }
 
     else
@@ -101,11 +106,16 @@ registerCarrierHit ship =
 carrier keeps at least one point of hull.
 -}
 incidentalHull : { a | kind : Kind, hull : Float, directHits : Int } -> Float -> Float
-incidentalHull ship damage =
+incidentalHull =
+    incidentalHullWith fatalHits
+
+
+incidentalHullWith : Int -> { a | kind : Kind, hull : Float, directHits : Int } -> Float -> Float
+incidentalHullWith fatal ship damage =
     let
         lowest : Float
         lowest =
-            if ship.kind == Surface Carrier && ship.directHits < fatalHits then
+            if ship.kind == Surface Carrier && ship.directHits < fatal then
                 1
 
             else
@@ -115,23 +125,38 @@ incidentalHull ship damage =
 
 
 carrierDoomed : { a | directHits : Int } -> Bool
-carrierDoomed ship =
-    fatalHits <= ship.directHits
+carrierDoomed =
+    carrierDoomedWith fatalHits
+
+
+carrierDoomedWith : Int -> { a | directHits : Int } -> Bool
+carrierDoomedWith fatal ship =
+    fatal <= ship.directHits
 
 
 {-| Each hit past the fatal one speeds her descent after she slips under.
 -}
 carrierDescentFactor : { a | directHits : Int } -> Float
-carrierDescentFactor ship =
-    M.max 1 (toFloat (ship.directHits - fatalHits + 1))
+carrierDescentFactor =
+    carrierDescentFactorWith fatalHits
+
+
+carrierDescentFactorWith : Int -> { a | directHits : Int } -> Float
+carrierDescentFactorWith fatal ship =
+    M.max 1 (toFloat (ship.directHits - fatal + 1))
 
 
 {-| Once doomed she settles as buoyancy goes.
 -}
 advanceCarrierFlood : Float -> Carrier a -> Carrier a
-advanceCarrierFlood dt ship =
-    if fatalHits <= ship.directHits then
-        { ship | hull = M.max 0 (ship.hull - dt * toFloat (ship.directHits - fatalHits + 1)) }
+advanceCarrierFlood =
+    advanceCarrierFloodWith fatalHits
+
+
+advanceCarrierFloodWith : Int -> Float -> Carrier a -> Carrier a
+advanceCarrierFloodWith fatal dt ship =
+    if fatal <= ship.directHits then
+        { ship | hull = M.max 0 (ship.hull - dt * toFloat (ship.directHits - fatal + 1)) }
 
     else
         ship
@@ -142,7 +167,12 @@ the fatal hit has opened, and a hull that reaches zero only when doomed.
 Whole-number counts are the decoder's to check.
 -}
 validCarrier : { a | fighterCount : Int, flood : Float, directHits : Int, hull : Float } -> Bool
-validCarrier ship =
+validCarrier =
+    validCarrierWith fatalHits
+
+
+validCarrierWith : Int -> { a | fighterCount : Int, flood : Float, directHits : Int, hull : Float } -> Bool
+validCarrierWith fatal ship =
     ship.fighterCount
         >= 1
         && ship.fighterCount
@@ -150,11 +180,11 @@ validCarrier ship =
         && not (isNaN ship.flood || isInfinite ship.flood)
         && ship.flood
         >= 0
-        && (ship.directHits < fatalHits || ship.flood > 0)
+        && (ship.directHits < fatal || ship.flood > 0)
         && ship.directHits
         >= 0
         && ship.hull
         >= 0
         && ship.hull
         <= 100
-        && (ship.hull > 0 || fatalHits <= ship.directHits)
+        && (ship.hull > 0 || fatal <= ship.directHits)
