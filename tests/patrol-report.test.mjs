@@ -70,7 +70,7 @@ test('the report is drawn by its Elm view inside the dialog the page opens after
   const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/PatrolReport.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));
   assert.match(page, /<dialog id="result-dialog" aria-labelledby="result-title"><div id="patrol-report-root"><\/div><\/dialog>/);
   assert.match(elm, /button \[ id "another-patrol", class "start-button", onClick AnotherPatrol \] \[ text "ANOTHER PATROL " \]/);
-  assert.ok(app.includes("patrolReportView.ports.reportOrder.subscribe(()=>{$('result-dialog').close();openBriefing();});"));
+  assert.ok(app.includes("patrolReportView.ports.reportOrder.subscribe(()=>{$('result-dialog').close();page.openBriefing();});"));
   assert.doesNotMatch(page, /id="(result-title|result-body|result-stats|result-captain|patrol-medals|discipline-stamp|debrief-entries)"/);
   assert.ok(!/\$\('(result-title|result-body|result-stats|result-captain|patrol-medals|discipline-stamp|debrief-entries|patrol-debrief)'\)/.test(app) && !app.includes('function patrolVictory'));
   assert.ok(flake.includes('elm/PatrolReport.elm'));

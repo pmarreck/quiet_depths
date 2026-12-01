@@ -1,0 +1,39 @@
+// Exercise outgoing Elm orders against live host state, including a replaced patrol.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {pageControls} from '../src/page-controls.js';
+import {createGame} from './elm-sim.mjs';
+
+test('station orders read the current patrol and retain command, name and sequence guards',t=>{
+ const callbacks=new Map(),sent=[];
+ class Element{constructor(id){this.id=id;}addEventListener(){}getBoundingClientRect(){return {width:800,height:600};}}
+ const replacements={document:{getElementById:id=>new Element(id)},HTMLDialogElement:Element,Elm:new Proxy({},{get:(_,module)=>({init:({flags})=>({ports:new Proxy({},{get:(_,port)=>({subscribe(fn){
+  const key=module+'.'+port+(module==='HelmAxis'?'.'+flags.axis:'');if(!callbacks.has(key))callbacks.set(key,[]);callbacks.get(key).push(fn);
+ },send:value=>sent.push([module,port,value])})})})})})};
+ for(const [key,value]of Object.entries(replacements)){const prior=Object.getOwnPropertyDescriptor(globalThis,key);Object.defineProperty(globalThis,key,{value,configurable:true});
+  t.after(()=>prior?Object.defineProperty(globalThis,key,prior):delete globalThis[key]);}
+ const original=createGame('recon',31),commands=[],orders=[];
+ let enabled=true;
+ const command={enabled:()=>enabled,run:()=>commands.push('photo')};
+ const page={state:original,view:'scope',context:()=>({view:page.view,paused:page.paused,modal:false}),paused:false,pilotEnabled:()=>true,
+ shortcuts:{label:()=> 'Esc'},difficulty:{},conditionChoices:()=>[],updateUI(){},currentPaper:()=>({clear(){},showLive(){}}),
+ periscopeOrders:{photo:command},selectedProfiles:{scribbler:'survey',painter:'survey'},instrument:'bearings',sonarRange:6000,
+ order:(axis,value)=>{orders.push([axis,value]);return true;},orderSheetHandled:0,gunHandled:0,contactsHandled:0,torpedoHandled:0,timeHandled:0,
+ assignDamageControl(){},beginReconArea(){},start(){},setRate(){},openBriefing(){},openOrder(){},sendTime(){},sound:{update(){}},
+ sonarCommands:{},rovOrders:{},chartOrders:{},boatOrders:{},propulsionOrders:{},gunToolOrders:{},gunOrders:{},torpedoOrders:{},operationOrders:{},reconRequest:{}};
+ const mounted=pageControls(page),send=(key,value)=>{const handlers=callbacks.get(key);assert.ok(handlers?.length,key+' is wired');for(const fn of handlers)fn(value);};
+ send('PeriscopeTools.periscopeOrder','photo');assert.equal(commands.length,3,'all three tool groups use the same command guard');
+ enabled=false;send('PeriscopeTools.periscopeOrder','photo');assert.equal(commands.length,3);
+ enabled=true;page.paused=true;send('PeriscopeTools.periscopeOrder','photo');assert.equal(commands.length,3);
+ page.paused=false;page.view='orbit';send('PeriscopeTools.periscopeOrder','photo');assert.equal(commands.length,3);
+ page.view='scope';send('PeriscopeTools.periscopeOrder','toString');assert.equal(commands.length,3,'inherited names are not commands');
+ const current=createGame('survey',44);current.engine='diesel';current.silent=false;current.imagers.painter='survey';page.state=current;
+ send('EngineTelegraph.ringTelegraph',{lever:3,quiet:true});assert.deepEqual(orders,[['speed',3]]);assert.equal(current.engine,'electric');assert.equal(current.silent,true);
+ assert.equal(original.silent,false,'the replaced patrol is untouched');
+ send('SonarTabs.chooseSonar','painter');assert.equal(page.instrument,'painter');send('SonarTabs.chooseSonar','toString');assert.equal(page.instrument,'painter');
+ send('SonarTools.sonarToolsOrder',{kind:'profile',value:'detail'});assert.equal(current.imagers.painter,'detail');assert.equal(original.imagers.painter,null);
+ send('SonarTools.sonarToolsOrder',{kind:'profile',value:'unknown'});assert.equal(current.imagers.painter,'detail');
+ send('HelmAxis.axisOrder.heading',{kind:'set',value:45,seq:7,detent:false});page.paused=true;
+ send('HelmAxis.axisOrder.heading',{kind:'set',value:90,seq:8,detent:false});assert.deepEqual(orders.at(-1),['heading',45]);
+ mounted.headingAxis.send({value:'45'});assert.deepEqual(sent.at(-1),['HelmAxis','axisReading',{value:'45',handled:8}],'a refused order is still acknowledged');
+});

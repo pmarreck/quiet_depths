@@ -43,7 +43,7 @@ test('the sheet is drawn by its Elm view, which never writes the field while the
 });
 
 test('the sheet\'s orders are checked as the commands they were', () => {
-  assert.ok(app.includes("else if(kind==='set'&&orderAxis&&view!=='orbit'&&canIssue(state,context())&&pilotEnabled()){\n  const lever=orderAxis==='speed'&&view!=='drone'?throttleOrder(value):value;\n  order(orderAxis,from==='slider'&&orderAxis==='speed'&&detent?throttleDetent(lever):lever);"));
+  assert.ok(app.includes("else if(kind==='set'&&page.orderAxis&&page.view!=='orbit'&&canIssue(page.state,page.context())&&page.pilotEnabled()){\n  const lever=page.orderAxis==='speed'&&page.view!=='drone'?throttleOrder(value):value;\n  page.order(page.orderAxis,from==='slider'&&page.orderAxis==='speed'&&detent?throttleDetent(lever):lever);"));
   assert.ok(app.includes("page.orderSheet.ports.orderSheetReading.send({...orderSheetReading(page.orderAxis,v,rov,s.noise),enabled:canIssue(s,page.context())&&page.pilotEnabled(),handled:page.orderSheetHandled});"));
-  assert.ok(app.includes("if(!['heading','depth','speed'].includes(axis))return;closeDrawer();orderAxis=axis;updateUI();"));
+  assert.ok(app.includes("if(axis!=='heading'&&axis!=='depth'&&axis!=='speed')return;page.closeDrawer();page.orderAxis=axis;page.updateUI();"));
 });

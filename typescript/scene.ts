@@ -247,7 +247,7 @@ export class OceanScene{
   geo.setDrawRange(0,count);this.leakMist.visible=count>0;
   if(count){geo.attributes.position.needsUpdate=true;geo.attributes.width.needsUpdate=true;}
  }
- updateTerrain(x: number,y: number,seed: number){
+ updateTerrain(x: number,y: number,seed?: number){
   const tile=FLOOR_WIDTH/2,east=Math.round(x/tile)*tile,north=Math.round(y/tile)*tile;
   if(this.terrainSeed===seed&&this.terrainEast===east&&this.terrainNorth===north)return;
   this.terrainSeed=seed;this.terrainEast=east;this.terrainNorth=north;

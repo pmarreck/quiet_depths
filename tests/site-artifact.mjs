@@ -70,9 +70,10 @@ for(const request of requested){
  const bytes=await readFile(join(root,file));
  assert.equal(request.integrity,'sha256-'+createHash('sha256').update(bytes).digest('base64'),file);
 }
-for(const name of ['mission-picker.js','app.js','manifest.webmanifest','LICENSE'])assert.ok(files.includes(name),name);
+for(const name of ['mission-picker.js','app.js','wreck-plates.js','manifest.webmanifest','LICENSE'])assert.ok(files.includes(name),name);
 for(const entry of await readdir(new URL('../typescript/',import.meta.url))){
- if(!entry.endsWith('.ts'))continue;
+ // Declarations describe generated runtime modules and emit no JavaScript.
+ if(!entry.endsWith('.ts')||entry.endsWith('.d.ts'))continue;
  const js=await read(entry.replace(/\.ts$/,'.js'));
  assert.doesNotMatch(js,/\bfrom\s*['"][^'"]*\.ts['"]/,'Pages must serve compiled JavaScript for '+entry);
 }

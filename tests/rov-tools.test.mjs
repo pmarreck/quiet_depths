@@ -25,10 +25,10 @@ test('the ROV\'s four groups are drawn by one Elm view, each started with its gr
 });
 
 test('each command is checked when it arrives, and the photograph button keeps its bound key', () => {
-  assert.ok(app.includes("if(kind==='helm')setView('chart');\n else{const command=rovOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();}"));
-  assert.ok(app.includes("deploy:{enabled:()=>!droneDeployReason(state),"));
-  assert.ok(app.includes("recall:{enabled:()=>state.drone.mode==='remote',run:()=>recallDrone(state)}"));
-  assert.ok(app.includes("photo:{enabled:()=>view==='drone'&&feedActive(state,'drone')&&state.photoCooldown===0,run:takePhoto}"));
+  assert.ok(app.includes("if(kind==='helm')page.setView('chart');\n else{const command=ownKey(page.rovOrders,kind)?page.rovOrders[kind]:undefined;if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run();}"));
+  assert.ok(app.includes("deploy:{enabled:()=>!droneDeployReason(page.state),"));
+  assert.ok(app.includes("recall:{enabled:()=>page.state.drone.mode==='remote',run:()=>recallDrone(page.state)}"));
+  assert.ok(app.includes("photo:{enabled:()=>page.view==='drone'&&feedActive(page.state,'drone')&&page.state.photoCooldown===0,run:takePhoto}"));
  const s=createGame('survey',31),c={rov:true,compact:true,rovTouch:true,deployEnabled:false,recallEnabled:true,photoEnabled:true,photoKey:'F',keyHint:'Pitch keys',inverted:true};
  const reading=rovReading(s,{...droneStatus(s),outrunning:true,warning:'Recover ROV'},c);assert.equal(reading.tools.photoLabel,'SURVEY PHOTO');assert.equal(reading.tools.photoKey,'F');assert.equal(reading.tools.photoEnabled,true);assert.equal(reading.tools.deployEnabled,false);assert.ok(app.includes("photoKey:page.shortcuts.label('KeyF')"));
   assert.match(elm, /\[ text \(t\.photoLabel \+\+ " "\), kbd \[\] \[ text t\.photoKey \] \]/, 'the label no longer replaces the key');

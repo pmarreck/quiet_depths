@@ -152,13 +152,9 @@ test('the end-mission dialog asks in Elm, opens on its heading and sends only it
  assert.match(elm,/div \[ class "report-heading", tabindex -1, autofocus True \]/);
  assert.match(elm,/PartialSuccess ->\n {12}"Ending now records a partial success\."/);
  assert.match(elm,/Unsuccessful ->\n {12}"Nothing toward the objective is aboard yet\. Ending now records an unsuccessful patrol\."/);
- assert.ok(app.includes(`endMission.ports.endMissionOrder.subscribe(answer=>{
- $('end-mission-dialog').close();
- if(answer==='end'&&canIssue(state,context()))endPatrolEarly(state).then(ended=>{if(ended)updateUI();});
-});`));
- assert.ok(app.includes(`const extraction=extractionPrompt(extractionArmed,state);extractionArmed=extraction.armed;if(extraction.ask)askEndMission();`));
+ assert.ok(app.includes("endMission.ports.endMissionOrder.subscribe(answer=>{\n $('end-mission-dialog').close();\n if(answer==='end'&&canIssue(page.state,page.context()))endPatrolEarly(page.state).then(ended=>{if(ended)page.updateUI();});\n});"));
+ assert.ok(app.includes("const extraction=extractionPrompt(page.extractionArmed,page.state);page.extractionArmed=extraction.armed;if(extraction.ask)askEndMission();"));
  assert.match(app,/lossSoundPlayed=false;extractionArmed=true;/,'a new patrol arms the question');
- assert.ok(app.includes(`endMission.ports.endMissionReading.send({objective:MISSIONS.find(m=>m.id===state.mission).short,partial:partialCredit(state)});
- $('end-mission-dialog').showModal();`),'the dialog opens with the briefed objective and the credit already sent');
+ assert.ok(app.includes("page.endMission.ports.endMissionReading.send({objective:MISSIONS.find(m=>m.id===page.state.mission)?.short??'Mission',partial:partialCredit(page.state)});\n $('end-mission-dialog').showModal();"),'the dialog opens with the briefed objective and the credit already sent');
  assert.match(elm,/"You are surfaced at extraction, but the objective is not complete: " \+\+ r\.objective \+\+ "\."/);
 });

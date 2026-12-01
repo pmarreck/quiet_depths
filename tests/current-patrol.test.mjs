@@ -21,7 +21,7 @@ test('the current patrol is drawn by its Elm view where the page drew it', () =>
 });
 
 test('the page words it from the patrol the briefing shows, each time the briefing opens', () => {
-  assert.ok(app.includes("currentPatrolView.ports.currentPatrolReading.send({shown:!!current,mission:current?'Captain '+patrolCaptain(current)+' · '+MISSIONS.find(m=>m.id===current.mission).name:'',\n  seed:current?String(current.patrol.seed):'',status:currentStatus,resumable:!!resumablePatrol(current)});"));
+  assert.ok(app.includes("currentPatrolView.ports.currentPatrolReading.send({shown:!!current,mission:current?'Captain '+patrolCaptain(current)+' · '+(MISSIONS.find(m=>m.id===current.mission)?.name??'Unknown mission'):'',\n  seed:current?String(current.patrol.seed):'',status:currentStatus,resumable:!!resumablePatrol(current,undefined)});"));
   assert.ok(app.includes(" seedStatus='';showSeed();currentStatus='';showCurrentPatrol();\n $('briefing').showModal();"));
 });
 

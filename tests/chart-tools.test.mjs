@@ -22,9 +22,9 @@ test('the chart\'s tools are drawn only by their Elm view, which the page still 
 });
 
 test('clearing, plotting home and the recon area are checked as commands; zoom and centering are the chart\'s', () => {
-  assert.ok(app.includes("if(command){if(view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();}\n else if(kind==='zoomIn'||kind==='zoomOut')"));
-  assert.ok(app.includes("home:{enabled:()=>!state.convoy&&(state.mission!=='tiebreaker'||state.phase==='extract'),run:()=>{state.route={...state.home};"));
-  assert.ok(app.includes("recon:{enabled:()=>!!state.difficulty.satellite,run:beginReconArea}"));
-  assert.ok(app.includes("zoomChart(chart,kind==='zoomIn'?1.4:1/1.4,r.width/2,r.height/2,r.width,r.height,state);}\n else if(kind==='center')chart.follow=true;"));
+  assert.ok(app.includes("if(command){if(page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run();}\n else if(kind==='zoomIn'||kind==='zoomOut')"));
+  assert.ok(app.includes("home:{enabled:()=>!page.state.convoy&&(page.state.mission!=='tiebreaker'||page.state.phase==='extract'),run:()=>{page.state.route={...page.state.home};"));
+  assert.ok(app.includes("recon:{enabled:()=>!!page.state.difficulty.satellite,run:beginReconArea}"));
+  assert.ok(app.includes("zoomChart(page.chart,kind==='zoomIn'?1.4:1/1.4,r.width/2,r.height/2,r.width,r.height,page.state);}\n else if(kind==='center')page.chart.follow=true;"));
  const s=createGame('recon',31),c={view:'chart',extract:false,clearEnabled:false,homeEnabled:false,reconEnabled:false};s.mission='sneaky-seamen';assert.equal(chartToolsReading(s,c).home.label,'PLOT GATE B');s.mission='tiebreaker';assert.equal(chartToolsReading(s,c).home.label,'AWAIT FLEET CLEARANCE');assert.equal(chartToolsReading(s,{...c,extract:true}).home.label,'PLOT EXTRACTION');assert.equal(chartToolsReading(s,c).home.enabled,false);
 });

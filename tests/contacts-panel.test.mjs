@@ -23,8 +23,8 @@ test('the contacts panel is drawn only by its Elm view, in place in the right pa
 test('an empty list says so, and a selection is the page\'s, turning a working periscope',()=>{
  assert.match(elm,/if List\.isEmpty r\.contacts then\n\s+div \[ id "contacts" \] \[ div \[ class "empty-contacts" \] \[ text "Listening to the dark\.", br \[\] \[\], text "Contacts will appear as you hear them\." \] \]/);
  const handler=app.match(/contactsPanel\.ports\.contactOrder\.subscribe\(\(\{id,seq\}\)=>\{(.*)\}\);/)[1];
- assert.equal(handler,"contactsHandled=Math.max(contactsHandled,seq);selected=id;gunTarget=selected;const c=state.contacts.find(c=>c.id===selected);"+
-  "if(c&&view==='scope'&&feedActive(state,'scope')&&canIssue(state,context())){state.scopeSteerBearing=null;state.scopeAngle=relativeBearing(c.bearing,state.heading);}updateUI();");
+ assert.equal(handler,"page.contactsHandled=Math.max(page.contactsHandled,seq);page.selected=id;page.gunTarget=page.selected;const c=page.state.contacts.find(c=>c.id===page.selected);"+
+  "if(c&&page.view==='scope'&&feedActive(page.state,'scope')&&canIssue(page.state,page.context())){page.state.scopeSteerBearing=null;page.state.scopeAngle=relativeBearing(c.bearing,page.state.heading);}page.updateUI();");
  // The reading is worded by typescript/page-readings.ts (tests/page-readings.test.mjs) and sent with the handled count.
  assert.ok(app.includes("page.contactsPanel.ports.contactsReading.send(contactsPanelReading(s,page.selected,page.contactsHandled));"));
  // A selection is held until handled.

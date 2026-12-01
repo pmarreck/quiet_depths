@@ -69,7 +69,7 @@ test('the ping button is ready with its key, or recharging with the seconds left
   assert.deepEqual(pingReading(14.2, 'G', false), {face: 'RECHARGING 15s', key: '', enabled: false});
   const page = await read('src/index.html'), view = await read('elm/PingButton.elm');
   assert.match(page, /<div class="sonar-actions"><span id="ping-root"><\/span><small>Reveals range\. Reveals you\.<\/small><\/div>/);
-  assert.ok(app.includes("pingView.ports.pingOrder.subscribe(()=>{if(view!=='orbit'&&canIssue(state,context())&&pingCommand.enabled())doPing();updateUI();});"));
+  assert.ok(app.includes("pingView.ports.pingOrder.subscribe(()=>{if(page.view!=='orbit'&&canIssue(page.state,page.context())&&pingCommand.enabled())page.doPing();page.updateUI();});"));
   assert.match(view, /button \[ type_ "button", id "ping", attribute "data-command" "true", disabled \(not r\.enabled\), onClick Ping \]/);
   assert.ok(flake.includes('elm/PingButton.elm'));
 });

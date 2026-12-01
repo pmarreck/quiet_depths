@@ -27,7 +27,7 @@ test('the page decides and words each alert, and the toast hides itself',()=>{
  assert.ok(app.includes("page.redBeacon.ports.beaconReading.send({lit:alertOn,label:batteryAlert?'Red alert · Critical battery':alertOn?'Red alert':'Red alert off'});"));
  assert.ok(app.includes("function updateTicker(notices:ReturnType<typeof patrolNotices>){page.statusTicker.ports.tickerReading.send(notices.map(n=>({id:n.id,text:n.text,critical:!!n.critical})));}"));
  assert.ok(app.includes("page.pressureWarning.ports.pressureReading.send({shown:page.view==='orbit'&&!!pressure&&s.status==='patrol',critical:pressure===2,text:(pressure===2?'CRITICAL · IMPLOSION RISK':'PRESSURE ALARM')+' · Rise above '+limit+' m'});"));
- assert.ok(app.includes("function toast(text){toastView.ports.toastReading.send({text,seq:++toastSeq,show:true});}"));
+ assert.ok(app.includes("function toast(text:string){toastView.ports.toastReading.send({text,seq:++toastSeq,show:true});}"));
  assert.ok(app.includes("toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});"),'a new patrol clears the toast');
  // The toast's view starts before the page's first possible toast.
  assert.ok(app.indexOf("const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:toastMilliseconds(location.search)});let toastSeq=0;")<app.indexOf("toast('WebGL unavailable"));

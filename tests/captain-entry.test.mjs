@@ -28,5 +28,5 @@ test('beginning a patrol, a game backup and a restored backup use the page\'s na
   assert.ok(app.includes("  const chosen=captainName(captainText);\n  state.captain=chosen||captainPlaceholder;\n  try{localStorage.setItem(captainPreference,JSON.stringify(chosen));}catch{}\n  captainText=chosen;captainPlaceholder=humorousName(randomSeed());showCaptainRecord();"));
   assert.ok(app.includes('captain:captainText,defaultCaptain:captainPlaceholder}'));
   assert.ok(app.includes('captainText=setup.captain;captainPlaceholder=setup.defaultCaptain;showCaptainRecord();'));
-  assert.ok(app.includes("captainPlaceholder=humorousName(randomSeed());\ntry{captainText=captainName(JSON.parse(localStorage.getItem(captainPreference)));}catch{}"), 'the remembered name and a suggestion when the page starts');
+  assert.ok(app.includes("captainPlaceholder=humorousName(randomSeed());\ntry{captainText=captainName(JSON.parse(localStorage.getItem(captainPreference)??'null'));}catch{}"), 'the remembered name and a suggestion when the page starts');
 });

@@ -24,6 +24,6 @@ test('the deck gun\'s tools are drawn by their Elm view, the trigger showing its
 });
 
 test('the aim is checked as the command it was', () => {
-  assert.ok(app.includes("gunTools.ports.gunToolsOrder.subscribe(kind=>{const command=gunToolOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();updateUI();});"));
+  assert.ok(app.includes("gunTools.ports.gunToolsOrder.subscribe(kind=>{const command=ownKey(page.gunToolOrders,kind)?page.gunToolOrders[kind]:undefined;if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run();page.updateUI();});"));
   assert.ok(app.includes("aimEnabled:canIssue(s,page.context())&&page.gunToolOrders.aim.enabled()"));
 });

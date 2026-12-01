@@ -23,16 +23,16 @@ test('every deck gun order has the rule its control had, and the target is the p
  const table=app.match(/const gunOrders=\{([\s\S]*?)\n\};/)[1];
  const rules=Object.fromEntries([...table.matchAll(/^ (\w+):\{enabled:(.*?),run:(.*)\},?$/gm)].map(m=>[m[1],[m[2],m[3]]]));
  assert.deepEqual(rules,{
-  open:['()=>true',"()=>setView('gun')"],
-  decoy:['()=>state.decoys>0',"()=>decoy(state).then(away=>{if(away){sound.tone('fire');toast('Noisemaker deployed. Turn away and go quiet.');}})"],
+  open:['()=>true',"()=>page.setView('gun')"],
+  decoy:["()=>page.state.decoys>0","()=>decoy(page.state).then(away=>{if(away){page.sound.tone('fire');page.toast('Noisemaker deployed. Turn away and go quiet.');}})"],
  });
  const handler=app.match(/gunControl\.ports\.gunOrder\.subscribe\(\(\{kind,target,seq\}\)=>\{\n([\s\S]*?)\n\}\);/)[1].split('\n');
- assert.deepEqual(handler,[' gunHandled=Math.max(gunHandled,seq);'," if(kind==='target')gunTarget=target;",' const command=gunOrders[kind];',
-  " if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();",' updateUI();']);
+ assert.deepEqual(handler,[" page.gunHandled=Math.max(page.gunHandled,seq);"," if(kind==='target')page.gunTarget=target;"," const command=ownKey(page.gunOrders,kind)?page.gunOrders[kind]:undefined;",
+  " if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run();",' page.updateUI();']);
  assert.ok(app.includes("openEnabled:able(page.gunOrders.open.enabled),decoyEnabled:able(page.gunOrders.decoy.enabled),handled:page.gunHandled"));
  // The aim command and a contact's selection read and set the same choice.
- assert.ok(app.includes("aim:{enabled:()=>view==='gun'&&feedActive(state,'gun')&&!!gunTarget,run:()=>{const id=gunTarget,"));
- assert.match(app,/contactsPanel\.ports\.contactOrder\.subscribe\(\(\{id,seq\}\)=>\{contactsHandled=Math\.max\(contactsHandled,seq\);selected=id;gunTarget=selected;/);
+ assert.ok(app.includes("aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&!!page.gunTarget,run:()=>{const id=page.gunTarget,"));
+ assert.match(app,new RegExp("contactsPanel\\.ports\\.contactOrder\\.subscribe\\(\\(\\{id,seq\\}\\)=>\\{page\\.contactsHandled=Math\\.max\\(page\\.contactsHandled,seq\\);page\\.selected=id;page\\.gunTarget=page\\.selected;",""));
  assert.ok(app.includes("const wanted=page.gunTarget||page.selected||'';page.gunTarget=options.some(o=>o.id===wanted)?wanted:'';"));
  // A chosen target is held until handled; opening the sight and deploying claim no new sequence number.
  assert.match(elm,/if reading\.handled >= model\.seq then/);

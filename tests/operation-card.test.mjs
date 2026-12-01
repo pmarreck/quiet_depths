@@ -22,11 +22,7 @@ test('every order the card sends has a guarded handler, and the buttons follow t
  assert.ok(table,'app.js keeps an operation order table');
  const handled=new Set([...table[1].matchAll(/^ '?([\w-]+)'?:\{enabled:/gm)].map(m=>m[1]));
  assert.deepEqual([...handled].sort(),[...sent].sort());
- assert.ok(app.includes(`operationCard.ports.operationOrder.subscribe(kind=>{
- const command=operationOrders[kind];
- if(!command||view==='orbit'||!canIssue(state,context())||!command.enabled())return;
- command.run();updateUI();
-});`));
+ assert.ok(app.includes("operationCard.ports.operationOrder.subscribe(kind=>{\n const command=ownKey(page.operationOrders,kind)?page.operationOrders[kind]:undefined;\n if(!command||page.view==='orbit'||!canIssue(page.state,page.context())||!command.enabled())return;\n command.run();page.updateUI();\n});"));
  for(const [flag,kind] of [['startEnabled',"operationOrders['start-rescue']"],['approachEnabled','operationOrders.approach'],['holdEnabled','operationOrders.hold']])
   assert.ok(app.includes(`${flag}:able(page.${kind}.enabled)`),flag);
 });
@@ -42,8 +38,8 @@ test('each operation order keeps the enabling rule its button had',()=>{
  const table=app.match(/const operationOrders=\{([\s\S]*?)\n\};/)[1];
  const rules=Object.fromEntries([...table.matchAll(/^ '?([\w-]+)'?:\{enabled:(.*?),run:/gm)].map(m=>[m[1],m[2]]));
  assert.deepEqual(rules,{
-  'start-rescue':"()=>!!state.operation&&!state.operation.completed&&state.mission!=='survey'&&operationConditions(state).onStation",
-  approach:'()=>!!operationApproach(state)',
+  'start-rescue':"()=>!!page.state.operation&&!page.state.operation.completed&&page.state.mission!=='survey'&&!!operationConditions(page.state)?.onStation",
+  approach:"()=>!!operationApproach(page.state)",
   hold:'()=>true',
  });
 });

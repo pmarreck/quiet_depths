@@ -26,12 +26,12 @@ test('the periscope\'s three groups are drawn by one Elm view, each started with
 });
 
 test('each order is checked as the command it was, and the photograph key follows its binding', () => {
-  assert.ok(app.includes("tools.ports.periscopeOrder.subscribe(kind=>{const command=periscopeOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run();updateUI();});"));
-  assert.ok(app.includes("mast:{enabled:()=>equipmentOutput(state,'periscope')>0,run:scopeToggle}"));
-  assert.ok(app.includes("photo:{enabled:()=>feedActive(state,'scope')&&state.photoCooldown===0&&!scopeWashed(state),run:takePhoto}"));
-  assert.ok(app.includes("zoomIn:{enabled:()=>feedActive(state,view)&&zoom<opticalZoomLimit(view),run:()=>changeZoom(1.3)}"));
-  assert.ok(app.includes("zoomOut:{enabled:()=>feedActive(state,view)&&zoom>1,run:()=>changeZoom(1/1.3)}"));
-  assert.ok(app.includes("zoomReset:{enabled:()=>feedActive(state,view),run:()=>changeZoom(1/zoom)}"), 'the readout returns to the lowest magnification');
+  assert.ok(app.includes("tools.ports.periscopeOrder.subscribe(kind=>{const command=ownKey(page.periscopeOrders,kind)?page.periscopeOrders[kind]:undefined;if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run();page.updateUI();});"));
+  assert.ok(app.includes("mast:{enabled:()=>equipmentOutput(page.state,'periscope')>0,run:scopeToggle}"));
+  assert.ok(app.includes("photo:{enabled:()=>feedActive(page.state,'scope')&&page.state.photoCooldown===0&&!scopeWashed(page.state),run:takePhoto}"));
+  assert.ok(app.includes("zoomIn:{enabled:()=>feedActive(page.state,page.view)&&page.zoom<opticalZoomLimit(page.view),run:()=>changeZoom(1.3)}"));
+  assert.ok(app.includes("zoomOut:{enabled:()=>feedActive(page.state,page.view)&&page.zoom>1,run:()=>changeZoom(1/1.3)}"));
+  assert.ok(app.includes("zoomReset:{enabled:()=>feedActive(page.state,page.view),run:()=>changeZoom(1/page.zoom)}"), 'the readout returns to the lowest magnification');
   assert.ok(app.includes("photoKey:page.shortcuts.label('KeyF')"), 'the photograph button shows the key bound to it');
  assert.ok(app.includes("mastKey:page.shortcuts.label('KeyP')"));const reading=periscopeReading(createGame('recon',31),{view:'scope',zoom:2,tower:false,active:true,mastKey:'P',photoKey:'F',alignEnabled:false,mastEnabled:true,photoEnabled:false,zoomInEnabled:false,zoomOutEnabled:true});assert.equal(reading.mast.key,'P');assert.equal(reading.mast.photoKey,'F');assert.equal(reading.zoom.readout,'12×');assert.equal(reading.zoom.inEnabled,false);assert.equal(reading.zoom.outEnabled,true);assert.equal(reading.alignEnabled,false);
   assert.match(elm, /text "TAKE PHOTOGRAPH ", kbd \[\] \[ text m\.photoKey \]/);

@@ -45,8 +45,8 @@ test('the phone\'s fixed helm is drawn by its Elm view, its orders checked as co
  // Every held control is an Elm view's, which shows it enabled and held from its reading; the page sets none itself.
  assert.ok(!app.includes("all('[data-key]"),'the page no longer sets held controls directly');
  assert.doesNotMatch(page,/data-key=/,'no held control stays in the page');
- assert.ok(app.includes("if(o.kind==='speed'&&pilotEnabled())order('speed',o.detent?throttleDetent(o.value):o.value);"));
- assert.ok(app.includes("else if(o.kind==='rovStop'&&view==='drone'&&pilotEnabled())applyHelmKeys(state,context(),new Set(['rovStop']),0);"));
+ assert.ok(app.includes("if(o.kind==='speed'&&page.pilotEnabled())page.order('speed',o.detent?throttleDetent(o.value):o.value);"));
+ assert.ok(app.includes("else if(o.kind==='rovStop'&&page.view==='drone'&&page.pilotEnabled())applyHelmKeys(page.state,page.context(),new Set(['rovStop']),0);"));
  assert.ok(app.includes("mobileHelmReading(v,{rov,rovTouch,engineHint:page.engineHint,enabled:canIssue(s,page.context())&&page.pilotEnabled(),held:page.keys})"));
  const helmValue={heading:359.7,targetHeading:7,depth:12.4,targetDepth:90,speed:2.84,targetSpeed:3};
  const reading=mobileHelmReading(helmValue,{rov:false,rovTouch:false,engineHint:'Available',enabled:false,held:new Set(['KeyA'])});
@@ -65,12 +65,12 @@ test('the phone\'s drawer tabs, time rate and sub actions are drawn by Elm views
  assert.match(footer,/attribute "aria-expanded"\n\s+\(if r\.drawer == panel then/);
  assert.match(boat,/div \[ class "mobile-boat-actions" \]/);
  assert.match(boat,/label \[ class "diesel-routing", hidden \(not r\.diesel\) \]/);
- assert.ok(app.includes("if(kind==='panel'){if(drawer===panel)closeDrawer();else openDrawer(panel);}"));
- assert.ok(app.includes("const command=boatOrders[kind];if(command&&view!=='orbit'&&canIssue(state,context())&&command.enabled())command.run(value);"));
- assert.ok(app.includes("decoy:{enabled:()=>state.decoys>0,"));
- assert.ok(app.includes("dieselMode:{enabled:()=>state.engine==='diesel',run:mode=>routeDieselPower(mode)}"));
+ assert.ok(app.includes("if(kind==='panel'){if(page.drawer===panel)page.closeDrawer();else page.openDrawer(panel);}"));
+ assert.ok(app.includes("const command=ownKey(page.boatOrders,kind)?page.boatOrders[kind]:undefined;if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run(value);"));
+ assert.ok(app.includes("decoy:{enabled:()=>page.state.decoys>0,"));
+ assert.ok(app.includes("dieselMode:{enabled:()=>page.state.engine==='diesel',run:(mode:string)=>routeDieselPower(mode)}"));
  const enabled={engine:false,silent:true,stop:false,decoy:true,repair:false,diesel:true};assert.deepEqual(subActionsReading(createGame('recon',31),enabled,[]).enabled,enabled);assert.ok(app.includes("subActionsReading(s,{engine:able(page.boatOrders.engine)"));
- assert.ok(app.includes("function openDrawer(next){drawer=next;document.body.dataset.drawer=next;$('drawer-backdrop').classList.remove('hidden');sendFooter();}"),'the page still opens the drawers, which its stylesheets follow');
+ assert.ok(app.includes("function openDrawer(next:string){drawer=next;document.body.dataset.drawer=next;$('drawer-backdrop').classList.remove('hidden');sendFooter();}"),'the page still opens the drawers, which its stylesheets follow');
 });
 
 test('the phone\'s watch strip is drawn by its Elm view from the page\'s wording',async()=>{

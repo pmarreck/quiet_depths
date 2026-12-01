@@ -19,11 +19,11 @@ test('the footer\'s time controls are drawn only by their Elm view',()=>{
 });
 
 test('a chosen rate is checked as a command was, and the page reports rate, permission and autosave',()=>{
- assert.ok(app.includes("timeControls.ports.timeOrder.subscribe(({rate:chosen,seq})=>{timeHandled=Math.max(timeHandled,seq);if(view!=='orbit'&&canIssue(state,context()))setRate(chosen);sendTime();updateUI();});"));
+ assert.ok(app.includes("timeControls.ports.timeOrder.subscribe(({rate:chosen,seq})=>{page.timeHandled=Math.max(page.timeHandled,seq);if(page.view!=='orbit'&&canIssue(page.state,page.context()))page.setRate(chosen);page.sendTime();page.updateUI();});"));
  assert.ok(app.includes("function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(state,context()),save:saveStatus,handled:timeHandled});sendFooter();}"));
- assert.ok(app.includes("function setRate(r){rate=r;sendTime();}"));
+ assert.ok(app.includes("function setRate(r:number){rate=r;sendTime();}"));
  assert.ok(app.includes("function sendFooter(){mobileFooter.ports.mobileFooterReading.send({drawer:drawer??'',rate,timeEnabled:canIssue(state,context())});}"));
- assert.ok(app.includes("else if(kind==='time'&&view!=='orbit'&&canIssue(state,context()))setRate(rate===1?5:rate===5?20:1);"),'the phone\'s rate steps 1×, 5×, 20× and back, checked as a command');
+ assert.ok(app.includes("else if(kind==='time'&&page.view!=='orbit'&&canIssue(page.state,page.context()))page.setRate(page.rate===1?5:page.rate===5?20:1);"),'the phone\'s rate steps 1×, 5×, 20× and back, checked as a command');
  assert.ok(app.includes(" saveStatus=warning||'PATROL SAVED';sendTime();\n if(!warning)saveStatusTimer=setTimeout(()=>{saveStatus='LOCAL AUTOSAVE';sendTime();},1400);"));
  assert.match(elm,/if reading\.handled >= model\.seq then/);
  assert.match(elm,/timeOrder \{ rate = rate, seq = model\.seq \+ 1 \}/);

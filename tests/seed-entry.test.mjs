@@ -34,7 +34,7 @@ test('the field keeps what the player typed until the page has handled it', () =
 });
 
 test('Begin Mission refuses a seed that is not a number on the parser\'s word, not the field\'s timing', () => {
-  assert.ok(app.includes("seedText=seedText.trim();showSeed();\n  const seed=parsePatrolSeed(seedText),seedInput=seedField();\n  if(seed===undefined){seedInput.setCustomValidity('Enter a whole number from 0 to 4294967295.');seedInput.reportValidity();return;}\n  seedInput.setCustomValidity('');"));
+  assert.ok(app.includes("seedText=seedText.trim();showSeed();\n  const seed=parsePatrolSeed(seedText),seedInput=seedField();\n  if(seed===undefined){seedInput?.setCustomValidity('Enter a whole number from 0 to 4294967295.');seedInput?.reportValidity();return;}\n  seedInput?.setCustomValidity('');"));
   // The parser accepts exactly what the field's pattern does, once trimmed: nothing, or up to ten digits.
   for (const [text, seed] of [['', null], ['  ', null], [' 42 ', 42], ['4294967295', 4294967295], ['12x', undefined], ['+5', undefined], ['1e3', undefined], ['4294967296', undefined], ['00000000001', undefined]])
     assert.equal(parsePatrolSeed(text), seed, JSON.stringify(text));

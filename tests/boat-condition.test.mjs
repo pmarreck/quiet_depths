@@ -19,10 +19,7 @@ test('the boat panel’s condition readouts are drawn only by their Elm view',()
 
 test('damage control from the Elm view is the only order and keeps its guard',()=>{
  assert.deepEqual([...elm.matchAll(/boatOrder "(\w+)"/g)].map(m=>m[1]),['repair']);
- assert.ok(app.includes(`boatCondition.ports.boatOrder.subscribe(kind=>{
- if(kind!=='repair'||view==='orbit'||!canIssue(state,context()))return;
- assignDamageControl();updateUI();
-});`));
+ assert.ok(app.includes("boatCondition.ports.boatOrder.subscribe(kind=>{\n if(kind!=='repair'||page.view==='orbit'||!canIssue(page.state,page.context()))return;\n page.assignDamageControl();page.updateUI();\n});"));
  assert.ok(app.includes(" page.boatCondition.ports.boatReading.send(boatReading(s,limit,canIssue(s,page.context())));"),'the repair button follows the same command guard');
 });
 
