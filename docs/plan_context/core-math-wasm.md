@@ -326,3 +326,18 @@ attempt. The game-side work is to test its real bootstrap and ensure a failure
 for finite operands reaches the player through the worker error path before a
 patrol snapshot is accepted. Preserve earlier replay oracles and exercise an
 injected failure. Additional scalar kernels can follow replay evidence.
+
+### Full recorded corpus on the checked hull worker (2026-12-01)
+
+The public ef6544c package and current 227ddd8 shipped worker matched every
+call in all 17 recorded patrols between Node 24.22.2 and Chromium
+157.0.8103.78. The probe compared result, error and full world digest at each
+of the 25,080 calls. There were zero shared-math errors. The native-math
+control diverged on 13 recordings. Both modes used the production worker
+relay and adapter. The shared mode used an experimental worker-local
+bootstrap for sin, cos and atan2 only.
+
+This qualifies the candidate against the whole existing replay corpus for
+those two runtimes. The production startup and deliberately induced worker
+failure path remain integration work. These checks used the existing
+recordings and did not write production oracle entries.
