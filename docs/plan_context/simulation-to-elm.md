@@ -3840,3 +3840,35 @@ rejected. The owner's standing preapproval accepts those valid linear anchors,
 and all four fresh historical rechecks pass. The final ./test passes 925 Node
 tests and all eight browser checks, including strict TypeScript and Elm
 formatting/review. Implementation: 50d8535.
+
+## Audio eligibility and clock bands from the worker
+
+Worker snapshots now supply hush, rest clearance and the crew's clock band.
+The hush predicate is shared with the canonical crew-alert rule. Rest clearance
+uses five constant-time list-emptiness checks and an exhaustive air-support
+state match. The page keeps clip selection and device scheduling, and an
+explicit alert override still controls quietForSleep. The period reader takes
+its patrol instead of a raw hour; its original finite result union remains.
+
+Both transports preserve 719 captured patrol/clock worlds. Independent answers
+also retain 64 hush/rest cases, default and explicit alert overrides, 515 finite
+clock inputs and NaN/infinity/signed-zero cases. Held replies preserve the old
+clock band, then cross breakfast over multiple simulation ticks; each tick
+matches the narrow canonical query. Malformed fields preserve the cache.
+Directly edited audio fixtures supply the caller's clock context through the
+narrow rules, keeping voice, holiday, sleep and playback assertions intact.
+
+Lazy proxies count actual structural list-node reads in the optimized rest
+query, including any traversal. Five reads suffice at sizes 32/64/128/256,
+with five identical samples each. A linear-traversal control preserves the
+answer but violates the constant-work bound. Standing owner preapproval
+accepts f1a59266f69bdf3310f6077cc0e24297-audio_rest, and a fresh historical
+recheck passes. The proxy technique does not depend on optimized record-field
+names. These checks cover the growing event-list input while the other two
+queries have scalar inputs.
+
+Normalized compiler equality preserves sleep/update/distant-sound interfaces,
+clip-selection interfaces and the period result union; omitting a valid period
+fails its type control. All 57 focused checks pass. The full ./test passes 933
+Node tests and all eight browser checks, with strict TypeScript and Elm
+formatting/review. Implementation: 0814c3a.
