@@ -38,7 +38,7 @@ test('Elm capsule contact matches the renderer geometry', async () => {
 
 });
 
-test('the Elm seafloor and ROV status match the TypeScript', async () => {
+test('the Elm seafloor and ROV attachment geometry match the TypeScript', async () => {
   const random = seeded(83);
   assert.deepEqual((await elm('seafloor.constants'))[0], {FLOOR_WIDTH, FLOOR_SEGMENTS});
   const cell = FLOOR_WIDTH / FLOOR_SEGMENTS, floors = [];
@@ -53,15 +53,7 @@ test('the Elm seafloor and ROV status match the TypeScript', async () => {
   assert.deepEqual((await elm('vehicleStatus.constants'))[0], {SURFACE_DEPTH: vehicle.SURFACE_DEPTH});
   const depths = [-5, 0, 1, 1.0001, 30, NaN, Infinity].map(d => [{depth: d}]);
   sameResults(await elm('vehicleStatus.isSurfaced', depths), depths.map(([s]) => vehicle.isSurfaced(s)));
-  const drones = [{}, {mobility: 0}, {mobility: 19.999}, {mobility: 20}, {mobility: 55}, {mobility: 100}].map(d => [d]);
-  sameResults(await elm('vehicleStatus.droneReturnSpeed', drones), drones.map(([d]) => vehicle.droneReturnSpeed(d)));
   const hulls = Array.from({length: 600}, () => {const h = {x: random() * 100, y: random() * 100, heading: random() * 360, depth: random() * 300 - 5, pitch: (random() - .5) * .3}; if (random() < .5) h.roll = (random() - .5) * .3; return [h];});
   sameResults(await elm('vehicleStatus.tetherAttachment', hulls), hulls.map(([h]) => vehicle.tetherAttachment(h)));
   sameResults(await elm('vehicleStatus.recoveryDock', hulls), hulls.map(([h]) => vehicle.recoveryDock(h)));
-  const statuses = [];
-  for (const mode of ['stowed', 'remote', 'return', 'lost']) for (const speed of [0, 3, 3.0001, -7, 12]) for (const mobility of [undefined, 0, 30, 100]) for (const range of [10, 69.99, 70, 140.45])
-    statuses.push([{x: 0, y: 0, depth: 40, speed, drone: {x: range, y: 0, depth: 40, mode, ...(mobility === undefined ? {} : {mobility})}}]);
-  const statusExpected = statuses.map(([s]) => vehicle.droneStatus(s));
-  assert.equal(new Set(statusExpected.map(s => s.warning.split(' ·')[0])).size, 6, 'every warning appears');
-  sameResults(await elm('vehicleStatus.droneStatus', statuses), statusExpected);
 });

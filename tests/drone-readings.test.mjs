@@ -19,7 +19,7 @@ const patrol = ({input}) => {
 
 test('the page reads the worker launch reason without inspecting a boat', () => {
   const s = {}, base = createGame('recon', 7);
-  rememberReadings(s, {...readingsOf(base), drone: {deployReason: 'The worker decided this.'}});
+  rememberReadings(s, {...readingsOf(base), drone: {...readingsOf(base).drone, deployReason: 'The worker decided this.'}});
   assert.equal(droneDeployReason(s), 'The worker decided this.');
 });
 
@@ -32,7 +32,7 @@ for (const [how, via] of SOURCES) test('worker ROV launch readings match all old
   for (const f of fixtures) {
     const reply = await new Promise(resolve => { answer = resolve; tr.send({kind: 'load', world: patrol(f)}); });
     assert.ok(!reply.error, reply.error);
-    assert.deepEqual(reply.readings.drone, {deployReason: f.expected}, JSON.stringify(f.input));
+    assert.equal(reply.readings.drone.deployReason, f.expected, JSON.stringify(f.input));
   }
 });
 

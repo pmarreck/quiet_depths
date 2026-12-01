@@ -1,4 +1,4 @@
-import {tetherAttachment, droneTetherAttachment, droneStatus} from './vehicle-status.ts';
+import {tetherAttachment, droneTetherAttachment} from './vehicle-status.ts';
 import {boatSurfacePose, environmentAt, type EnvironmentConfig} from './environment.ts';
 
 type Point = {x: number; y: number; depth: number};
@@ -9,7 +9,9 @@ type Patrol = Pose & {time: number; speed: number; drone: Drone; environment?: E
 // The reel pays out only what is needed. Bounded droop and current-driven
 // flutter prevent a near-camera segment resembling a hanging vertical rope.
 export function tetherPoints(s: Patrol, time = s.time, count = 48, pose?: Pose): Point[] {
-  if (!droneStatus(s).deployed) return [];
+  // Draw a cable only for the authoritative actor's deployed modes. Replay
+  // pictures carry that mode, without pretending to be complete patrols.
+  if (!['remote', 'return'].includes(s.drone.mode)) return [];
   const e = environmentAt(s), a = tetherAttachment(pose ?? boatSurfacePose(s, e, time)), b = droneTetherAttachment(s.drone);
   const length = Math.hypot(b.x - a.x, b.y - a.y, b.depth - a.depth), sag = Math.min(2.1, .35 + length * .025);
   const wave = Math.exp(-Math.max(0, (a.depth + b.depth) / 2) / 25) * e.waveScale * .35;

@@ -177,6 +177,10 @@ test('every TypeScript module mirrored in Elm says so and names its twin', () =>
       assert.equal(first, prefix === 'patrolCalendar' ? '// The canonical clock period is shared with the page; date and moon rules live in Elm.' : '// Watch warning rules live in Elm; the page supplies call text and the saved shape.');
       continue;
     }
+    if (prefix === 'vehicleStatus') {
+      assert.equal(first, '// Mirrored geometry in elm/Sim/VehicleStatus.elm: change both; tests/sim-mechanics.test.mjs holds them equal.');
+      continue;
+    }
     if (prefix === 'mechanics') {
       assert.equal(first, '// Mirrored geometry in elm/Sim/Mechanics.elm: change both; tests/sim-mechanics.test.mjs holds them equal.');
       continue;

@@ -304,6 +304,8 @@ Object.assign(acoustics, {
 });
 
 export const vehicleStatus = {
+  droneStatus: elmFunction('vehicleStatus.droneStatus'),
+  droneReturnSpeed: d => call('vehicleStatus.droneReturnSpeed', d),
   SURFACE_DEPTH: call('vehicleStatus.constants').SURFACE_DEPTH,
 };
 

@@ -1,4 +1,4 @@
-module Sim.Drone exposing (Drone, Limits, Mode(..), decoder, encode)
+module Sim.Drone exposing (Drone, Limits, Mode(..), decoder, encode, modeName)
 
 {-| The inspection drone as current saves hold it.
 -}

@@ -23,6 +23,7 @@ import Sim.Pressure as Pressure
 import Sim.Recon as Recon
 import Sim.Torpedo as Torpedo
 import Sim.TorpedoTubes as Tubes
+import Sim.VehicleReadings as VehicleReadings
 import Sim.World exposing (World)
 
 
@@ -45,7 +46,7 @@ encode s =
         , ( "tubes", tubeReadings s )
         , ( "extraction", extraction (Extraction.fromWorld s) )
         , ( "combat", combat s )
-        , ( "drone", E.object [ ( "deployReason", E.string (DroneOrders.droneDeployReason s) ) ] )
+        , ( "drone", E.object [ ( "deployReason", E.string (DroneOrders.droneDeployReason s) ), ( "status", VehicleReadings.encode s ) ] )
         , ( "operation", operation s )
         , ( "objective", PageObjective.encode s )
         , ( "pressure", E.object [ ( "depthLimit", E.float (Pressure.depthLimit s) ), ( "level", E.int (Pressure.pressureLevel s) ) ] )

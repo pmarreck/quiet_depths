@@ -126,7 +126,7 @@ test('manual control still collides with the boat instead of inheriting return i
 });
 
 test('condition-aware global ROV status uses three-dimensional range and available closing speed',async()=>{
- const {droneStatus}=await import('../src/vehicle-status.js');
+ const {droneStatus}=(await import('./elm-modules.mjs')).vehicleStatus;
  assert.equal(typeof droneStatus,'function');
  for(const mode of ['remote','return'])for(const [mobility,expectedSpeed] of [[0,0],[10,0],[19.99,0],[20,2],[50,5],[100,10]]){
   const s=launch(ocean({depth:80}),'port');

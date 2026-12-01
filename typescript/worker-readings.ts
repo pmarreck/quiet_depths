@@ -13,7 +13,7 @@ export const workerReadingsShape = record({plant: record({generator: num, batter
   partialCredit: bool, partialSummary: nullable(str),
 }), combat: record({maxRun: num, armingTime: num,
   firingBearings: list(record({id: str, bearing: num})),
-}), drone: record({deployReason: str}), operation: record({
+}), drone: record({deployReason: str, status: record({deployed: bool, distance: num, returnSpeed: num, outrunning: bool, canRecover: bool, warning: str})}), operation: record({
   approach: nullable(record({x: num, y: num, depth: num, radius: num})),
   conditions: nullable(record({range: num, depth: num, onStation: bool, holding: bool})),
   criteria: record({closestRange: num, farthestRange: num, depthTolerance: num, fastestKnots: num, transferSeconds: num}),

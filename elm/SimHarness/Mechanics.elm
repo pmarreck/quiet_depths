@@ -12,6 +12,7 @@ import Sim.Mechanics as Mechanics
 import Sim.Pressure as Pressure
 import Sim.Seafloor as Seafloor
 import Sim.Status as Status
+import Sim.VehicleReadings as VehicleReadings
 import Sim.VehicleStatus as Vehicle
 import SimHarness.Codec exposing (andMap, arg, call1, call2, call3, call5, point, position3, vesselKind)
 
@@ -241,7 +242,7 @@ function name =
                         (D.map4 (\x y depth speed -> { x = x, y = y, depth = depth, speed = speed }) (D.field "x" D.float) (D.field "y" D.float) (D.field "depth" D.float) (D.field "speed" D.float))
                         (D.field "drone" (D.map5 (\x y depth mode mobility -> { x = x, y = y, depth = depth, mode = mode, mobility = mobility }) (D.field "x" D.float) (D.field "y" D.float) (D.field "depth" D.float) (D.field "mode" D.string) (D.maybe (D.field "mobility" D.float))))
                     )
-                    (\d -> E.object [ ( "deployed", E.bool d.deployed ), ( "distance", E.float d.distance ), ( "returnSpeed", E.float d.returnSpeed ), ( "outrunning", E.bool d.outrunning ), ( "canRecover", E.bool d.canRecover ), ( "warning", E.string d.warning ) ])
+                    VehicleReadings.droneStatus
                     (\( s, d ) -> Vehicle.droneStatus s d)
                 )
 
