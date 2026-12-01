@@ -877,3 +877,32 @@ input. The checked operation keeps the hull at its starting coordinates.
 All simulation square roots now live in the checked Finite implementation
 or in the trusted Math hypot kernels. HullGeometry joins the raw-operation
 review scope.
+
+## Capsule contact, seabed damping and cooldowns (2026-12-01)
+
+CapsuleGeometry checks the penetration and the divisions that produce the
+contact normal. The existing renderer comparison matched all 4,003 cases,
+including contacts on the centerline. The previous compiled Elm returned
+contact records with NaN or infinite penetration for bad positions, headings
+and radii. The retained regression reaches that actual path and the checked
+version reports a miss.
+
+Touchdown risk and damage use a checked divisor for the impact interval. A
+before-and-after comparison matched 2,056 inputs for each operation, including
+the exact thresholds and exceptional inputs. Seabed friction stops explicitly
+at the smallest normal magnitude. It keeps the sign and the original result
+above the threshold, verified on 4,096 ordinary cases, and finishes at exact
+zero for both directions. The previous formula leaves a nonzero subnormal
+under the same conditions.
+
+The two cooldowns now use an opaque type. The sonar action starts a 15-second
+cooldown and both photograph actions start a four-second cooldown. The tick
+advances each to exact zero. The save format and page orders keep their
+numeric fields. The round-trip checks cover invalid values and signed zero.
+The worker checks verify that an invalid photo order returns an error without
+a world update, then that the next valid order applies normally. Use
+`Sim.Math.isZero` at this decoder boundary because bare Elm numeric equality
+with zero admits NaN on the pinned compiler.
+
+Commit 192d292 passed 1,010 Node tests, eight browser checks, eight compiler
+rejections and 121 raw-operation bypass controls.

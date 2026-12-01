@@ -341,3 +341,101 @@ This qualifies the candidate against the whole existing replay corpus for
 those two runtimes. The production startup and deliberately induced worker
 failure path remain integration work. These checks used the existing
 recordings and did not write production oracle entries.
+
+### Reusable program and worker timing (2026-12-01)
+
+The optimized scalar, batch, and batch SIMD artifacts from
+[6a85eed](https://github.com/pmarreck/core_math_wasm/commit/6a85eed901e742190a1c50d99857889b4403e3a2)
+were measured with Node 24.22.1 on Linux amd64 and a Threadripper 3990X. The
+scalar Wasm file was byte-identical to ef6544c. The worker came from 227ddd8.
+Recon, Big Kahuna and Sneaky Seamen supplied the
+sampled trig operands and the boat inputs for projection and movement. Each
+kernel case used nine interleaved samples after four warmups, each processing
+49,152 inputs, with exact result checks outside timing. Both one- and twelve-CPU
+affinities were measured. Each program ran serially in its own instance.
+
+The table gives single-core wall-time medians in ns per input. Each program
+compiled once and reused its handle. Program timing includes binding changed
+arguments, executing, and reading every output. The movement case runs all
+128 steps in one guest invocation and returns both final coordinates. All
+paired and program results matched the scalar Wasm or native arithmetic
+reference exactly.
+
+| Workload | Native JS | Scalar Wasm | Dedicated `sincos` | Baseline raw program | SIMD raw program | SIMD JS wrapper |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sine and cosine | 39 | 129 | 119 | 189 | 224 | 246 |
+| Boat position projection | 69 | 190 | 138 | 290 | 319 | 371 |
+| Two coordinate additions | 21 | | | 132 | 115 | 141 |
+| 128 movement steps | 131 | | | 3,595 | 4,736 | 4,812 |
+
+With fixed operands, the raw baseline's `sincos` program took 108 ns with a
+bind on every call and 68 ns pre-bound. The dedicated export took 18 ns on
+that same input. The 128-step program moved from 3,810 ns to 3,775 ns, within
+the sample spread. Removing the bind helps the short call. Interpreter work
+dominates the longer recurrence. SIMD pairing sped up the separate coordinate
+additions by about 13% in the raw path, which still cost more than the native
+additions. The serial loop and trig kernels do not get that arithmetic pairing.
+
+Grouping independent angles reduced the program overhead per angle. One
+reusable program accepted 32 angles and returned 64 exact results. It took
+138 ns per angle through the raw baseline ABI, versus 137 ns for separate
+scalar calls and 119 ns for direct `sincos`, on one CPU. The same program at
+four and 16 angles took 170 and 151 ns per angle. This reached scalar parity
+on the measured inputs, with the direct paired export still the fastest Wasm
+path.
+
+The full worker computation used the same optimized simulation and relay with
+synchronous harness ports. Timing sums command processing and excludes worker
+startup, browser IPC, UI updates and rendering. Each of the three replays had
+one warmup per backend and seven alternating native/scalar pairs. The median
+scalar/native ratios on one CPU were 1.020 for Recon, 1.034 for Big Kahuna and
+1.074 for Sneaky Seamen. The corresponding twelve-CPU-affinity ratios were
+1.015, 0.945 and 1.028, with substantial noise in that cohort. All three shared
+trig final world digests matched the earlier candidate. These measurements
+support scalar trig for determinism at a modest cost on the measured worker.
+The boat projection favors the dedicated paired export when both outputs are
+needed. The tested parameterized programs and recurrence remain experiments.
+
+A headless Chromium 157 replay of Recon used the actual Web Worker and page
+adapter. Five paired timings included message round trips and excluded worker
+startup and rendering. The median scalar/native ratios were 0.994 with one
+CPU available and 1.064 with twelve. Individual ratios across both cohorts
+ranged from 0.809 to 1.229, so the browser sample cannot resolve a small cost.
+The shared result again had the expected final world digest.
+
+### Additional binary64 world math (2026-12-01)
+
+[5664173](https://github.com/pmarreck/core_math_wasm/commit/5664173db2f94f253ec686f06683b4a1ec46a79f)
+adds a candidate for the frequently called two-component norm. On 14,141
+sampled finite pairs, `cr_hypot` differed in 4,137 result bits compared with
+the actual compiled Elm helper. The uninstrumented compiled Elm helper took
+70 ns per pair, versus 106 ns for Wasm on one CPU. The first probe timed a
+reference with the operand recorder attached, which inflated the Elm cost.
+Substituting the kernel with shared trig changed
+exact world digests from call index 4 in each of the three replays. The
+sampled boat positions, depths and hull values matched. Qualify the full
+world and cross-engine results before adopting this implementation. The
+sampled patrols did not exercise Elm's cube-root path. Inverse tangent did
+execute, with six differing results out of 761 sampled and a higher kernel
+cost in this probe. The integration candidate remains scalar `sin`, `cos`
+and `atan2`, with the dedicated `sincos` as a follow-on optimization.
+
+[3ac66f8](https://github.com/pmarreck/core_math_wasm/commit/3ac66f8c1a34dde0dacd5dab35a12cab0db976ff)
+also exports `cr_exp`. The three patrols used the existing Elm exponential
+339,438 times. On 14,759 finite sampled operands, the uninstrumented Elm
+`e ^ x` helper took 39 ns per call versus 67 ns for Wasm on one CPU. The two
+implementations returned different bits for 11,460 inputs. Recon's first world
+digest difference came at index 1746 when shared exp joined shared trig. Big
+Kahuna and Sneaky Seamen kept their exact world digests across every call.
+The sampled boat position, depth and hull stayed identical in all three. The
+recordings did not exercise `expm1`. Keep the current exponential for this
+integration attempt and qualify shared exp separately if later seeds require it.
+
+### Trig replay after the cooldown changes (2026-12-01)
+
+The optimized worker from 192d292 and `ef6544c` shared trig again matched all
+25,080 simulation calls across all 17 recordings in Node 24.22.1, Chromium
+157.0.8103.78 and Firefox 160.0.1. The comparisons covered results, errors and
+world digests. Every final digest matched the prior shared-trig result. The
+native control diverged from Node on 13 recordings in each browser. The worker
+SHA-256 was `4bf61cbcc1dbdb6ea73fbd32acb392b2fbcc26a5a73ad6aea74e6f5da9fb8556`.
