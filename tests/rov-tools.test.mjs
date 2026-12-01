@@ -1,3 +1,6 @@
+import {rovReading} from '../src/extras-readings.js';
+import {createGame} from './elm-sim.mjs';
+import {droneStatus} from '../src/vehicle-status.js';
 // The ROV's tools are one Elm view started once per group the page places
 // apart; the page words them, says which may be used, and checks each
 // command when it arrives.
@@ -25,7 +28,8 @@ test('each command is checked when it arrives, and the photograph button keeps i
   assert.ok(app.includes("deploy:{enabled:()=>!droneDeployReason(state),"));
   assert.ok(app.includes("recall:{enabled:()=>state.drone.mode==='remote',run:()=>recallDrone(state)}"));
   assert.ok(app.includes("photo:{enabled:()=>view==='drone'&&feedActive(state,'drone')&&state.photoCooldown===0,run:takePhoto}"));
-  assert.ok(app.includes("photoLabel:s.mission==='survey'?'SURVEY PHOTO':'PHOTO',photoKey:shortcuts.label('KeyF')"));
+ const s=createGame('survey',31),c={rov:true,compact:true,rovTouch:true,deployEnabled:false,recallEnabled:true,photoEnabled:true,photoKey:'F',keyHint:'Pitch keys',inverted:true};
+ const reading=rovReading(s,{...droneStatus(s),outrunning:true,warning:'Recover ROV'},c);assert.equal(reading.tools.photoLabel,'SURVEY PHOTO');assert.equal(reading.tools.photoKey,'F');assert.equal(reading.tools.photoEnabled,true);assert.equal(reading.tools.deployEnabled,false);assert.ok(app.includes("photoKey:shortcuts.label('KeyF')"));
   assert.match(elm, /\[ text \(t\.photoLabel \+\+ " "\), kbd \[\] \[ text t\.photoKey \] \]/, 'the label no longer replaces the key');
-  assert.ok(app.includes("danger:!!ds.outrunning,caution:!!ds.warning&&!ds.outrunning"), 'the monitor\'s flags are always booleans for the view');
+ assert.equal(reading.monitor.danger,true);assert.equal(reading.monitor.caution,false);assert.equal(reading.monitor.text,'Recover ROV');const caution=rovReading(s,{...droneStatus(s),outrunning:false,warning:'Recover ROV'},c);assert.equal(caution.monitor.danger,false);assert.equal(caution.monitor.caution,true);assert.match(reading.steering.text,/Swipe up to pitch down/);
 });

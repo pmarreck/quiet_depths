@@ -1,3 +1,5 @@
+import {chartToolsReading} from '../src/station-tools-readings.js';
+import {createGame} from './elm-sim.mjs';
 // The chart's tools are an Elm view; the page words the home button, says
 // what may be used, and checks the commands when they arrive, while zoom and
 // centering move only the chart's view.
@@ -23,5 +25,5 @@ test('clearing, plotting home and the recon area are checked as commands; zoom a
   assert.ok(app.includes("home:{enabled:()=>!state.convoy&&(state.mission!=='tiebreaker'||state.phase==='extract'),run:()=>{state.route={...state.home};"));
   assert.ok(app.includes("recon:{enabled:()=>!!state.difficulty.satellite,run:beginReconArea}"));
   assert.ok(app.includes("zoomChart(chart,kind==='zoomIn'?1.4:1/1.4,r.width/2,r.height/2,r.width,r.height,state);}\n else if(kind==='center')chart.follow=true;"));
-  assert.ok(app.includes("home:{shown:!s.convoy,label:s.mission==='sneaky-seamen'?'PLOT GATE B':s.mission==='tiebreaker'&&!extract?'AWAIT FLEET CLEARANCE':'PLOT EXTRACTION',enabled:able(chartOrders.home)}"));
+ const s=createGame('recon',31),c={view:'chart',extract:false,clearEnabled:false,homeEnabled:false,reconEnabled:false};s.mission='sneaky-seamen';assert.equal(chartToolsReading(s,c).home.label,'PLOT GATE B');s.mission='tiebreaker';assert.equal(chartToolsReading(s,c).home.label,'AWAIT FLEET CLEARANCE');assert.equal(chartToolsReading(s,{...c,extract:true}).home.label,'PLOT EXTRACTION');assert.equal(chartToolsReading(s,c).home.enabled,false);
 });

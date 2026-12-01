@@ -1,3 +1,5 @@
+import {gunToolsReading} from '../src/station-tools-readings.js';
+import {createGame} from './elm-sim.mjs';
 // The deck gun's tools over its sight are an Elm view; the page's own
 // listeners work the trigger as a held control, and the aim is checked as
 // a command when it arrives.
@@ -16,7 +18,7 @@ test('the deck gun\'s tools are drawn by their Elm view, the trigger showing its
   assert.match(elm, /\[ id "gun-trigger"\n\s+, attribute "data-key" "KeyJ"/, 'the trigger is a held control the page\'s listeners find');
   assert.match(elm, /\[ text "HOLD TO FIRE ", kbd \[\] \[ text r\.fireKey \] \]/);
   assert.ok(app.includes("fireKey:shortcuts.label('KeyJ')"), 'the trigger shows the key bound to Fire deck gun');
-  assert.ok(app.includes("triggerEnabled:canIssue(s,context())&&gun&&active&&s.gun.ammo>0&&equipmentOutput(s,'deckgun')>0,held:keys.has('KeyJ')"));
+ const s=createGame('recon',31),c={gun:true,active:true,fireKey:'J',canIssue:false,held:true,aimEnabled:true};assert.equal(gunToolsReading(s,c).triggerEnabled,false);assert.equal(gunToolsReading(s,c).held,true);assert.equal(gunToolsReading(s,c).aimEnabled,false);s.gun.ammo=0;assert.equal(gunToolsReading(s,{...c,canIssue:true}).triggerEnabled,false);assert.equal(gunToolsReading(s,{...c,canIssue:true}).aimEnabled,true);
   assert.match(elm, /classList \[ \( "held", r\.triggerEnabled && r\.held \) \]/, 'a disabled trigger never shows held');
 });
 

@@ -1,3 +1,6 @@
+import {sonarToolsReading} from '../src/extras-readings.js';
+import {SONAR_RANGES} from '../src/ui.js';
+import {createGame} from './elm-sim.mjs';
 // The sonar's tools are an Elm view; the page words them, says which may
 // be used, and checks the ping and the scan as commands when they arrive.
 import {test} from 'node:test';
@@ -21,8 +24,8 @@ test('the ping and the scan are checked as commands; the ranges come from the pl
   assert.ok(app.includes("ping:{enabled:()=>state.pingCooldown===0&&equipmentOutput(state,'sonar')>0,run:doPing}"));
   assert.ok(app.includes("transmit:{enabled:()=>instrument!=='bearings'&&(state.imagers[instrument]||equipmentOutput(state,'sonar')>0),"));
   assert.ok(app.includes("else if(kind==='range'&&SONAR_RANGES.includes(Number(value))){sonarRange=Number(value);pointer.resetSonarZoom();}"), 'a range chosen directly drops a partial wheel or pinch step (tests/page-pointer.test.mjs)');
-  assert.ok(app.includes("ranges:SONAR_RANGES.map(value=>({value,label:value/1000+' km'})),range:sonarRange"));
+ const s=createGame('recon',31);s.pingCooldown=1.2;const reading=sonarToolsReading(s,{view:'sonar',instrument:'painter',profile:'detail',transmitEnabled:false,pingEnabled:false,browsing:true,sonarRange:4000});assert.deepEqual(reading.ranges,SONAR_RANGES.map(value=>({value,label:value/1000+' km'})));assert.equal(reading.range,4000);assert.equal(reading.ping,'PING · 2 s');assert.equal(reading.imager.profile,'detail');assert.equal(reading.imager.browsing,false);
   assert.ok(app.includes("else if(kind==='profile'&&instrument!=='bearings'&&['survey','detail'].includes(value))"));
-  assert.ok(app.includes("transmitEnabled:canIssue(s,context())&&!!sonarCommands.transmit.enabled()"));
-  assert.ok(app.includes("pingEnabled:canIssue(s,context())&&sonarCommands.ping.enabled()"));
+ assert.ok(app.includes('transmitEnabled:canIssue(s,context())&&!!sonarCommands.transmit.enabled()'));assert.equal(reading.imager.transmitEnabled,false);
+ assert.ok(app.includes('pingEnabled:canIssue(s,context())&&sonarCommands.ping.enabled()'));assert.equal(reading.pingEnabled,false);
 });
