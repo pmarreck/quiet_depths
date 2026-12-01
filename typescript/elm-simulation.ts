@@ -1,3 +1,4 @@
+import type {PagePatrol} from './page-patrol.ts';
 // Runs the patrol simulation in the Elm worker (elm/SimWorker.elm) while the
 // page keeps reading and writing its patrol object as it did with the
 // TypeScript simulation. The worker holds the world. Each command sends the
@@ -65,8 +66,8 @@ export interface FrameInput {
 }
 
 export interface ElmSimulation {
-  create(mission: string, seed: number, options?: Fields): Promise<World>;
-  restore(raw: string): Promise<World | null>;
+  create(mission: string, seed: number, options?: Fields): Promise<PagePatrol>;
+  restore(raw: string | null): Promise<PagePatrol | null>;
   step(s: World, dt: number, input?: FrameInput): Promise<void>;
   act(s: World, action: Action): Promise<unknown>;
 }
@@ -265,9 +266,10 @@ function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: strin
       const reply = await exchange({kind: 'create', mission, seed, options});
       const world = worldOf(reply)!;
       rememberReadings(world, reply.readings);
-      return adopt(Object.assign(world, {photoArchive: [], photoSequence: 1}) as unknown as World);
+      return adopt(Object.assign(world, {photoArchive: [], photoSequence: 1}) as unknown as PagePatrol);
     }),
     restore: raw => jobs(async exchange => {
+      if (raw === null) return null;
       let saved: unknown;
       try { saved = JSON.parse(raw); } catch { return null; }
       if (!isRecord(saved) || !restorePageFields(saved)) return null;
@@ -276,7 +278,7 @@ function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: strin
       const reply = await exchange({kind: 'restore', save: rest}), world = worldOf(reply);
       if (!world) return null;
       rememberReadings(world, reply.readings);
-      return adopt(Object.assign(world, page) as unknown as World);
+      return adopt(Object.assign(world, page) as unknown as PagePatrol);
     }),
     step: (s, dt, input = {}) => call(s, async (exchange, t, own) => {
       const {afterTick, beforeTicks, ...frame} = input;

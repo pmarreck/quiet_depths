@@ -4,4 +4,5 @@
 import type {World} from './patrol-world.ts';
 import type {PageWorld} from './page-world.ts';
 import type {patrolDifficulty} from './difficulty.ts';
-export type PagePatrol=World&PageWorld&{difficulty:ReturnType<typeof patrolDifficulty>;watchWarnings:NonNullable<World['watchWarnings']>};
+import type {Photo} from './photos.ts';
+export type PagePatrol=World&PageWorld&{photoArchive:Photo[];photoSequence:number;difficulty:ReturnType<typeof patrolDifficulty>;watchWarnings:NonNullable<World['watchWarnings']>};

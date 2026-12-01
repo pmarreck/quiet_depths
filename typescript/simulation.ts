@@ -1,3 +1,4 @@
+import type {PagePatrol} from './page-patrol.ts';
 // The page's asynchronous entry to the Elm simulation. The adapter must be
 // installed before play; a missing worker is an error, never a second engine.
 import type {ElmSimulation, FrameInput} from './elm-simulation.ts';
@@ -34,9 +35,9 @@ const run = <T>(name: string, s: World | null, args: unknown[], job: (e: ElmSimu
 type Options = {timeOfDay?: string; weather?: string; changing?: boolean; difficulty?: unknown};
 type Point = {x: number; y: number; vx?: number; vy?: number; altitude?: number};
 
-export const createGame = (mission = 'recon', seed = 19830604, options: Options = {}): Promise<World> =>
+export const createGame = (mission = 'recon', seed = 19830604, options: Options = {}): Promise<PagePatrol> =>
   run('createGame', null, [mission, seed, options], e => e.create(mission, seed, options as Record<string, unknown>));
-export const restore = (raw: string): Promise<World | null> => run('restore', null, [raw], e => e.restore(raw));
+export const restore = (raw: string | null): Promise<PagePatrol | null> => run('restore', null, [raw], e => e.restore(raw));
 export const step = (s: World, dt: number, input: FrameInput = {}): Promise<void> => {
   // The recorder keeps the frame's values, not the page's hooks.
   const {beforeTicks, ...frame} = input, {afterTick: _, ...recorded} = frame;

@@ -14,7 +14,8 @@ import type {PageWorld} from './page-world.ts';
 // (typescript/page-fields.ts).
 export type SavesPatrol = PageWorld & {captain?: string; photoArchive?: unknown[]};
 // A patrol a slot, a file or a backup gave back, which these only hand to the page.
-type Restored = Awaited<ReturnType<typeof readSlotEntry>>['patrol'] | PortablePatrol['patrol'];
+type Loaded = Awaited<ReturnType<typeof readSlotEntry>>['patrol'];
+type Restored = Loaded | PortablePatrol['patrol'];
 
 interface Send<T> { send(value: T): void }
 interface Subscribe<T> { subscribe(listener: (value: T) => void): void }
@@ -30,12 +31,14 @@ export interface SavesPorts {
   transferReading: Send<{notice: string; question: string; asking: boolean}>;
   transferOrder: Subscribe<string>;
 }
-export interface SavesPage {
+// Preserve the host's live and decoded types through callbacks. Slots use
+// the canonical restore; portable containers can retain their smaller shape.
+export interface SavesPage<P extends SavesPatrol = SavesPatrol, R extends Restored = Restored> {
   ports: SavesPorts;
   // The patrol the briefing shows (the live one once a patrol has started, else the one saved),
   // the live patrol, and whether a patrol has started.
-  briefingPatrol(): SavesPatrol | null;
-  live(): SavesPatrol;
+  briefingPatrol(): P | null;
+  live(): P;
   started(): boolean;
   // The photo library, for a patrol without photos of its own.
   library(): unknown[];
@@ -43,13 +46,13 @@ export interface SavesPage {
   station(): unknown;
   validateStation(data: unknown): void;
   // A slot's picture of the patrol, which may throw when the camera is unavailable.
-  portrait(patrol: SavesPatrol): string;
-  restore(raw: string): Promise<Restored | null>;
+  portrait(patrol: P): string;
+  restore(raw: string): Promise<R | null>;
   validPhoto(photo: unknown): boolean;
   briefingOpen(): boolean;
   // A count the page raises each time the briefing opens.
   briefingVisit(): number;
-  start(patrol: Restored, station: unknown): void;
+  start(patrol: R | Loaded, station: unknown): void;
   openBriefing(): void;
   toast(text: string): void;
   // The briefing's seed and captain as typed, and the setup a restored backup brings back (the
@@ -57,7 +60,7 @@ export interface SavesPage {
   typedSetup(): {seed: string; captain: string; defaultCaptain: string};
   restoreSetup(setup: Setup): void;
   // A backup's patrol that had not started, kept for the briefing to offer.
-  keepSaved(patrol: Restored): void;
+  keepSaved(patrol: R): void;
   transferInput(): HTMLInputElement;
 }
 
@@ -69,7 +72,7 @@ function missionName(id: string) {
 }
 const isBackup = (data: PortablePatrol | Backup): data is Backup => 'slots' in data;
 
-export function pageSaves(page: SavesPage) {
+export function pageSaves<P extends SavesPatrol, R extends Restored>(page: SavesPage<P, R>) {
   const {ports} = page;
   let slotsRequest = 0, installingBackup = false;
   async function refreshSlots(message = '') {
