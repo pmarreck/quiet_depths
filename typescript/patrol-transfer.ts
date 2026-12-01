@@ -1,4 +1,5 @@
 import {orbitLimits} from './orbit-settings.ts';
+import {serializeSaved} from './serialize-saved.ts';
 // Versioned plain JSON. The patrol decoder is shared with the normal Continue path.
 import {missions} from './mission-catalog.ts';
 import {captainName,captainPreference,outcomePrefix,validOutcome} from './captain.ts';
@@ -118,7 +119,7 @@ export function downloadJson(name:string,payload:unknown){
   const parts:BlobPart[]=[];
   for(const [key,value] of Object.entries(payload as Record<string,unknown>)){
     const indent=key==='slots'||key==='current'||key==='station'?undefined:2;
-    parts.push(parts.length?',\n  ':'{\n  ',JSON.stringify(key),': ',JSON.stringify(value,null,indent));
+    parts.push(parts.length?',\n  ':'{\n  ',JSON.stringify(key),': ',serializeSaved(value,indent));
   }
   parts.push('\n}\n');
   const url=URL.createObjectURL(new Blob(parts,{type:'application/json'}));

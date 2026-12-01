@@ -1,5 +1,5 @@
 import type {World} from './patrol-world.ts';
-const save = JSON.stringify;
+import {serializeSaved as save} from './serialize-saved.ts';
 import {photoArchive} from './photos.ts';
 import {saveServiceRecord} from './service-record.ts';
 import {recordOutcome} from './captain.ts';
@@ -15,7 +15,7 @@ export function persistPatrol(storage: Storage, state: World, started: boolean) 
   if (state.status === 'patrol') storage.setItem('quiet-depths-v1', save({...state, photoArchive: []}));
   else storage.removeItem('quiet-depths-v1');
   let photosSaved = true, recordSaved = true;
-  try { storage.setItem('quiet-depths-photos-v1', JSON.stringify(photoArchive(state))); } catch { photosSaved = false; }
+  try { storage.setItem('quiet-depths-photos-v1', save(photoArchive(state))); } catch { photosSaved = false; }
   try { if (state.status !== 'patrol') saveServiceRecord(storage, state); } catch { recordSaved = false; }
   try { recordOutcome(storage, state); } catch { recordSaved = false; }
   return {photosSaved, recordSaved};

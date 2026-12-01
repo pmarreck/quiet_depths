@@ -7,6 +7,7 @@ resumed and written back as a save, or null when refused.
 import Json.Decode as D
 import Json.Encode as E
 import Sim.PatrolRestore as PatrolRestore
+import Sim.SavedNumbers as SavedNumbers
 import Sim.WorldEncoder as WorldEncoder
 import SimHarness.Codec exposing (arg)
 
@@ -18,6 +19,9 @@ function name =
     case name of
         "patrolRestore.restore" ->
             Just (D.map (PatrolRestore.restore >> Maybe.map WorldEncoder.encodeWorld >> Maybe.withDefault E.null) (arg 0 D.value))
+
+        "patrolRestore.validNumbers" ->
+            Just (D.map (SavedNumbers.valid >> E.bool) (arg 0 D.value))
 
         _ ->
             Nothing

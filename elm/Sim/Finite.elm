@@ -22,6 +22,7 @@ module Sim.Finite exposing
     , over
     , pending
     , plus
+    , savable
     , scale
     , scaled
     , settle
@@ -138,6 +139,17 @@ unitLiteral v =
 value : Finite -> Float
 value (Finite v) =
     v
+
+
+{-| Saves reject either saturation boundary and the subnormal range. Zero is
+an ordinary value; existing negative-zero inputs serialize as canonical zero.
+-}
+savable : Float -> Bool
+savable v =
+    not (isNaN v)
+        && M.abs v
+        < 1.7976931348623157e308
+        && (M.isZero v || 2.2250738585072014e-308 < M.abs v)
 
 
 zero : Finite

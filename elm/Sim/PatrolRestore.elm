@@ -22,6 +22,7 @@ import Sim.PatrolSearch as PatrolSearch
 import Sim.RestoreChecks as RestoreChecks
 import Sim.RestoreFields as RestoreFields
 import Sim.SaveFields as SaveFields exposing (Fields)
+import Sim.SavedNumbers as SavedNumbers
 import Sim.Torpedo exposing (Owner(..))
 import Sim.TorpedoSaves as TorpedoSaves
 import Sim.TrackEstimates as TrackEstimates
@@ -36,6 +37,15 @@ import Sim.WorldDecoder as WorldDecoder
 -}
 restore : D.Value -> Maybe World
 restore raw =
+    if SavedNumbers.valid raw then
+        restoreFields raw
+
+    else
+        Nothing
+
+
+restoreFields : D.Value -> Maybe World
+restoreFields raw =
     SaveFields.object raw
         |> Maybe.andThen
             (\fields ->

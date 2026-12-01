@@ -1,5 +1,5 @@
 import type {World} from './patrol-world.ts';
-const save = JSON.stringify;
+import {serializeSaved as save} from './serialize-saved.ts';
 import {restore} from './simulation.ts';
 import {slotCount, readStorage, replaceStorage, type Backup} from './patrol-transfer.ts';
 

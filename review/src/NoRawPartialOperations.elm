@@ -39,6 +39,7 @@ converted : List ModuleName
 converted =
     [ [ "Sim", "CombatGeometry" ]
     , [ "Sim", "HunterReports" ]
+    , [ "Sim", "SavedNumbers" ]
     ]
 
 
