@@ -17,6 +17,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Elm migration
 
+- [x] Read pressure and reconnaissance status and footprint from worker snapshots; retire their TypeScript engines, preserve all gameplay assertions, and pass 832 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Pressure and reconnaissance readings from the worker"; done 2026-11-30 19:20 EST; commit 3e4f3ff).
+
 - [x] Retire the four unused photo, tracking, rescue and mission-objective TypeScript modules; keep custom-criterion behavior tests on Elm, reject incomplete records, and pass 828 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Retiring objective rule leaves"; done 2026-11-30 18:52 EST; commit 4318005).
 
 - [x] Read operation markers, station keeping and rescue criteria from worker snapshots; retire the TypeScript mission/operation engines, preserve soundings geometry parity, and pass 830 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Operation readings from the worker"; done 2026-11-30 18:34 EST; commit 7f3fac5).
@@ -38,7 +40,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 - [ ] Migrate app.js, the last first-party browser script, to strict TypeScript as its UI moves to Elm; its replay frames must then satisfy the scene's World parameter, which today they meet only at run time (context: docs/plan_context/simulation-to-elm.md, "app.js to strict TypeScript, in stages").
 	- [ ] The rest of updateUI's readings (view header and hints, station and watch strips, gun, torpedo and periscope tools, chart tools, boat actions), then the frame loop, leaving a small typed entry module; settle the replay frames' World shape. Unblocked by answer A: move scopeWashed, stationLamp, copyPercent, environmentAt and objectiveState readings into worker replies before moving their page assembly.
 
-	- [x] Remove the TypeScript patrol engine and page fallback; keep replay oracles, pin scenario outcomes from the unchanged TypeScript worktree, and test both worker transports against the synchronous Elm core (done 2026-11-30 16:20 EST).
 
 ## Optional follow-ups, independent of the Elm migration
 

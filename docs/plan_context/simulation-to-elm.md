@@ -3134,4 +3134,6 @@ refreshing its new worker reading. It now refreshes just the pressure slice
 through Elm before reading the notices; its later aircraft are deliberately
 partial UI fixtures, so it does not send those through the whole-world decoder.
 All notice expectations remain unchanged. The superseded gate was stopped,
-and the corrected full gate is required before committing.
+and the corrected full gate passed all 832 Node tests and all eight browser
+checks, with strict TypeScript and Elm formatting/review clean. Implementation:
+3e4f3ff.
