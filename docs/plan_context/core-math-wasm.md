@@ -496,6 +496,14 @@ samples per mode, median time to the worker's order-fields reply was 31.6 ms
 native, 43.6 ms with the selective module embedded, and 45.3 ms with the
 selective module fetched.
 
+The Chromium offline prototype served the separate Wasm asset with
+`application/wasm` and included its digest in the site's offline manifest.
+After the service worker cached and took control of the page, the test
+disabled the local server's responses and successfully reloaded and resumed
+a saved patrol without a network request. The tested upstream Nix flake
+exposes packages on x86-64 Linux. A production integration also needs a
+pinned artifact reachable from the game's ARM Linux and macOS builds.
+
 In the Node dispatch benchmark on a Threadripper 3990X, seven interleaved
 samples per mode followed two warmups. Expanded Wasm changed median paired
 worker time by −5.4% on Recon and −1.6% on Seek and Destroy at one-CPU
@@ -513,8 +521,9 @@ also passed that end-to-end failure probe in Chromium, with one refused
 frame and zero unhandled rejections. Before enabling the provider, wire
 the tested guard into the production worker. Pin the package and its
 selected exports. Bind the provider identity to new saves and recordings
-so repeats can pick the original provider and retain historical oracles. The worker
-handshake can report the provider, including the Wasm digest, independently
-of the page's native math fingerprint. Verify the production asset works
-after an offline installation and in Safari before enabling it by default.
+so repeats can pick the original provider and retain historical oracles.
+The worker handshake can report the provider, including the Wasm digest,
+independently of the page's native math fingerprint. Verify the production
+asset works after an offline installation and in Safari before enabling it by
+default.
 The original recordings and their oracles were left intact.
