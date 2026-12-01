@@ -3,7 +3,8 @@
 // when its view is offline. elm/StatusLines.elm draws them.
 import {operatingFraction} from './equipment.ts';
 import {droneDeployReason} from './systems.ts';
-import {batteryOutput, dieselRoutingStatus, propulsion} from './power-plant.ts';
+import type {propulsion} from './power-plant.ts';
+import {readingsOf} from './worker-readings.ts';
 
 type Boat = Parameters<typeof droneDeployReason>[0];
 type Powered = Parameters<typeof propulsion>[0] & {engine: string; depth: number; fuel: number};
@@ -15,16 +16,14 @@ export function pauseReading(paused: boolean, key: string): PauseReading {
 }
 
 // What drives the boat, and where the diesel's power goes.
-export function powerStatus(s: Powered, plant: ReturnType<typeof propulsion>): string {
-  const source = s.engine === 'diesel' ? (s.depth > 14 ? 'INTAKE SUBMERGED' : !s.fuel ? 'NO FUEL' : !plant.generator ? 'GENERATOR / FUEL OFFLINE' : s.depth <= 1 ? 'SURFACE DIESEL' : 'SNORKEL DIESEL')
-    : batteryOutput(s) ? 'BATTERY POWER' : 'BATTERY UNAVAILABLE';
-  return [source, dieselRoutingStatus(s)].filter(Boolean).join(' · ');
+export function powerStatus(s: Powered, _plant: ReturnType<typeof propulsion>): string {
+  return readingsOf(s).plantDisplay.status;
 }
 
 // The phone's line of the boat's stores, power and the speed available.
 export function boatResources(s: Powered & {battery: number; oxygen: number; silent: boolean; systems: {fuelTank: number; batteryBank: number}}, power: string): string {
-  const ahead = propulsion(s).ahead;
-  return `FUEL ${Math.round(s.fuel)}/${Math.floor(s.systems.fuelTank)}% · BATTERY ${Math.round(s.battery)}/${Math.floor(s.systems.batteryBank)}% · OXYGEN ${Math.round(s.oxygen)}% · ${power} · ${(s.silent ? Math.min(3, ahead) : ahead).toFixed(1)} kn available`;
+  const ahead = readingsOf(s).plantDisplay.availableSpeed;
+  return `FUEL ${Math.round(s.fuel)}/${Math.floor(s.systems.fuelTank)}% · BATTERY ${Math.round(s.battery)}/${Math.floor(s.systems.batteryBank)}% · OXYGEN ${Math.round(s.oxygen)}% · ${power} · ${ahead.toFixed(1)} kn available`;
 }
 
 export const serviceRecordText = (r: {ships: number; submarines: number; doubleHunts: number}) =>

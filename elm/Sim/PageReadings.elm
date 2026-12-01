@@ -18,6 +18,7 @@ import Sim.LampReadings as LampReadings
 import Sim.Operation as Operation
 import Sim.PageObjective as PageObjective
 import Sim.PatrolTick as PatrolTick
+import Sim.PlantDisplay as PlantDisplay
 import Sim.PlantReadings as PlantReadings
 import Sim.Pressure as Pressure
 import Sim.Recon as Recon
@@ -43,6 +44,7 @@ encode s =
     E.object
         [ ( "alert", E.object [ ( "seriousRepairs", E.bool (RepairAlert.seriousRepairs s) ) ] )
         , ( "plant", PlantReadings.encode s )
+        , ( "plantDisplay", PlantDisplay.encode s )
         , ( "finding", FindingReadings.encode s )
         , ( "environment", EnvironmentReadings.encode environment )
         , ( "tubes", tubeReadings s )
