@@ -3244,11 +3244,11 @@ inputs, with no fabricated defaults. All original timing assertions remain;
 missing elapsed time and malformed text are still rejected. Save validation
 continues to require the complete saved record.
 
-The deterministic probe counts actual optimized-Elm ship-lookup and matching-
-bearing predicates, in separate axes. It guards each instrumentation point,
-uses a private VM, verifies complete answers and holds the other axis fixed.
+The deterministic probe counts actual optimized Elm predicates for ship lookup
+and contact matching, on separate axes. It guards each instrumentation point,
+uses a private compiled instance, verifies complete answers and holds the other axis fixed.
 At 32/64/128/256 inputs, both axes count exactly 32/64/128/256 operations, with
-five identical samples per size. A second private VM repeats filters N times,
+five identical samples per size. A second private instance repeats filters N times,
 returns the same answers and fails both growth controls. These counts cover
 those predicates, not all projection CPU work.
 
@@ -3260,3 +3260,7 @@ ed9d966f13c39e8f59f19e4c5bc74df0-approve and
 61e1cbe301999b9fa55f27bac61855a4-lamp_ships and
 35217b2a3680cae1152a5af071bdcd21-lamp_contacts pass their declared and
 historical bounds. No additional approval question was needed.
+
+The full ./test gate passes 842 Node tests and all eight browser checks, with
+strict TypeScript, Elm formatting/review and mutation-target validation clean.
+Implementation: 5d897ad.
