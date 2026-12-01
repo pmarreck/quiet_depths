@@ -14,6 +14,7 @@ const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js
 const shot = (id, owner = 'player') => ({id, owner, x: 0, y: 0, depth: 10});
 function withEquipment(s){
  const readings=fixtureReadings({});readings.equipment.outputs.sonar=call('equipment.operatingFraction',s.systems.sonar);
+ readings.transmission=call('sonarTransmitters.noticeVariants',s.systems.sonar);
  rememberReadings(s,readings);return s;
 }
 const patrol = (over = {}) => withEquipment({difficulty: {orbitCamera: true, torpedoCam: true}, projectiles: [], imagers: {scribbler: false, painter: false}, systems: {sonar: 100}, ...over});

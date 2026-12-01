@@ -3872,3 +3872,30 @@ clip-selection interfaces and the period result union; omitting a valid period
 fails its type control. All 57 focused checks pass. The full ./test passes 933
 Node tests and all eight browser checks, with strict TypeScript and Elm
 formatting/review. Implementation: 0814c3a.
+## Sonar transmission captions from the worker
+
+The worker supplies four captions for the current sonar hardware: off,
+Scribbler, Painter and both. The page selects a caption using its live imager
+toggles, so a click responds immediately while the worker order is in flight.
+The TypeScript formatter and its direct hardware eligibility query are retired;
+instrument profiles and per-frame beam geometry remain paired.
+
+The frozen corpus contains 54 combinations of six hardware conditions and all
+nine profile states, plus the original 18 scalar notice answers, captured from
+the unchanged TypeScript at 80f43cf. Both transports preserve the complete
+worker captions. Held-repair checks keep the offline caption until a reply,
+cross the 20% availability threshold, verify every tick and confirm that stepping
+sends the live instrument choices. Fake-cache checks prove the reader selects
+worker text without equipment fields and rejects malformed or missing captions.
+
+The internal transmissionNotice input deliberately becomes the world containing
+imagers instead of separate transmitters and an online flag. Saved OrbitWorld,
+orbit controls, follow buttons and result types remain equal, with a missing
+instrument rejected by the type control. Existing orbit/sonar/notice assertions
+are retained. Partial render fixtures refresh this one group through canonical
+Elm, alongside their existing equipment readings. The projection has four fixed
+choices and no growing input axis, so no new complexity baseline is needed.
+
+Focused verification passes 68 tests and both TypeScript checks. The full local
+`./test` passes 939 Node tests and all eight browser checks.
+

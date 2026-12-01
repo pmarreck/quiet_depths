@@ -12,5 +12,5 @@ export function refreshEquipment(s){
   systemLabels:Object.fromEntries(SYSTEM_KEYS.map(key=>[key,label(s.systems[key],s.repairLimits[key],key!=='crew')])),
   droneLabels:Object.fromEntries(DRONE_PARTS.map(key=>[key,label(s.drone[key],s.drone.repairLimits[key],key!=='hull')])),
   optics:{scope:optic(s.systems.periscope),drone:optic(s.drone.camera)}};
- rememberReadings(s,{...readingsOf(s),equipment});return s;
+ rememberReadings(s,{...readingsOf(s),equipment,transmission:call('sonarTransmitters.noticeVariants',Number(s.systems.sonar))});return s;
 }

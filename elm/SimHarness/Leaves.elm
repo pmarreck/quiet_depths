@@ -15,6 +15,7 @@ import Sim.SeabedRest as SeabedRest
 import Sim.SonarTransmitters as Sonar
 import Sim.Text as Text
 import Sim.TorpedoTubes as TorpedoTubes
+import Sim.TransmissionReadings as TransmissionReadings
 import Sim.WatchWarnings as WatchWarnings
 import SimHarness.Codec exposing (arg, call1, call2, call3, call5, maybe, point)
 
@@ -177,6 +178,9 @@ function name =
 
         "sonarTransmitters.transmissionNotice" ->
             Just (call2 Sonar.decoder D.bool E.string Sonar.notice)
+
+        "sonarTransmitters.noticeVariants" ->
+            Just (D.map TransmissionReadings.encode (arg 0 D.float))
 
         "sonarTransmitters.transmitterProfiles" ->
             Just (D.succeed (E.object (List.map (\( key, p ) -> ( key, E.object [ ( "range", E.float (Sonar.range p) ), ( "exposure", E.float (Sonar.exposure p) ) ] )) [ ( "survey", Sonar.Survey ), ( "detail", Sonar.Detail ) ])))

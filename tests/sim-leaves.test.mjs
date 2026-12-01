@@ -29,12 +29,8 @@ test('Elm reads difficulty settings as leniently as the TypeScript, with the sam
   sameResults(await elm('difficulty.patrolDifficulty', inputs.map(v => [v ?? null])), inputs.map(v => patrolDifficulty(v)));
 });
 
-test('the Elm sonar transmitters validate, announce and aim exactly as the TypeScript does', async () => {
+test('the Elm sonar transmitters aim exactly as the TypeScript does', async () => {
   const sonar = await import('../src/sonar-transmitters.js'), random = seeded(16);
-  const states = [], profiles = [null, 'survey', 'detail'];
-  for (const scribbler of profiles) for (const painter of profiles) states.push({scribbler, painter});
-  const notices = states.flatMap(t => [[t, true], [t, false]]);
-  sameResults(await elm('sonarTransmitters.transmissionNotice', notices), notices.map(([t, online]) => sonar.transmissionNotice(t, online)));
   assert.deepEqual((await elm('sonarTransmitters.transmitterProfiles'))[0], sonar.transmitterProfiles);
   // Heading 0 puts along on y and across on x, so each beam edge can be hit exactly.
   const level = {x: 0, y: 0, depth: 0, heading: 0}, scans = [];

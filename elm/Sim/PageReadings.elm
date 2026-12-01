@@ -29,6 +29,7 @@ import Sim.Recon as Recon
 import Sim.RepairAlert as RepairAlert
 import Sim.Torpedo as Torpedo
 import Sim.TorpedoTubes as Tubes
+import Sim.TransmissionReadings as TransmissionReadings
 import Sim.VehicleReadings as VehicleReadings
 import Sim.ViewMessages as ViewMessages
 import Sim.WatchReadings as WatchReadings
@@ -49,6 +50,7 @@ encode s =
     in
     E.object
         [ ( "audio", AudioReadings.encode environment.hour s )
+        , ( "transmission", TransmissionReadings.encode s.systems.sonar )
         , ( "crew", CrewReadings.encode s )
         , ( "watch", WatchReadings.encode s )
         , ( "equipment", EquipmentReadings.encode s )

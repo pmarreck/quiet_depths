@@ -3,13 +3,13 @@
 // zooming. elm/OrbitTools.elm draws them from this reading.
 import {playerTorpedoes, torpedoCamActive} from './torpedo-cam.ts';
 import {transmissionNotice} from './sonar-transmitters.ts';
-import {equipmentOutput} from './equipment.ts';
+import type {Transmitters} from './sonar-transmitters.ts';
 
 // What the reading needs of the patrol.
 export interface OrbitWorld {
   difficulty: {orbitCamera: boolean; torpedoCam: boolean};
   projectiles: Parameters<typeof playerTorpedoes>[0];
-  imagers: Parameters<typeof transmissionNotice>[0];
+  imagers: Transmitters;
   systems: {sonar: number};
 }
 
@@ -29,5 +29,5 @@ export function followButtons(shots: readonly {id: number}[], follow: number | n
 export function orbitToolsReading(s: OrbitWorld, view: string, paused: boolean, follow: number | null, scene: boolean, toggleKey: string): OrbitToolsReading {
   const shots = view === 'orbit' && torpedoCamActive(s.difficulty) ? playerTorpedoes(s.projectiles) : [];
   return {available: s.difficulty.orbitCamera && scene, openTitle: 'Toggle external camera [' + toggleKey + ']', shown: view === 'orbit', paused,
-    transmission: transmissionNotice(s.imagers, equipmentOutput(s,'sonar') > 0), followShown: shots.length > 0 || follow !== null, follows: followButtons(shots, follow)};
+    transmission: transmissionNotice(s), followShown: shots.length > 0 || follow !== null, follows: followButtons(shots, follow)};
 }
