@@ -4127,3 +4127,25 @@ optical views, gun actions, sonar, orbit, shock, per-tick callbacks and loss.
 Strict TypeScript controls accept replay rendering and reject a picture used
 as a live patrol, simulation input, or a record missing lightning fields. The
 full local gate passes all 974 Node tests and all eight browser checks.
+
+## Elm-derived browser port bindings
+
+Commit 13d3734 derives the browser-facing TypeScript flags and port records
+from Elm declarations: 51 modules and 109 reachable aliases. The generator
+supports the project's public record, list, nullable, scalar, unit and opaque
+JSON types, resolves imported aliases, and rejects unsupported or unresolved
+forms. It handles nested comments and quoted text; an inline-comment token
+separation bug has a regression check. No parser dependency is added.
+
+Eleven extracted view builders now declare their output as the corresponding
+Elm record. The Nix build refuses stale generated bindings before TypeScript
+compilation, then independently inspects the compiled Elm bundle for the same
+module initializers, port names and directions. Missing or extra modules,
+missing initializers, missing/extra/renamed ports and reversed directions are
+rejected by controls. Flags and record fields retain their Elm declarations;
+opaque JSON stays unknown rather than widening the rest of the interface.
+
+Twenty-four focused checks pass. The full local gate passes all 981 Node
+tests and all eight browser checks, including both new build checks. These
+bindings support the remaining strict entry-script and panel orchestration
+work; that work is still open.
