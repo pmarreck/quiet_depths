@@ -202,3 +202,43 @@ The isolated witness does not establish a total f64 replacement.
 No production dependency or game math override was added. Reassess the complete
 worker boundary when the next exact packaged trig revision and replay evidence
 arrive; preserve the remaining precision, numeric-type and replay constraints.
+
+## Shared binary64 trig replay result (2026-12-01 08:43 EST)
+
+Published [7c0424da](https://github.com/pmarreck/core_math_wasm/tree/7c0424da53c1738d198b2e353cfc7d96f7f23cf4)
+now exports import-free scalar cr_sin, cr_cos and cr_atan2. The library agent
+reports its full gate passing 33,367 atan2, 8,300 sine and 6,598 cosine MPFR
+comparisons on each of six builds.
+
+Its shipped-worker experiment, still on Quiet Depths a148d7c, now matches all
+1,962 recon replay calls between Node 24.22.3 and Chromium 158.0.8127.36 when
+all three functions are shared. Both final world digests are 2crsisr3cld, with
+zero replay errors. The native baseline diverges at call 4. This evidence is
+for one recording and those runtimes, not every patrol seed or every remaining
+transcendental function.
+
+Reported warmed wall medians after two warm-ups and five measured replays in
+one worker per mode are 4.101 s native versus 4.458 s shared in Node, and
+4.018 s versus 4.165 s in Chromium. Tracing, per-call hashing, module loading
+and recording decoding are outside those trials. These are upstream diagnostic
+observations, not Quiet Depths performance anchors; they show a determinism
+benefit with some replay overhead, not a speedup.
+
+Quiet Depths independently built the exact 7c0424da package and consumed its
+public scalar ABI in Node 24.22.2 and a separately served Chromium
+157.0.8103.78 module worker. The recorded atan2 witness agrees in both Wasm
+instances while native Node differs by one ULP. Axis, signed-zero and nonfinite
+classification checks for all three functions pass here. The full current-game
+replay under shared trig has not yet been rerun here, and no production math
+bootstrap or dependency has been installed.
+
+The next concrete integration candidate is this pinned scalar package, one
+instance per realm, installed before compiled Elm captures Math functions.
+Qualify the current shipped worker first. Preserve existing historical replay
+oracles: play-recording.ts already keys them by mathFingerprint and addOracle
+adds another math context. Main-thread geometry, worker startup, isolated test
+harnesses and VM contexts must use the intended provider consistently. A
+synchronous generated bootstrap could avoid an asynchronous worker-startup
+message queue, but that is a proposed implementation choice, not completed
+code. Retain license notices and qualify failures and startup costs. Keep the
+universal determinism item open for the remaining native operations and seeds.
