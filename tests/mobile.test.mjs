@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {shipClock,watchReading} from '../src/view-readings.js';
 import {readFile} from 'node:fs/promises';
 
 // The phone's helm and drawers drawn by Elm views. The page decides and
@@ -67,7 +68,9 @@ test('the phone\'s watch strip is drawn by its Elm view from the page\'s wording
  assert.doesNotMatch(page,/id="watch-(time|elapsed|limit)"|class="watch-strip"/);
  assert.ok(!/\$\('watch-(time|elapsed|limit)'\)/.test(app),'the page no longer writes the strip');
  assert.ok(flake.includes('elm/WatchStrip.elm'));
- assert.ok(app.includes("watchStrip.ports.watchReading.send({time:env.date+' '+clock+'Z',elapsed:String(Math.floor(s.time/60)).padStart(2,'0')+':'+String(Math.floor(s.time%60)).padStart(2,'0'),limit:limit+' m'});"));
+ assert.ok(app.includes('watchStrip.ports.watchReading.send(watchReading(s,env,clock,limit));'));
+ assert.equal(shipClock(13.9999),'1359');
+ assert.deepEqual(watchReading({time:125.9},{date:'1972-03-04'},shipClock(13.9999),300),{time:'1972-03-04 1359Z',elapsed:'02:05',limit:'300 m'});
  assert.match(strip,/div \[ class "watch-strip" \]/);
  assert.match(strip,/node "time" \[ id "watch-time", attribute "aria-label" "Ship date and time in UTC" \] \[ text r\.time \]/);
  assert.match(strip,/\[ text "Patrol ", node "time" \[ id "watch-elapsed" \] \[ text r\.elapsed \] \]/);

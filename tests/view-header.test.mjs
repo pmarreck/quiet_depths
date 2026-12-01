@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {viewHeaderReading,viewHintsReading} from '../src/view-readings.js';
+import {createGame} from './elm-sim.mjs';
 import {stationHint} from '../src/panel-readings.js';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
@@ -24,14 +26,22 @@ test('the view header and the line under the view are drawn only by their Elm vi
  assert.match(hints,/div \[ class "view-bottom" \] \[ span \[ id "view-hint" \] \[ text r\.hint \], span \[ id "view-range" \] \[ text r\.range \] \]/);
 });
 
-test('each part is worded once, the tower\'s binoculars and the sonar imagers included',()=>{
- assert.ok(app.includes("tower:['CONNING TOWER',active?'BINOCULARS · '+zoom.toFixed(1)+'× · DRAG TO LOOK AROUND':'SURFACE TO GO TOPSIDE']"));
- assert.ok(!app.includes('OPEN BRIDGE'),'the subtitle the binoculars always replaced is gone');
- assert.ok(app.includes("const message=stationLamp(s),lampShown=!!message&&['scope','tower'].includes(view)&&active,rel=((s.scopeAngle+540)%360)-180,imaging=view==='sonar'&&instrument!=='bearings';"));
- assert.ok(app.includes("tag:optical?active?(paused?'FROZEN':'LIVE FEED'):'OFFLINE':view==='chart'?'SECTOR 07':'HEADING UP'"));
- assert.ok(app.includes("bowShown:view==='scope'&&active,"));
- assert.ok(app.includes("compassShown:optical&&active,marks:[-2,-1,0,1,2].map(i=>deg(absLook+i*(drone?15:7.5/zoom))),look:deg(absLook)+'° TRUE'"));
- assert.ok(app.includes("viewHints.ports.hintsReading.send(imaging?{hint:instrument==='scribbler'?'Seafloor strip · newest returns at the top':'Forward sweep · elevation increases upward',range:''}:{hint,range});"));
+const context=(view,extra={})=>({view,active:true,optical:['scope','tower','gun','drone'].includes(view),paused:false,zoom:2,look:90,chart:{zoom:3,follow:true},archived:3,instrument:'bearings',...extra});
+test('view readings preserve station wording, live tags, bearings and sonar imager hints',()=>{
+ const world=createGame('recon',31),env={opticalRange:4500};
+ assert.equal(viewHeaderReading(world,context('tower')).subtitle,'BINOCULARS · 2.0× · DRAG TO LOOK AROUND');
+ assert.equal(viewHeaderReading(world,context('tower',{active:false})).subtitle,'SURFACE TO GO TOPSIDE');
+ for(const [view,extra,tag] of [['scope',{},'LIVE FEED'],['scope',{paused:true},'FROZEN'],['scope',{active:false},'OFFLINE'],['chart',{},'SECTOR 07'],['orbit',{},'HEADING UP']])assert.equal(viewHeaderReading(world,context(view,extra)).tag,tag);
+ const scope=viewHeaderReading(world,context('scope'));
+ assert.equal(scope.bowShown,true);assert.equal(scope.compassShown,true);assert.deepEqual(scope.marks,['083','086','090','094','098']);assert.equal(scope.look,'090° TRUE');
+ const drone=viewHeaderReading(world,context('drone'));assert.deepEqual(drone.marks,['060','075','090','105','120']);assert.equal(drone.bowShown,false);
+ for(const [instrument,hint] of [['scribbler','Seafloor strip · newest returns at the top'],['painter','Forward sweep · elevation increases upward']])assert.deepEqual(viewHintsReading(world,env,context('sonar',{instrument})),{hint,range:''});
+ assert.equal(viewHintsReading(world,env,context('sonar')).range,'VISIBILITY 4.5 KM');
+ assert.equal(viewHintsReading(world,env,context('chart')).range,'ZOOM 3.0×');
+ assert.equal(viewHintsReading(world,env,context('drone',{active:false})).range,'');
+ assert.ok(app.includes('viewHeader.ports.headerReading.send(viewHeaderReading(s,viewContext));'));
+ assert.ok(app.includes('viewHints.ports.hintsReading.send(viewHintsReading(s,env,viewContext));'));
+ assert.ok(app.includes('archived:photoArchive(s).length,instrument}'));
 });
 
 // Each station's line under the view names what that station does; the
@@ -43,5 +53,6 @@ test('the line under the view is worded for each station',()=>{
  assert.deepEqual(['sonar','chart','tower','gun'].map(v=>stationHint(v,false,0)),['BOW AT TOP · CONTACT BEARINGS RELATIVE TO HULL','DRAG TO PAN · WHEEL TO ZOOM · CLICK TO PLOT','DRAG TO LOOK AROUND / DOWN · WHEEL FOR BINOCULARS','DRAG TO AIM · HOLD FIRE / J · WATERLINE HITS CAUSE FLOODING']);
  assert.equal(stationHint('orbit',true,0),'','the orbit camera hides the line');
  assert.equal(stationHint('constructor',true,0),'','only a station has a hint');
- assert.ok(app.includes('const hint=stationHint(view,active,photoArchive(s).length);'));
+ const world=createGame('recon',31);
+ for(const view of ['photos','scope','drone','sonar','chart','tower','gun','orbit','constructor'])assert.equal(viewHintsReading(world,{opticalRange:4000},context(view,{active:false})).hint,stationHint(view,false,3));
 });
