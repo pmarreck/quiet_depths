@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {chartContacts} from '../src/track-estimates.js';
 import {affiliation,fleetShotPose,sidesAfloat} from '../src/fleet-action.js';
 import {patrolKills} from '../src/service-record.js';
-import {disciplinaryFinding} from '../src/patrol-reports.js';
+const {disciplinaryFinding}=elmModules.patrolReports;
 import {patrolNotices} from '../src/ui.js';
 
 function ready(seed=23){

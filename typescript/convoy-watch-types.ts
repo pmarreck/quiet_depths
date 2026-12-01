@@ -1,7 +1,7 @@
 // Patrol records retained after moving the lamp and convoy rules to Elm.
 import type {EnvironmentConfig} from './environment.ts';
 import type {LogEntry} from './mechanics.ts';
-import type {DebriefEntry} from './debrief.ts';
+import type {DebriefEntry} from './debrief-types.ts';
 import type {Sound} from './acoustics.ts';
 import type {Estimate, LampFix, Transmission} from './signal-lamp-types.ts';
 type Point = {x: number; y: number};

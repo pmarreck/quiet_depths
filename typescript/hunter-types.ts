@@ -1,6 +1,6 @@
 // Patrol and vessel contracts retained after their hunters moved to Elm.
 import type {LogEntry} from './mechanics.ts';
-import type {DebriefEntry} from './debrief.ts';
+import type {DebriefEntry} from './debrief-types.ts';
 import type {Sound} from './acoustics.ts';
 
 type Difficulty = {pursuit?: number; depthStealth?: number; detection?: number};

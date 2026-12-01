@@ -148,6 +148,10 @@ const operation = {
 };
 export const missions = {...operation};
 
+export const patrolReports = {
+  disciplinaryFinding: elmFunction('patrolReports.disciplinaryFinding'),
+};
+
 export const patrolCalendar = {
   patrolCalendar: (startDay, startHour, time) => call('patrolCalendar.patrolCalendar', startDay, startHour, time),
   sailingDay: seed => call('patrolCalendar.sailingDay', seed),

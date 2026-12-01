@@ -6,6 +6,7 @@ module SimHarness.Crew exposing (function)
 import Json.Decode as D
 import Json.Encode as E
 import Sim.Debrief as Debrief
+import Sim.FindingReadings as FindingReadings
 import Sim.Mechanics as Mechanics
 import Sim.PatrolReports as Reports
 import SimHarness.Codec exposing (andMap, arg, call1, point)
@@ -106,7 +107,7 @@ function name =
         "patrolReports.disciplinaryFinding" ->
             Just
                 (call1 (D.map2 Tuple.pair (D.field "patrol" (D.field "seed" D.float)) (D.field "ships" (D.list vessel)))
-                    (Maybe.map (\f -> E.object [ ( "title", E.string f.title ), ( "angle", E.float f.angle ), ( "reason", E.string f.reason ) ]) >> Maybe.withDefault E.null)
+                    FindingReadings.finding
                     (\( seed, ships ) -> Reports.disciplinaryFinding seed ships)
                 )
 

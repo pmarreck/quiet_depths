@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame, step, save, restore} from './elm-sim.mjs';
 import {missions} from '../typescript/mission-catalog.ts';
-import {designation} from '../src/track-estimates.js';
+import {trackEstimates} from './elm-modules.mjs';
+const {designation}=trackEstimates;
 import {elm, sameResults} from './sim-harness.mjs';
 
 // Saved patrols from every mission, sampled as they run.
@@ -91,7 +92,14 @@ test('saved contacts round-trip through the Elm contact record, with old labels 
   }
   sameResults(await elm('contact.roundTrip', calls), expected);
   const indices = [...Array.from({length: 3000}, (_, i) => i + 1), 2 ** 31 - 1, 2 ** 31, 5e9, 2 ** 53 - 1];
-  sameResults(await elm('trackEstimates.designation', indices.map(i => [i])), indices.map(designation));
+  const labels = await elm('trackEstimates.designation', indices.map(i => [i]));
+  for (let i = 0; i < indices.length; i++) {
+    const match = /^([A-Z]+)([1-9])$/.exec(labels[i]);
+    assert.ok(match, labels[i]);
+    let column = 0n;
+    for (const letter of match[1]) column = column * 26n + BigInt(letter.charCodeAt(0) - 64);
+    assert.equal((column - 1n) * 9n + BigInt(match[2]), BigInt(indices[i]), labels[i]);
+  }
 });
 
 test('the Elm contact decoder rejects exactly what restore rejects, wrong types included', async () => {

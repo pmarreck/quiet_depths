@@ -13,7 +13,7 @@ import type {imagerClue, leaveClue, activeClue, searchClue} from './suspicion.ts
 import type {ConvoyWorld} from './convoy-watch-types.ts';
 import type {HullContactPatrol} from './hull-contact-types.ts';
 import type {ReconWorld} from './recon-types.ts';
-import type {applyReconPacket} from './track-estimates.ts';
+import type {ReconPacketPatrol} from './track-estimates.ts';
 import type {CombatWorld} from './combat-types.ts';
 import type {updateAcoustics} from './acoustics.ts';
 import type {TrackingListener} from './tracking-types.ts';
@@ -21,7 +21,7 @@ import type {observeTorpedo} from './torpedo-watch.ts';
 import type {activeVolleys} from './fleet-action.ts';
 import type {photoArchive} from './photos.ts';
 import type {scopeWashed} from './environment.ts';
-import type {hearWreck} from './patrol-reports.ts';
+import type {WreckListener} from './patrol-report-types.ts';
 import type {Transmitters} from './sonar-transmitters.ts';
 import type {WatchWarnings} from './watch-warnings.ts';
 import type {fleetTheater} from './fleet-action.ts';
@@ -48,10 +48,10 @@ type Slices = [
   Patrol,
   PatrolLayout, Boat, Slice<typeof recordWake>, HunterPatrol, TrafficPatrol, Slice<typeof imagerClue>, Slice<typeof leaveClue>, Slice<typeof activeClue>,
   Slice<typeof searchClue>, ConvoyWorld, HullContactPatrol,
-  ReconWorld, Slice<typeof applyReconPacket>, CombatWorld,
+  ReconWorld, ReconPacketPatrol, CombatWorld,
   Slice<typeof updateAcoustics>, TrackingListener,
   Slice<typeof observeTorpedo>, Slice<typeof activeVolleys>, Slice<typeof photoArchive>, Slice<typeof scopeWashed>,
-  Slice<typeof hearWreck>,
+  WreckListener,
 ];
 type Vessel<F extends (...args: never[]) => unknown> = NonNullable<Parameters<F>[1]>;
 // Functions the simulation hands a single vessel, by the vessel parameter they declare.

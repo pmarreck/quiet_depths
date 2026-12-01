@@ -6,7 +6,7 @@ import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {patrolNotices} from '../src/ui.js';
-import {disciplinaryFinding} from '../src/patrol-reports.js';
+const {disciplinaryFinding}=elmModules.patrolReports;
 import {floorSurface} from '../src/seafloor.js';
 import {crewOnAlert} from '../src/mess-watch.js';
 import {crewPeriod,quietForSleep,CrewAmbience} from '../src/crew-ambience.js';

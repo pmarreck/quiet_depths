@@ -13,6 +13,7 @@ import Sim.EarlyEnd as EarlyEnd
 import Sim.Environment as Environment
 import Sim.EnvironmentReadings as EnvironmentReadings
 import Sim.Extraction as Extraction
+import Sim.FindingReadings as FindingReadings
 import Sim.LampReadings as LampReadings
 import Sim.Operation as Operation
 import Sim.PageObjective as PageObjective
@@ -37,7 +38,8 @@ encode s =
             Environment.environmentAt (PatrolTick.sky s)
     in
     E.object
-        [ ( "environment", EnvironmentReadings.encode environment )
+        [ ( "finding", FindingReadings.encode s )
+        , ( "environment", EnvironmentReadings.encode environment )
         , ( "tubes", tubeReadings s )
         , ( "extraction", extraction (Extraction.fromWorld s) )
         , ( "combat", combat s )

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Build once through Nix; fresh measurements consume the retained artifact.
+set -eu
+CDPATH= cd "$(dirname "$0")/.."
+[ "$#" -ge 1 ] || { echo 'Usage: run-reading-probe PROBE ARGS...' >&2; exit 2; }
+mkdir -p logs
+nix build --no-write-lock-file .#profiling-harness --out-link logs/profiling-harness >&2
+export QUIET_DEPTHS_COMPILED_ELM="$PWD/logs/profiling-harness"
+exec nix develop --no-write-lock-file -c node --experimental-transform-types --no-warnings "$@"

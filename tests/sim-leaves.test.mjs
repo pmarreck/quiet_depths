@@ -1,7 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as watch from '../src/watch-warnings.js';
-import * as debrief from '../src/debrief.js';
 import {SUB_DESIGN} from '../src/hull-design.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
@@ -11,22 +10,6 @@ import {elm, sameResults, seeded} from './sim-harness.mjs';
 test('watch call text matches the canonical warning messages', async () => {
   sameResults(await elm('watchWarnings.batteryCall', [[1], [2], [0]]), [watch.batteryCall(1), watch.batteryCall(2), null], 'a charged battery calls nothing');
   sameResults(await elm('watchWarnings.bottomCall'), [watch.bottomCall]);
-});
-
-test('the Elm debrief keeps, merges and trims lines as the TypeScript does', async () => {
-  const random = seeded(12), texts = ['Hit.', 'Miss.', 'Contact.'], cases = [];
-  let entries = [];
-  for (let i = 0; i < 160; i++) {
-    const time = (entries.at(-1)?.time ?? 0) + (random() < .5 ? random() * 3.9 : 4 + random() * 10), text = texts[Math.floor(random() * 3)];
-    cases.push([time, text, entries.map(e => ({...e}))]);
-    const state = {time, debrief: entries.map(e => ({...e}))};
-    debrief.addDebrief(state, text);
-    entries = state.debrief;
-  }
-  cases.push([10, 'First.', []], [13.99, 'Same.', [{time: 10, text: 'Same.'}]], [14, 'Same.', [{time: 10, text: 'Same.'}]]);
-  const expected = cases.map(([time, text, list]) => {const state = {time, debrief: list.map(e => ({...e}))}; debrief.addDebrief(state, text); return state.debrief;});
-  assert.ok(expected.some(list => list.length === 48), 'the corpus reaches the 48-line limit');
-  sameResults(await elm('debrief.add', cases), expected);
 });
 
 test('the Elm hull design carries the TypeScript dimensions', async () => {

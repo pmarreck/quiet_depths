@@ -3430,3 +3430,71 @@ The complete ./test passes 868 Node tests and all eight browser checks,
 including strict TypeScript and Elm formatting/review. Implementation:
 811756c. The remaining TypeScript chart and disciplinary calculations stay
 paired with Elm until their page readings move.
+
+## Retiring unused recon and report mutations
+
+The TypeScript recon packet application, contact-fix mutation and designation
+helpers have no page runtime callers and are retired. The chart projection and
+its comparison remain because the page still calls it. The nullable packet
+patrol slice is retained explicitly for the saved World contract.
+
+The report/log, civilian-hit and heard-wreck mutation helpers are also retired;
+the final disciplinary calculation moves into the worker reading described
+below. With their callers gone, the TypeScript debrief engine and its
+runtime shim are retired. Saved debrief entries and the report-vessel/listener
+slices remain as explicit types. Strict compiler equivalence checks against the
+unchanged reference preserve all three shapes, with an omitted-optional-field
+negative control. Prior source bytes and hashes were logged before retirement.
+
+The original comparisons for the removed bodies are retired with them. A new
+Elm-backed debrief check preserves 24 independently captured answers at the
+empty, duplicate-window, exact-four-second, append and 48-entry trim boundaries.
+Existing recon packet acceptance/rejection, report assembly, civilian/friendly
+fire, saves and gameplay assertions remain. The affected focused run passes
+61 checks before the disciplinary cutover; the chart comparison remains in
+the final suite.
+
+The first full cleanup gate caught a saved-record test importing the retired
+designation helper. That test now calls Elm; an independent inverse using
+BigInt decodes each generated label back to its index, including all 3,004
+original indices and the largest safe integer. Legacy Sierra-label and saved
+record assertions remain, and the corrected eight-test record suite passes.
+
+## Disciplinary findings from the worker
+
+The worker now projects the final disciplinary stamp and explanation into its
+separate reading payload. The page validates and copies that nullable record
+without inspecting ships or drawing random numbers. The harness and worker
+share its codec. Existing civilian-hit and friendly-fire assertions query the
+Elm rule directly, while page-wire tests match 120 independently captured
+TypeScript answers through both transports, including hits at time zero,
+combined infractions, both titles and unremarkable patrols. Held restores,
+every tick, malformed replies and copy isolation are covered. Findings stay
+outside the saved world. The original finding comparison file retires with
+the final TypeScript rule body.
+
+The new finding_ships growth case counts the two actual filter predicates in
+the optimized Elm projection, with fixed-size names and incidents at both ends
+of the input. Its expected complete finding comes from the unchanged TypeScript
+fixture; the disciplinary seed stays at that independently captured value while
+the world's setup follows the requested seed. Construction, decoding, record
+mapping and string work are outside the count. SIMD is deferred: there is no
+measured numeric bottleneck in this record/filter/string projection. Counts are
+64/128/256/512 for 32/64/128/256 ships, with five identical samples at each size.
+An independent VM control repeats the actual filters quadratically, preserves
+the complete captured answer and fails the declared linear bound.
+
+Initial observation cbb611a0249e1ab3804fbb735d6481b2-finding_ships qualified as
+approvable and was accepted under the owner's standing preapproval. Its epoch
+is 5fa12c20c14edd14836dbad86505c306-approve. The fresh observation
+169c8a3263f73140d186f0e9084ef7f3-finding_ships passes declared and historical
+bounds. All seven cases pass a fresh run after the build preparation change.
+
+Reading probes now consume a prepared optimized Nix profiling-harness output
+through a retained link. The complete local test gate uses that same artifact,
+and host measurements run fresh outside the cached derivation. The shared
+wrapper reuses Nix's build cache; it does not copy store outputs into source.
+The pure JavaScript contact-row case keeps its existing runner. No new dependency
+or compiler version is introduced. The changed Elm probe commands preserve
+existing cohorts and pass their historical bounds. All declared systems pass
+flake evaluation; that is not a claim of native ARM or macOS execution.

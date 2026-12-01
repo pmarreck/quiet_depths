@@ -101,6 +101,15 @@
         elm make elm/ExportEnvironment.elm --optimize --output=export-environment.js
         node ${./scripts/export-environment.mjs} export-environment.js > "$out"
       '';
+      profilingHarness = pkgs.runCommand "quiet-depths-profiling-harness" {
+        nativeBuildInputs = [ elm ];
+      } ''
+        ${elmInputs}
+        cp ${./elm.json} elm.json
+        cp -R ${./elm} elm
+        mkdir -p "$out"
+        elm make elm/SimHarness.elm --optimize --output="$out/SimHarness.js"
+      '';
       build = { firstParentBase ? null, baseCommitCount ? null }: let
         hasRevision = self ? rev && firstParentBase != null && baseCommitCount != null;
         buildProvenance = {
@@ -148,7 +157,7 @@
             # Each Elm program the tests run, compiled once here (the worker's raw output is the
             # build's own), so parallel test processes never queue behind a lock to compile.
             mkdir -p "$TMPDIR/test-elm"
-            elm make elm/SimHarness.elm --optimize --output="$TMPDIR/test-elm/SimHarness.js" > /dev/null
+            ln -s ${profilingHarness}/SimHarness.js "$TMPDIR/test-elm/SimHarness.js"
             elm make elm/ToastHarness.elm --optimize --output="$TMPDIR/test-elm/ToastHarness.js" > /dev/null
             cp sim-worker.stock.js "$TMPDIR/test-elm/SimWorker.js"
             export QUIET_DEPTHS_COMPILED_ELM="$TMPDIR/test-elm"
@@ -188,6 +197,7 @@
       default = pkgs.lib.makeOverridable build { };
       patrol-catalog = patrolCatalog;
       environment-catalog = environmentCatalog;
+      profiling-harness = profilingHarness;
       three-types = threeTypes;
       elm-checks = elmChecks;
     });

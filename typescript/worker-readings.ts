@@ -3,7 +3,7 @@ import {bool, list, nullable, num, oneOf, record, str, validate} from './page-sh
 import {environmentShape, rememberEnvironment} from './environment-readings.ts';
 import type {TypeOf} from './page-shape.ts';
 const prompt = record({ask: bool, armed: bool});
-export const workerReadingsShape = record({environment: environmentShape, optics: record({scopeWashed: bool}), lamp: record({selected: nullable(oneOf('allied', 'convoy')), lit: bool,
+export const workerReadingsShape = record({finding: nullable(record({title: str, angle: num, reason: str})), environment: environmentShape, optics: record({scopeWashed: bool}), lamp: record({selected: nullable(oneOf('allied', 'convoy')), lit: bool,
   copyPercent: num, range: num, hail: nullable(str), pin: nullable(record({radius: num, contact: nullable(str)})),
 }), tubes: record({port: nullable(num), starboard: nullable(num), next: nullable(oneOf('port', 'starboard'))}), extraction: record({
   whenArmed: prompt, whenDisarmed: prompt, offered: bool,
