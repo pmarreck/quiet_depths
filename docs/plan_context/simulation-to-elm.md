@@ -3425,3 +3425,8 @@ renderer-dimension, clock-value, call-text and remaining leaf comparisons stay.
 Focused checks pass for the affected behavior, independent oracles, contracts
 and export boundary. The regenerated source matches the separately built Nix
 catalog in its retained output link. No dependency or compiler version changes.
+
+The complete ./test passes 868 Node tests and all eight browser checks,
+including strict TypeScript and Elm formatting/review. Implementation:
+811756c. The remaining TypeScript chart and disciplinary calculations stay
+paired with Elm until their page readings move.
