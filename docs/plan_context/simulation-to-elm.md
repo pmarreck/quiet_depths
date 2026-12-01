@@ -4099,3 +4099,31 @@ guard and key-binding assertions. A test-variable shadowing error was fixed
 before the final run. Strict TypeScript, all 974 Node tests and all eight
 required browser checks pass. The entry script is down to 851 code lines;
 its remaining orchestration still needs extraction and strict typing.
+
+## Typed animation loop and replay pictures
+
+Commit fa3b625 extracts frame scheduling, elapsed-time accumulation, worker-step
+coordination, per-tick imager/recorder updates, drawing and the optional test
+clock into page-loop.ts. Getters keep page state current across held replies;
+the loop owns its clocks. Briefing suspension, patrol-clock resets and replay
+exit use explicit loop methods. The entry script is down to 799 code lines.
+
+ReplayRecorder now derives the fields it copies from the actual patrol types.
+ReplayPicture describes that output without pretending it is a complete live
+world. OceanScene has separate replay/live overloads and distinguishes live
+worlds once before accessing gameplay readers. Its shared rendering and flood
+bubbles accept either shape. An explicit lightning element type prevents array
+intersection inference from dropping the recorded id, height and seed.
+FrameInput now accepts the page's existing null observation. No save or replay
+payload is padded or changed.
+
+Seventeen focused clock/replay checks pass. The clock test now drives a fake
+RAF clock and held replies: only one step runs, held time does not accrue, old
+patrol replies cannot announce notices for a replacement, briefing suspension
+cancels scheduling, and older frame timestamps never step backward. Five
+deliberate mutations each fail an assertion. A private comparison against the
+original app.js loop preserves 12 scenarios and 876 trace events, including
+optical views, gun actions, sonar, orbit, shock, per-tick callbacks and loss.
+Strict TypeScript controls accept replay rendering and reject a picture used
+as a live patrol, simulation input, or a record missing lightning fields. The
+full local gate passes all 974 Node tests and all eight browser checks.
