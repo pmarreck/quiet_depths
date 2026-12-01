@@ -15,6 +15,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Elm migration
 
+- [x] Qualify Elm carrier rules under explicit fatal-hit criteria, preserve catalog defaults, reject malformed criteria, match 216 independent states and pass 863 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Qualifying custom carrier criteria"; done 2026-11-30 21:19 EST; commit bcacf00).
+
 - [x] Read weather from worker snapshots, retire the TypeScript weather/setup engine, carry captured readings through replay, preserve geometry and rule assertions, and pass 861 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Weather readings from the worker"; done 2026-11-30 21:16 EST; commit 41a901a).
 
 - [x] Generate weather/time presets from canonical Elm definitions, preserve prior values and types, reject stale catalogs and malformed exports, and pass 850 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Canonical condition presets"; done 2026-11-30 20:57 EST; commit 4ec6452).
@@ -31,7 +33,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 - [x] Retire the four unused photo, tracking, rescue and mission-objective TypeScript modules; keep custom-criterion behavior tests on Elm, reject incomplete records, and pass 828 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Retiring objective rule leaves"; done 2026-11-30 18:52 EST; commit 4318005).
 
-- [x] Read operation markers, station keeping and rescue criteria from worker snapshots; retire the TypeScript mission/operation engines, preserve soundings geometry parity, and pass 830 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Operation readings from the worker"; done 2026-11-30 18:34 EST; commit 7f3fac5).
 
 
 

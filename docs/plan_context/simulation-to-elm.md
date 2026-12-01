@@ -3388,3 +3388,8 @@ all six helpers. The focused 15-test carrier/sinking/sonar run also passes,
 including existing carrier gameplay and default-helper comparisons. The
 TypeScript helper bodies remain until their consumers' tests move to Elm;
 this increment qualifies the canonical replacement first.
+
+The full ./test passes 863 Node tests and all eight browser checks, with
+strict page/worker TypeScript and Elm formatting/review clean. Implementation:
+bcacf00. The previously failing criterion checks now pass without changing
+their captured answers or weakening default gameplay assertions.
