@@ -3264,3 +3264,26 @@ historical bounds. No additional approval question was needed.
 The full ./test gate passes 842 Node tests and all eight browser checks, with
 strict TypeScript, Elm formatting/review and mutation-target validation clean.
 Implementation: 5d897ad.
+
+## Periscope-wash eligibility from the worker
+
+The worker now computes whether water or spray covers the periscope lens.
+The page reads that boolean for exposure eligibility and the washed-lens
+indicator. Hull motion, lens position and mast geometry remain paired with
+Elm; the weather reading is still a remaining TypeScript rule.
+
+The unchanged TypeScript supplied 672 scope-wash answers, with 300 washed and
+372 clear. They cover calm/storm conditions, independent wave phases and
+poses, raised/lowered orders, intermediate travel, legacy absent travel and
+both sides of the lens boundary. Both transports match every captured answer.
+Adapter checks follow restore, a held raise order and every travel tick,
+including the lens moving from washed to clear. The first moving fixture was
+shallower than the stowed lens; its depth was corrected to lie between the
+stowed and raised heights, preserving the transition assertions.
+
+The unused TypeScript mast-order and mast-advance functions and their original
+comparison cases are retired. Renderer extension/eye-height parity remains,
+as do hull/lens geometry and soundings parity. The existing model test now
+calls the Elm command and still verifies physical travel, reversal in place,
+a mid-travel save, the hidden mast and unchanged fixed masts. Existing storm
+behavior assertions also query Elm and retain their original expectations.

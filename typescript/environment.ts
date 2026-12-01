@@ -1,6 +1,7 @@
 // Mirrored in elm/Sim/Environment.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.
-// Its boat pose, periscope wash and soundings are mirrored in elm/Sim/BoatSensors.elm.
+// Boat pose and soundings stay paired with elm/Sim/BoatSensors.elm; periscope wash comes from the worker.
 import {exp} from './sim-math.ts';
+import {readingsOf} from './worker-readings.ts';
 import {scopeEyeHeight} from './periscope.ts';
 import {surfaceMotion, wavePhaseAt, surfaceHeight, WAVE_COMPONENTS, hash01, boatPoint} from './surface-motion.ts';
 import {SUB_DESIGN as D} from './hull-design.ts';
@@ -103,9 +104,8 @@ export function boatSurfacePose(s: Boat & Sky, e = environmentAt(s), time = s.ti
 export function scopePosition(pose: Pose, s: Scope = {scope: true}) {
   return boatPoint(pose, {forward: -D.scopeZ, down: -scopeEyeHeight(s)});
 }
-export function scopeWashed(s: Boat & Sky & Scope, e = environmentAt(s)) {
-  const eye = scopePosition(boatSurfacePose(s, e), s);
-  return -eye.depth <= surfaceHeight(eye.x, eye.y, s.time, e) + .15;
+export function scopeWashed(s: Boat & Sky & Scope): boolean {
+  return readingsOf(s).optics.scopeWashed;
 }
 export function soundings(waterDepth: number, referenceDepth: number, keelOffset = 5) {
   return {waterDepth, referenceDepth, belowKeel: waterDepth - referenceDepth - keelOffset, keelOffset};

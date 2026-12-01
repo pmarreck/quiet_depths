@@ -60,7 +60,7 @@ test('the Elm sky matches the TypeScript through fronts, fog, moonlight, holiday
   sameResults(await elm('environment.environmentAt', skies.map(s => [s])), expected);
 });
 
-test('Elm hull motion, the periscope eye, the washed lens and soundings match the TypeScript', async () => {
+test('Elm hull motion, the periscope eye and soundings match the TypeScript', async () => {
   const random = seeded(103), boats = [];
   for (let i = 0; i < 3000; i++) {
     const s = {environment: conditions(random, i), time: when(random, i), x: (random() - .5) * 4000, y: (random() - .5) * 4000, heading: random() * 360,
@@ -71,9 +71,6 @@ test('Elm hull motion, the periscope eye, the washed lens and soundings match th
     boats.push([s]);
   }
   sameResults(await elm('environment.boatSurfacePose', boats), boats.map(([s]) => env.boatSurfacePose(s)));
-  const washed = boats.map(([s]) => env.scopeWashed(s));
-  assert.ok(washed.filter(Boolean).length > 100 && washed.filter(w => !w).length > 100, 'lenses wash and clear');
-  sameResults(await elm('environment.scopeWashed', boats), washed);
   const eyes = boats.map(([s], i) => [{x: s.x, y: s.y, heading: s.heading, depth: s.depth, pitch: s.pitch, ...(i % 2 ? {roll: s.roll} : {})}, ...(i % 3 ? [{scope: s.scope, ...(s.scopeTravel === undefined ? {} : {scopeTravel: s.scopeTravel})}] : [])]);
   sameResults(await elm('environment.scopePosition', eyes), eyes.map(args => env.scopePosition(...args)));
   const soundings = [[230, 12], [230, 12, .7], [0, 0, 0], [NaN, 4], [80, 120, 32.5]];

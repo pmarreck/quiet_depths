@@ -1,10 +1,10 @@
 import {createGame,step,isVisible,dropDepthCharge,save,restore,getSoundings} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {AIR_SOUND_SPEED,WATER_SOUND_SPEED,airWaterPath,propagationTime,emitSound,updateAcoustics}=elmModules.acoustics;
-const {soundings}=elmModules.environment;
+const {soundings,scopeWashed}=elmModules.environment;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {environmentAt,DAY_SECONDS,WEATHER,TIMES,surfaceHeight,scopeWashed} from '../src/environment.js';
+import {environmentAt,DAY_SECONDS,WEATHER,TIMES,surfaceHeight} from '../src/environment.js';
 import {waterColumnLight} from '../src/sea-shading.js';
 import {perceivedSound,engineSound} from '../src/acoustics.js';
 import {collectInvalidNumbers} from '../src/invalid-numbers.js';

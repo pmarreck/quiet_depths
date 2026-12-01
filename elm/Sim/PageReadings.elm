@@ -6,6 +6,7 @@ from its save. The page holds only presentation state and chooses a reading.
 
 import Json.Encode as E
 import PatrolCriteria
+import Sim.BoatSensors as BoatSensors
 import Sim.Combat as Combat
 import Sim.DroneOrders as DroneOrders
 import Sim.EarlyEnd as EarlyEnd
@@ -44,6 +45,7 @@ encode s =
         , ( "pressure", E.object [ ( "depthLimit", E.float (Pressure.depthLimit s) ), ( "level", E.int (Pressure.pressureLevel s) ) ] )
         , ( "recon", recon environment s )
         , ( "lamp", LampReadings.encode environment s )
+        , ( "optics", E.object [ ( "scopeWashed", E.bool (BoatSensors.scopeWashed s environment) ) ] )
         ]
 
 
