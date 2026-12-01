@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import * as controls from '../src/controls.js';
 import * as environment from '../src/environment.js';
 import * as uiGeometry from '../src/ui.js';
+import {patrolNotices} from './notice-reading-fixture.mjs';
 import {sonarReading} from '../src/contact-readings.js';
 import {countContactRowReads} from './contact-row-probe.mjs';
 import {readFile} from 'node:fs/promises';
@@ -71,7 +72,7 @@ test('patrol notices reflect simultaneous current conditions and retire individu
  // Refresh that reading through Elm without decoding an unrelated fake aircraft.
  const notices=()=>{
   rememberReadings(s,{...readingsOf(s),pressure:{depthLimit:elmModules.pressure.depthLimit(s),level:elmModules.pressure.pressureLevel(s)}});
-  return uiGeometry.patrolNotices(s,true,false);
+  return patrolNotices(s,true,false);
  },ids=()=>notices().map(n=>n.id);
  assert.deepEqual(ids(),['pressure','flood','repair','detection','air','lightning']);
  assert.equal(notices()[0].critical,true);assert.match(notices()[4].text,/5 s/);

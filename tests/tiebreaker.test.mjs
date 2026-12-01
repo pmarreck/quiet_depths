@@ -7,7 +7,7 @@ import {chartContacts} from '../src/track-estimates.js';
 import {affiliation,fleetShotPose,sidesAfloat} from '../src/fleet-action.js';
 import {patrolKills} from '../src/service-record.js';
 const {disciplinaryFinding}=elmModules.patrolReports;
-import {patrolNotices} from '../src/ui.js';
+import {patrolNotices} from './notice-reading-fixture.mjs';
 
 function ready(seed=23){
  const s=createGame('tiebreaker',seed,{difficulty:{airSupport:false,instantReplay:false}});

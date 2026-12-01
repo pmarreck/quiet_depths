@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {sampleLine as recordLine,profiles,ImagerPaper} from '../src/sonar-imager.js';
 import {makeWreckPlates} from '../scripts/wreck-plates.mjs';
 import {stationLamp} from '../src/convoy-watch.js';
-import {patrolNotices} from '../src/ui.js';
+import {patrolNotices} from './notice-reading-fixture.mjs';
 const {copyPercent}=elmModules.signalLamp;
 
 const world=()=>({x:0,y:0,depth:85,heading:0,time:0,environment:{chartSeed:1},patrol:{seed:1},ships:[]});

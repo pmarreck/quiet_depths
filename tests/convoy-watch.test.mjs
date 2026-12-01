@@ -6,7 +6,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 const {convoyLosses}=elmModules.convoyWatch;
 const {copyPercent,lampLit,lampRange,matchingBearing}=elmModules.signalLamp;
-import {patrolNotices} from '../src/ui.js';
+import {patrolNotices} from './notice-reading-fixture.mjs';
 import {objectiveState} from '../src/mission-panel.js';
 
 const patrol=()=>createGame('wolf-in-the-henhouse',47,{timeOfDay:'day',weather:'clear',changing:false,difficulty:{airSupport:false,instantReplay:false}});

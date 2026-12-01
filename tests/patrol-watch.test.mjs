@@ -6,7 +6,7 @@ const {submergedDepth}=elmModules.foundering;
 import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {patrolNotices} from '../src/ui.js';
+import {patrolNotices} from './notice-reading-fixture.mjs';
 const {disciplinaryFinding}=elmModules.patrolReports;
 import {floorSurface} from '../src/seafloor.js';
 const {crewOnAlert,crewPeriod}=elmModules.messWatch;

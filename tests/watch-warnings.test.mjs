@@ -3,7 +3,7 @@ import * as elmModules from './elm-modules.mjs';
 const {batteryWarning}=elmModules.watchWarnings;
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {patrolNotices} from '../src/ui.js';
+import {patrolNotices} from './notice-reading-fixture.mjs';
 import {bottomCall,batteryCall} from '../src/watch-warnings.js';
 
 const ids=s=>patrolNotices(s,false,false,'drone').map(n=>n.id);

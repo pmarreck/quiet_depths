@@ -340,6 +340,78 @@
         0.9,
         1.1
       ]
+    },
+    {
+      "name": "notice_reports",
+      "definition": "notice-predicate-work-v1",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "./scripts/run-reading-probe",
+        "tests/notice-reading-probe.mjs",
+        "reports",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        1.9,
+        2.1
+      ]
+    },
+    {
+      "name": "notice_ships",
+      "definition": "notice-predicate-work-v1",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "./scripts/run-reading-probe",
+        "tests/notice-reading-probe.mjs",
+        "ships",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        1.9,
+        2.1
+      ]
+    },
+    {
+      "name": "notice_aircraft",
+      "definition": "notice-predicate-work-v1",
+      "mode": "cg",
+      "metric": "operations",
+      "cores": 1,
+      "command": [
+        "./scripts/run-reading-probe",
+        "tests/notice-reading-probe.mjs",
+        "aircraft",
+        "{sizes}",
+        "{seed}"
+      ],
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "bounds": [
+        1.9,
+        2.1
+      ]
     }
   ]
 }

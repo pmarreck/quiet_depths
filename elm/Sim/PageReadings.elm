@@ -19,6 +19,7 @@ import Sim.Extraction as Extraction
 import Sim.FeedReadings as FeedReadings
 import Sim.FindingReadings as FindingReadings
 import Sim.LampReadings as LampReadings
+import Sim.NoticeReadings as NoticeReadings
 import Sim.Operation as Operation
 import Sim.PageObjective as PageObjective
 import Sim.PatrolTick as PatrolTick
@@ -49,7 +50,8 @@ encode s =
             Environment.environmentAt (PatrolTick.sky s)
     in
     E.object
-        [ ( "audio", AudioReadings.encode environment.hour s )
+        [ ( "notices", NoticeReadings.encode s )
+        , ( "audio", AudioReadings.encode environment.hour s )
         , ( "transmission", TransmissionReadings.encode s.systems.sonar )
         , ( "crew", CrewReadings.encode s )
         , ( "watch", WatchReadings.encode s )

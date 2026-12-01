@@ -3898,3 +3898,46 @@ choices and no growing input axis, so no new complexity baseline is needed.
 
 Focused verification passes 68 tests and both TypeScript checks. The full local
 `./test` passes 939 Node tests and all eight browser checks.
+
+## Patrol notice facts from the worker
+
+The worker supplies ordered hazard and damage notices, the rounded detection
+percentage, fleet clearance, hail suppression, telegram text, sortie notices and
+fresh reports. A single report fold preserves ordering and shares the two
+message-suppression checks. Sender lookup and aircraft eligibility each traverse
+their own input once. Aircraft phases are matched exhaustively.
+
+The page assembles these facts around its live imager toggle, suspicion and air
+support display settings, torpedo ETA clock/rate/pause formatting, course-input
+hint and lightning display geometry. Returned notice records are cloned so a
+consumer cannot mutate cached worker facts. The patrolNotices input and result
+types remain equal to their saved contracts; a missing-id type control fails.
+
+Before implementation changed, the unchanged TypeScript at 80f43cf supplied
+491 complete worlds and 2,946 full answers across six view/sound/clock contexts.
+Both transports preserve every answer, including notice ordering, optional
+critical flags, 18-second report edges, lamp/telegram suppression, aircraft
+phases and torpedo warnings. Held replies retain fresh reports until the worker
+answer arrives, then expire them at exactly 18 seconds on every patrol tick.
+Fake-cache tests select arbitrary worker facts without hazard fields, reject
+malformed groups, preserve live display toggles and isolate returned records.
+Existing behavior tests refresh only notice facts through canonical Elm; partial
+render aircraft and lightning are completed in the decoding copy, preserving
+the original fixture and all behavior assertions.
+
+The optimized predicates perform 32/64/128/256 calls at those input sizes, with
+five identical samples on independent report, sender-ship and aircraft axes.
+Answer-preserving quadratic controls violate every declared linear bound. The
+owner's standing preapproval accepts observations
+75f76670ae6ba6d2f0f4d77c188f708f-notice_reports,
+29657195d9be1b490112b69f20130485-notice_ships and
+90c2d2a26ccd0ea8df7ba7df7381a7f9-notice_aircraft. Fresh checks PASS as
+aded4030ca0e5cb871f2bfe1c5e19488-notice_reports,
+32e4465bb99dda76c45691f183e3945a-notice_ships and
+d1d0f3e5f5348913675d22e3d65ddf14-notice_aircraft. These branching list scans
+have no demonstrated numeric batching bottleneck; the CORE-MATH assessment
+does not justify adding SIMD or a dependency here.
+
+Focused verification passes 77 UI/behavior tests, six growth/control tests and
+both TypeScript checks. The full local `./test` passes 950 Node tests and all
+eight browser checks.
