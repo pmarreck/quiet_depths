@@ -31,6 +31,7 @@ import Sim.Recon as Recon
 import Sim.ReconPasses as ReconPasses
 import Sim.ReplayEvents as Replay
 import Sim.Ship exposing (Ship)
+import Sim.Shock as Shock
 import Sim.Site exposing (Site)
 import Sim.SonarTransmitters exposing (Instrument(..), Profile)
 import Sim.Status exposing (Status(..))
@@ -495,7 +496,7 @@ tick dt input s0 =
                 , pingAge = s1.pingAge + dt
                 , pingCooldown = M.max 0 (s1.pingCooldown - dt)
                 , photoCooldown = M.max 0 (s1.photoCooldown - dt)
-                , shock = M.max 0 (Mechanics.orZero s1.shock - dt)
+                , shock = Shock.decay dt s1.shock
             }
 
         s3 : World

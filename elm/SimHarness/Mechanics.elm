@@ -11,6 +11,7 @@ import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.Pressure as Pressure
 import Sim.Seafloor as Seafloor
+import Sim.Shock as Shock
 import Sim.Status as Status
 import Sim.VehicleReadings as VehicleReadings
 import Sim.VehicleStatus as Vehicle
@@ -98,7 +99,7 @@ type alias PressureBoat =
     , repairLimits : { hull : Float }
     , status : Status.Status
     , imploded : Bool
-    , shock : Float
+    , shock : Shock.Shock
     , rng : Int
     , events : List Mechanics.LogEntry
     , time : Float
@@ -118,7 +119,7 @@ pressureBoat =
         |> andMap (D.field "repairLimits" (D.map (\h -> { hull = h }) (D.field "hull" D.float)))
         |> andMap (D.field "status" status)
         |> andMap (D.field "imploded" D.bool)
-        |> andMap (D.field "shock" D.float)
+        |> andMap (D.field "shock" Shock.decoder)
         |> andMap (D.field "rng" rng)
         |> andMap (D.field "events" (D.list logEntry))
         |> andMap (D.field "time" D.float)
@@ -137,7 +138,7 @@ encodePressureBoat s =
         , ( "repairLimits", E.object [ ( "hull", E.float s.repairLimits.hull ) ] )
         , ( "status", E.string (Status.statusName s.status) )
         , ( "imploded", E.bool s.imploded )
-        , ( "shock", E.float s.shock )
+        , ( "shock", E.float (Shock.seconds s.shock) )
         , ( "rng", E.int s.rng )
         , ( "events", E.list encodeLog s.events )
         , ( "time", E.float s.time )

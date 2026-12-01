@@ -5,6 +5,7 @@ module Sim.Finite exposing
     , Pending
     , Settled(..)
     , Unit
+    , arcsine
     , below
     , bounded
     , cosine
@@ -33,6 +34,7 @@ module Sim.Finite exposing
     , squareRoot
     , times
     , toUnit
+    , unit
     , unitLiteral
     , value
     , zero
@@ -223,6 +225,24 @@ toUnit (Finite v) =
 
     else
         Unit v
+
+
+{-| Refine a finite number for an operation defined only on [-1, 1].
+-}
+unit : Finite -> Maybe Unit
+unit (Finite v) =
+    if -1 <= v && v <= 1 then
+        Just (Unit v)
+
+    else
+        Nothing
+
+
+{-| The principal angle in radians. An out-of-domain number cannot reach asin.
+-}
+arcsine : Unit -> Finite
+arcsine (Unit v) =
+    Finite (normal (asin v))
 
 
 below : Finite -> Finite -> Bool

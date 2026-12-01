@@ -18,6 +18,7 @@ import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogEntry, LogKind(..))
 import Sim.Periscope as Periscope
 import Sim.ReplayEvents as Replay
+import Sim.Shock as Shock
 import Sim.Sound exposing (Sound)
 import Sim.Status as Status exposing (Status)
 import Sim.SurfaceMotion exposing (Point)
@@ -51,7 +52,7 @@ type alias World w =
         , hull : Float
         , outerHull : Float
         , flood : Float
-        , shock : Float
+        , shock : Shock.Shock
         , fuel : Float
         , fuelLeak : Float
         , battery : Float
@@ -241,7 +242,7 @@ hurt given text subsystem point start =
                         , hull = hullPart.condition
                         , repairLimits = { limits | hull = hullPart.limit }
                         , flood = M.clamp 0 25 (start.flood + amount * 0.11)
-                        , shock = 2
+                        , shock = Shock.impact
                     }
 
             section : Maybe Section
@@ -330,7 +331,7 @@ lostIfBreached s =
 onboardExplosion : String -> Point -> World w -> World w
 onboardExplosion kind at s =
     { s
-        | shock = 2
+        | shock = Shock.impact
         , impacts = s.impacts ++ [ { id = s.weaponSequence, x = at.x, y = at.y, altitude = negate at.depth, time = s.time, kind = kind } ]
         , weaponSequence = s.weaponSequence + 1
     }

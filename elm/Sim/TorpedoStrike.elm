@@ -25,6 +25,7 @@ import Sim.Ordnance exposing (Aloft, Blast, Round)
 import Sim.PatrolReports as PatrolReports exposing (Report)
 import Sim.ReplayEvents as Replay
 import Sim.Ship exposing (Ship)
+import Sim.Shock as Shock
 import Sim.Sound exposing (Sound)
 import Sim.Status exposing (Status)
 import Sim.Systems as Systems exposing (Difficulty, Impact)
@@ -54,7 +55,7 @@ type alias Firing s p n =
         , hull : Float
         , outerHull : Float
         , flood : Float
-        , shock : Float
+        , shock : Shock.Shock
         , fuel : Float
         , fuelLeak : Float
         , battery : Float

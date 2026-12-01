@@ -1,12 +1,30 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame} from './elm-sim.mjs';
+import {call, createGame, restore, save, step} from './elm-sim.mjs';
 import {missions} from '../typescript/mission-catalog.ts';
 import {messLine, messClips} from '../src/mess-watch.js';
 import {elm, sameResults} from './sim-harness.mjs';
 
 test('new games start with no shock rather than an undefined one', () => {
   for (const {id} of missions) assert.equal(createGame(id, 3, {weather: 'clear', timeOfDay: 'day', changing: false}).shock, 0, id);
+});
+
+test('shock keeps its save format and stops exactly at zero', () => {
+  const patrol = createGame('recon', 31);
+  for (const shock of [-1, Number.MAX_VALUE, 2.2250738585072014e-308]) {
+    assert.equal(restore(save({...patrol, shock})), null);
+  }
+  for (const shock of [-1, NaN, Infinity]) {
+    assert.throws(() => call('world.roundTrip', {...patrol, shock}), /invalid shock duration/);
+  }
+  assert.ok(Object.is(call('world.roundTrip', {...patrol, shock: -0}).shock, 0));
+  const resumed = restore(save({...patrol, shock: 0.5}));
+  assert.equal(resumed?.shock, 0.5);
+  step(resumed, 0.25);
+  assert.equal(resumed.shock, 0.25);
+  step(resumed, 0.25);
+  assert.ok(Object.is(resumed.shock, 0));
+  assert.equal(JSON.parse(save(resumed)).shock, 0);
 });
 
 test('the mess deck\'s routine, lines and clips match', async () => {

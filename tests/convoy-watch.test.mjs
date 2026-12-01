@@ -62,6 +62,14 @@ test('a coded area associates only one fresh plausible observed contact, and nev
  assert.equal(matchingBearing(p,origin,40,[obs]),undefined);
  assert.equal(obs.fix,undefined);
 });
+test('lamp bearing geometry respects the angular edge and discards invalid regions',()=>{
+ const origin={x:0,y:0}, pin={x:0,y:100,time:20,radius:50};
+ const atBearing=passiveBearing=>({id:'sub',identified:false,passiveAt:20,passiveBearing});
+ for(const bearing of [33.999,326.001])assert.equal(matchingBearing(pin,origin,20,[atBearing(bearing)]),'sub');
+ for(const bearing of [34.001,325.999])assert.equal(matchingBearing(pin,origin,20,[atBearing(bearing)]),undefined);
+ assert.equal(matchingBearing({...pin,radius:100},origin,20,[atBearing(0)]),undefined,'observer on the region edge');
+ for(const radius of [-1,NaN,Infinity])assert.equal(matchingBearing({...pin,radius},origin,20,[atBearing(0)]),undefined);
+});
 test('fog and storm reduce optical range, while twilight and darkness help',()=>{
  const clear={daylight:1,twilight:0,fog:0,rain:0,storm:0},day=lampRange(clear);
  const fog=lampRange({...clear,fog:.85}),storm=lampRange({...clear,rain:1,storm:1});

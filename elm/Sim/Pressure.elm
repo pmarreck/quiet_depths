@@ -10,6 +10,7 @@ import Sim.Debrief as Debrief
 import Sim.Equipment as Equipment
 import Sim.Math as M exposing (expm1)
 import Sim.Mechanics as Mechanics exposing (LogKind(..), rand)
+import Sim.Shock as Shock
 import Sim.Status exposing (Status(..))
 
 
@@ -43,7 +44,7 @@ type alias Boat a r =
         , repairLimits : { r | hull : Float }
         , status : Status
         , imploded : Bool
-        , shock : Float
+        , shock : Shock.Shock
         , rng : Int
         , events : List Mechanics.LogEntry
         , time : Float
@@ -147,7 +148,7 @@ updatePressure dt s0 =
                     lost : Boat a r
                     lost =
                         damageHull 100 s3
-                            |> (\b -> { b | status = Lost, imploded = True, shock = 2 })
+                            |> (\b -> { b | status = Lost, imploded = True, shock = Shock.impact })
                             |> Mechanics.log text Damage
                 in
                 { lost | debrief = Debrief.add lost.time text lost.debrief }

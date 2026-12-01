@@ -21,6 +21,7 @@ import Sim.PatrolSearch as PatrolSearch
 import Sim.PowerPlant exposing (DieselMode(..), EngineMode(..))
 import Sim.Recon as Recon
 import Sim.Ship as Ship exposing (Ship)
+import Sim.Shock as Shock
 import Sim.Status exposing (Status(..))
 import Sim.SurfaceMotion exposing (hash01)
 import Sim.Systems exposing (Difficulty)
@@ -256,7 +257,7 @@ createGame missionId seed options =
             , hull = 100
             , outerHull = 100
             , flood = 0
-            , shock = 0
+            , shock = Shock.quiet
             , fuel = 86
             , fuelLeak = 0
             , fuelFire = 0

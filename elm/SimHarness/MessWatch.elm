@@ -14,6 +14,7 @@ import Sim.CrewReadings as CrewReadings
 import Sim.FleetVolleys exposing (Volley)
 import Sim.MessWatch as MessWatch exposing (CrewPeriod(..))
 import Sim.Ship as Ship exposing (Ship)
+import Sim.Shock as Shock
 import SimHarness.Codec exposing (andMap, arg)
 import SimHarness.Fleet exposing (optional, shots)
 import SimHarness.Patrol exposing (limits, systems)
@@ -47,7 +48,7 @@ type alias Watch =
     , aircraft : List Plane
     , silent : Bool
     , alert : Float
-    , shock : Float
+    , shock : Shock.Shock
     , flood : Float
     , pressureAlarm : Int
     , gunLoudUntil : Maybe Float
@@ -98,7 +99,7 @@ watch =
                     |> andMap (D.field "aircraft" (D.list (D.map4 Plane (D.field "x" D.float) (D.field "y" D.float) (D.field "hull" D.float) (D.field "phase" (named AircraftPhase.phaseName AircraftPhase.phases)))))
                     |> andMap (D.field "silent" D.bool)
                     |> andMap (D.field "alert" D.float)
-                    |> andMap (D.field "shock" D.float)
+                    |> andMap (D.field "shock" Shock.decoder)
                     |> andMap (D.field "flood" D.float)
                     |> andMap (D.field "pressureAlarm" D.int)
                     |> andMap (optional "gunLoudUntil" D.float)

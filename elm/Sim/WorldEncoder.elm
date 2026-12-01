@@ -17,6 +17,7 @@ import Sim.ReconSaves as ReconSaves
 import Sim.ReplayEvents as Replay
 import Sim.SaveParts as SaveParts exposing (encodeBattle, encodeConfig, encodeConvoy, encodeGun, encodeSearch, encodeTrack, encodeTraffic, encodeWarnings)
 import Sim.Ship as Ship
+import Sim.Shock as Shock
 import Sim.Site as Site
 import Sim.SonarTransmitters as SonarTransmitters
 import Sim.Sound as Sound
@@ -107,7 +108,7 @@ encodeFields s =
         , ( "hull", s.hull )
         , ( "outerHull", s.outerHull )
         , ( "flood", s.flood )
-        , ( "shock", s.shock )
+        , ( "shock", Shock.seconds s.shock )
         , ( "fuel", s.fuel )
         , ( "fuelLeak", s.fuelLeak )
         , ( "fuelFire", s.fuelFire )

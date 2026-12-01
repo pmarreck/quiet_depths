@@ -15,6 +15,7 @@ import Sim.FleetTheater as Theater
 import Sim.FleetVolleys as Volleys exposing (Volley)
 import Sim.Math as M
 import Sim.Ship exposing (Pursuit(..), Ship)
+import Sim.Shock as Shock
 
 
 launchWatchSeconds : Float
@@ -66,7 +67,7 @@ type alias CrewWatch w b c t p a =
         , aircraft : List (Aircraft a)
         , silent : Bool
         , alert : Float
-        , shock : Float
+        , shock : Shock.Shock
         , flood : Float
         , pressureAlarm : Int
         , gunLoudUntil : Maybe Float
@@ -90,7 +91,7 @@ crewOnAlert actionStations s =
     in
     (actionStations && atActionStations s.mission)
         || hushed s
-        || (0 < s.shock)
+        || Shock.active s.shock
         || (0 < s.flood)
         || M.truthy (toFloat s.pressureAlarm)
         || gunLoud

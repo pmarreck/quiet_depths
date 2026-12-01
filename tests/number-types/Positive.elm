@@ -202,6 +202,10 @@ report =
         , ( "roots", E.list root [ 0, negate 0, 0.25, 1, 4, 9, 2.2250738585072014e-308, 5.0e-324, 1.0e308 ] )
         , ( "rejectedRoots", E.list (F.nonNegative >> (==) Nothing >> E.bool) [ -1, -2.2250738585072014e-308, -5.0e-324, 1.7976931348623157e308, -1.7976931348623157e308, 1 / 0, -1 / 0, 0 / 0 ] )
         , ( "scatter", E.list scatter (List.range 0 4095) )
+        , ( "arcsines"
+          , E.list (F.literal >> F.unit >> Maybe.map (F.arcsine >> F.value) >> maybeNumber)
+                [ -1.0000000000000002, -1, -0.5, negate 0, 0.5, 1, 1.0000000000000002 ]
+          )
         , ( "divisions"
           , E.list identity
                 [ division 6 2

@@ -33,6 +33,7 @@ const fixtures=join(project,'tests/number-types'),negative=[
  {file:'ForgedRoot.elm',title:'NAMING ERROR',words:['NonNegative']},
  {file:'UncheckedDivision.elm',title:'TYPE MISMATCH',words:['NonZero','Finite']},
  {file:'UnsettledDivision.elm',title:'TYPE MISMATCH',words:['Settled','Float']},
+ {file:'UncheckedArcsine.elm',title:'TYPE MISMATCH',words:['Unit','Finite']},
 ];
 assert.deepEqual(readdirSync(fixtures).sort(),['Positive.elm',...negative.map(r=>r.file)].sort(),'every compiler fixture must be checked');
 function compile(file){
@@ -67,6 +68,9 @@ assert.deepEqual(JSON.parse(JSON.stringify(report.divisions)),[{kind:'within',va
 assert.equal(report.roots.length,rootInputs.length);
 for(let i=0;i<rootInputs.length;i++)assert.ok(Object.is(report.roots[i],Math.sqrt(rootInputs[i])),'root boundary '+i);
 assert.deepEqual(JSON.parse(JSON.stringify(report.rejectedRoots)),Array(8).fill(true));
+const arcsines = [null, Math.asin(-1), Math.asin(-0.5), 0, Math.asin(0.5), Math.asin(1), null];
+assert.equal(report.arcsines.length, arcsines.length);
+for (const [i, expected] of arcsines.entries()) assert.ok(Object.is(report.arcsines[i], expected), 'arcsine boundary ' + i);
 assert.equal(report.scatter.length,4096);
 for(let i=0;i<report.scatter.length;i++){
  const row=report.scatter[i];assert.equal(row.id,i);

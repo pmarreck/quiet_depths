@@ -30,6 +30,7 @@ import Sim.PowerPlant exposing (DieselMode, EngineMode)
 import Sim.Recon exposing (Recon)
 import Sim.ReplayEvents as Replay
 import Sim.Ship exposing (Ship)
+import Sim.Shock as Shock
 import Sim.Site exposing (Site)
 import Sim.SonarTransmitters exposing (Transmitters)
 import Sim.Sound exposing (Sound)
@@ -76,7 +77,7 @@ type alias World =
     , hull : Float
     , outerHull : Float
     , flood : Float
-    , shock : Float
+    , shock : Shock.Shock
     , fuel : Float
     , fuelLeak : Float
     , fuelFire : Float

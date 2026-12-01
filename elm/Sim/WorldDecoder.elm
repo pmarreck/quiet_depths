@@ -24,6 +24,7 @@ import Sim.ReconSaves as ReconSaves
 import Sim.SaveCodec exposing (andMap)
 import Sim.SaveParts as SaveParts exposing (convoy, logKind)
 import Sim.Ship as Ship
+import Sim.Shock as Shock
 import Sim.Site as Site
 import Sim.SonarTransmitters as SonarTransmitters
 import Sim.Sound as Sound
@@ -159,7 +160,7 @@ decoder =
                                 |> andMap (D.field "hull" D.float)
                                 |> andMap (D.field "outerHull" D.float)
                                 |> andMap (D.field "flood" D.float)
-                                |> andMap (D.field "shock" D.float)
+                                |> andMap (D.field "shock" Shock.decoder)
                                 |> andMap (D.field "fuel" D.float)
                                 |> andMap (D.field "fuelLeak" D.float)
                                 |> andMap (D.field "fuelFire" D.float)

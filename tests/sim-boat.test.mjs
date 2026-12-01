@@ -106,6 +106,9 @@ test('the Elm wake matches crossing geometry and keeps a growing, aging trail', 
   const expected = crossings.map(([b, s]) => wake.surfaceCrossing(b, s) ?? null);
   assert.ok(expected.filter(Boolean).length > 500 && expected.filter(e => !e).length > 500, 'the corpus finds and misses crossings');
   sameResults(await elm('surfaceWake.surfaceCrossing', crossings), expected);
+  const surfaced = {...still, depth: 0, pitch: 0, speed: 6};
+  assert.ok((await elm('surfaceWake.surfaceCrossing', [[surfaced, flat]]))[0]);
+  assert.deepEqual(await elm('surfaceWake.surfaceCrossing', [Infinity, -Infinity, NaN].map(speed => [{...surfaced, speed}, flat])), [null, null, null]);
   // A surfaced patrol recorded tick by tick, compared at every step.
   const s = createGame('recon', 9);
   Object.assign(s, {depth: 0, targetDepth: 0, speed: 9, targetSpeed: 17, engine: 'diesel', dieselMode: 'drive', ships: []});

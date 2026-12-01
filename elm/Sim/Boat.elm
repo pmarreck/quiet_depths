@@ -13,6 +13,7 @@ import Json.Encode as E
 import Sim.Drone as Drone exposing (Drone)
 import Sim.Equipment exposing (System(..))
 import Sim.PowerPlant as Plant exposing (DieselMode, EngineMode)
+import Sim.Shock as Shock
 
 
 type alias Systems =
@@ -136,7 +137,7 @@ type alias Boat =
     , hull : Float
     , outerHull : Float
     , flood : Float
-    , shock : Float
+    , shock : Shock.Shock
     , fuel : Float
     , fuelLeak : Float
     , fuelFire : Float
@@ -341,7 +342,7 @@ decoder now =
                     |> andMap (D.succeed hull)
                     |> andMap (D.field "outerHull" percent)
                     |> andMap (D.field "flood" finite)
-                    |> andMap (D.field "shock" finite)
+                    |> andMap (D.field "shock" Shock.decoder)
                     |> andMap (D.field "fuel" finite)
                     |> andMap (D.field "fuelLeak" (between 0 1))
                     |> andMap (D.field "fuelFire" (between 0 24))
@@ -433,7 +434,7 @@ encode b =
         , ( "hull", b.hull )
         , ( "outerHull", b.outerHull )
         , ( "flood", b.flood )
-        , ( "shock", b.shock )
+        , ( "shock", Shock.seconds b.shock )
         , ( "fuel", b.fuel )
         , ( "fuelLeak", b.fuelLeak )
         , ( "fuelFire", b.fuelFire )

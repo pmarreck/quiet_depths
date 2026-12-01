@@ -28,6 +28,7 @@ telegram names. The checks a saved telegram, copy or fix must pass are in
 
 import Bitwise
 import Dict exposing (Dict)
+import Sim.LampBearingGeometry as BearingGeometry
 import Sim.Math as M
 import Sim.SurfaceMotion exposing (hash01)
 
@@ -374,29 +375,11 @@ matchingBearing pin observer time contacts =
                 matches c =
                     case ( c.passiveAt, c.passiveBearing ) of
                         ( Just at, Just passiveBearing ) ->
-                            let
-                                dx : Float
-                                dx =
-                                    p.x - Maybe.withDefault observer.x c.passiveX
-
-                                dy : Float
-                                dy =
-                                    p.y - Maybe.withDefault observer.y c.passiveY
-
-                                range : Float
-                                range =
-                                    M.hypot2 dx dy
-                            in
-                            if c.side == Just "friendly" || c.identified && c.kind /= Just "sub" || time - at > 18 || range <= radius then
-                                False
-
-                            else
-                                let
-                                    halfWidth : Float
-                                    halfWidth =
-                                        asin (radius / range) * 180 / pi + 4
-                                in
-                                M.abs (M.remainder (passiveBearing - atan2 dx dy * 180 / pi + 540) 360 - 180) <= halfWidth
+                            not (c.side == Just "friendly" || c.identified && c.kind /= Just "sub" || time - at > 18)
+                                && BearingGeometry.withinRegion radius
+                                    (p.x - Maybe.withDefault observer.x c.passiveX)
+                                    (p.y - Maybe.withDefault observer.y c.passiveY)
+                                    passiveBearing
 
                         _ ->
                             False
