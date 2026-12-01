@@ -10,6 +10,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Playtest fixes (owner feedback 2026-11-27)
 
+- [ ] Fix torpedo-follow camera saves that the station importer rejects, preserve legacy close-camera imports and reset transient follow state when changing patrols (context: docs/plan_context/simulation-to-elm.md, "Strict browser entry and station controllers").
+
 
 
 ## Elm migration
@@ -32,7 +34,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 - [x] Read patrol reports, credited sinkings and fleet survivors from worker snapshots; preserve 900 independent worlds, 3,540 reports, 15 errors, 973 fleet answers, persistence and saved types, accept three preapproved linear baselines, and pass 961 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Patrol reports and sinking credits from the worker"; done 2026-12-01 03:31 EST; commit 74d2989).
 
-- [x] Read patrol notice facts from worker snapshots; preserve 2,946 independent context answers, held report expiry, notice types and behavior assertions, accept three preapproved linear baselines, and pass 950 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Patrol notice facts from the worker"; done 2026-12-01 02:58 EST; commit bb612e5).
 
 
 
@@ -70,8 +71,7 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 		- [ ] Page readings from the worker: remove the page's calls into simulation rules; extraction, weapon, ROV launch/status, operation, pressure, reconnaissance, mission-objective, bow-tube, lamp, periscope-wash, weather, disciplinary, repair-alert, camera-feed, offline-station, equipment-condition, detection/watch, crew-alert, audio-eligibility, sonar-transmission, patrol-notice, patrol-report, chart/contact and power-plant readings now use worker snapshots, checked against captured TypeScript answers (context: docs/plan_context/simulation-to-elm.md, "Extraction readings from the worker").
 		- [ ] Finish deleting unused TypeScript rules and their original comparison tests as page readings move; the patrol engine and adapter fallback are removed. Delete the rest of the TypeScript simulation, the adapter's TypeScript mode and the dual-change rule; the owner's playtest recording joins the corpus first if they kept one.
 		- [ ] Deterministic math functions for the simulation, so every engine plays a seed identically: core_math_wasm assessment found correct browser-worker f64 batching but no game-sized single-CPU speedup and incomplete f64 transcendental coverage; revisit when kernels or a measured larger batch justify integration, retaining the own-functions fallback and numeric-type sequencing (owner, 2026-12-01) (context: docs/plan_context/core-math-wasm.md; docs/plan_context/numerics.md, "What math functions of our own would cost").
-- [ ] Migrate app.js, the last first-party browser script, to strict TypeScript as its UI moves to Elm; its replay frames must then satisfy the scene's World parameter, which today they meet only at run time (context: docs/plan_context/simulation-to-elm.md, "app.js to strict TypeScript, in stages").
-	- [ ] Finish the strict entry and separate startup/actions into modules; DOM boundaries and constructor/save callbacks are now checked and typed. panel orchestration, gun/torpedo selection, animation and replay pictures are now strict TypeScript. View, station-tool, sonar, mobile and ROV builders are now strict TypeScript. The prerequisite scopeWashed, stationLamp, copyPercent, environmentAt and objectiveState readings now arrive in worker replies; continue their page assembly under answer A.
+- [x] Migrate the final browser entry, command controller and Elm view setup to strict TypeScript, preserve original commands/messages through actual wiring, reject stale-state and omission controls, retain existing assertions and pass 991 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Strict browser entry and station controllers"; done 2026-12-01 06:34 EST; commit 64ad920).
 
 
 ## Optional follow-ups, independent of the Elm migration
