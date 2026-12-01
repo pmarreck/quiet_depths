@@ -1,4 +1,4 @@
-import {createGame,step,save,restore,freshShip} from './elm-sim.mjs';
+import {call,createGame,step,save,restore,freshShip} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {updateHostileTrack}=elmModules.hostileTracks;
 const {keelLimit}=elmModules.hullContacts;
@@ -35,6 +35,14 @@ test('the seabed wears the outer hull only while the sub moves along it',()=>{
  assert.equal(seabedWear(-3,1),seabedWear(3,1),'astern scrapes as well');
  assert.equal(seabedWear(3,2),2*seabedWear(3,1));
  assert.ok(seabedWear(3,60)<20,'wear accumulates slowly');
+});
+
+test('a shoal nudge checks its inputs before moving the hull', () => {
+ const position={x:-3867.650032043457,y:4551.77232157439};
+ const moved=call('hullContacts.pushOffShoal',position,6.75,0);
+ const distance=Math.hypot(moved.x-position.x,moved.y-position.y);
+ assert.ok(0<distance&&distance<=30,'fixture has a real slope and moves at most 30 m');
+ assert.deepEqual(call('hullContacts.pushOffShoal',position,NaN,0),position);
 });
 
 test('a stopped sub on the bottom is much harder to hear or find with a sweep',()=>{

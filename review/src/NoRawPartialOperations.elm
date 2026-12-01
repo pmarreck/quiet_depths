@@ -38,6 +38,7 @@ context =
 converted : List ModuleName
 converted =
     [ [ "Sim", "CombatGeometry" ]
+    , [ "Sim", "HullGeometry" ]
     , [ "Sim", "HunterReports" ]
     , [ "Sim", "LampBearingGeometry" ]
     , [ "Sim", "SavedNumbers" ]

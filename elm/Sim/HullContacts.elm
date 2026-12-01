@@ -12,7 +12,7 @@ import Array
 import Dict
 import Sim.Carrier as Carrier
 import Sim.Equipment as Equipment
-import Sim.HullGeometry exposing (Body, Contact, hullContact, is, keelLimit, nan, orZero, pushOffShoal, weight)
+import Sim.HullGeometry exposing (Body, Contact, hullContact, is, keelLimit, orZero, pushOffShoal, weight)
 import Sim.HullTraffic exposing (Hurt, Role(..), Traffic, Work, bodyOf, roleKey, shipBody, store)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
@@ -20,6 +20,13 @@ import Sim.PatrolReports as Reports
 import Sim.Periscope as Periscope
 import Sim.Ship exposing (Ship)
 import Sim.Vessel exposing (Kind(..), SurfaceShip(..))
+
+
+{-| Legacy missing ship values still follow the traffic rules for NaN.
+-}
+nan : Float
+nan =
+    0 / 0
 
 
 resolvePair : Hurt t c r -> Role -> Role -> Work t c r -> Work t c r

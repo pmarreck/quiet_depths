@@ -1,4 +1,4 @@
-module Sim.HullGeometry exposing (Body, Contact, hullContact, is, keelLimit, nan, orZero, pushOffShoal, weight)
+module Sim.HullGeometry exposing (Body, Contact, hullContact, is, keelLimit, orZero, pushOffShoal, weight)
 
 {-| The shapes hulls collide as: rounded hulls and a separate sail, where two
 meet deepest, how readily each gives way, the seabed under a keel, and the
@@ -7,6 +7,7 @@ nudge off a shoal. Part of the TypeScript's hull-contacts.ts.
 
 import Sim.Carrier exposing (carrierSize)
 import Sim.Coast as Coast exposing (Coastline)
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.SurfaceMotion exposing (Offset, Point, boatPoint)
@@ -42,14 +43,9 @@ type alias Part =
     { a : Point, b : Point, r : Float }
 
 
-nan : Float
-nan =
-    0 / 0
-
-
 pointOn : Body -> Offset -> Point
 pointOn body =
-    boatPoint { x = body.x, y = body.y, heading = body.heading, depth = Maybe.withDefault nan body.depth, pitch = Maybe.withDefault nan body.pitch, roll = Maybe.withDefault nan body.roll }
+    boatPoint { x = body.x, y = body.y, heading = body.heading, depth = Maybe.withDefault 0 body.depth, pitch = orZero body.pitch, roll = orZero body.roll }
 
 
 along : Float -> Offset
@@ -122,21 +118,27 @@ dot a b =
     a.x * b.x + a.y * b.y + a.z * b.z
 
 
-closestContact : Part -> Part -> Float -> Maybe Contact
-closestContact a b heading =
+quotient : F.NonZero -> Float -> Maybe Float
+quotient denominator numerator =
+    case F.divide numerator denominator of
+        F.Within value ->
+            Just (F.value value)
+
+        _ ->
+            Nothing
+
+
+ratio : Float -> Float -> Maybe Float
+ratio numerator denominator =
+    F.divisor denominator |> Maybe.andThen (\checked -> quotient checked numerator)
+
+
+{-| The closest segment parameters, clamped to the two hull parts. Parallel
+parts use the first endpoint to seed the projection.
+-}
+closestParameters : V3 -> V3 -> V3 -> Maybe ( Float, Float )
+closestParameters u v w =
     let
-        u : V3
-        u =
-            vector a.b a.a
-
-        v : V3
-        v =
-            vector b.b b.a
-
-        w : V3
-        w =
-            vector a.a b.a
-
         uu : Float
         uu =
             dot u u
@@ -161,68 +163,102 @@ closestContact a b heading =
         det =
             uu * vv - uv * uv
 
-        t0 : Float
-        t0 =
+        start : Maybe Float
+        start =
             if det > 1.0e-8 then
-                M.clamp 0 1 ((uv * vw - vv * uw) / det)
+                ratio (uv * vw - vv * uw) det |> Maybe.map (M.clamp 0 1)
 
             else
-                0
+                Just 0
+    in
+    start
+        |> Maybe.andThen (\t0 -> ratio (uv * t0 + vw) vv)
+        |> Maybe.map (M.clamp 0 1)
+        |> Maybe.andThen
+            (\k ->
+                ratio (uv * k - uw) uu
+                    |> Maybe.map (\t -> ( M.clamp 0 1 t, k ))
+            )
 
-        k : Float
-        k =
-            M.clamp 0 1 ((uv * t0 + vw) / vv)
 
-        t : Float
-        t =
-            M.clamp 0 1 ((uv * k - uw) / uu)
+unitDirection : Float -> V3 -> Maybe V3
+unitDirection distance delta =
+    if M.isZero distance then
+        Just { x = 0, y = 0, z = 0 }
 
-        dx : Float
-        dx =
-            w.x + t * u.x - k * v.x
+    else
+        F.divisor distance
+            |> Maybe.andThen
+                (\checked ->
+                    Maybe.map3 V3
+                        (quotient checked delta.x)
+                        (quotient checked delta.y)
+                        (quotient checked delta.z)
+                )
 
-        dy : Float
-        dy =
-            w.y + t * u.y - k * v.y
 
-        dz : Float
-        dz =
-            w.z + t * u.z - k * v.z
-
-        d : Float
-        d =
-            M.hypot3 dx dy dz
+contactAt : Float -> Float -> Float -> Point -> V3 -> Maybe Contact
+contactAt radius reach heading center delta =
+    let
+        distance : Float
+        distance =
+            M.hypot3 delta.x delta.y delta.z
 
         overlap : Float
         overlap =
-            a.r + b.r - d
-
-        toward : Float -> Float
-        toward n =
-            if M.truthy d then
-                n / d
-
-            else
-                0
+            reach - distance
     in
     if overlap <= 0 then
         Nothing
 
     else
-        let
-            lateralGap : Float
-            lateralGap =
-                sqrt (M.max 0 ((a.r + b.r) ^ 2 - dz * dz)) - M.hypot2 dx dy
+        Maybe.map2
+            (\normal lateral ->
+                let
+                    direction : V3
+                    direction =
+                        if distance > 1.0e-4 then
+                            normal
 
-            point : Point
-            point =
-                { x = a.a.x + t * u.x - toward dx * a.r, y = a.a.y + t * u.y - toward dy * a.r, depth = a.a.depth + t * u.z - toward dz * a.r }
-        in
-        if d > 1.0e-4 then
-            Just { point = point, nx = dx / d, ny = dy / d, nd = dz / d, overlap = overlap, lateralGap = lateralGap }
+                        else
+                            { x = cos (Mechanics.rad heading), y = negate (sin (Mechanics.rad heading)), z = 0 }
+                in
+                { point = { x = center.x - normal.x * radius, y = center.y - normal.y * radius, depth = center.depth - normal.z * radius }
+                , nx = direction.x
+                , ny = direction.y
+                , nd = direction.z
+                , overlap = overlap
+                , lateralGap = F.value (F.squareRoot lateral) - M.hypot2 delta.x delta.y
+                }
+            )
+            (unitDirection distance delta)
+            (F.nonNegative (M.max 0 (reach * reach - delta.z * delta.z)))
 
-        else
-            Just { point = point, nx = cos (Mechanics.rad heading), ny = negate (sin (Mechanics.rad heading)), nd = 0, overlap = overlap, lateralGap = lateralGap }
+
+closestContact : Part -> Part -> Float -> Maybe Contact
+closestContact a b heading =
+    let
+        u : V3
+        u =
+            vector a.b a.a
+
+        v : V3
+        v =
+            vector b.b b.a
+
+        w : V3
+        w =
+            vector a.a b.a
+    in
+    closestParameters u v w
+        |> Maybe.andThen
+            (\( t, k ) ->
+                contactAt a.r
+                    (a.r + b.r)
+                    heading
+                    { x = a.a.x + t * u.x, y = a.a.y + t * u.y, depth = a.a.depth + t * u.z }
+                    { x = w.x + t * u.x - k * v.x, y = w.y + t * u.y - k * v.y, z = w.z + t * u.z - k * v.z }
+            )
 
 
 {-| The deepest meeting of two hulls, if they touch.
@@ -332,7 +368,7 @@ keelLimit body chart =
             in
             Coast.chartDepth chart pose.x pose.y - draft + forward * sin (orZero body.pitch)
     in
-    List.foldl (\forward lowest -> M.min lowest (floorAt forward)) (1 / 0) [ negate half, 0, half ]
+    M.min (M.min (floorAt (negate half)) (floorAt 0)) (floorAt half)
 
 
 orZero : Maybe Float -> Float
@@ -360,11 +396,11 @@ pushOffShoal body overlap chart =
 
         dx : Float
         dx =
-            (bottom (body.x + 1) body.y - bottom (body.x - 1) body.y) / 2
+            (bottom (body.x + 1) body.y - bottom (body.x - 1) body.y) * 0.5
 
         dy : Float
         dy =
-            (bottom body.x (body.y + 1) - bottom body.x (body.y - 1)) / 2
+            (bottom body.x (body.y + 1) - bottom body.x (body.y - 1)) * 0.5
 
         slope : Float
         slope =
@@ -375,8 +411,17 @@ pushOffShoal body overlap chart =
 
     else
         let
-            scale : Float
+            scale : Maybe Float
             scale =
-                M.min ((overlap + 0.01) / slope) (30 / sqrt slope)
+                Maybe.map2 M.min
+                    (ratio (overlap + 0.01) slope)
+                    (F.nonNegative slope
+                        |> Maybe.andThen (\checked -> ratio 30 (F.value (F.squareRoot checked)))
+                    )
         in
-        { body | x = body.x + dx * scale, y = body.y + dy * scale }
+        case scale of
+            Just amount ->
+                { body | x = body.x + dx * amount, y = body.y + dy * amount }
+
+            Nothing ->
+                body
