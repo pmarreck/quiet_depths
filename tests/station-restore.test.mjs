@@ -29,7 +29,7 @@ test('station restore rejects coerced names before a malformed imported setting 
 
 test('station restore retains numeric, duplicate sheet, paper and camera rejection',()=>{
  const cases=[v=>v.rate=2,v=>v.paused=0,v=>v.chart.zoom=129,v=>v.chart.x=Infinity,v=>v.zooms.scope=5,
- v=>v.sonarRange='6000',v=>v.orbit={yaw:0,pitch:0,distance:36},v=>v.view='orbit',v=>v.chart.reconArea={},v=>v.papers=[{}],
+ v=>v.sonarRange='6000',v=>v.orbit={yaw:0,pitch:0,distance:7.999},v=>v.view='orbit',v=>v.chart.reconArea={},v=>v.papers=[{}],
  v=>v.papers=Array(2).fill(new ImagerPaper('scribbler','survey',plates).snapshot())];
  for(const change of cases){const v=station();change(v);assert.throws(()=>checkStation(v,decode),/Invalid/);}
 });

@@ -1,3 +1,4 @@
+import {orbitLimits} from './orbit-settings.ts';
 import {readingsOf} from './worker-readings.ts';
 import {clamp, rad} from './mechanics.ts';
 import type {World} from './patrol-world.ts';
@@ -80,7 +81,7 @@ export const initialOrbit = (boat: {heading: number}) => ({yaw: rad(boat.heading
 export const orbitVerticalFov = (aspect: number) => 2 * Math.atan(Math.tan(rad(28)) / Math.min(1, aspect)) / rad(1);
 export const orbitDrag = (orbit: {yaw: number; pitch: number}, dx: number, dy: number) => {
   orbit.yaw = (orbit.yaw + dx * .008) % (2 * Math.PI);
-  orbit.pitch = clamp(orbit.pitch + dy * .008, -1.28, 1.28);
+  orbit.pitch = clamp(orbit.pitch + dy * .008, -orbitLimits.pitch, orbitLimits.pitch);
 };
 
 // Explicit yaw/pitch/roll order preserves a world-up horizon through all azimuths.

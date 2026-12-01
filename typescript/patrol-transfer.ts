@@ -1,3 +1,4 @@
+import {orbitLimits} from './orbit-settings.ts';
 // Versioned plain JSON. The patrol decoder is shared with the normal Continue path.
 import {missions} from './mission-catalog.ts';
 import {captainName,captainPreference,outcomePrefix,validOutcome} from './captain.ts';
@@ -101,7 +102,7 @@ export function checkStation(v:unknown,readPaper:(sheet:unknown)=>unknown):asser
     !object(v.profiles)||typeof v.profiles.scribbler!=='string'||!['survey','detail'].includes(v.profiles.scribbler)||typeof v.profiles.painter!=='string'||!['survey','detail'].includes(v.profiles.painter)||
     !Array.isArray(v.papers)||v.papers.length>4)return bad('station settings');
   const orbit=v.orbit;
-  if(v.view==='orbit'&&!orbit||orbit!==null&&(!object(orbit)||!Number.isFinite(orbit.yaw)||!within(orbit.pitch,-1.28,1.28)||!within(orbit.distance,37,120)))bad('orbit camera');
+  if(v.view==='orbit'&&!orbit||orbit!==null&&(!object(orbit)||!Number.isFinite(orbit.yaw)||!within(orbit.pitch,-orbitLimits.pitch,orbitLimits.pitch)||!within(orbit.distance,orbitLimits.followingMinimum,orbitLimits.maximum)))bad('orbit camera');
   const area=v.chart.reconArea;
   if(area!==null&&(!object(area)||![area.x,area.y,area.size].every(Number.isFinite)))bad('chart area');
   const keys=new Set();

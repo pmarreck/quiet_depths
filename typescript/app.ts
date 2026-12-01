@@ -1,3 +1,4 @@
+import {orbitLimits,stationOrbit} from './orbit-settings.ts';
 import {pageElement as $} from './page-dom.ts';
 import {pageControls} from './page-controls.ts';
 import {pageActions} from './page-actions.ts';
@@ -172,8 +173,8 @@ function followDigit(digit:number){
  follow={follow:target,last:null,lostAt:null};updateUI();
 }
 // A torpedo is small, so following one allows a much closer camera than the sub.
-const orbitMinimum=()=>follow.follow===null?37:8;
-function zoomOrbit(factor:number){if(!orbit)return;orbit.distance=clamp(orbit.distance*factor,orbitMinimum(),120);}
+const orbitMinimum=()=>follow.follow===null?orbitLimits.minimum:orbitLimits.followingMinimum;
+function zoomOrbit(factor:number){if(!orbit)return;orbit.distance=clamp(orbit.distance*factor,orbitMinimum(),orbitLimits.maximum);}
 function renderServiceRecord(){
  try{status.service=serviceRecordText(serviceRecord(localStorage));sendStatus();}catch{}
  renderCaptainRecords();
@@ -244,7 +245,7 @@ async function start(setup:MissionPicker_Setup|null=null,snapshot:PagePatrol|nul
  }
  if(state!==previousPatrol||!patrolStarted){
   for(const mode of instruments)selectedProfiles[mode]=state.imagers[mode]??'survey';
-  orbit=null;lossSoundPlayed=false;extractionArmed=true;
+  orbit=null;follow=NO_FOLLOW;lossSoundPlayed=false;extractionArmed=true;
   recorder=scene&&state.difficulty.instantReplay?new ReplayRecorder(state):null;
  }
  loop.resetPatrolClock(state.time);patrolStarted=true;document.body.classList.remove('standby');
@@ -404,7 +405,7 @@ function reusePatrol(){
  reportCurrent('Original setup selected. Choose Begin Mission to replay.');
 }
 function stationSnapshot(){
- return {view,previousView,zooms:{...zooms,[view]:zoom},rate,paused,sound:sound.on,selected,chart:{...chart},orbit:orbit&&{...orbit},
+ return {view,previousView,zooms:{...zooms,[view]:zoom},rate,paused,sound:sound.on,selected,chart:{...chart},orbit:stationOrbit(orbit),
   instrument,sonarRange,profiles:{...selectedProfiles},papers:paperPatrol===state?Array.from(imagerPapers.values(),p=>p.snapshot()):[]};
 }
 function validateStation(data:unknown):asserts data is Station {checkStation(data,sheet=>ImagerPaper.fromSnapshot(sheet,wreckPlates));}
@@ -413,7 +414,7 @@ function applyStation(data:unknown){
  paperPatrol=state;imagerPapers.clear();
  for(const sheet of data.papers){const paper=ImagerPaper.fromSnapshot(sheet,wreckPlates);imagerPapers.set(paper.mode+'-'+paper.profile,paper);}
  Object.assign(selectedProfiles,data.profiles);instrument=data.instrument;sonarPanel.ports.restoreSonarTab.send(instrument);
- sonarRange=data.sonarRange;chart=data.chart;orbit=data.orbit;previousView=data.previousView;selected=data.selected;
+ sonarRange=data.sonarRange;chart=data.chart;orbit=stationOrbit(data.orbit);previousView=data.previousView;selected=data.selected;
  const station=!scene&&['scope','tower','gun','orbit','drone'].includes(data.view)?'sonar':data.view;
  setView(station);Object.assign(zooms,data.zooms);zoom=zooms[view]||1;setRate(data.rate);setPaused(data.paused);
  if(sound.on!==data.sound){sound.toggle();renderSound();}
