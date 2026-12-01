@@ -12,6 +12,7 @@ import {canIssue,applyHelmKeys,feedActive,wrapHeading,scopeBearing} from './cont
 import {followFocus,type FollowState} from './torpedo-cam.ts';
 import {drawSonar,drawScope,drawGun,drawChart,drawHydrophones} from './page-canvas.ts';
 import {distance} from './mechanics.ts';
+import {electricalStatus} from './worker-readings.ts';
 export interface FrameNodes {briefing:HTMLDialogElement;viewport:HTMLElement;world:HTMLCanvasElement;'scope-overlay':HTMLCanvasElement;tactical:HTMLCanvasElement;hydrophones:HTMLElement;'hydrophone-trace':HTMLCanvasElement;'mini-sonar':HTMLCanvasElement}
 export interface PageFrame {
  readonly state:World;readonly patrolStarted:boolean;readonly scene:OceanScene|null;readonly replay:ReplayPlayback|null;
@@ -25,7 +26,7 @@ export interface PageFrame {
 }
 export type StepReadings=ReturnType<typeof stepReadings>;
 // Compare against values from just before a reply mutates the patrol in place.
-export function stepReadings(s:World){return {watch:{...s.watchWarnings},pressure:s.pressureAlarm,event:s.events[0],alert:s.alert,outsidePickup:distance(s,s.home)>=400,rescued:s.operation?.rescued||0,holding:s.operation?.holding,route:!!s.route};}
+export function stepReadings(s:World){return {watch:{...s.watchWarnings},electrical:electricalStatus(s),pressure:s.pressureAlarm,event:s.events[0],alert:s.alert,outsidePickup:distance(s,s.home)>=400,rescued:s.operation?.rescued||0,holding:s.operation?.holding,route:!!s.route};}
 export function pageLoop(page:PageFrame){
  const $=<K extends keyof FrameNodes>(id:K)=>page.nodes[id];
  let last=performance.now(),lastUI=0,lastSave=0,frameRequest:number|null=null,renderClock=0,presentationSeconds=0;
@@ -53,7 +54,7 @@ function frame(now:number){
    const patrol=page.state,dt=unsteppedTime;let sampleTime=page.state.time,prior:StepReadings|null=null;unsteppedTime=0;stepping=true;
    stepInFlight=step(patrol,dt,{timeRate:page.rate,lampInView:page.scene?.lampView===page.view?page.scene.lampSource:null,beforeTicks:s=>{prior=stepReadings(s);},afterTick:s=>{
     const quality=equipmentOutput(s,'sonar');
-    if(quality>0)for(const mode of instruments){
+    if(quality>0&&!electricalStatus(s).blackout)for(const mode of instruments){
      const profile=s.imagers[mode];if(profile)page.currentPaper(mode,profile).advance(s,s.time-sampleTime,quality);
     }
     sampleTime=s.time;

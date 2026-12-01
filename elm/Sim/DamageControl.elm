@@ -5,10 +5,11 @@ fires, flooding and its alarm, and repairs to the hull and every system.
 -}
 
 import Sim.Boat as Boat
+import Sim.Electrical as Electrical
 import Sim.Equipment as Equipment exposing (System(..))
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
-import Sim.PowerPlant as Plant exposing (DieselMode, EngineMode)
+import Sim.PowerPlant exposing (DieselMode, EngineMode)
 import Sim.ReplayEvents as Replay
 import Sim.Status as Status
 import Sim.Systems as Systems exposing (World)
@@ -36,6 +37,7 @@ type alias Moving w =
             , gunLoudUntil : Maybe Float
             , oxygen : Float
             , unpoweredSince : Maybe Float
+            , electricalFault : Maybe Float
             , repair : Float
             , floodAlarm : Bool
             , collisionCooldown : Float
@@ -79,11 +81,15 @@ crewWork dt diesel start =
 
         idle : Moving w
         idle =
-            if M.isZero crew || (not diesel && not (M.truthy (Plant.batteryOutput airless))) then
+            if M.isZero crew || (not powered && airless.electricalFault == Nothing) then
                 { airless | repair = 0 }
 
             else
                 airless
+
+        powered : Bool
+        powered =
+            Electrical.online airless
 
         burning : Moving w
         burning =
@@ -96,7 +102,10 @@ crewWork dt diesel start =
         rate : Float
         rate =
             burning.flood
-                - (if working then
+                - (if not powered then
+                    0
+
+                   else if working then
                     5
 
                    else
@@ -126,8 +135,11 @@ crewWork dt diesel start =
 
         repaired : Moving w
         repaired =
-            if working then
+            if working && powered then
                 repairs dt diesel crew quieted
+
+            else if working then
+                restoreBus dt crew quieted
 
             else
                 quieted
@@ -149,6 +161,23 @@ crewWork dt diesel start =
                 soaked
     in
     { ended | collisionCooldown = M.max 0 (ended.collisionCooldown - dt) }
+
+
+restoreBus : Float -> Float -> Moving w -> Moving w
+restoreBus dt crew s =
+    case s.electricalFault of
+        Just left ->
+            { s
+                | electricalFault =
+                    if left <= dt * crew then
+                        Nothing
+
+                    else
+                        Just (left - dt * crew)
+            }
+
+        Nothing ->
+            s
 
 
 repairs : Float -> Bool -> Float -> Moving w -> Moving w

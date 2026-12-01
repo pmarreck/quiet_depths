@@ -10,6 +10,7 @@ import Sim.Drone exposing (Drone, Limits, Mode(..))
 import Sim.DroneCollisions exposing (collide, obstacles, seabed)
 import Sim.DroneOrders as Orders exposing (Flying, dronePosition, setDrone)
 import Sim.DroneReturn exposing (returnOrder)
+import Sim.Electrical as Electrical
 import Sim.Equipment as Equipment
 import Sim.HullGeometry as Geometry
 import Sim.Math as M
@@ -41,6 +42,13 @@ updateDrone dt diesel start =
         Lost ->
             s
 
+        Remote ->
+            if Electrical.online s then
+                outside dt s
+
+            else
+                outside dt (setDrone { cooled | targetSpeed = 0, targetDepth = cooled.depth, targetHeading = cooled.heading, nosePitch = Nothing } s)
+
         _ ->
             outside dt s
 
@@ -58,7 +66,7 @@ stowed dt diesel s =
 
         charged : Flying w
         charged =
-            if diesel || s.battery > 1 && M.truthy (Plant.batteryOutput s) then
+            if s.electricalFault == Nothing && (diesel || s.battery > 1 && M.truthy (Plant.batteryOutput s)) then
                 let
                     charge : Float
                     charge =

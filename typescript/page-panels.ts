@@ -34,6 +34,7 @@ import {sonarToolsReading,mobileVitalsReading,rovReading,mobileHelmReading} from
 import {periscopeReading,chartToolsReading,subActionsReading,gunToolsReading} from './station-tools-readings.ts';
 import {viewHeaderReading,viewHintsReading,shipClock,watchReading} from './view-readings.ts';
 import {lossPresentation} from './loss.ts';
+import {electricalStatus} from './worker-readings.ts';
 type PanelWorld=PagePatrol;
 type View<N extends keyof ElmRegistry>=ReturnType<ElmRegistry[N]['init']>;
 type Command={enabled():boolean};
@@ -107,6 +108,11 @@ function updatePatrolLog(events:World['events']){
 function updateUI(){
  if(!page.patrolStarted||page.replay)return;
  const s=page.state,env=environmentAt(s),m=MISSIONS.find(m=>m.id===s.mission),extract=s.phase==='extract',pickup=(extract||['intercept','seek-and-destroy','big-kahuna'].includes(s.mission))&&distance(s,s.home)<400,objective=objectiveState(s);
+ const power=electricalStatus(s),blackout=power.blackout;
+ document.body.classList.toggle('blackout',blackout);
+ $('emergency-controls').hidden=!blackout||s.status!=='patrol';
+ $('repair-electrical').hidden=!power.repairable;
+ for(const id of ['blow-ballast','start-emergency-diesel','repair-electrical'])$(id).toggleAttribute('disabled',!canIssue(s,page.context()));
  if(!m)throw new Error('The patrol has no mission in the catalog');
  if(page.view==='scope'&&s.systems.periscope===0)page.view='tower';
  page.status.pause=pauseReading(page.paused,page.shortcuts.label('Escape'));
@@ -148,10 +154,10 @@ function updateUI(){
   const reading=periscopeReading(s,{view:page.view,zoom:page.zoom,tower,active,mastKey:page.shortcuts.label('KeyP'),photoKey:page.shortcuts.label('KeyF'),alignEnabled:able(page.periscopeOrders.center),mastEnabled:able(page.periscopeOrders.mast),photoEnabled:able(page.periscopeOrders.photo),zoomInEnabled:able(page.periscopeOrders.zoomIn),zoomOutEnabled:able(page.periscopeOrders.zoomOut)});
   for(const tools of page.periscopeTools)tools.ports.periscopeReading.send(reading);}
  page.gunTools.ports.gunToolsReading.send(gunToolsReading(s,{gun,active,fireKey:page.shortcuts.label('KeyJ'),canIssue:canIssue(s,page.context()),held:page.keys.has('KeyJ'),aimEnabled:canIssue(s,page.context())&&page.gunToolOrders.aim.enabled()}));
- const batteryAlert=s.watchWarnings.battery===2,alertOn=batteryAlert||s.pressureAlarm>0||seriousRepairs(s)||threats(s).length>0;
+ const batteryAlert=power.critical,alertOn=!blackout&&(batteryAlert||s.pressureAlarm>0||seriousRepairs(s)||threats(s).length>0);
  page.redBeacon.ports.beaconReading.send({lit:alertOn,label:batteryAlert?'Red alert · Critical battery':alertOn?'Red alert':'Red alert off'});
- updateTicker(patrolNotices(s,optical&&active,page.sound.on,page.view,page.rate,page.paused));
- $('hydrophones').hidden=page.view!=='sonar'||page.instrument!=='bearings'||!equipmentOutput(s,'sonar');
+ updateTicker(blackout?[]:patrolNotices(s,optical&&active,page.sound.on,page.view,page.rate,page.paused));
+ $('hydrophones').hidden=blackout||page.view!=='sonar'||page.instrument!=='bearings'||!equipmentOutput(s,'sonar');
  {const able=(command:Command)=>canIssue(s,page.context())&&command.enabled();
   page.chartTools.ports.chartToolsReading.send(chartToolsReading(s,{view:page.view,extract,clearEnabled:able(page.chartOrders.clear),homeEnabled:able(page.chartOrders.home),reconEnabled:able(page.chartOrders.recon)}));}
  const clock=shipClock(env.hour);

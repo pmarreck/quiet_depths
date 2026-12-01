@@ -118,3 +118,15 @@ body:is([data-station=scope],[data-station=tower],[data-station=gun],[data-stati
  .order-sheet{max-height:100%;overflow-y:auto;box-sizing:border-box}
 }
 .torpedo-cam{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.torpedo-cam[hidden]{display:none}#orbit-tools .torpedo-cam button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+#emergency-controls:not([hidden]){
+ position:fixed;z-index:96;inset:auto max(12px,env(safe-area-inset-right)) calc(52px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ display:flex;justify-content:center;flex-wrap:wrap;gap:6px;pointer-events:none;
+}
+#emergency-controls button{
+ min-height:44px;padding:8px 12px;border:1px solid #8c7551;background:#28231d;color:#f4d9aa;pointer-events:auto;
+}
+body.blackout .console{background:#060d10}
+body.blackout :is(.left-panel,.right-panel,.watch-strip,#mobile-vitals,.station-notices,#pressure-warning,#scope-overlay,.station-strip,#helm-status,#soundings,.helm-caption,.helm,#mobile-fixed-helm,.bottom-bar,.view-top,.sight-header,.view-bottom,#view-message,#sonar-tools,#sonar-navigation,#chart-tools,#drone-tools,#drone-instruments,#rov-steering-hint,#order-sheet,#photo-gallery,#toast,#gun-tools,#photo,#steer-scope,.top-coords,#drawer-backdrop){
+ visibility:hidden;
+}
+body.blackout #viewport[data-station=sonar] #tactical{visibility:hidden}

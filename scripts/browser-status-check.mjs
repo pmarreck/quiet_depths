@@ -69,6 +69,25 @@ show('mast key rebound', await eventually(status, s => assert.equal(s.message, '
 await page.send('Emulation.setDeviceMetricsOverride', {width: 393, height: 852, deviceScaleFactor: 3, mobile: true});
 show('phone resources', await eventually(status, s => assert.match(s.resources, /^FUEL \d+\/\d+% · BATTERY \d+\/\d+% · OXYGEN \d+% · BATTERY POWER · \d+\.\d kn available$/)));
 
+const blackoutSave = await page.evaluate(`(() => {
+ const s=JSON.parse(localStorage.getItem('quiet-depths-v1'));
+ Object.assign(s,{battery:0,fuel:30,engine:'electric',depth:0,targetDepth:0,speed:0,targetSpeed:0});
+ return JSON.stringify(s);
+})()`);
+await page.setStorage(site, {'quiet-depths-v1':blackoutSave});
+await page.load(url);
+await page.until("document.getElementById('briefing').open && !document.getElementById('resume').classList.contains('hidden')");
+await click('#resume');
+const electrical = () => page.evaluate(`(() => {
+ const $=id=>document.getElementById(id);
+ return {dark:document.body.classList.contains('blackout'),alarm:$('red-beacon').classList.contains('lit'),
+   manual:!$('emergency-controls').hidden,helm:getComputedStyle($('mobile-fixed-helm')).visibility,
+   sky:$('world').dataset.online};
+})()`);
+show('battery blackout',await eventually(electrical,r=>assert.deepEqual(r,{dark:true,alarm:false,manual:true,helm:'hidden',sky:'true'})));
+await click('#start-emergency-diesel');
+show('lights restored on diesel',await eventually(electrical,r=>assert.deepEqual(r,{dark:false,alarm:true,manual:false,helm:'visible',sky:'true'})));
+
 const said = heardSince(page.heard);
 console.log('console:', said);
 await page.close();

@@ -41,6 +41,7 @@ interface SimFields {
   imagers: Transmitters; soundBearings: {x: number; y: number; bearing: number; time: number; kind: string}[]; watchWarnings?: WatchWarnings;
   imagingTime?: number; shock: number; reconArchivedSequence: number; photoSequence: number; battle?: Battle;
   newYearWatch?: number; captain?: string; patrolId?: string; route: ({x: number; y: number; radius?: number}) | null;
+  electricalFault?: number; blackoutFix?: {x: number; y: number; time: number};
   noisemaker?: {x: number; y: number; depth: number; heading: number; speed: number; time: number};
 }
 type Slices = [

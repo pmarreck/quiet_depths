@@ -18,6 +18,7 @@ import {captureOptics,captureSatellite} from "./photo-capture.ts";
 import {reconStatus} from "./recon.ts";
 import {estimateAt} from "./track-estimates.ts";
 import {extractionPrompt,partialCredit} from "./early-end.ts";
+import {electricalStatus} from "./worker-readings.ts";
 import type {PagePatrol} from './page-patrol.ts';
 import type {PointerChart} from './page-pointer.ts';
 import type {SoundSystem} from './audio.ts';
@@ -146,6 +147,12 @@ const operationOrders={
 };
 // The sounds, notices and time compression changes a step's outcome calls for.
 function stepNotices(prior:StepReadings){
+ const power=electricalStatus(page.state);
+ if(power.blackout||power.critical&&!prior.electrical?.critical)page.setRate(1);
+ if(power.blackout){
+  const extraction=extractionPrompt(page.extractionArmed,page.state);page.extractionArmed=extraction.armed;if(extraction.ask)askEndMission();
+  return;
+ }
  if((prior.watch.battery!==undefined&&page.state.watchWarnings.battery>prior.watch.battery)||page.state.watchWarnings.bottom&&!prior.watch.bottom)page.sound.tone('caution');
  if(page.state.pressureAlarm>prior.pressure)page.setRate(1);
  if((page.state.operation?.rescued||0)>prior.rescued)page.sound.tone('photo');
@@ -174,6 +181,7 @@ function expose(p:Parameters<typeof recordExposure>[1]&{source:'scope'|'drone'})
  try{if(!page.scene)throw new Error('Camera unavailable');const r=page.vp.getBoundingClientRect();page.scene.resize(r.width,r.height);page.scene.render(page.state,p.source,page.zoom,page.state.time,undefined,page.loop.presentationSeconds);const photo=recordExposure(page.state,p,()=>captureOptics(page.scene,opticCondition(page.state,p.source==='scope'?'scope':'drone')));if(photo){page.persist();page.galleryKey='';page.toast('Photograph archived in Photos.');}else page.toast('Camera image unavailable. Exposure was not archived.');}catch(error){console.warn('Camera capture unavailable',error);page.toast('Camera capture failed. Try another exposure.');}
 }
 function captureEvidence(){
+ if(electricalStatus(page.state).blackout)return;
  const r=page.state.recon;if(!r||!page.scene||r.phase!=='complete'||!r.packet||page.state.reconArchivedSequence>=r.sequence||performance.now()<reconCaptureAttempt)return;
  const packet=r.packet;
  const existing=photoArchive(page.state).some(p=>p.reconId===packet.id&&p.seed===page.state.patrol.seed&&p.takenAt===packet.capturedAt);if(existing){page.state.reconArchivedSequence=r.sequence;return;}

@@ -103,6 +103,8 @@ clocks f0 =
             && absentOr "imagingTime" (\v -> 0 <= v && M.notLess (t + 0.001) v) f
             && absentOr "newYearWatch" (\v -> safeInteger v && 0 <= v) f
             && absentOr "unpoweredSince" (\v -> 0 <= v && M.notLess t v) f
+            && absentOr "electricalFault" (\v -> 0 < v && v <= 36) f
+            && (Dict.get "blackoutFix" f |> Maybe.map (D.decodeValue (D.map3 (\_ _ at -> 0 <= at && at <= t) (D.field "x" finite) (D.field "y" finite) (D.field "time" finite)) >> Result.withDefault False) |> Maybe.withDefault True)
             && absentOr "wavePhase" (\v -> 0 <= v) f
         )
         f

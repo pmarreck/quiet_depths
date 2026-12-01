@@ -17,6 +17,7 @@ import Sim.ConvoyWatch exposing (AlliedLamp, Convoy)
 import Sim.Cooldown as Cooldown
 import Sim.Debrief as Debrief
 import Sim.Drone exposing (Drone)
+import Sim.Electrical as Electrical
 import Sim.Environment as Env
 import Sim.FleetTheater exposing (Battle)
 import Sim.HostileTracks exposing (Noisemaker, Shell)
@@ -95,6 +96,8 @@ type alias World =
     , silent : Bool
     , gunLoudUntil : Maybe Float
     , unpoweredSince : Maybe Float
+    , electricalFault : Maybe Float
+    , blackoutFix : Maybe Electrical.Fix
     , repair : Float
     , floodAlarm : Bool
     , collisionCooldown : Float

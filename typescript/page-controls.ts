@@ -4,10 +4,11 @@ import {pageElement as $} from "./page-dom.ts";
 import {throttleOrder} from "./power-plant.ts";
 import {attachCompassSteering} from "./compass-steering.ts";
 import {equipmentOutput} from "./equipment.ts";
-import {endPatrolEarly} from "./simulation.ts";
+import {emergency,endPatrolEarly} from "./simulation.ts";
 import {maxRun} from "./combat.ts";
 import {WEATHER,TIMES} from "./environment.ts";
 import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,throttleDetent,applyHelmKeys,zoomChart} from "./controls.ts";
+import {electricalStatus} from './worker-readings.ts';
 import {photoMetadata} from "./evidence-readings.ts";
 import {SONAR_RANGES} from "./ui.ts";
 import {photoArchive} from "./photos.ts";
@@ -37,6 +38,15 @@ const soundingsStrip=globalThis.Elm.Soundings.init({node:$('soundings-root')});
 const boatCondition=globalThis.Elm.BoatCondition.init({node:$('boat-condition-root')});
 const droneBay=globalThis.Elm.DroneBay.init({node:$('drone-bay-root')});
 const stationStrip=globalThis.Elm.StationStrip.init({node:$('station-strip-root')});
+for(const [button,order] of Object.entries({
+ 'blow-ballast':'blowBallast','start-emergency-diesel':'startEmergencyDiesel','repair-electrical':'repairElectrical',
+} as const)){
+ $(button).onclick=()=>{
+  const s=page.state;
+  if(!canIssue(s,page.context())||!electricalStatus(s).blackout)return;
+  void emergency(s,order).then(accepted=>{if(accepted){page.setRate(1);page.updateUI();}});
+ };
+}
 const helmCaption=globalThis.Elm.HelmCaption.init({node:$('helm-caption-root')});
 const captainsLog=globalThis.Elm.CaptainsLog.init({node:$('captains-log-root')});
 const missionBlock=globalThis.Elm.MissionBlock.init({node:$('mission-block-root')});

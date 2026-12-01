@@ -156,6 +156,8 @@ encodeFields s =
             , field "propRpm" E.float s.propRpm
             , field "gunLoudUntil" E.float s.gunLoudUntil
             , field "unpoweredSince" E.float s.unpoweredSince
+            , field "electricalFault" E.float s.electricalFault
+            , field "blackoutFix" (\fix -> E.object [ ( "x", E.float fix.x ), ( "y", E.float fix.y ), ( "time", E.float fix.time ) ]) s.blackoutFix
             , field "scopeTravel" E.float s.scopeTravel
             ]
 

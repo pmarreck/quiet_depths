@@ -26,6 +26,7 @@ import Sim.SeabedRest as SeabedRest
 import Sim.Ship exposing (Ship)
 import Sim.Sound exposing (Sound)
 import Sim.Stands as Stands
+import Sim.Status exposing (Status(..))
 import Sim.SurfaceMotion exposing (hash01)
 import Sim.Systems as Systems exposing (Difficulty)
 import Sim.TorpedoWatch as TorpedoWatch
@@ -500,10 +501,27 @@ blastNear source d s =
             point : { x : Float, y : Float, depth : Float }
             point =
                 { x = source.x, y = source.y, depth = Maybe.withDefault (0 / 0) source.depth }
+
+            damage : Float
+            damage =
+                M.max 3 (36 * (1 - d / 210))
+
+            severity : Float
+            severity =
+                damage * Systems.damageScale s
+
+            hit : World
+            hit =
+                Replay.mark (Replay.at Replay.Blast point) s
+                    |> Systems.hurt damage "Depth charge shock. Damage control responding." Nothing (Just point)
+                    |> Systems.addDebrief "An underwater explosion was close enough to damage your sub."
         in
-        Replay.mark (Replay.at Replay.Blast point) s
-            |> Systems.hurt (M.max 3 (36 * (1 - d / 210))) "Depth charge shock. Damage control responding." Nothing (Just point)
-            |> Systems.addDebrief "An underwater explosion was close enough to damage your sub."
+        if hit.status == Patrol && hit.electricalFault == Nothing && severity >= 8 && hash01 s.patrol.seed (toFloat source.id + 10003) < M.min 0.65 (severity * 0.018) then
+            { hit | electricalFault = Just (M.clamp 18 36 severity) }
+                |> Systems.addDebrief "The blast tripped the electrical bus."
+
+        else
+            hit
 
     else if d < 2500 then
         Mechanics.log "Depth charge detonation. That pattern missed." Mechanics.Info s

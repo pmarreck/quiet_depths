@@ -65,3 +65,7 @@ export const dronePhotograph = (s: World): Promise<{ok: boolean; text: string}> 
   run('dronePhotograph', s, [], e => e.act(s, {kind: 'dronePhotograph'}) as Promise<{ok: boolean; text: string}>);
 export const endPatrolEarly = (s: World): Promise<'partial' | 'withdrawn' | null> =>
   run('endPatrolEarly', s, [], e => e.act(s, {kind: 'endPatrolEarly'}) as Promise<'partial' | 'withdrawn' | null>);
+
+export type EmergencyOrder = 'blowBallast' | 'startEmergencyDiesel' | 'repairElectrical';
+export const emergency = (s: World, order: EmergencyOrder): Promise<boolean> =>
+  run('emergency', s, [order], e => e.act(s, {kind: order}) as Promise<boolean>);

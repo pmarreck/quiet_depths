@@ -14,6 +14,7 @@ import {elmSimulation, workerTransport} from '../src/elm-simulation.js';
 import {refreshMirror} from '../src/world-mirror.js';
 import {sameResults, seeded, exact} from './sim-harness.mjs';
 import {program, shippedWorker, transport, worker, SOURCES, strict, pageless} from './elm-simulation-harness.mjs';
+import {electricalStatus} from '../src/worker-readings.js';
 
 const pick = (random, list) => list[Math.floor(random() * list.length)];
 
@@ -22,7 +23,7 @@ const CORE = {
   ping: w => ping(w), photograph: (w, a) => photograph(w, a.look), fire: (w, a) => fire(w, a.id), decoy: w => decoy(w), deployDrone: w => deployDrone(w),
   recallDrone: w => recallDrone(w), fireDeckGun: (w, a) => fireDeckGun(w, {bearing: a.bearing, elevation: a.elevation}), aimGunAt: (w, a) => aimGunAt(w, {x: a.x, y: a.y}),
   orderScope: (w, a) => orderScope(w, a.raised), requestRecon: (w, a) => requestRecon(w, a.area), startRescue: w => startRescue(w), dronePhotograph: w => dronePhotograph(w),
-  endPatrolEarly: w => endPatrolEarly(w), log: (w, a) => log(w, a.text),
+  endPatrolEarly: w => endPatrolEarly(w), log: (w, a) => core.act(w,{kind:'log',text:a.text}),
 };
 
 // The replay marks and invalid numbers a patrol announces while `work` runs.
@@ -72,7 +73,7 @@ test('the shipped worker file plays a patrol as the Elm core does', async () => 
     for (const [k, kind] of Object.keys(CORE).entries()) {
       const action = {kind, look: 30, id: t.contacts[0]?.id ?? 'nobody', bearing: 90, elevation: 5, x: t.x + 400, y: t.y, raised: k % 2 === 0,
         area: {x: t.x + 1500, y: t.y + 2500, size: 10000}, text: 'Captain to the bridge.'};
-      for (const s of [t, m]) s.targetSpeed = k % 5;
+      if (!electricalStatus(t).blackout) for (const s of [t, m]) s.targetSpeed = k % 5;
       const expected = CORE[kind](t, action), got = await sim.act(m, action);
       sameResults([exact({result: got ?? null, world: pageless(m)})], [exact({result: expected ?? null, world: pageless(t)})]);
       const ticks = [], expectedTicks = [];
@@ -135,10 +136,13 @@ for (const [how, via] of SOURCES) test('the page played through the Elm worker m
       if (random() < .1) orders.route = {x: t.x + 800, y: t.y + 800};
       if (random() < .1) orders.scopeSteerBearing = Math.floor(random() * 360);
       if (random() < .1) orders.runSetting = pick(random, [1500, 4320]);
-      Object.assign(t, structuredClone(orders));
-      Object.assign(m, structuredClone(orders));
+      const powered = !electricalStatus(t).blackout;
+      if (powered) {
+        Object.assign(t, structuredClone(orders));
+        Object.assign(m, structuredClone(orders));
+      }
       // Now and then, every other field the page writes, on both patrols.
-      if (random() < .15) for (const s of [t, m]) {
+      if (random() < .15 && powered) for (const s of [t, m]) {
         Object.assign(s, {engine: k % 2 ? 'diesel' : 'electric', dieselMode: ['charge', 'drive', 'assist'][k % 3], scopeAngle: 20, towerAngle: 15, towerPitch: -3,
           repair: 120, photoCooldown: 2, reconArchivedSequence: s.recon.sequence, newYearWatch: 2});
         s.patrolId ??= 'abcdef0123456789abcdef0123456789';
@@ -174,6 +178,23 @@ for (const [how, via] of SOURCES) test('the page played through the Elm worker m
   }
   assert.ok(frames > 150 && ticks > 1000, 'many frames and ticks: ' + frames + ', ' + ticks);
   assert.ok(written.has('all'), 'every order field written');
+});
+
+for (const [how, via] of SOURCES) test('the worker rejects powered helm orders through a blackout, '+how, async () => {
+  const sim = await elmSimulation(transport(via), strict);
+  const base = createGame('recon', 41);
+  Object.assign(base, {battery:0, fuel:40, depth:30, targetDepth:30, targetSpeed:0});
+  const s = await sim.restore(save(base));
+  assert.ok(s);
+  Object.assign(s,{targetHeading:170,targetDepth:70,targetSpeed:16,engine:'diesel',repair:120});
+  assert.equal(await sim.act(s,{kind:'ping'}),false);
+  assert.equal(s.targetHeading,base.targetHeading);
+  assert.equal(s.targetDepth,30);
+  assert.equal(s.targetSpeed,0);
+  assert.equal(s.engine,'electric');
+  assert.equal(s.repair,0);
+  assert.equal(await sim.act(s,{kind:'blowBallast'}),true);
+  assert.equal(s.targetDepth,0);
 });
 
 // The worker holds one patrol. The page can restore another (a save slot

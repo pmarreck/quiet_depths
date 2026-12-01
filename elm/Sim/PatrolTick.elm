@@ -15,6 +15,7 @@ import Sim.ContactReports as ContactReports
 import Sim.ConvoyWatch as ConvoyWatch
 import Sim.Cooldown as Cooldown
 import Sim.DroneFlight as DroneFlight
+import Sim.Electrical as Electrical
 import Sim.Environment as Env exposing (Environment)
 import Sim.Equipment as Equipment exposing (System)
 import Sim.HullContacts as HullContacts
@@ -396,13 +397,25 @@ afloat dt input env diesel ( approaching, formationTravel ) s0 =
                 |> steerScope
                 |> dropRepeat
 
+        powered : Bool
+        powered =
+            Electrical.online s1
+
         scribbler : Maybe Profile
         scribbler =
-            transmitting Scribbler s1.imagers.scribbler input.imaging
+            if powered then
+                transmitting Scribbler s1.imagers.scribbler input.imaging
+
+            else
+                Nothing
 
         painter : Maybe Profile
         painter =
-            transmitting Painter s1.imagers.painter input.imaging
+            if powered then
+                transmitting Painter s1.imagers.painter input.imaging
+
+            else
+                Nothing
 
         ( beat, s2 ) =
             image dt (scribbler /= Nothing || painter /= Nothing) s1
@@ -415,7 +428,7 @@ afloat dt input env diesel ( approaching, formationTravel ) s0 =
                 , observation = input.observation
                 , approaching = approaching
                 , formationTravel = formationTravel
-                , newTriad = floor (s2.time / 3) /= floor ((s2.time - dt) / 3)
+                , newTriad = powered && floor (s2.time / 3) /= floor ((s2.time - dt) / 3)
                 , beat = beat
                 , scribbler = scribbler
                 , painter = painter
@@ -464,7 +477,7 @@ afloat dt input env diesel ( approaching, formationTravel ) s0 =
                 |> PatrolEnd.locate input.observation input.look env
                 |> resolveHulls
                 |> (\s -> ageContacts dt { s | alert = M.clamp 0 100 danger })
-                |> recon dt
+                |> Electrical.whenOnline (recon dt)
     in
     Combat.updateCombat (Env.environmentAt (sky s6)) dt s6
         |> PatrolHazards.blasts dt
@@ -472,7 +485,7 @@ afloat dt input env diesel ( approaching, formationTravel ) s0 =
         |> PatrolHearing.hear
         |> (\s -> { s | torpedoTracks = List.filter (\t -> s.time - t.time < 35) s.torpedoTracks })
         |> DroneFlight.updateDrone dt diesel
-        |> PatrolCreate.updateWatchWarnings
+        |> Electrical.whenOnline PatrolCreate.updateWatchWarnings
         |> PatrolEnd.sightings input.observation input.look env
         |> PatrolEnd.conclude dt
 
@@ -572,11 +585,13 @@ tick dt input s0 =
         ( s6, diesel ) =
             { s5 | wavePhase = Just phase }
                 |> PatrolHazards.lightning input.look env
-                |> followRoute
+                |> Electrical.whenOnline followRoute
                 |> BoatMotion.updateBoat dt
     in
-    if s6.status /= Patrol then
+    (if s6.status /= Patrol then
         s6
 
-    else
+     else
         afloat dt input env diesel approach s6
+    )
+        |> Electrical.transition s0

@@ -77,6 +77,15 @@ action =
         |> D.andThen
             (\kind ->
                 case kind of
+                    "blowBallast" ->
+                        D.succeed (Emergency Sim.Patrol.BlowBallast)
+
+                    "startEmergencyDiesel" ->
+                        D.succeed (Emergency Sim.Patrol.StartDiesel)
+
+                    "repairElectrical" ->
+                        D.succeed (Emergency Sim.Patrol.RepairElectrical)
+
                     "ping" ->
                         D.succeed Ping
 

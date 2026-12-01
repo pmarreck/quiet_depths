@@ -13,6 +13,7 @@ import Sim.ContactDisplay as ContactDisplay
 import Sim.CrewReadings as CrewReadings
 import Sim.DroneOrders as DroneOrders
 import Sim.EarlyEnd as EarlyEnd
+import Sim.Electrical as Electrical
 import Sim.Environment as Environment
 import Sim.EnvironmentReadings as EnvironmentReadings
 import Sim.EquipmentReadings as EquipmentReadings
@@ -65,6 +66,13 @@ encode s =
         , ( "crew", CrewReadings.encode s )
         , ( "watch", WatchReadings.encode s )
         , ( "equipment", EquipmentReadings.encode s )
+        , ( "electrical"
+          , E.object
+                [ ( "blackout", E.bool (not (Electrical.online s)) )
+                , ( "critical", E.bool (Electrical.criticalReserve s) )
+                , ( "repairable", E.bool (s.electricalFault /= Nothing && s.systems.crew > 0) )
+                ]
+          )
         , ( "alert", E.object [ ( "seriousRepairs", E.bool (RepairAlert.seriousRepairs s) ) ] )
         , ( "plant", PlantReadings.encode s )
         , ( "plantDisplay", PlantDisplay.encode s )

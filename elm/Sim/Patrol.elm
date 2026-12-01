@@ -1,4 +1,4 @@
-module Sim.Patrol exposing (Action(..), Done, Tick, act, step)
+module Sim.Patrol exposing (Action(..), Done, Emergency(..), Tick, act, step)
 
 {-| The simulation as the page drives it, the port of `sim.ts`: a frame of
 play tick by tick, and each action the player can take. Every result comes
@@ -15,6 +15,7 @@ import Json.Encode as E
 import Sim.Combat as Combat
 import Sim.DroneOrders as DroneOrders
 import Sim.EarlyEnd as EarlyEnd
+import Sim.Electrical as Electrical
 import Sim.Environment as Env exposing (Environment)
 import Sim.Extraction as Extraction
 import Sim.InvalidNumber exposing (InvalidNumber)
@@ -25,6 +26,7 @@ import Sim.OperationWork as OperationWork
 import Sim.PatrolContacts as PatrolContacts
 import Sim.PatrolTick as PatrolTick
 import Sim.Periscope as Periscope
+import Sim.PowerPlant as Plant
 import Sim.Recon as Recon
 import Sim.ReplayEvents as Replay
 import Sim.Status exposing (Status(..))
@@ -68,7 +70,14 @@ type Action
     | StartRescue
     | DronePhotograph
     | EndPatrolEarly
+    | Emergency Emergency
     | Log String LogKind
+
+
+type Emergency
+    = BlowBallast
+    | StartDiesel
+    | RepairElectrical
 
 
 {-| The sea and sky over the patrol now.
@@ -154,50 +163,97 @@ act action s0 =
             drained s0
 
         ( result, w ) =
-            case action of
-                Ping ->
-                    flag (PatrolContacts.ping s)
-
-                Photograph look ->
-                    flag (PatrolContacts.photograph (environment s) look s)
-
-                Fire id ->
-                    flag (Combat.launchTorpedo (environment s) id s)
-
-                Decoy ->
-                    flag (PatrolContacts.decoy s)
-
-                DeployDrone ->
-                    DroneOrders.deployDrone s |> (\( after, ok ) -> ( E.bool ok, after ))
-
-                RecallDrone ->
-                    ( E.null, DroneOrders.recallDrone s )
-
-                FireDeckGun aim ->
-                    flag (Combat.fireDeckGun aim s)
-
-                AimGunAt point ->
-                    ( E.null, Combat.aimGunAt point s )
-
-                OrderScope raised ->
-                    ( E.null, Periscope.orderScope raised s )
-
-                RequestRecon area ->
-                    requestRecon area s
-
-                StartRescue ->
-                    flag (Operation.startRescue s)
-
-                DronePhotograph ->
-                    OperationWork.dronePhotograph s |> (\( r, after ) -> ( E.object [ ( "ok", E.bool r.ok ), ( "text", E.string r.text ) ], after ))
-
-                EndPatrolEarly ->
-                    endPatrolEarly s
-
-                Log text kind ->
-                    ( E.null, Mechanics.log text kind s )
+            perform action s
 
         ( world, replay, invalid ) =
             drained w
     in
     { result = result, world = world, replay = replay, invalid = invalid }
+
+
+perform : Action -> World -> ( E.Value, World )
+perform action s =
+    let
+        usingPower : E.Value -> (World -> ( E.Value, World )) -> ( E.Value, World )
+        usingPower refused work =
+            if Electrical.online s then
+                work s
+
+            else
+                ( refused, s )
+
+        poweredFlag : (World -> ( Bool, World )) -> ( E.Value, World )
+        poweredFlag work =
+            usingPower (E.bool False) (work >> flag)
+
+        poweredEffect : (World -> World) -> ( E.Value, World )
+        poweredEffect work =
+            usingPower E.null (work >> Tuple.pair E.null)
+    in
+    case action of
+        Emergency order ->
+            flag (emergency order s)
+
+        OrderScope raised ->
+            ( E.null, Periscope.orderScope raised s )
+
+        EndPatrolEarly ->
+            endPatrolEarly s
+
+        Ping ->
+            poweredFlag PatrolContacts.ping
+
+        Photograph look ->
+            poweredFlag (PatrolContacts.photograph (environment s) look)
+
+        Fire id ->
+            poweredFlag (Combat.launchTorpedo (environment s) id)
+
+        Decoy ->
+            poweredFlag PatrolContacts.decoy
+
+        DeployDrone ->
+            poweredFlag (DroneOrders.deployDrone >> (\( after, ok ) -> ( ok, after )))
+
+        RecallDrone ->
+            poweredEffect DroneOrders.recallDrone
+
+        FireDeckGun aim ->
+            poweredFlag (Combat.fireDeckGun aim)
+
+        AimGunAt point ->
+            poweredEffect (Combat.aimGunAt point)
+
+        RequestRecon area ->
+            usingPower (E.bool False) (requestRecon area)
+
+        StartRescue ->
+            poweredFlag Operation.startRescue
+
+        DronePhotograph ->
+            usingPower (E.object [ ( "ok", E.bool False ), ( "text", E.string "Electrical power is offline." ) ])
+                (OperationWork.dronePhotograph >> (\( r, after ) -> ( E.object [ ( "ok", E.bool r.ok ), ( "text", E.string r.text ) ], after )))
+
+        Log text kind ->
+            poweredEffect (Mechanics.log text kind)
+
+
+emergency : Emergency -> World -> ( Bool, World )
+emergency order s =
+    if s.status /= Patrol || Electrical.online s then
+        ( False, s )
+
+    else
+        case order of
+            BlowBallast ->
+                ( True, { s | targetDepth = 0, targetSpeed = 0, route = Nothing } )
+
+            StartDiesel ->
+                ( True, { s | engine = Plant.Diesel, dieselMode = Plant.Charge, targetSpeed = 0, silent = False } )
+
+            RepairElectrical ->
+                if s.electricalFault /= Nothing && s.systems.crew > 0 then
+                    ( True, { s | repair = 120 } )
+
+                else
+                    ( False, s )

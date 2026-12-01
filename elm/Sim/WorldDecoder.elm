@@ -178,6 +178,8 @@ decoder =
                                 |> andMap (D.field "silent" D.bool)
                                 |> andMap (optional "gunLoudUntil" D.float)
                                 |> andMap (optional "unpoweredSince" D.float)
+                                |> andMap (optional "electricalFault" D.float)
+                                |> andMap (optional "blackoutFix" (D.map3 (\x y time -> { x = x, y = y, time = time }) (D.field "x" D.float) (D.field "y" D.float) (D.field "time" D.float)))
                                 |> andMap (D.field "repair" D.float)
                                 |> andMap (D.field "floodAlarm" D.bool)
                                 |> andMap (D.field "collisionCooldown" D.float)

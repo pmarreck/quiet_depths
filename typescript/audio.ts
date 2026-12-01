@@ -8,6 +8,7 @@ import {shapeImpulse} from './impulse-sound.ts';
 import {interiorStation, stationMix, weatherMix} from './station-audio.ts';
 import {slice} from './world-slice.ts';
 import type {World} from './patrol-world.ts';
+import {electricalStatus} from './worker-readings.ts';
 export {weatherMix};
 
 type Perceived = {distance: number; delay: number; pan: number; gain: number; cutoff: number};
@@ -33,6 +34,8 @@ export class SoundSystem {
   // Created on the first user gesture, when the browser allows audio.
   declare master: GainNode; declare noise: AudioBuffer; declare sea: Ambience; declare rain: Ambience;
   declare own: OscillatorNode; declare ownGain: GainNode; declare crew: CrewAmbience; declare alarmLevel: number;
+  private controlsGain?: GainNode;
+  private lastBlackout = false;
 
   constructor(getState: () => World, getContext: () => Context, onStatus: (status: AudioStatus) => void = () => {}) {
     this.getState = getState; this.getContext = getContext; this.onStatus = onStatus; this.on = false; this.ctx = null; this.voices = new Map(); this.played = new Set();
@@ -49,6 +52,7 @@ export class SoundSystem {
     const limiter = c.createDynamicsCompressor();
     limiter.threshold.value = -15; limiter.knee.value = 12; limiter.ratio.value = 8; limiter.attack.value = .004; limiter.release.value = .3;
     this.master.connect(limiter).connect(c.destination);
+    this.controlsGain = c.createGain(); this.controlsGain.connect(this.master);
     this.noise = c.createBuffer(1, c.sampleRate * 4, c.sampleRate);
     const a = this.noise.getChannelData(0);
     for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
@@ -83,16 +87,17 @@ export class SoundSystem {
   }
 
   tone(type: string): void {
-    if (!this.on || !this.ctx || this.getContext().paused || this.getContext().modal) return;
+    if (!this.on || !this.ctx || this.getContext().paused || this.getContext().modal || electricalStatus(this.getState()).blackout) return;
+    const output = this.controlsGain ?? this.master;
     if (type === 'caution') {
       const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
-      o.connect(g).connect(this.master); o.frequency.setValueAtTime(480, t); o.frequency.setValueAtTime(350, t + .16);
+      o.connect(g).connect(output); o.frequency.setValueAtTime(480, t); o.frequency.setValueAtTime(350, t + .16);
       g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(this.getState().silent ? .025 : .10, t + .02);
       g.gain.exponentialRampToValueAtTime(.001, t + .41); o.start(t); o.stop(t + .42);
       return;
     }
     const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
-    o.connect(g).connect(this.master); o.type = type === 'damage' ? 'sawtooth' : 'sine';
+    o.connect(g).connect(output); o.type = type === 'damage' ? 'sawtooth' : 'sine';
     o.frequency.setValueAtTime(type === 'ping' ? 1240 : type === 'photo' ? 620 : type === 'damage' ? 55 : type === 'fire' ? 95 : 440, t);
     o.frequency.exponentialRampToValueAtTime(type === 'damage' ? 22 : type === 'ping' ? 970 : 200, t + 1);
     g.gain.setValueAtTime(type === 'damage' ? .23 : .15, t); g.gain.exponentialRampToValueAtTime(.001, t + (type === 'ping' ? 2 : 1)); o.start(); o.stop(t + 2.1);
@@ -136,7 +141,7 @@ export class SoundSystem {
     noise.start(t); noise.stop(t + duration); rumble.start(t); rumble.stop(t + duration);
     this.tailUntil = Math.max(this.tailUntil, t + duration);
     this.lastReceipt = {id: source.id, type: source.type, delay: p.delay, distance: p.distance, gain: p.gain, cutoff: p.cutoff};
-    if (interiorStation(view)) this.crew.distantSound(s, slice(source));
+    if (interiorStation(view) && !electricalStatus(s).blackout) this.crew.distantSound(s, slice(source));
   }
 
   replayTailActive(event: {time: number; point: {x: number; y: number}}): boolean {
@@ -150,7 +155,9 @@ export class SoundSystem {
 
   update(s: World = this.getState(), context: Context = this.getContext()): void {
     if (!this.ctx) return;
+    const electrical = electricalStatus(s), blackout = electrical.blackout;
     if (this.lastState !== s) {
+      this.lastBlackout = blackout;
       this.lastState = s; this.played = new Set(s.acoustics.filter(e => e.heard).map(e => e.id));
       for (const v of this.voices.values()) { v.osc.stop(); v.pulse.stop(); }
       for (const v of this.effectVoices) v.stop();
@@ -171,15 +178,19 @@ export class SoundSystem {
     const tail = s.status !== 'patrol' && t < this.tailUntil && !context.paused;
     this.master.gain.setTargetAtTime(this.on && (active || tail) ? .55 : 0, t, .12);
     const running = this.on && active;
-    this.crew.update(s, e, running && interiorStation(context.view));
-    const alarm = s.pressureAlarm > 0 || seriousRepairs(s) || threats(s).length > 0;
-    if (running && alarm && !this.alarmLevel) { redAlertSound(c, this.master, s.silent); this.alarmLevel = 1; }
+    const inside = running && interiorStation(context.view) && !blackout;
+    this.crew.update(s, e, inside);
+    if (inside && this.lastBlackout) this.crew.speak('power-restored', .25);
+    this.lastBlackout = blackout;
+    if (this.controlsGain) this.controlsGain.gain.value = blackout ? 0 : 1;
+    const alarm = !blackout && (electrical.critical || s.pressureAlarm > 0 || seriousRepairs(s) || threats(s).length > 0);
+    if (running && alarm && !this.alarmLevel) { redAlertSound(c, this.controlsGain ?? this.master, s.silent); this.alarmLevel = 1; }
     if (!alarm) this.alarmLevel = 0;
     this.sea.filter.frequency.setTargetAtTime((120 + e.wind * 6) * mix.seaCutoff, t, .5); this.sea.gain.gain.setTargetAtTime(running ? (.03 + e.waveScale * .035) * mix.sea : 0, t, .3);
-    this.rain.filter.frequency.setTargetAtTime(mix.cutoff, t, .3); this.rain.gain.gain.setTargetAtTime(running ? e.rain * mix.rain : 0, t, .3);
+    this.rain.filter.frequency.setTargetAtTime(mix.cutoff, t, .3); this.rain.gain.gain.setTargetAtTime(running && !blackout ? e.rain * mix.rain : 0, t, .3);
     const plant = propulsion(s), powered = plant.drive > 0 || plant.generator > 0;
     const motorGain = s.engine === 'diesel' ? .1 * plant.generator : .03 * plant.drive;
-    this.own.frequency.setTargetAtTime(ownFrequency(s), t, .4); this.ownGain.gain.setTargetAtTime(running && powered ? motorGain : 0, t, .25);
+    this.own.frequency.setTargetAtTime(ownFrequency(s), t, .4); this.ownGain.gain.setTargetAtTime(running && powered && !blackout ? motorGain : 0, t, .25);
     let audible = 0;
     const liveVoices = new Set<string>();
     for (const ship of [...s.ships, ...s.aircraft]) {

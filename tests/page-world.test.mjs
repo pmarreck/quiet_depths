@@ -65,6 +65,7 @@ async function saves() {
   for (const status of WORDS.statuses) out.push(['a patrol ' + status, {...created[status === 'convoy-lost' ? 'wolf-in-the-henhouse' : 'recon'], status}]);
   out.push(['a route with a radius', {...t, route: {x: 100, y: 200, radius: 400}}]);
   out.push(['the mast traveling', {...t, scopeTravel: .4}]);
+  out.push(['a frozen plot during a blackout', {...t, electricalFault:24, blackoutFix:{x:t.x,y:t.y,time:t.time-1}}]);
   out.push(['a torpedo track without a course and one with', {...t, torpedoTracks: [track(1), track(2, {inboundRun: true, fixes: 2, course: 90, arrival: 30})]}]);
   const convoy = saved(await page.createGame('wolf-in-the-henhouse', 3));
   out.push(['a convoy\'s pinned lamp report', {...convoy, convoy: {...convoy.convoy, number: 1,

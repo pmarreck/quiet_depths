@@ -7,6 +7,7 @@ one record in place; here each step takes the state the step before it left.
 -}
 
 import Sim.DamageControl exposing (Moving, crewWork, lose)
+import Sim.Electrical as Electrical
 import Sim.Equipment as Equipment
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
@@ -26,17 +27,25 @@ updateBoat dt start =
 
     else
         let
+            powered : Bool
+            powered =
+                Electrical.online start
+
             power : Propulsion
             power =
-                Plant.propulsion start
+                if powered then
+                    Plant.propulsion start
+
+                else
+                    { generator = 0, drive = 0, ahead = 0, astern = 0, chargeRate = 0, assistDrain = 0 }
 
             diesel : Bool
             diesel =
                 power.generator > 0
         in
         start
-            |> drive dt power
-            |> keepDepth dt
+            |> drive dt powered power
+            |> keepDepth dt powered
             |> runPlant dt power diesel
             |> Result.map (afterPlant dt diesel)
             |> unwrap diesel
@@ -52,8 +61,8 @@ unwrap diesel result =
             ( s, False )
 
 
-drive : Float -> Propulsion -> Moving w -> Moving w
-drive dt power s =
+drive : Float -> Bool -> Propulsion -> Moving w -> Moving w
+drive dt powered power s =
     let
         lever : Float
         lever =
@@ -108,7 +117,11 @@ drive dt power s =
 
         steering : Float
         steering =
-            Equipment.operatingFraction s.systems.rudder
+            if powered then
+                Equipment.operatingFraction s.systems.rudder
+
+            else
+                0
 
         direction : Float
         direction =
@@ -153,8 +166,8 @@ drive dt power s =
     { s | speed = speed, rudder = rudder, heading = M.remainder (s.heading + swing + 360) 360 }
 
 
-keepDepth : Float -> Moving w -> Moving w
-keepDepth dt s =
+keepDepth : Float -> Bool -> Moving w -> Moving w
+keepDepth dt powered s =
     let
         error : Float
         error =
@@ -178,7 +191,14 @@ keepDepth dt s =
 
         ballastAuthority : Float
         ballastAuthority =
-            Equipment.operatingFraction s.systems.ballast
+            if powered then
+                Equipment.operatingFraction s.systems.ballast
+
+            else if M.isZero s.targetDepth then
+                1
+
+            else
+                0
 
         ballast : Float
         ballast =
@@ -186,7 +206,11 @@ keepDepth dt s =
 
         planeAuthority : Float
         planeAuthority =
-            Equipment.operatingFraction s.systems.planes
+            if powered then
+                Equipment.operatingFraction s.systems.planes
+
+            else
+                0
 
         planes : Float
         planes =
@@ -254,6 +278,10 @@ energy reserves are spent, the patrol ends with `Err`.
 runPlant : Float -> Propulsion -> Bool -> Moving w -> Result (Moving w) (Moving w)
 runPlant dt power diesel s =
     let
+        powered : Bool
+        powered =
+            Electrical.online s
+
         prop : { rpm : Float, sigma : Float, cavitation : Float }
         prop =
             Mechanics.propellerState s.speed s.depth s.systems.propeller
@@ -275,6 +303,9 @@ runPlant dt power diesel s =
         loud =
             (if diesel then
                 65
+
+             else if not powered then
+                1
 
              else
                 8
@@ -299,7 +330,13 @@ runPlant dt power diesel s =
 
         noise : Float
         noise =
-            M.clamp 2
+            M.clamp
+                (if powered then
+                    2
+
+                 else
+                    0.4
+                )
                 100
                 (M.max loud
                     (if s.time < gunLoud then
@@ -330,17 +367,37 @@ runPlant dt power diesel s =
             else
                 { turning
                     | fuel = M.min turning.fuel turning.systems.fuelTank
-                    , battery = M.clamp 0 turning.systems.batteryBank (turning.battery - dt * draw.electric)
-                    , oxygen = M.clamp 0 100 (turning.oxygen - dt * (0.024 + (1 - Equipment.operatingFraction turning.systems.oxygen) * 0.1))
+                    , battery =
+                        if powered then
+                            M.clamp 0 turning.systems.batteryBank (turning.battery - dt * draw.electric)
+
+                        else
+                            turning.battery
+                    , oxygen =
+                        let
+                            drawAir : Float
+                            drawAir =
+                                dt * (0.024 + (1 - Equipment.operatingFraction turning.systems.oxygen) * 0.1)
+                        in
+                        M.clamp 0
+                            100
+                            (turning.oxygen
+                                - (if not powered && turning.depth >= 2 then
+                                    2 * drawAir
+
+                                   else
+                                    drawAir
+                                  )
+                            )
                 }
     in
     if M.isZero fed.battery && M.isZero fed.fuel then
         Err (Mechanics.log "Ship’s power exhausted. Command recalled the patrol." Damage { fed | status = Status.Expired })
 
-    else if not diesel && M.isZero fed.battery then
+    else if not (Electrical.online fed) then
         case fed.unpoweredSince of
             Nothing ->
-                Ok (Mechanics.log "Battery exhausted. Reach snorkel depth and start the diesel." Damage { fed | unpoweredSince = Just fed.time })
+                Ok { fed | unpoweredSince = Just fed.time }
 
             Just _ ->
                 Ok fed

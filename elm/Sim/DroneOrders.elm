@@ -220,7 +220,7 @@ damageDrone given reason s =
 uses.
 -}
 type alias Flying w =
-    World { w | targetHeading : Float, engine : EngineMode, ships : List Ship, site : Maybe Site }
+    World { w | targetHeading : Float, engine : EngineMode, ships : List Ship, site : Maybe Site, electricalFault : Maybe Float }
 
 
 setDrone : Drone -> Flying w -> Flying w

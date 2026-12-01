@@ -12,6 +12,7 @@ import {chartRelief} from './chart-relief.ts';
 import {drawSonarGlass, signalOpacity} from './instrument-damage.ts';
 import {scopeWashed} from './environment.ts';
 import {sonarReading} from './contact-readings.ts';
+import {electricalStatus} from './worker-readings.ts';
 import {bearing, clamp, delta, distance, rad} from './mechanics.ts';
 import type {ImagerDisplay, ImagerPaper} from './sonar-imager.ts';
 import type {PageContact, PageWorld, PageTorpedoTrack} from './page-world.ts';
@@ -105,6 +106,19 @@ function drawTorpedoMark(c: CanvasRenderingContext2D,t: PageTorpedoTrack,x: numb
 }
 export function drawChart(canvas: HTMLCanvasElement, scene: CanvasScene){
  const {state,chart,selected}=scene;
+ if(electricalStatus(state).blackout){
+  const {ctx:c,w,h}=canvasContext(canvas);
+  const fix=state.blackoutFix;
+  c.clearRect(0,0,w,h);
+  if(!fix)return;
+  const {cx,cy,scale}=chartTransform({...chart,follow:true},w,h,fix);
+  chartRelief(c,w,h,cx,cy,scale,state.environment.chartSeed);
+  const x=cx+fix.x*scale,y=cy-fix.y*scale;
+  c.strokeStyle=c.fillStyle='#d6c4a1';c.lineWidth=1;c.beginPath();c.arc(x,y,6,0,Math.PI*2);c.stroke();
+  c.font='12px IBM Plex Mono,monospace';c.textAlign='left';
+  c.fillText('LAST FIX · '+Math.floor(fix.time/60)+'m '+Math.floor(fix.time%60)+'s',x+12,y-8);
+  return;
+ }
  const {ctx:c,w,h}=canvasContext(canvas),p=chartTransform(chart,w,h,state),{scale:k,cx,cy}=p,sx=(x: number)=>cx+x*k,sy=(y: number)=>cy-y*k;
  const tl=chartWorldAt(chart,0,0,w,h,state),br=chartWorldAt(chart,w,h,w,h,state);
  chartRelief(c,w,h,cx,cy,k,state.environment.chartSeed);

@@ -53,6 +53,7 @@ export const pageWorldShape = record({
   status: oneOf(...STATUSES), patrol: record({seed: num}),
   time: num, x: num, y: num, depth: num, heading: num, pitch: num, pingAge: num, scope: bool, scopeAngle: num, scopeTravel: optional(num),
   wavePhase: optional(num), mission: str, phase: str,
+  blackoutFix: optional(record({x: num, y: num, time: num})),
   lightning: list(record({time: num, x: num, y: num})),
   systems: record({sonar: num, periscope: num}),
   imagers: record({scribbler: nullable(oneOf('survey', 'detail')), painter: nullable(oneOf('survey', 'detail'))}),

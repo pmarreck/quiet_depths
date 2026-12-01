@@ -1,5 +1,5 @@
 import {orbitLimits} from './orbit-settings.ts';
-import {readingsOf} from './worker-readings.ts';
+import {electricalStatus,readingsOf} from './worker-readings.ts';
 import {clamp, rad} from './mechanics.ts';
 import type {World} from './patrol-world.ts';
 import {changeNosePitch} from './rov-flight.ts';
@@ -25,7 +25,7 @@ export const opticalZoomLimit = (view: string) => view === 'tower' ? 48 : view =
 export const helmFor = (s: World, view: string | undefined) => view === 'drone' ? s.drone : s;
 
 export function setHelmOrder(s: World, context: Context, axis: string, value: number): boolean {
-  if (!canIssue(s, context) || !Number.isFinite(value)) return false;
+  if (!canIssue(s, context) || electricalStatus(s).blackout || !Number.isFinite(value)) return false;
   const drone = context.view === 'drone', v = helmFor(s, context.view);
   if (drone && s.drone.mode !== 'remote') return false;
   switch (axis) {
@@ -40,6 +40,7 @@ export function setHelmOrder(s: World, context: Context, axis: string, value: nu
 export function alignScope(s: World, context: Context, mode: string): boolean {
   if (!canIssue(s, context) || !feedActive(s, 'scope')) return false;
   if (mode === 'center') { s.scopeAngle = 0; s.scopeSteerBearing = null; return true; }
+  if (electricalStatus(s).blackout) return false;
   if (mode === 'helm-to-scope') { s.scopeSteerBearing = scopeBearing(s); s.targetHeading = s.scopeSteerBearing; s.route = null; return true; }
   return false;
 }
@@ -49,7 +50,7 @@ export function nudgeHelm(s: World, context: Context, degrees: number): boolean 
 }
 
 export function applyHelmKeys(s: World, context: Context, keys: Set<string>, dt: number): void {
-  if (!canIssue(s, context)) return;
+  if (!canIssue(s, context) || electricalStatus(s).blackout) return;
   const drone = context.view === 'drone', v = helmFor(s, context.view);
   if (drone) {
     const d = s.drone;
@@ -69,7 +70,7 @@ export function applyHelmKeys(s: World, context: Context, keys: Set<string>, dt:
 }
 
 export function steerDrone(s: World, context: Context, dx: number, dy: number): void {
-  if (context.view !== 'drone' || !canIssue(s, context) || s.drone.mode !== 'remote') return;
+  if (context.view !== 'drone' || !canIssue(s, context) || electricalStatus(s).blackout || s.drone.mode !== 'remote') return;
   const d = s.drone;
   if (dx) setHelmOrder(s, context, 'heading', d.targetHeading + dx * .4);
   if (dy) changeNosePitch(d, -dy * .25, context.invertRovPitch);

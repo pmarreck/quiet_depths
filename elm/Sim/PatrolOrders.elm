@@ -13,6 +13,7 @@ before acting. Everything else in the world only the simulation changes.
 import Json.Decode as D
 import Sim.Cooldown as Cooldown
 import Sim.Drone exposing (Drone)
+import Sim.Electrical as Electrical
 import Sim.PowerPlant as Plant exposing (DieselMode, EngineMode)
 import Sim.SaveCodec exposing (andMap, optional)
 import Sim.SonarTransmitters as SonarTransmitters exposing (Transmitters)
@@ -118,6 +119,20 @@ decoder =
 -}
 apply : Orders -> World -> World
 apply o s =
+    if Electrical.online s then
+        applyPowered o s
+
+    else
+        { s
+            | scopeAngle = o.scopeAngle
+            , towerAngle = o.towerAngle
+            , towerPitch = o.towerPitch
+            , patrolId = o.patrolId
+        }
+
+
+applyPowered : Orders -> World -> World
+applyPowered o s =
     let
         gun : { ammo : Float, cooldown : Float, shots : Float, angle : Float, elevation : Float }
         gun =

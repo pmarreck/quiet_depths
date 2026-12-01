@@ -91,7 +91,9 @@ On a wide screen, the helm sits in a band beneath the view on **Periscope & Cont
 | Diesel, Drive | 20.5 kn | 13 kn | Sends generator power to propulsion and suspends main battery charging. |
 | Diesel, Battery assist | Up to 22 kn | Up to 17 kn | Draws on the battery when demand exceeds generator output. An empty or offline bank leaves generator drive available. |
 
-Diesel needs air at 14 m or shallower. Instruments, lights and pumps draw power even when stopped. Propulsion load rises roughly with speed cubed, so extra knots cost disproportionately more energy per mile. The watch warns below 20% and 10% battery. The critical warning keeps the red beacon lit until charge rises above 10%. If the battery runs flat, you can still restore diesel power at snorkel depth while fuel remains. Running out of both battery charge and fuel ends the patrol.
+Diesel needs air at 14 m or shallower. Instruments, lights and pumps draw power even when stopped. Propulsion load rises roughly with speed cubed, so extra knots cost disproportionately more energy per mile. The watch warns below 20% and 10% battery. At 5% or less the red beacon lights and time compression drops to 1×. The beacon returns with the rest of the lights when the diesel comes online and clears above 5% unless another alarm is active.
+
+**Blackout.** An empty battery can leave the boat dark, and a nearby underwater explosion can trip the electrical bus even with reserves aboard. The helm, sonar, torpedo controls, instruments and ROV console go dark. The chart shows the last fix, the external views remain available and oxygen depletes twice as fast underwater. Use **Blow ballast** for a manual ascent and **Start diesel at snorkel depth** to bring the generator online as soon as it has air. If a shock tripped the bus, **Repair electrical bus** assigns crew to restore the circuit by hand. The lights come back together when the repair takes. Running out of both battery charge and fuel ends the patrol.
 
 ## Sonar, chart and optics
 

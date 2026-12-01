@@ -5,6 +5,7 @@ module Sim.FeedReadings exposing (Availability, Config, availability, encode, en
 
 import Json.Encode as E
 import Sim.Drone as Drone
+import Sim.Electrical as Electrical
 import Sim.Equipment as Equipment
 import Sim.VehicleStatus as Vehicle
 import Sim.World exposing (World)
@@ -41,15 +42,23 @@ availability c =
 
 encode : World -> E.Value
 encode s =
-    availability
-        { depth = s.depth
-        , scope = s.scope
-        , periscope = s.systems.periscope
-        , droneMode = Drone.modeName s.drone.mode
-        , droneCamera = s.drone.camera
-        , orbit = (s.difficulty |> Maybe.andThen .orbitCamera) == Just True
-        }
-        |> encodeAvailability
+    let
+        feeds : Availability
+        feeds =
+            availability
+                { depth = s.depth
+                , scope = s.scope
+                , periscope = s.systems.periscope
+                , droneMode = Drone.modeName s.drone.mode
+                , droneCamera = s.drone.camera
+                , orbit = (s.difficulty |> Maybe.andThen .orbitCamera) == Just True
+                }
+    in
+    if Electrical.online s then
+        encodeAvailability feeds
+
+    else
+        encodeAvailability { feeds | gun = False, drone = False }
 
 
 encodeAvailability : Availability -> E.Value
