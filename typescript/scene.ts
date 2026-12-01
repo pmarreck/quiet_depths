@@ -1,3 +1,4 @@
+import type {ReplayPicture} from './instant-replay.ts';
 import {applyScopePose} from './periscope.ts';
 import {stationLamp} from './convoy-watch.ts';
 import {lampLit,lampRange} from './signal-lamp.ts';
@@ -91,7 +92,7 @@ export class OceanScene{
  bubbles: T.Points; floodStreams: WeakMap<object, FloodBubbles>; leakAnchor: T.Vector3; leakMist: T.Points; sternSpray: SternSpray;
  spray: T.Points<T.BufferGeometry, T.ShaderMaterial>; light: T.SpotLight; particles: T.Points; driftingBubbles: T.Points;
  glow?: T.CanvasTexture; currentFloodStream?: FloodBubbles; terrainSeed?: number; terrainEast?: number; terrainNorth?: number;
- lampView?: string; lampSource?: string | null; motionState?: World; motionTime?: number; listener?: {view: string; depth: number}; boltVisible?: boolean;
+ lampView?: string; lampSource?: string | null; motionState?: World|ReplayPicture; motionTime?: number; listener?: {view: string; depth: number}; boltVisible?: boolean;
  constructor(canvas: HTMLCanvasElement){
   this.THREE=T;this.canvas=canvas;this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1));this.renderer.setClearColor(0x687a78);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;
   this.scene=new T.Scene();this.scene.fog=new T.FogExp2(0x627475,.00015);this.camera=new T.PerspectiveCamera(38,1,.5,23000);
@@ -221,7 +222,7 @@ export class OceanScene{
   if(ship.wreck){damageWreck(T,root,false);lights.visible=false;}
   return root;
  }
- updateFloodBubbles(s: World,time: number,env: Environment){
+ updateFloodBubbles(s: World|ReplayPicture,time: number,env: Environment){
   let stream=this.floodStreams.get(s);
   if(!stream){stream=new FloodBubbles();this.floodStreams.set(s,stream);}
   const geo=this.leakMist.geometry;
@@ -263,9 +264,16 @@ export class OceanScene{
  makeSub(){return createSubmarine(T);}
  resize(w: number,h: number){if(this.canvas.width!==Math.floor(w*this.renderer.getPixelRatio())||this.canvas.height!==Math.floor(h*this.renderer.getPixelRatio())){this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}}
  clear(){this.renderer.setClearColor(0x0a171b);this.renderer.clear();}
- render(s: World,view: string,zoom: number,time: number,orbit: Orbit | null | undefined,frameSeconds=time){
+ render(s:ReplayPicture,view:'replay',zoom:number,time:number,orbit:Orbit|null|undefined,frameSeconds?:number):void;
+ render(s:World,view:string,zoom:number,time:number,orbit:Orbit|null|undefined,frameSeconds?:number):void;
+ render(s:World|ReplayPicture,view:string,zoom:number,time:number,orbit:Orbit|null|undefined,frameSeconds=time){
   this.lampView=view;this.lampSource=null;
-  if(view!=='replay'&&!feedActive(s,view)){this.clear();return;}
+  // Only live patrols carry a save version and can supply gameplay readings.
+  const liveWorld='version' in s?s:null;
+  if(view!=='replay'){
+   if(!liveWorld)throw new Error('A live view requires a patrol world');
+   if(!feedActive(liveWorld,view)){this.clear();return;}
+  }
   // Orbit and replay views always arrive with their camera.
   const orbitAt=()=>{if(!orbit)throw new Error('An orbiting view needs its orbit camera');return orbit;};
   const orbiting=view==='orbit'||view==='replay',e=environmentAt(s),drone=view==='drone',tower=view==='tower',gun=view==='gun',listener=view==='replay'?orbitAt().focus??s:drone?s.drone:s;
@@ -372,7 +380,7 @@ export class OceanScene{
    if(mesh.userData.lights)mesh.userData.lights.visible=!sunk&&!underwater&&e.navigationLights&&ship.lights!==false&&!ship.blackout&&d<e.lightRange;
    if(!underwater&&!sunk&&!sub&&d<e.lightRange&&mesh.userData.body){mesh.visible=true;mesh.userData.body.visible=d<e.opticalRange;}
    else if(mesh.userData.body)mesh.userData.body.visible=true;
-   const message=view==='replay'?null:stationLamp(s);
+   const message=view==='replay'||!liveWorld?null:stationLamp(liveWorld);
    if(message&&ship.id===message.estimate.sender&&!sunk&&!underwater&&d<=lampRange(s)){
     let lamp=mesh.userData.signalLamp;
     if(!lamp){
@@ -443,7 +451,7 @@ export class OceanScene{
    positions.needsUpdate=true;this.driftingBubbles.geometry.setDrawRange(0,count);
   }
   this.camera.updateProjectionMatrix();const blastFlash=this.atmosphere.update(s,e,this.camera,underwater,frameSeconds);this.waterUniforms.flash.value=Math.max(blastFlash*.45,e.flash*(underwater?.05:.35));this.renderer.render(this.scene,this.camera);
-  const signal=(view==='scope'||view==='tower')&&!underwater?stationLamp(s):null;
+  const signal=(view==='scope'||view==='tower')&&!underwater&&liveWorld?stationLamp(liveWorld):null;
   if(signal){
    const id=signal.estimate.sender,mesh=this.ships.get(id),lamp=mesh?.userData.signalLamp;
    if(mesh?.visible&&lamp){

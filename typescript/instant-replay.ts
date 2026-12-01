@@ -1,30 +1,22 @@
+import type {World as PatrolWorld} from './patrol-world.ts';
 import {carryEnvironment} from './environment-readings.ts';
 import {interpolateEnvironment} from './replay-environment.ts';
 import {scopeExtension} from './periscope.ts';
 import {boatLocal} from './surface-motion.ts';
 // The recorder owns only pictures of the renderable world. Neither playback
 // nor its camera can advance a patrol, expend ammunition or write a game save.
-import {activeVolleys,fleetShotPose,type Volley} from './fleet-action.ts';
+import {activeVolleys,fleetShotPose} from './fleet-action.ts';
 import {listenForReplayEvents,type ReplayEvent} from './replay-events.ts';
 export type {ReplayEvent};
 type Point={x:number;y:number;depth:number};
-type Pose=Point & {heading:number;pitch?:number;speed?:number};
-type Ship=Pose & {id:string;kind:string;sinkDepth:number;hull:number};
-type Shot=Pose & {id:number;owner:string;age:number;path:(Point & {time:number})[]};
-type Actor={id:number; x:number;y:number;altitude:number;heading:number};
-type World=Pose & {
-  time:number;wavePhase?:number;wake?:import('./surface-wake.ts').WakeSample[];flood?:number;imploded?:boolean;pitch:number;mission:string; difficulty:{instantReplay:boolean;enemyReplay:boolean};
-  ships:Ship[];projectiles:Shot[];aircraft:Actor[];impacts:{id:number;time:number}[];
-  blasts:object[];shells:object[];lightning:object[];gunRounds:object[];
-  traffic?:{volleys:Volley[]};battle?:{volleys:Volley[]};
-  convoy?:{shot:Volley|null};
-  airSupport:object;environment:object;patrol:object;systems:object;gun:object;drone:Pose;
-  site:(Pose & {kind:string})|null;operation:object|null;
-  planes:number;rudder:number;cavitation:number;propRpm:number;propAngle:number;scopeAngle:number;
-  towerAngle:number;towerPitch:number;verticalSpeed:number;scope:boolean;scopeTravel?:number;
-};
+// Copy the actual renderable fields, retaining actor and effect records' full types.
+type World=Pick<PatrolWorld,'time'|'wavePhase'|'wake'|'flood'|'imploded'|'x'|'y'|'depth'|'heading'|'speed'|'pitch'|'verticalSpeed'|'planes'|'rudder'|'propRpm'|'propAngle'
+  |'scopeAngle'|'towerAngle'|'towerPitch'|'scope'|'scopeTravel'|'cavitation'
+  |'mission'|'environment'|'patrol'|'difficulty'|'systems'|'drone'|'gun'|'site'|'operation'|'airSupport'|'ships'|'aircraft'|'projectiles'
+  |'traffic'|'battle'|'convoy'|'impacts'|'lightning'|'blasts'|'shells'|'gunRounds'>;
 type TimedEvent=ReplayEvent & {time:number};
-type Frame=ReturnType<typeof picture>;
+export type ReplayPicture=ReturnType<typeof picture>;
+type Frame=ReplayPicture;
 export type Clip={event:TimedEvent;frames:Frame[];wall:number};
 const copies=<T extends object>(items:T[])=>items.map(item=>({...item}));
 function picture(s:World){
@@ -35,7 +27,7 @@ function picture(s:World){
     drone:{...s.drone},gun:{...s.gun},site:s.site?{...s.site}:null,operation:s.operation?{...s.operation}:null,airSupport:{...s.airSupport},
     ships:copies(s.ships),aircraft:copies(s.aircraft),projectiles:s.projectiles.map(p=>({...p,path:p.path.slice(-32)})),
     battle:{volleys:copies(activeVolleys(s))},
-    impacts:copies(s.impacts),lightning:copies(s.lightning),blasts:copies(s.blasts),shells:copies(s.shells),gunRounds:copies(s.gunRounds)};
+    impacts:copies(s.impacts),lightning:copies<World['lightning'][number]>(s.lightning),blasts:copies(s.blasts),shells:copies(s.shells),gunRounds:copies(s.gunRounds)};
   carryEnvironment(s, frame);
   return frame;
 }

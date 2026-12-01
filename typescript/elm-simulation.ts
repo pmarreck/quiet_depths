@@ -60,7 +60,7 @@ export interface Action {kind: string; [argument: string]: unknown}
 // patrol just before a step's reply changes it.
 export interface FrameInput {
   paused?: boolean; modal?: boolean; afterTick?: (s: World) => void; beforeTicks?: (s: World) => void;
-  timeRate?: number; look?: number; observation?: string;
+  timeRate?: number; look?: number; observation?: string | null;
   imaging?: {mode: Instrument; profile: Profile}; lampInView?: string | null;
 }
 

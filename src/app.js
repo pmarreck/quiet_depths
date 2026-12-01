@@ -1,3 +1,4 @@
+import {pageLoop} from './page-loop.js';
 import {setInvalidNumberReporter,warnOnInvalidNumber} from './invalid-numbers.js';
 // In play, a number the simulation refuses is logged rather than thrown. Imports
 // are hoisted, so this runs before any other statement here.
@@ -13,7 +14,7 @@ import {bindBriefingNavigation} from './briefing-navigation.js';
 import {ReplayRecorder,ReplayPlayback,replayLabels} from './instant-replay.js';
 import {helmStatusText} from './helm-status.js';
 import {attachCompassSteering} from './compass-steering.js';
-import {followFocus,followForDigit,torpedoCamActive} from './torpedo-cam.js';
+import {followForDigit,torpedoCamActive} from './torpedo-cam.js';
 import {seriousRepairs} from './red-alert.js';
 import {threats} from './torpedo-watch.js';
 import {equipmentOutput,opticCondition} from './equipment.js';
@@ -22,7 +23,7 @@ import {depthLimit,pressureLevel} from './pressure.js';
 import {bearing,distance,rad,clamp} from './mechanics.js';
 import {MISSIONS} from './missions.js';
 import {getSoundings} from './soundings-reading.js';
-import {createGame,restore,step,ping,photograph,fire,decoy,deployDrone,recallDrone,log,fireDeckGun,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph,endPatrolEarly,useElmSimulation,recordPlay} from './simulation.js';
+import {createGame,restore,ping,photograph,fire,decoy,deployDrone,recallDrone,log,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph,endPatrolEarly,useElmSimulation,recordPlay} from './simulation.js';
 import {playRecorder} from './play-recording.js';
 import {elmSimulation,workerTransport} from './elm-simulation.js';
 import {droneDeployReason,SYSTEM_NAMES} from './systems.js';
@@ -42,7 +43,6 @@ import {patrolNotices,SONAR_RANGES} from './ui.js';
 import {photoArchive,recordPhoto,recordExposure,restorePhotos,validPhoto} from './photos.js';
 import {captureOptics,captureSatellite,captureSlotPortrait} from './photo-capture.js';
 import {reconStatus,reconAreaForDisplay,reconFootprint} from './recon.js';
-import {drawSonar,drawHydrophones,drawChart,drawScope,drawGun} from './page-canvas.js';
 import {pageSaves} from './page-saves.js';
 import {pagePointer} from './page-pointer.js';
 import {pageKeys,shortcutSettings} from './page-keys.js';
@@ -78,7 +78,7 @@ if(playRecording){recordPlay(playRecording);window.quietDepthsRecording=playReco
  catch(e){worker.terminate();toast('The patrol could not start. Reload to try again.');throw e;}
 }
 // Every simulation call resolves once its effect is on the patrol object; see simulation.ts.
-let state=await createGame(),view='scope',zoom=1,rate=1,paused=false,selected=null,last=performance.now(),lastUI=0,lastSave=0,lastToast='',resultShown=false,renderClock=0,presentationSeconds=0;
+let state=await createGame(),view='scope',zoom=1,rate=1,paused=false,selected=null,lastToast='',resultShown=false;
 let chart={x:0,y:0,zoom:1,follow:true,reconArea:null},saved=null,patrolStarted=false;
 // The save slots and transfers (typescript/page-saves.ts), made where the briefing's views exist.
 let saves=null;
@@ -207,12 +207,12 @@ currentPatrolView.ports.currentPatrolOrder.subscribe(kind=>{
  else if(kind==='reuse'&&current)reusePatrol();
  else if(kind==='resume')start();
 });
-let briefingVisit=0,frameRequest=null;
+let briefingVisit=0;
 function openBriefing(){
  held.clear();persist();renderServiceRecord();briefingVisit++;
  seedStatus='';showSeed();currentStatus='';showCurrentPatrol();
  $('briefing').showModal();
- if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null;}
+ loop.suspend();
  refreshSlots();sound.update();
 }
 let starting=false;
@@ -243,7 +243,7 @@ async function start(setup=null,snapshot=null,station=null){
   orbit=null;lossSoundPlayed=false;extractionArmed=true;
   recorder=scene&&state.difficulty.instantReplay?new ReplayRecorder(state):null;
  }
- renderClock=state.time;unsteppedTime=0;patrolStarted=true;document.body.classList.remove('standby');
+ loop.resetPatrolClock(state.time);patrolStarted=true;document.body.classList.remove('standby');
  state.captain=patrolCaptain(state);
  state.patrolId??=setup===null?legacyPatrolId(state):crypto.randomUUID().replaceAll('-','');
  if(snapshot&&library.length){
@@ -633,7 +633,7 @@ function exitReplay(){
  if(!replay)return;
  replay=null;replayOverlay.hidden=true;
  document.body.classList.remove('replaying');document.body.classList.toggle('orbiting',view==='orbit');
- last=performance.now();updateUI();sound.update();
+ loop.resetClock();updateUI();sound.update();
  if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
  returnFocus=null;
 }
@@ -650,7 +650,6 @@ replayOverlay.addEventListener('wheel',e=>{
  if(!replay)return;e.preventDefault();e.stopPropagation();replay.zoomBy(Math.exp(e.deltaY*.001));
 },{passive:false});
 
-let shaking=false;
 // Pointer input on the station (typescript/page-pointer.ts), given what it reads and does of the page.
 const pointer=pagePointer({
  viewport:vp,world:()=>state,context,view:()=>view,instrument:()=>instrument,zoom:()=>zoom,chart:()=>chart,orbit:()=>orbit,
@@ -764,7 +763,7 @@ function updateUI(){
 
 // What the canvases read of the page, once a frame (typescript/page-canvas.ts); the recon's
 // status only when the chart asks, as it does for a recon square.
-function canvasScene(){return{state,chart,zoom,selected,instrument,sonarRange,presentationSeconds,reducedMotion:reducedMotion.matches,imagerDisplay,paper:currentPaper,reconPlacement,
+function canvasScene(){return{state,chart,zoom,selected,instrument,sonarRange,presentationSeconds:loop.presentationSeconds,reducedMotion:reducedMotion.matches,imagerDisplay,paper:currentPaper,reconPlacement,
  get recon(){const rs=reconStatus(state);return{area:reconAreaForDisplay(state.recon,chart.reconArea),phase:rs.phase,progress:rs.progress};}};}
 function showResult(){
  if(resultShown)return;
@@ -778,13 +777,6 @@ function showResult(){
  // Elm draws on the next animation frame; this opens the dialog after that draw, on this report.
  requestAnimationFrame(()=>$('result-dialog').showModal());
 }
-function scheduleFrame(){
- if(patrolStarted&&frameRequest===null&&!$('briefing').open)frameRequest=requestAnimationFrame(frame);
-}
-$('briefing').addEventListener('close',()=>{last=performance.now();scheduleFrame();});
-// What the checks after a step compare: the patrol just before the step's
-// changes land, as values, since the worker's replies update records in place.
-function stepReadings(s){return {watch:{...s.watchWarnings},pressure:s.pressureAlarm,event:s.events[0],alert:s.alert,outsidePickup:distance(s,s.home)>=400,rescued:s.operation?.rescued||0,holding:s.operation?.holding,route:!!s.route};}
 // The sounds, notices and time compression changes a step's outcome calls for.
 function stepNotices(prior){
  if(state.watchWarnings.battery>prior.watch.battery||state.watchWarnings.bottom&&!prior.watch.bottom)sound.tone('caution');
@@ -797,67 +789,16 @@ function stepNotices(prior){
  if(state.difficulty.showSuspicion&&state.alert>40&&prior.alert<=40){setRate(1);toast('Possible detection. Time compression disengaged.');sound.tone('contact');}
  if(prior.event!==state.events[0]){const e=state.events[0];if(e.kind==='contact'||e.kind==='damage'||e.text.startsWith('Drone link')||(state.difficulty.showSuspicion&&state.alert>40&&rate>1))setRate(1);if(e.text.startsWith('Drone link')){toast(e.text);sound.tone('contact');}if(e.kind==='damage'&&!e.text.includes('Depth charge shock'))sound.tone(e.text.includes('in the water')?'contact':'damage');if(e.kind==='contact')sound.tone('contact');if(e.kind==='success'&&lastToast!==e.text){toast(e.text);lastToast=e.text;}}
 }
-// The simulation takes one step at a time; while one is in flight, each
-// frame's time waits to join the next, so the patrol keeps real time.
-let stepping=false,unsteppedTime=0,gunFiring=false,stepInFlight=null,clockHeld=false;
-// Under ?test-clock a check may hold the patrol's clock still: no step starts and no frame time
-// is saved up while it is held. hold() answers once a step already in flight has landed (its
-// events may still change the time rate), with the patrol's time; release() answers with it too,
-// so the check can see the clock did not move.
-if(testClockAllowed(location.search))window.quietDepthsTestClock={
- hold(){clockHeld=true;return Promise.resolve(stepInFlight).then(()=>state.time,()=>state.time);},
- release(){clockHeld=false;return state.time;},
-};
-function frame(now){
- frameRequest=null;
- if(!patrolStarted||$('briefing').open)return;
- // A frame stamped before the page last set its clock (the first after the
- // briefing closes) has taken no time, not negative time.
- const realDt=Math.max(0,Math.min((now-last)/1000,.5));last=now;const ctx=context();
- if(replay){
-  const r=vp.getBoundingClientRect();
-  if(replay.advance(realDt)){scene.resize(r.width,r.height);scene.render(replay.world,'replay',1,replay.cursor,replay.camera(),replay.cursor);}
-  else exitReplay();
-  scheduleFrame();return;
- }
- if(canIssue(state,ctx)){
-  applyHelmKeys(state,ctx,keys,realDt);if(view==='gun'&&keys.has('KeyJ')&&feedActive(state,'gun')&&!gunFiring){gunFiring=true;fireDeckGun(state,{bearing:wrapHeading(state.heading+state.gun.angle),elevation:state.gun.elevation}).then(fired=>{if(fired)setRate(1);}).finally(()=>{gunFiring=false;});}const observation=['scope','gun','tower','drone'].includes(view)&&feedActive(state,view)?view:null;
-  if(!clockHeld)unsteppedTime+=realDt*rate;
-  if(!stepping&&!clockHeld){
-   const patrol=state,dt=unsteppedTime;let sampleTime=state.time,prior=null;unsteppedTime=0;stepping=true;
-   stepInFlight=step(patrol,dt,{timeRate:rate,lampInView:scene?.lampView===view?scene.lampSource:null,beforeTicks:s=>{prior=stepReadings(s);},afterTick:s=>{
-    const quality=equipmentOutput(s,'sonar');
-    if(quality>0)for(const mode of instruments){
-     const profile=s.imagers[mode];if(profile)currentPaper(mode,profile).advance(s,s.time-sampleTime,quality);
-    }
-    sampleTime=s.time;
-    recorder?.capture(s);
-    if(s===state)renderClock=s.time;
-   },observation,look:view==='drone'?state.drone.heading:view==='gun'?state.heading+state.gun.angle:view==='tower'?state.heading+state.towerAngle:scopeBearing(state)}).then(()=>{if(patrol===state)stepNotices(prior);}).finally(()=>{stepping=false;});
-  }
-  presentationSeconds+=realDt;
-  sound.update(state,ctx);
- }
- if(patrolStarted&&!ctx.modal&&!paused){
-  const ended=state.status!=='patrol';
-  if(ended&&state.status==='lost'&&!lossSoundPlayed){sound.loss(state);lossSoundPlayed=true;}
-  const clip=recorder?.take(state.time,ended,event=>sound.replayTailActive(event));
-  if(clip){beginReplay(clip);scheduleFrame();return;}
-  if(ended&&state.cookoff&&!resultShown)renderClock=Math.min(state.time+2,renderClock+realDt);
-  if(ended&&!recorder?.pending.length&&(!state.cookoff||renderClock>=state.time+1.5))showResult();
- }
- if(String(feedActive(state,view))!==$('world').dataset.online)updateUI();
- if(state.shock||shaking){
-  shaking=state.shock>0;
-  vp.style.setProperty('--shock-x',Math.sin(renderClock*27)*state.shock*2.3+'px');
-  vp.style.setProperty('--shock-y',Math.cos(renderClock*19)*state.shock*1.7+'px');
- }
- const r=vp.getBoundingClientRect();
- if(view==='orbit'&&orbit){const next=followFocus(follow,state.projectiles,state.time);follow=next.state;if(next.focus)orbit.focus=next.focus;else delete orbit.focus;orbit.distance=Math.max(orbitMinimum(),orbit.distance);}
- if(scene&&feedActive(state,view)){scene.resize(r.width,r.height);scene.render(state,view,zoom,renderClock,orbit,presentationSeconds);}
- const canvasView=canvasScene();if(view==='scope'&&feedActive(state,'scope'))drawScope($('scope-overlay'),canvasView);if(view==='gun'&&feedActive(state,'gun'))drawGun($('scope-overlay'));if(view==='sonar'){drawSonar($('tactical'),false,renderClock,canvasView);if(instrument==='bearings'&&!$('hydrophones').hidden)drawHydrophones($('hydrophone-trace'),renderClock,canvasView);}if(view==='chart')drawChart($('tactical'),canvasView);drawSonar($('mini-sonar'),true,renderClock,canvasView);captureEvidence();
- if(now-lastUI>100){updateUI();sound.update();lastUI=now;}if(now-lastSave>8000&&!ctx.modal&&!paused){persist();lastSave=now;}scheduleFrame();
-}
+// The animation loop reads current page values through getters, including while
+// a worker step is held. It owns frame timing and the optional test clock.
+const loop=pageLoop({
+ get state(){return state;},get patrolStarted(){return patrolStarted;},get scene(){return scene;},get replay(){return replay;},get paused(){return paused;},get rate(){return rate;},get view(){return view;},get keys(){return keys;},get recorder(){return recorder;},get orbit(){return orbit;},get zoom(){return zoom;},get instrument(){return instrument;},get resultShown(){return resultShown;},
+ get follow(){return follow;},set follow(next){follow=next;},get lossSoundPlayed(){return lossSoundPlayed;},set lossSoundPlayed(next){lossSoundPlayed=next;},
+ sound,nodes:{briefing:$('briefing'),viewport:vp,world:$('world'),'scope-overlay':$('scope-overlay'),tactical:$('tactical'),hydrophones:$('hydrophones'),'hydrophone-trace':$('hydrophone-trace'),'mini-sonar':$('mini-sonar')},
+ context,setRate,currentPaper,stepNotices,exitReplay,beginReplay,showResult,updateUI,canvasScene,captureEvidence,persist,orbitMinimum,
+});
+if(testClockAllowed(location.search))window.quietDepthsTestClock=loop.testClock;
+
 function openDrawer(next){drawer=next;document.body.dataset.drawer=next;$('drawer-backdrop').classList.remove('hidden');sendFooter();}
 function renderSound(){
  soundToggle.ports.soundReading.send(soundToggleReading(sound.on,audioStatus));
@@ -928,7 +869,7 @@ function updateExtras(s,env,v){
 }
 let reconCaptureAttempt=0;
 function expose(p){
- try{if(!scene)throw new Error('Camera unavailable');const r=vp.getBoundingClientRect();scene.resize(r.width,r.height);scene.render(state,p.source,zoom,state.time,undefined,presentationSeconds);const photo=recordExposure(state,p,()=>captureOptics(scene,opticCondition(state,p.source==='scope'?'scope':'drone')));if(photo){persist();galleryKey='';toast('Photograph archived in Photos.');}else toast('Camera image unavailable. Exposure was not archived.');}catch(error){console.warn('Camera capture unavailable',error);toast('Camera capture failed. Try another exposure.');}
+ try{if(!scene)throw new Error('Camera unavailable');const r=vp.getBoundingClientRect();scene.resize(r.width,r.height);scene.render(state,p.source,zoom,state.time,undefined,loop.presentationSeconds);const photo=recordExposure(state,p,()=>captureOptics(scene,opticCondition(state,p.source==='scope'?'scope':'drone')));if(photo){persist();galleryKey='';toast('Photograph archived in Photos.');}else toast('Camera image unavailable. Exposure was not archived.');}catch(error){console.warn('Camera capture unavailable',error);toast('Camera capture failed. Try another exposure.');}
 }
 function captureEvidence(){
  const r=state.recon;if(!scene||r.phase!=='complete'||!r.packet||state.reconArchivedSequence>=r.sequence||performance.now()<reconCaptureAttempt)return;
