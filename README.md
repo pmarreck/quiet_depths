@@ -6,7 +6,43 @@ You command SS-214, a fictional diesel-electric submarine in the North Atlantic 
 
 **[Play Quiet Depths in your browser](https://pmarreck.github.io/quiet_depths/)**. Sound starts off. The game is single-player, runs locally, and can be installed for offline play. WebGL draws the ocean views. The chart and sonar also work when WebGL is unavailable.
 
-[Patrols](#patrols) · [Helm and power](#helm-and-power) · [Sonar, chart and optics](#sonar-chart-and-optics) · [Encounters](#encounters-and-enemy-knowledge) · [Weapons](#weapons-and-air-support) · [Damage](#damage-and-survival) · [Orbit and ROV](#orbit-replay-and-the-rov) · [Weather and sound](#weather-sea-life-and-sound) · [Mobile](#mobile-controls-and-offline-play) · [Saves and service records](#captains-service-records-and-portable-saves) · [Build](#building-and-verifying-the-game)
+[Screenshots](#screenshots) · [Patrols](#patrols) · [Helm and power](#helm-and-power) · [Sonar, chart and optics](#sonar-chart-and-optics) · [Encounters](#encounters-and-enemy-knowledge) · [Weapons](#weapons-and-air-support) · [Damage](#damage-and-survival) · [Orbit and ROV](#orbit-replay-and-the-rov) · [Weather and sound](#weather-sea-life-and-sound) · [Mobile](#mobile-controls-and-offline-play) · [Saves and service records](#captains-service-records-and-portable-saves) · [Build](#building-and-verifying-the-game)
+
+## Screenshots
+
+Captured in staged patrols. Select an image to see it at full size.
+
+### Desktop (1440 × 900)
+
+[![Two ships cross ahead of the surfaced submarine, seen from the conning tower](docs/screenshots/bridge-surface.webp)](docs/screenshots/bridge-surface.webp)
+
+<table>
+  <tr>
+    <td><a href="docs/screenshots/orbit-submerged.webp"><img src="docs/screenshots/orbit-submerged.webp" width="480" alt="External view of SS-214 submerged at 54 meters, with fish below the hull"></a><br><strong>Underwater orbit</strong></td>
+    <td><a href="docs/screenshots/torpedo-impact.webp"><img src="docs/screenshots/torpedo-impact.webp" width="480" alt="A torpedo wake leads to an orange explosion at the waterline of fleet carrier Solstice"></a><br><strong>Torpedo hits the Solstice</strong></td>
+  </tr>
+  <tr>
+    <td><a href="docs/screenshots/damaged-orbit.webp"><img src="docs/screenshots/damaged-orbit.webp" width="480" alt="Side view of the severely damaged SS-214, with bubbles rising beside the sail"></a><br><strong>SS-214 taking on water</strong></td>
+    <td><a href="docs/screenshots/damaged-station.webp"><img src="docs/screenshots/damaged-station.webp" width="480" alt="The boat condition panel shows about 15 percent pressure hull strength and warns of flooding"></a><br><strong>Damage and flooding readouts</strong></td>
+  </tr>
+  <tr>
+    <td><a href="docs/screenshots/chart.webp"><img src="docs/screenshots/chart.webp" width="480" alt="Navigation chart with Greybank Island, estimated contacts, a plotted route and the extraction point"></a><br><strong>Chart</strong></td>
+    <td><a href="docs/screenshots/sonar.webp"><img src="docs/screenshots/sonar.webp" width="480" alt="Sonar bearing plot above a hydrophone trace with peaks toward nearby contacts"></a><br><strong>Sonar</strong></td>
+  </tr>
+  <tr>
+    <td><a href="docs/screenshots/rov-pilot.webp"><img src="docs/screenshots/rov-pilot.webp" width="480" alt="Live ROV pilot feed illuminates the sunken SS Caledonia, with the ROV helm below"></a><br><strong>Piloting the ROV at the wreck</strong></td>
+    <td><a href="docs/screenshots/rov-external.webp"><img src="docs/screenshots/rov-external.webp" width="480" alt="External view of the yellow tethered ROV beside the wreck of the SS Caledonia"></a><br><strong>The ROV and its tether from outside</strong></td>
+  </tr>
+</table>
+
+### iPhone portrait (393 × 852 CSS pixels)
+
+<table>
+  <tr>
+    <td><a href="docs/screenshots/iphone-periscope.webp"><img src="docs/screenshots/iphone-periscope.webp" width="245" alt="iPhone-sized periscope view of a fishing boat with the touch helm below"></a><br><strong>Periscope and touch helm</strong></td>
+    <td><a href="docs/screenshots/iphone-chart.webp"><img src="docs/screenshots/iphone-chart.webp" width="245" alt="iPhone-sized navigation chart with contacts, extraction and touch controls"></a><br><strong>Chart and touch controls</strong></td>
+  </tr>
+</table>
 
 ## Your first patrol
 
