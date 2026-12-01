@@ -3898,4 +3898,3 @@ choices and no growing input axis, so no new complexity baseline is needed.
 
 Focused verification passes 68 tests and both TypeScript checks. The full local
 `./test` passes 939 Node tests and all eight browser checks.
-
