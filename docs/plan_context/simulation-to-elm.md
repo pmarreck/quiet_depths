@@ -3361,3 +3361,8 @@ and then queried the page's cached getter. That rule assertion now queries Elm,
 just like the other hand-edited weather fixtures. The paused-observation test
 explicitly refreshes the worker reading after editing its clock and still
 exercises the page's default geometry path. All original assertions remain.
+
+The corrected full ./test passes 861 Node tests and all eight browser checks.
+Strict page/worker TypeScript and Elm formatting/review pass. Implementation:
+41a901a. This completes the five worker-reading prerequisites for the next
+page-assembly typing step; other page-side rules still remain to move.

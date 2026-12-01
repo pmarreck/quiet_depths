@@ -15,6 +15,8 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 ## Elm migration
 
+- [x] Read weather from worker snapshots, retire the TypeScript weather/setup engine, carry captured readings through replay, preserve geometry and rule assertions, and pass 861 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Weather readings from the worker"; done 2026-11-30 21:16 EST; commit 41a901a).
+
 - [x] Generate weather/time presets from canonical Elm definitions, preserve prior values and types, reject stale catalogs and malformed exports, and pass 850 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Canonical condition presets"; done 2026-11-30 20:57 EST; commit 4ec6452).
 
 - [x] Read periscope-wash eligibility from worker snapshots; retire TypeScript mast commands, retain renderer geometry and travel/save assertions, and pass 847 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Periscope-wash eligibility from the worker"; done 2026-11-30 20:30 EST; commit dbd8e7d).
@@ -31,7 +33,6 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 
 - [x] Read operation markers, station keeping and rescue criteria from worker snapshots; retire the TypeScript mission/operation engines, preserve soundings geometry parity, and pass 830 Node tests plus all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Operation readings from the worker"; done 2026-11-30 18:34 EST; commit 7f3fac5).
 
-- [x] Retire six TypeScript modules outside the page runtime import graph, preserve their type contracts, and validate all mutation campaign test targets; full ./test passes 831 Node tests and all eight browser checks (context: docs/plan_context/simulation-to-elm.md, "Retiring rules outside the page import closure"; done 2026-11-30 18:11 EST; commit e93374c).
 
 
 
@@ -39,11 +40,11 @@ Elm now owns the patrol engine. Until page readings move into worker replies, ch
 	- [ ] Build the owner's number rules as types in both languages, for the partial operations (division, sqrt, acos, asin, log, powers) and stored world fields while +, - and * stay on Float (owner, 2026-11-28) (non-negative, unit-range and non-zero types with total operations, saturation to ±MAX and ±MIN, no negative zero, saves rejecting saturated values), piloted on one module, then the mirrored modules, with a check rejecting raw partial operations in simulation code, and multiplicative fades ending by an explicit threshold rather than by underflow reaching zero (context: docs/plan_context/numerics.md); taken up once the TypeScript is deleted, so the rules are written once rather than in both languages (agent's sequencing, 2026-11-28).
 		- [ ] Once the number rules make NaN and negative zero impossible, remove the simulation's emulations of JavaScript's NaN and signed-zero handling (Sim.Math's notLess, isZero, max, min, abs, truthy and their uses), returning to Elm's operators (owner 2026-11-29: "remove our workarounds"; the fork's fixes cover none of them; context: docs/plan_context/numerics.md, "Pinning the fork's 0.19.4 beta").
 	- [ ] The cutover (owner 2026-11-30 13:04 EST: "Let's do the cutover"; tests ported too), in five stages (context: docs/plan_context/simulation-to-elm.md, "The cutover"):
-		- [ ] Page readings from the worker: remove the page's calls into simulation rules; extraction, weapon, ROV launch, operation, pressure, reconnaissance, mission-objective, bow-tube, lamp and periscope-wash readings now use worker snapshots, checked against captured TypeScript answers (context: docs/plan_context/simulation-to-elm.md, "Extraction readings from the worker").
+		- [ ] Page readings from the worker: remove the page's calls into simulation rules; extraction, weapon, ROV launch, operation, pressure, reconnaissance, mission-objective, bow-tube, lamp, periscope-wash and weather readings now use worker snapshots, checked against captured TypeScript answers (context: docs/plan_context/simulation-to-elm.md, "Extraction readings from the worker").
 		- [ ] Finish deleting unused TypeScript rules and their original comparison tests as page readings move; the patrol engine and adapter fallback are removed. Delete the rest of the TypeScript simulation, the adapter's TypeScript mode and the dual-change rule; the owner's playtest recording joins the corpus first if they kept one.
 		- [ ] Deterministic math functions for the simulation, so every engine plays a seed identically: the owner will build core_math_wasm (CORE-MATH compiled to WebAssembly, perhaps with matrix operations and a deterministic random generator) as a separate project (owner 2026-11-30 13:04 EST); this waits on it, with functions of our own built from + - * / and sqrt as the fallback (context: docs/plan_context/numerics.md, "What math functions of our own would cost").
 - [ ] Migrate app.js, the last first-party browser script, to strict TypeScript as its UI moves to Elm; its replay frames must then satisfy the scene's World parameter, which today they meet only at run time (context: docs/plan_context/simulation-to-elm.md, "app.js to strict TypeScript, in stages").
-	- [ ] The rest of updateUI's readings (view header and hints, station and watch strips, gun, torpedo and periscope tools, chart tools, boat actions), then the frame loop, leaving a small typed entry module; settle the replay frames' World shape. Unblocked by answer A: move scopeWashed, stationLamp, copyPercent, environmentAt and objectiveState readings into worker replies before moving their page assembly.
+	- [ ] The rest of updateUI's readings (view header and hints, station and watch strips, gun, torpedo and periscope tools, chart tools, boat actions), then the frame loop, leaving a small typed entry module; settle the replay frames' World shape. The prerequisite scopeWashed, stationLamp, copyPercent, environmentAt and objectiveState readings now arrive in worker replies; continue their page assembly under answer A.
 
 
 ## Optional follow-ups, independent of the Elm migration
