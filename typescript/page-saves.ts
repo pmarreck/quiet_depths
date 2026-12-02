@@ -52,7 +52,7 @@ export interface SavesPage<P extends SavesPatrol = SavesPatrol, R extends Restor
   briefingOpen(): boolean;
   // A count the page raises each time the briefing opens.
   briefingVisit(): number;
-  start(patrol: R | Loaded, station: unknown): void;
+  start(patrol: R | Loaded, station: unknown): Promise<void>;
   openBriefing(): void;
   toast(text: string): void;
   // The briefing's seed and captain as typed, and the setup a restored backup brings back (the
@@ -100,7 +100,7 @@ export function pageSaves<P extends SavesPatrol, R extends Restored>(page: Saves
     const visit = page.briefingVisit();
     try {
       const loaded = await readSlotEntry(id, revision);
-      if (page.briefingOpen() && visit === page.briefingVisit()) { page.start(loaded.patrol, loaded.station); page.toast('Loaded slot ' + id + '.'); }
+      if (page.briefingOpen() && visit === page.briefingVisit()) { await page.start(loaded.patrol, loaded.station); page.toast('Loaded slot ' + id + '.'); }
     } catch (error) { await refreshSlots(error instanceof Error && error.message || 'Could not load the slot.'); }
   });
   function withPhotos(patrol: SavesPatrol) {
@@ -193,7 +193,7 @@ export function pageSaves<P extends SavesPatrol, R extends Restored>(page: Saves
         // so the worker adopts this object and supplies its current readings.
         const patrol = await page.restore(JSON.stringify(current.patrol));
         if (!patrol) throw new Error('The imported patrol could not be restored.');
-        if (started) page.start(patrol, current.station);
+        if (started) await page.start(patrol, current.station);
         else page.keepSaved(patrol);
         page.openBriefing();
       }

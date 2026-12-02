@@ -25,14 +25,20 @@ test('following a torpedo produces an importable station without changing its li
  assert.equal(stationOrbit(null),null);
 });
 
-test('legacy close-camera snapshots restore as a safe free orbit and malformed distances stay rejected',()=>{
+test('legacy close-camera snapshots restore as a safe free orbit and malformed distances stay rejected',async()=>{
  for(const distance of [8,18,36,37,120]){
   const data=station(distance);data.orbit.focus={x:'malformed transient focus'};
   assert.doesNotThrow(()=>checkStation(data,()=>{}));
   const page={state:{},paperPatrol:null,imagerPapers:new Map(),selectedProfiles:{},sonarPanel:{ports:{restoreSonarTab:{send(){}}}},scene:{},
    zooms:{},view:'scope',instrument:'bearings',sonarRange:6000,chart:null,orbit:null,previousView:'scope',selected:null,zoom:1,sound:{on:true},
-   validateStation:v=>checkStation(v,()=>{}),stationOrbit,setView:v=>{page.view=v;},setRate(){},setPaused(){},renderSound(){}};
-  entry(['applyStation'],page).applyStation(data);assert.deepEqual(page.orbit,{yaw:2,pitch:-.3,distance:Math.max(37,distance)});assert.equal(data.orbit.distance,distance);
+   validateStation:v=>checkStation(v,()=>{}),stationOrbit,
+   async requestStation(action,view,previous){
+    assert.deepEqual([action,view,previous],['restore',data.view,data.previousView]);
+    page.view=view;page.previousView=previous;
+   },setRate(){},setPaused(){},renderSound(){}};
+  await entry(['applyStation'],page).applyStation(data);
+  assert.deepEqual(page.orbit,{yaw:2,pitch:-.3,distance:Math.max(37,distance)});
+  assert.equal(data.orbit.distance,distance);
  }
  for(const distance of [0,7.999,120.001,NaN,Infinity,-Infinity,'18'])assert.throws(()=>checkStation(station(distance),()=>{}),/Invalid orbit camera/);
  assert.deepEqual(orbitLimits,{minimum:37,followingMinimum:8,maximum:120,pitch:1.28});
@@ -46,8 +52,10 @@ test('changing patrols clears the old follow target while resuming the current p
    orbit:{yaw:0,pitch:0,distance:18},follow,NO_FOLLOW:{follow:null,last:null,lostAt:null},lossSoundPlayed:true,extractionArmed:false,recorder:null,scene:null,
    loop:{resetPatrolClock(){}},document:{body:{classList:{remove(){},add(){}}}},patrolCaptain:()=> 'Captain',legacyPatrolId:()=> 'legacy-id',library:[],photoArchive:s=>s.photoArchive??[],
    galleryKey:'old',reconPlacement:true,chart:{},zoom:1,resultShown:true,lastToast:'old',toastSeq:0,toastView:{ports:{toastReading:{send(){}}}},view:'orbit',paused:true,
-   reconState:()=>page.state.recon,setRate(){},setView(){},setPaused(){},persist(){}};
-  await entry(['start'],page).start(null,next,null);assert.equal(page.state,next);
+   reconState:()=>page.state.recon,setRate(){},isSurfaced:()=>false,setPaused(){},persist(){},updateUI(){},sound:{update(){}},
+   async requestStation(action){assert.equal(action,'begin');assert.equal(node.open,true);}};
+  await entry(['start','beginPatrol'],page).start(null,next,null);assert.equal(page.state,next);
+  assert.equal(node.open,false);
   if(changed){assert.deepEqual(page.follow,{follow:null,last:null,lostAt:null});assert.equal(page.orbit,null);}
   else assert.equal(page.follow,follow,'resuming does not discard the live target');
  }

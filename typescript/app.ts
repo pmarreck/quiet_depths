@@ -156,15 +156,8 @@ function sendFooter(){mobileFooter.ports.mobileFooterReading.send({rate,timeEnab
 // The Elm time controls show the rate, whether it may change now, and the autosave.
 function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(state,context()),save:saveStatus,handled:timeHandled});sendFooter();}
 function setPaused(p:boolean){paused=p;held.clear();pointer.cancelDrag();document.body.classList.toggle('paused',p);updateUI();sound.update();persist();}
-function setView(v:string){if(v==='drone'&&!state.difficulty.drone)return;zooms[view]=zoom;zoom=zooms[v]||1;orderAxis=null;if(v==='scope'&&state.systems.periscope===0)v='tower';view=v;document.body.classList.toggle('orbiting',v==='orbit');held.clear();pointer.cancelDrag();closeDrawer();updateUI();sound.update();}
-function changeOrbit(){
- if(view==='orbit'){follow=NO_FOLLOW;if(orbit)delete orbit.focus;setView(previousView);document.getElementById('open-orbit')?.focus();return;}
- if(!scene||!state.difficulty.orbitCamera||context().modal||!patrolStarted)return;
- orbit??=initialOrbit(state);
- previousView=view;setView('orbit');
- // Pause takes focus once the orbit tools are drawn, at the next frame.
- requestAnimationFrame(()=>document.getElementById('orbit-pause')?.focus({preventScroll:true}));
-}
+const setView=(v:string)=>requestStation('select',v);
+function changeOrbit(){void requestStation('orbit');}
 function followDigit(digit:number){
  const target=followForDigit(digit,state.projectiles);
  if(target===undefined)return;
@@ -222,6 +215,10 @@ function openBriefing(){
 let starting=false;
 async function start(setup:MissionPicker_Setup|null=null,snapshot:PagePatrol|null=null,station:unknown=null){
  if(!$('briefing').open||starting)return;
+ starting=true;
+ try{await beginPatrol(setup,snapshot,station);}finally{starting=false;}
+}
+async function beginPatrol(setup:MissionPicker_Setup|null,snapshot:PagePatrol|null,station:unknown){
  const previousPatrol=state;
  if(setup===null){
   const resumed=snapshot||resumablePatrol(saved,patrolStarted?state:null);
@@ -233,8 +230,7 @@ async function start(setup:MissionPicker_Setup|null=null,snapshot:PagePatrol|nul
   const seed=parsePatrolSeed(seedText),seedInput=seedField();
   if(seed===undefined){seedInput?.setCustomValidity('Enter a whole number from 0 to 4294967295.');seedInput?.reportValidity();return;}
   seedInput?.setCustomValidity('');
-  starting=true;
-  try{state=await createGame(setup.mission,seed??randomSeed(),{...setup.conditions,difficulty});}finally{starting=false;}
+  state=await createGame(setup.mission,seed??randomSeed(),{...setup.conditions,difficulty});
   const chosen=captainName(captainText);
   state.captain=chosen||captainPlaceholder;
   try{localStorage.setItem(captainPreference,JSON.stringify(chosen));}catch{}
@@ -255,8 +251,10 @@ async function start(setup:MissionPicker_Setup|null=null,snapshot:PagePatrol|nul
   if(addition.length){const combined={photoArchive:library};for(const p of addition)recordPhoto(combined,p);}
  }
  state.photoArchive=library.length?library:photoArchive(state);galleryKey='';reconPlacement=false;document.body.classList.remove('loss');$('loss-layer').classList.add('hidden');
- chart={x:state.x,y:state.y,zoom:state.search&&!state.search.located?.4:1,follow:true,reconArea:reconState().area};saved=null;resultShown=false;lastToast='';toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});setRate(1);$('briefing').close();setView(scene?(isSurfaced(state)?'tower':'scope'):'sonar');setPaused(false);persist();
- if(station)applyStation(station);
+ chart={x:state.x,y:state.y,zoom:state.search&&!state.search.located?.4:1,follow:true,reconArea:reconState().area};saved=null;resultShown=false;lastToast='';toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});setRate(1);
+ await requestStation('begin','','',isSurfaced(state));setPaused(false);persist();
+ if(station)await applyStation(station);
+ $('briefing').close();updateUI();sound.update();
 }
 const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 captainPlaceholder=humorousName(randomSeed());
@@ -320,7 +318,7 @@ const {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,
  get orderAxis(){return orderAxis;},set orderAxis(value){orderAxis=value;}
 });
 
-const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis}=pageControls({
+const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis}=pageControls({
  openBriefing,
  openOrder,
  get timeHandled(){return timeHandled;},set timeHandled(value){timeHandled=value;},
@@ -329,6 +327,18 @@ const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,statio
  reconState,
  get state(){return state;},
  get view(){return view;},
+ hasScene:()=>!!scene,
+ canOrbit:()=>state.difficulty.orbitCamera&&!context().modal&&patrolStarted,
+ stationChanged(change){
+  if(change.effect==='enter-orbit')orbit??=initialOrbit(state);
+  if(change.effect==='leave-orbit'){follow=NO_FOLLOW;if(orbit)delete orbit.focus;}
+  if(change.zoom!==null){zooms[view]=zoom;zoom=zooms[change.zoom]||1;orderAxis=null;}
+  view=change.view;previousView=change.previous;
+  if(change.zoom!==null){document.body.classList.toggle('orbiting',view==='orbit');held.clear();pointer.cancelDrag();closeDrawer();updateUI();sound.update();}
+  else if(change.effect==='fallback')updateUI();
+  if(change.effect==='enter-orbit')requestAnimationFrame(()=>document.getElementById('orbit-pause')?.focus({preventScroll:true}));
+  else if(change.effect==='leave-orbit')document.getElementById('open-orbit')?.focus();
+ },
  context,
  get instrument(){return instrument;},set instrument(value){instrument=value;},
  get selectedProfiles(){return selectedProfiles;},
@@ -404,14 +414,13 @@ function stationSnapshot(){
   instrument,sonarRange,profiles:{...selectedProfiles},papers:paperPatrol===state?Array.from(imagerPapers.values(),p=>p.snapshot()):[]};
 }
 function validateStation(data:unknown):asserts data is Station {checkStation(data,sheet=>ImagerPaper.fromSnapshot(sheet,wreckPlates));}
-function applyStation(data:unknown){
+async function applyStation(data:unknown){
  validateStation(data);
  paperPatrol=state;imagerPapers.clear();
  for(const sheet of data.papers){const paper=ImagerPaper.fromSnapshot(sheet,wreckPlates);imagerPapers.set(paper.mode+'-'+paper.profile,paper);}
  Object.assign(selectedProfiles,data.profiles);instrument=data.instrument;sonarPanel.ports.restoreSonarTab.send(instrument);
- sonarRange=data.sonarRange;chart=data.chart;orbit=stationOrbit(data.orbit);previousView=data.previousView;selected=data.selected;
- const station=!scene&&['scope','tower','gun','orbit','drone'].includes(data.view)?'sonar':data.view;
- setView(station);Object.assign(zooms,data.zooms);zoom=zooms[view]||1;setRate(data.rate);setPaused(data.paused);
+ sonarRange=data.sonarRange;chart=data.chart;orbit=stationOrbit(data.orbit);selected=data.selected;
+ await requestStation('restore',data.view,data.previousView);Object.assign(zooms,data.zooms);zoom=zooms[view]||1;setRate(data.rate);setPaused(data.paused);
  if(sound.on!==data.sound){sound.toggle();renderSound();}
 }
 // Save slots and transfers (typescript/page-saves.ts), given what they read and do of the page.
@@ -499,7 +508,14 @@ const {openSettings}=pageKeys({
 });
 $('open-settings').onclick=openSettings;$('briefing-settings').onclick=openSettings;
 
-function updateUI(){panels.update();}
+let scopeFallback=false;
+function updateUI(){
+ if(patrolStarted&&!replay&&view==='scope'&&state.systems.periscope===0){
+  if(!scopeFallback){scopeFallback=true;void requestStation('scope-lost').finally(()=>{scopeFallback=false;});}
+  return;
+ }
+ panels.update();
+}
 
 // What the canvases read of the page, once a frame (typescript/page-canvas.ts); the recon's
 // status only when the chart asks, as it does for a recon square.
@@ -561,7 +577,7 @@ function initializeExtras(){
 // Panel updates read the current page; command handlers stay with their views.
 const panels=pagePanels({
  get state(){return state;},get patrolStarted(){return patrolStarted;},get replay(){return replay;},
- get view(){return view;},set view(next){view=next;},get paused(){return paused;},status,
+ get view(){return view;},get paused(){return paused;},status,
  shortcuts,context,operationOrders,
  propulsionOrders,get engineHint(){return engineHint;},set engineHint(next){engineHint=next;},dieselModeOptions,
  pilotEnabled,get follow(){return follow;},scene,

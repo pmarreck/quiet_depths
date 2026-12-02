@@ -30,7 +30,7 @@ export interface ActionsPage {
  readonly zooms:Partial<Record<string,number>>;readonly state:PagePatrol;readonly view:string;context():Parameters<typeof canIssue>[1];readonly scene:OceanScene|null;zoom:number;
  readonly loop:{presentationSeconds:number};readonly vp:HTMLElement;readonly shortcuts:{rovKeyHint():string};readonly compactLayout:{matches:boolean};
  readonly chart:PointerChart;readonly selected:string|null;readonly instrument:'bearings'|Instrument;readonly selectedProfiles:Record<Instrument,Profile>;
- readonly sound:Pick<SoundSystem,'tone'>;updateUI():void;setView(view:string):void;setRate(rate:number):void;persist():void;toast(text:string):void;
+ readonly sound:Pick<SoundSystem,'tone'>;updateUI():void;setView(view:string):Promise<void>;setRate(rate:number):void;persist():void;toast(text:string):void;
  order(axis:'heading'|'depth'|'speed',value:number):boolean;currentPaper():ImagerPaper;closeDrawer():void;openDrawer(name:string):void;
  readonly gunTarget:string;extractionArmed:boolean;readonly rate:number;lastToast:string;reconPlacement:boolean;galleryKey:string;
  readonly endMission:ReturnType<ElmRegistry['EndMission']['init']>;orderAxis:'heading'|'depth'|'speed'|null;
@@ -172,9 +172,14 @@ function changeZoom(factor:number){if(!canIssue(page.state,page.context())||!fee
 function openOrder(axis:string|undefined){
  if(axis!=='heading'&&axis!=='depth'&&axis!=='speed')return;page.closeDrawer();page.orderAxis=axis;page.updateUI();
 }
-function beginReconArea(){
+async function beginReconArea(){
  if(!page.state.difficulty.satellite)return;
- if(!canIssue(page.state,page.context()))return;page.closeDrawer();page.setView('chart');if(!['idle','complete','failed'].includes(reconState().phase)){page.reconPlacement=false;page.openDrawer('recon');page.updateUI();return;}page.reconPlacement=true;page.chart.zoom=Math.min(page.chart.zoom,1);page.toast('Tap the chart to center a 10 km reconnaissance square. Drag still pans.');page.updateUI();
+ const patrol=page.state;
+ if(!canIssue(patrol,page.context()))return;
+ page.closeDrawer();await page.setView('chart');
+ if(page.state!==patrol||page.view!=='chart'||!canIssue(patrol,page.context()))return;
+ if(!['idle','complete','failed'].includes(reconState().phase)){page.reconPlacement=false;page.openDrawer('recon');page.updateUI();return;}
+ page.reconPlacement=true;page.chart.zoom=Math.min(page.chart.zoom,1);page.toast('Tap the chart to center a 10 km reconnaissance square. Drag still pans.');page.updateUI();
 }
 const reconRequest={enabled:()=>!!page.chart.reconArea&&reconStatus(page.state).canRequest,run:()=>{const area=page.chart.reconArea;if(!area)return;return requestRecon(page.state,area).then(queued=>{if(queued){page.setRate(1);page.toast('Recon task queued. Radio uplink needs 15 m or less; reception holds below 30 m.');page.persist();}});}};
 function expose(p:Parameters<typeof recordExposure>[1]&{source:'scope'|'drone'}){

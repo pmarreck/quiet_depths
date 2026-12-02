@@ -26,7 +26,7 @@ const orbit = () => page.evaluate(`(() => {
   return {open: !$('open-orbit').classList.contains('hidden'), title: $('open-orbit').title, tools: !$('orbit-tools').hidden, orbiting: document.body.classList.contains('orbiting'),
     pause: $('orbit-pause').textContent, paused: document.body.classList.contains('paused'), transmission: $('orbit-transmission').hidden ? null : $('orbit-transmission').textContent,
     followShown: !$('torpedo-cam').hidden, follows: [...$('torpedo-cam').querySelectorAll('[data-follow]')].map(b => [b.dataset.follow, b.textContent, b.getAttribute('aria-pressed')]),
-    focused: document.activeElement?.id ?? ''};
+    focused: document.activeElement?.id ?? '', station: $('viewport').dataset.station};
 })()`);
 
 await page.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
@@ -58,7 +58,7 @@ await page.until(`document.getElementById('imager-transmit').textContent === 'St
 await click('#open-orbit');
 show('transmitting', await eventually(orbit, o => assert.deepEqual([o.tools, o.transmission], [true, 'Scribbler transmitting · Increased detection risk'])));
 await click('#orbit-exit');
-await eventually(orbit, o => assert.equal(o.tools, false));
+await eventually(orbit, o => assert.deepEqual([o.tools, o.station], [false, 'sonar']));
 await click('#imager-transmit');
 await page.until(`document.getElementById('imager-transmit').textContent === 'Start scan'`);
 

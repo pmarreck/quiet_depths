@@ -1,18 +1,37 @@
-port module StationNav exposing (Msg, Reading, main)
+port module StationNav exposing (Change, Model, Msg, Reading, Request, apply, main)
 
-{-| The station tabs and their equipment-dependent labels. The host applies a
-station change to the camera, input, and save state.
+{-| Owns the current station, the station to return to from orbit, and the
+equipment-dependent tabs. The page applies the effects of each transition.
 -}
 
 import Browser
 import Html exposing (Html, button, nav, span, text)
 import Html.Attributes exposing (attribute, class, classList)
 import Html.Events exposing (onClick)
+import UiNavigation as Navigation
 import UiStation exposing (Station(..))
 
 
 type alias Reading =
-    { active : String, scopeAvailable : Bool, rovAvailable : Bool, rovLost : Bool }
+    { scopeAvailable : Bool, rovAvailable : Bool, rovLost : Bool }
+
+
+type alias Request =
+    { id : Int
+    , action : String
+    , view : String
+    , previous : String
+    , surfaced : Bool
+    , available : Navigation.Availability
+    }
+
+
+type alias Change =
+    { id : Int, view : String, previous : String, effect : String, zoom : Maybe String }
+
+
+type alias Model =
+    { reading : Reading, navigation : Navigation.State }
 
 
 port stationNavReading : (Reading -> msg) -> Sub msg
@@ -21,9 +40,16 @@ port stationNavReading : (Reading -> msg) -> Sub msg
 port stationChosen : String -> Cmd msg
 
 
+port stationRequested : (Request -> msg) -> Sub msg
+
+
+port stationChanged : Change -> Cmd msg
+
+
 type Msg
     = Read Reading
     | Choose Station
+    | Navigate Request
 
 
 type alias Tab =
@@ -55,18 +81,88 @@ tab station =
             { short = "Photos", label = "PHOTOS" }
 
 
-update : Msg -> Reading -> ( Reading, Cmd Msg )
-update msg reading =
+intent : Request -> Maybe Navigation.Intent
+intent r =
+    case r.action of
+        "select" ->
+            Maybe.map Navigation.Select (Navigation.fromKey r.view)
+
+        "begin" ->
+            Just (Navigation.Begin r.surfaced)
+
+        "restore" ->
+            Maybe.map2 (\active previous -> Navigation.Restore { active = active, previous = previous })
+                (Navigation.fromKey r.view)
+                (UiStation.fromKey r.previous)
+
+        "orbit" ->
+            Just Navigation.ToggleOrbit
+
+        "scope-lost" ->
+            Just Navigation.ScopeLost
+
+        _ ->
+            Nothing
+
+
+apply : Request -> Navigation.State -> ( Navigation.State, Change )
+apply request current =
+    let
+        result : Navigation.Decision
+        result =
+            case intent request of
+                Just next ->
+                    Navigation.update request.available next current
+
+                Nothing ->
+                    { state = current, effect = Navigation.Stay }
+
+        ( effect, zoom ) =
+            case result.effect of
+                Navigation.Stay ->
+                    ( "stay", Nothing )
+
+                Navigation.Switch requested ->
+                    ( "switch", Just (Navigation.key requested) )
+
+                Navigation.EnterOrbit ->
+                    ( "enter-orbit", Just "orbit" )
+
+                Navigation.LeaveOrbit requested ->
+                    ( "leave-orbit", Maybe.map Navigation.key requested )
+
+                Navigation.Fallback ->
+                    ( "fallback", Nothing )
+    in
+    ( result.state
+    , { id = request.id
+      , view = Navigation.key result.state.active
+      , previous = UiStation.key result.state.previous
+      , effect = effect
+      , zoom = zoom
+      }
+    )
+
+
+update : Msg -> Model -> ( Model, Cmd Msg )
+update msg model =
     case msg of
         Read next ->
-            ( next, Cmd.none )
+            ( { model | reading = next }, Cmd.none )
 
         Choose station ->
-            ( reading, stationChosen (UiStation.key station) )
+            ( model, stationChosen (UiStation.key station) )
+
+        Navigate request ->
+            let
+                ( next, change ) =
+                    apply request model.navigation
+            in
+            ( { model | navigation = next }, stationChanged change )
 
 
-stationButton : Reading -> Int -> Station -> Html Msg
-stationButton reading index station =
+stationButton : Navigation.View -> Reading -> Int -> Station -> Html Msg
+stationButton current reading index station =
     let
         spec : Tab
         spec =
@@ -78,7 +174,7 @@ stationButton reading index station =
 
         active : Bool
         active =
-            reading.active == key
+            current == Navigation.StationView station
 
         unavailable : Bool
         unavailable =
@@ -119,17 +215,23 @@ stationButton reading index station =
         )
 
 
-view : Reading -> Html Msg
-view reading =
+view : Model -> Html Msg
+view model =
     nav [ class "stations", attribute "aria-label" "Stations" ]
-        (List.indexedMap (stationButton reading) UiStation.all)
+        (List.indexedMap (stationButton model.navigation.active model.reading) UiStation.all)
 
 
-main : Program () Reading Msg
+main : Program Bool Model Msg
 main =
     Browser.element
-        { init = \() -> ( { active = "scope", scopeAvailable = True, rovAvailable = True, rovLost = False }, Cmd.none )
+        { init =
+            \scene ->
+                ( { reading = { scopeAvailable = True, rovAvailable = True, rovLost = False }
+                  , navigation = Navigation.initial scene
+                  }
+                , Cmd.none
+                )
         , update = update
         , view = view
-        , subscriptions = \_ -> stationNavReading Read
+        , subscriptions = \_ -> Sub.batch [ stationNavReading Read, stationRequested Navigate ]
         }

@@ -17,14 +17,15 @@ import type {PagePatrol} from './page-patrol.ts';
 import type {pageActions} from './page-actions.ts';
 import type {pagePointer} from './page-pointer.ts';
 import type {PointerChart} from './page-pointer.ts';
-import type {HelmAxis_Flags,HelmAxis_Reading,MissionPicker_Setup} from './elm-ports.ts';
+import type {HelmAxis_Flags,HelmAxis_Reading,MissionPicker_Setup,StationNav_Change} from './elm-ports.ts';
 import type {Instrument,Profile} from './sonar-transmitters.ts';
 import type {Orbit} from './scene.ts';
 type Actions=ReturnType<typeof pageActions>;
 export interface ControlsPage extends Pick<Actions,'reconState'|'doPing'|'assignDamageControl'|'beginReconArea'|'periscopeOrders'|'sonarCommands'|'rovOrders'|'chartOrders'|'boatOrders'|'propulsionOrders'|'gunToolOrders'|'gunOrders'|'torpedoOrders'|'operationOrders'|'reconRequest'> {
  openBriefing():void;openOrder(axis:string):void;timeHandled:number;sendTime():void;readonly chart:PointerChart;readonly state:PagePatrol;readonly view:string;context():Parameters<typeof canIssue>[1];instrument:'bearings'|Instrument;
  readonly selectedProfiles:Record<Instrument,Profile>;currentPaper():ImagerPaper;sonarRange:number;readonly pointer:ReturnType<typeof pagePointer>;
- setView(view:string):void;updateUI():void;orderAxis:'heading'|'depth'|'speed'|null;orderSheetHandled:number;pilotEnabled():boolean;
+ setView(view:string):Promise<void>;hasScene():boolean;canOrbit():boolean;stationChanged(change:StationNav_Change):void;
+ updateUI():void;orderAxis:'heading'|'depth'|'speed'|null;orderSheetHandled:number;pilotEnabled():boolean;
  order(axis:'heading'|'depth'|'speed',value:number):boolean;closeDrawer():void;readonly rate:number;setRate(rate:number):void;
  start(setup:MissionPicker_Setup):void;readonly shortcuts:{label(key:string):string};difficulty:ReturnType<typeof patrolDifficulty>;
  conditionChoices(catalog:Record<string,{name:string}>):{id:string;name:string}[];gunTarget:string;gunHandled:number;contactsHandled:number;torpedoHandled:number;selected:string|null;
@@ -37,8 +38,25 @@ const compass=globalThis.Elm.HelmCompass.init({node:$('helm-compass-root')});
 const soundingsStrip=globalThis.Elm.Soundings.init({node:$('soundings-root')});
 const boatCondition=globalThis.Elm.BoatCondition.init({node:$('boat-condition-root')});
 const droneBay=globalThis.Elm.DroneBay.init({node:$('drone-bay-root')});
-const stationNav=globalThis.Elm.StationNav.init({node:$('station-nav-root')});
+const stationNav=globalThis.Elm.StationNav.init({node:$('station-nav-root'),flags:page.hasScene()});
 stationNav.ports.stationChosen.subscribe(view=>page.setView(view));
+let stationRequestId=0;
+const stationRequests=new Map<number,{resolve():void;reject(error:unknown):void}>();
+function requestStation(action:'select'|'begin'|'restore'|'orbit'|'scope-lost',view='',previous='',surfaced=false){
+ const id=++stationRequestId;
+ const s=page.state,available={scope:s.systems.periscope!==0,rov:s.difficulty.drone,scene:page.hasScene(),canOrbit:page.canOrbit()};
+ return new Promise<void>((resolve,reject)=>{
+  stationRequests.set(id,{resolve,reject});
+  try{stationNav.ports.stationRequested.send({id,action,view,previous,surfaced,available});}
+  catch(error){stationRequests.delete(id);reject(error);}
+ });
+}
+stationNav.ports.stationChanged.subscribe(change=>{
+ const request=stationRequests.get(change.id);
+ if(!request)throw new Error('Unexpected station reply '+change.id);
+ stationRequests.delete(change.id);
+ try{page.stationChanged(change);request.resolve();}catch(error){request.reject(error);}
+});
 const stationStrip=globalThis.Elm.StationStrip.init({node:$('station-strip-root')});
 for(const [button,order] of Object.entries({
  'blow-ballast':'blowBallast','start-emergency-diesel':'startEmergencyDiesel','repair-electrical':'repairElectrical',
@@ -216,9 +234,9 @@ operationCard.ports.operationOrder.subscribe(kind=>{
 // The recon panel, the photographs and the photo dialog are Elm views; the page words them, checks
 // a recon request as the command it is, and opens and closes the photo dialog.
 const reconView=globalThis.Elm.ReconPanel.init({node:$('recon-root')});
-reconView.ports.reconOrder.subscribe(kind=>{
+reconView.ports.reconOrder.subscribe(async kind=>{
  if(kind==='request'&&page.view!=='orbit'&&canIssue(page.state,page.context())&&page.reconRequest.enabled())page.reconRequest.run();
- else if(kind==='chart'){page.closeDrawer();page.setView('chart');if(!page.chart.reconArea&&!page.reconState().area)page.beginReconArea();}
+ else if(kind==='chart'){page.closeDrawer();await page.setView('chart');if(!page.chart.reconArea&&!page.reconState().area)await page.beginReconArea();}
  page.updateUI();
 });
 const galleryView=globalThis.Elm.PhotoGallery.init({node:$('gallery-root')}),photoView=globalThis.Elm.PhotoDialog.init({node:$('photo-dialog-root')});
@@ -229,5 +247,5 @@ galleryView.ports.galleryOpen.subscribe(id=>{
  requestAnimationFrame(()=>{$('photo-dialog').showModal();page.updateUI();page.sound.update();});
 });
 photoView.ports.photoClose.subscribe(()=>$('photo-dialog').close());
-return {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis};
+return {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis};
 }

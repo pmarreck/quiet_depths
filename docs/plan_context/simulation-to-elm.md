@@ -4296,3 +4296,10 @@ gun-sight readout and trigger availability, and the phone's diesel controls.
 The page sends current equipment and command facts. The four views matched
 6,400 results from the prior compiled TypeScript, including scope and tower
 zoom boundaries, route phases, disabled commands, and unavailable equipment.
+
+The station-navigation increment gives Elm the active view and the station
+to return to from orbit. The browser applies zoom, focus, and input effects
+from ordered replies. Patrol startup, saves, and recon actions wait for the
+station reply before acting on it. The previous TypeScript code and the Elm
+view agree on 12,000 transitions over 300 sequences, including lost scopes,
+disabled ROVs, no WebGL, and restored orbit stations.

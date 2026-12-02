@@ -12,7 +12,9 @@ import OrbitTools
 import PeriscopeTools
 import PingButton
 import SimHarness.Codec exposing (andMap, call1, call2, wholeNumber)
+import StationNav
 import StatusLines
+import UiNavigation
 import UiText
 import ViewHeader
 import ViewHints
@@ -281,6 +283,46 @@ encodeBoatActions r =
         ]
 
 
+stationRequest : D.Decoder StationNav.Request
+stationRequest =
+    D.map6 StationNav.Request
+        (D.field "id" D.int)
+        (D.field "action" D.string)
+        (D.field "view" D.string)
+        (D.field "previous" D.string)
+        (D.field "surfaced" D.bool)
+        (D.field "available"
+            (D.map4 UiNavigation.Availability (D.field "scope" D.bool) (D.field "rov" D.bool) (D.field "scene" D.bool) (D.field "canOrbit" D.bool))
+        )
+
+
+encodeStationChange : StationNav.Change -> E.Value
+encodeStationChange change =
+    E.object
+        [ ( "id", E.int change.id )
+        , ( "view", E.string change.view )
+        , ( "previous", E.string change.previous )
+        , ( "effect", E.string change.effect )
+        , ( "zoom", Maybe.withDefault E.null (Maybe.map E.string change.zoom) )
+        ]
+
+
+stationSequence : Bool -> List StationNav.Request -> List StationNav.Change
+stationSequence scene requests =
+    List.foldl
+        (\request ( state, replies ) ->
+            let
+                ( next, reply ) =
+                    StationNav.apply request state
+            in
+            ( next, reply :: replies )
+        )
+        ( UiNavigation.initial scene, [] )
+        requests
+        |> Tuple.second
+        |> List.reverse
+
+
 function : String -> Maybe (D.Decoder E.Value)
 function name =
     case name of
@@ -325,6 +367,9 @@ function name =
 
         "mobileBoatActions.describe" ->
             Just (call1 boatActionsReading encodeBoatActions MobileBoatActions.describe)
+
+        "stationNav.sequence" ->
+            Just (call2 D.bool (D.list stationRequest) (E.list encodeStationChange) stationSequence)
 
         "uiText.clock" ->
             Just (call1 D.float E.string UiText.clock)

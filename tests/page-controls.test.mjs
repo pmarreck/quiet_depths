@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {pageControls} from '../src/page-controls.js';
 import {createGame} from './elm-sim.mjs';
 
-test('station orders read the current patrol and retain command, name and sequence guards',t=>{
+test('station orders read the current patrol and retain command, name and sequence guards',async t=>{
  const callbacks=new Map(),sent=[];
  class Element{constructor(id){this.id=id;}addEventListener(){}getBoundingClientRect(){return {width:800,height:600};}}
  const replacements={document:{getElementById:id=>new Element(id)},HTMLDialogElement:Element,Elm:new Proxy({},{get:(_,module)=>({init:({flags})=>({ports:new Proxy({},{get:(_,port)=>({subscribe(fn){
@@ -16,6 +16,7 @@ test('station orders read the current patrol and retain command, name and sequen
  let enabled=true;
  const command={enabled:()=>enabled,run:()=>commands.push('photo')};
  const page={state:original,view:'scope',context:()=>({view:page.view,paused:page.paused,modal:false}),paused:false,pilotEnabled:()=>true,
+ hasScene:()=>true,canOrbit:()=>false,stationChanged:change=>{page.view=change.view;},
  shortcuts:{label:()=> 'Esc'},difficulty:{},conditionChoices:()=>[],updateUI(){},currentPaper:()=>({clear(){},showLive(){}}),
  periscopeOrders:{photo:command},selectedProfiles:{scribbler:'survey',painter:'survey'},instrument:'bearings',sonarRange:6000,
  order:(axis,value)=>{orders.push([axis,value]);return true;},orderSheetHandled:0,gunHandled:0,contactsHandled:0,torpedoHandled:0,timeHandled:0,
@@ -36,4 +37,11 @@ test('station orders read the current patrol and retain command, name and sequen
  send('HelmAxis.axisOrder.heading',{kind:'set',value:45,seq:7,detent:false});page.paused=true;
  send('HelmAxis.axisOrder.heading',{kind:'set',value:90,seq:8,detent:false});assert.deepEqual(orders.at(-1),['heading',45]);
  mounted.headingAxis.send({value:'45'});assert.deepEqual(sent.at(-1),['HelmAxis','axisReading',{value:'45',handled:8}],'a refused order is still acknowledged');
+ const switching=mounted.requestStation('select','chart');
+ const [module,port,request]=sent.at(-1);
+ assert.deepEqual([module,port,request.view],['StationNav','stationRequested','chart']);
+ assert.equal(page.view,'scope','the host waits for the Elm decision');
+ send('StationNav.stationChanged',{id:request.id,view:'chart',previous:'scope',effect:'switch',zoom:'chart'});
+ await switching;
+ assert.equal(page.view,'chart');
 });
