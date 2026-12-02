@@ -144,7 +144,7 @@ test('partial successes are their own tally and count half toward service stars'
 });
 
 test('the end-mission dialog asks in Elm, opens on its heading and sends only its two answers',async()=>{
- const [elm,app,page,flake]=await Promise.all([read('elm/EndMission.elm'),pageSource(),read('src/index.html'),read('flake.nix')]);
+ const [elm,app,page,flake,stepNotices,noticeAdapter]=await Promise.all([read('elm/EndMission.elm'),pageSource(),read('src/index.html'),read('flake.nix'),read('elm/StepNotices.elm'),read('typescript/step-notices.js')]);
  assert.match(page,/<dialog id="end-mission-dialog" aria-labelledby="end-mission-title"><div id="end-mission-root"><\/div><\/dialog>/);
  assert.match(flake,/ elm\/EndMission\.elm /);
  assert.deepEqual([...elm.matchAll(/Answer "(\w+)"/g)].map(m=>m[1]),['end','continue']);
@@ -152,7 +152,9 @@ test('the end-mission dialog asks in Elm, opens on its heading and sends only it
  assert.match(elm,/PartialSuccess ->\n {12}"Ending now records a partial success\."/);
  assert.match(elm,/Unsuccessful ->\n {12}"Nothing toward the objective is aboard yet\. Ending now records an unsuccessful patrol\."/);
  assert.ok(app.includes("endMission.ports.endMissionOrder.subscribe(answer=>{\n $('end-mission-dialog').close();\n if(answer==='end'&&canIssue(page.state,page.context()))endPatrolEarly(page.state).then(ended=>{if(ended)page.updateUI();});\n});"));
- assert.ok(app.includes("const extraction=extractionPrompt(page.extractionArmed,page.state);page.extractionArmed=extraction.armed;if(extraction.ask)askEndMission();"));
+ assert.match(noticeAdapter,/extraction:extractionPrompt\(page\.armed,patrol\)/);
+ assert.match(stepNotices,/ArmExtraction prompt\.armed :: when prompt\.ask \[ AskExtraction \]/);
+ assert.ok(app.includes("case 'arm':page.extractionArmed=effect.armed;break;\n   case 'ask':askEndMission();break;"));
  assert.match(app,/lossSoundPlayed=false;extractionArmed=true;/,'a new patrol arms the question');
  assert.ok(app.includes("page.endMission.ports.endMissionReading.send({mission:page.state.mission,partial:partialCredit(page.state)});\n $('end-mission-dialog').showModal();"),'the dialog opens with the mission and credit already sent');
  assert.match(elm,/text \(objectiveLine r\)/);

@@ -23,7 +23,7 @@ import {pageLoop} from './page-loop.ts';
 import {setInvalidNumberReporter,warnOnInvalidNumber} from './invalid-numbers.ts';
 // In play, a number the simulation refuses is logged rather than thrown. Imports
 // are hoisted, so this runs before any other statement here.
-import {bindTwoFinger} from './view-gestures.ts';
+import {bindTwoFinger} from './view-gestures.js';
 import {ImagerPaper,ImagerDisplay,type Instrument,type Profile} from './sonar-imager.ts';
 
 import {wreckPlates} from './wreck-plates.js';

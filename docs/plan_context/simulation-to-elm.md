@@ -4582,6 +4582,15 @@ Elm also interprets helm keys, scope alignment, ROV drag, and direct orders.
 The browser supplies live input and applies the returned changes to its
 patrol mirror. The previous implementation matched all 1,728 tested input
 sequences, including held keys, disabled controls, and power loss.
+Commit `3e3d7f6` passed 1,056 Node tests and eight Chromium checks and
+leaves 93 tracked TypeScript files.
+
+Elm orders the sounds, notices, extraction prompts and time-rate changes
+after each worker step. The live page adapter matched all 2,048 traces of
+the previous behavior. Station touch gestures matched the previous
+classification and coordinates in 10,240 samples, including exact pinch
+factors. Scroll factors now use the shared Elm exponential and were
+within one floating-point step of the old result in 4,253 comparisons.
 
 ### Tracked staging snapshot
 

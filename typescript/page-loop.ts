@@ -10,7 +10,8 @@ import {instruments} from './page-catalog.js';
 import {canIssue,applyHelmKeys,feedActive,wrapHeading,scopeBearing} from './controls.js';
 import type {OrbitTools_FocusRequest,TorpedoCamera_Focus,TorpedoCamera_Track} from './elm-ports.ts';
 import {drawSonar,drawScope,drawGun,drawChart,drawHydrophones} from './page-canvas.ts';
-import {distance} from './mechanics.ts';
+import {stepReadings} from './step-notices.js';
+export {stepReadings};
 import {electricalStatus,equipmentOutput} from './worker-readings.ts';
 export interface FrameNodes {briefing:HTMLDialogElement;viewport:HTMLElement;world:HTMLCanvasElement;'scope-overlay':HTMLCanvasElement;tactical:HTMLCanvasElement;hydrophones:HTMLElement;'hydrophone-trace':HTMLCanvasElement;'mini-sonar':HTMLCanvasElement}
 export interface PageFrame {
@@ -25,8 +26,6 @@ export interface PageFrame {
  canvasScene():CanvasScene;captureEvidence():void;persist():void;orbitMinimum():number;
 }
 export type StepReadings=ReturnType<typeof stepReadings>;
-// Compare against values from just before a reply mutates the patrol in place.
-export function stepReadings(s:World){return {watch:{...s.watchWarnings},electrical:electricalStatus(s),pressure:s.pressureAlarm,event:s.events[0],alert:s.alert,outsidePickup:distance(s,s.home)>=400,rescued:s.operation?.rescued||0,holding:s.operation?.holding,route:!!s.route};}
 export function pageLoop(page:PageFrame){
  const $=<K extends keyof FrameNodes>(id:K)=>page.nodes[id];
  let last=performance.now(),lastUI=0,lastSave=0,frameRequest:number|null=null,renderClock=0,presentationSeconds=0;

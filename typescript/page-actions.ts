@@ -2,7 +2,7 @@ import type {ImagerPaper,Instrument,Profile} from './sonar-imager.ts';
 // Commands and effects used by the browser's Elm views. Rules are read from worker snapshots.
 import {pageElement as $} from "./page-dom.ts";
 import {dieselModes,SYSTEM_NAMES} from "./page-catalog.js";
-import {distance,rad,clamp} from "./mechanics.ts";
+import {rad,clamp} from "./mechanics.ts";
 import {ping,photograph,fire,decoy,deployDrone,recallDrone,log,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph} from "./simulation.ts";
 import {maxRun} from "./combat.ts";
 import {scopeWashed} from "./environment.ts";
@@ -10,12 +10,13 @@ import {scopeBearing,alignScope,canIssue,feedActive,setHelmOrder,opticalZoomLimi
 import {photoArchive,type photoArchiveWriter} from "./photos.ts";
 import {captureOptics,captureSatellite} from "./photo-capture.ts";
 import {contactEstimate} from "./contact-display-cache.ts";
-import {batteryOutput,droneDeployReason,electricalStatus,equipmentOutput,extractionPrompt,generatorOutput,operationApproach,operationConditions,opticCondition,partialCredit,readingsOf,reconSettled,reconStatus,torpedoTubes} from "./worker-readings.ts";
+import {batteryOutput,droneDeployReason,electricalStatus,equipmentOutput,generatorOutput,operationApproach,operationConditions,opticCondition,partialCredit,readingsOf,reconSettled,reconStatus,torpedoTubes} from "./worker-readings.ts";
 import type {PagePatrol} from './page-patrol.ts';
 import type {PointerChart} from './page-pointer.ts';
 import type {SoundSystem} from './audio.ts';
 import type {OceanScene} from './scene.ts';
 import type {StepReadings} from './page-loop.ts';
+import {stepEffects} from './step-notices.js';
 import type {ElmRegistry} from './elm-ports.ts';
 
 export function isDieselMode(value: unknown): value is keyof typeof dieselModes {
@@ -148,23 +149,18 @@ const operationOrders={
  approach:{enabled:()=>!!operationApproach(page.state),run:()=>{const p=operationApproach(page.state);if(!p)return;page.state.route={x:p.x,y:p.y,radius:p.radius};page.state.targetDepth=p.depth;page.state.targetSpeed=3;page.state.silent=false;page.toast('Approach plotted. Sub will stop beside the site. Watch clearance.');}},
  hold:{enabled:()=>true,run:()=>{page.state.route=null;page.state.targetSpeed=0;page.state.targetDepth=operationApproach(page.state)?.depth??page.state.depth;page.toast('All stop. Ballast and planes holding ordered depth.');}},
 };
-// The sounds, notices and time compression changes a step's outcome calls for.
 function stepNotices(prior:StepReadings){
- const power=electricalStatus(page.state);
- if(power.blackout||power.critical&&!prior.electrical?.critical)page.setRate(1);
- if(power.blackout){
-  const extraction=extractionPrompt(page.extractionArmed,page.state);page.extractionArmed=extraction.armed;if(extraction.ask)askEndMission();
-  return;
+ const effects=stepEffects(prior,page.state,{armed:page.extractionArmed,rate:page.rate,lastToast:page.lastToast});
+ for(const effect of effects){
+  switch(effect.kind){
+   case 'slow':page.setRate(1);break;
+   case 'sound':page.sound.tone(effect.tone);break;
+   case 'toast':page.toast(effect.text);break;
+   case 'arm':page.extractionArmed=effect.armed;break;
+   case 'ask':askEndMission();break;
+   case 'remember':page.lastToast=effect.text;break;
+  }
  }
- if((prior.watch.battery!==undefined&&page.state.watchWarnings.battery>prior.watch.battery)||page.state.watchWarnings.bottom&&!prior.watch.bottom)page.sound.tone('caution');
- if(page.state.pressureAlarm>prior.pressure)page.setRate(1);
- if((page.state.operation?.rescued||0)>prior.rescued)page.sound.tone('photo');
- if(page.state.mission!=='survey'&&page.state.operation?.holding&&!prior.holding){page.setRate(1);page.toast('Rescue holding conditions met. Crew transfer underway.');}
- if(prior.route&&!page.state.route){page.setRate(1);page.toast('Waypoint reached. All stop. Time compression disengaged.');}
- if(prior.outsidePickup&&!['intercept','seek-and-destroy','big-kahuna'].includes(page.state.mission)&&page.state.phase==='extract'&&distance(page.state,page.state.home)<400){page.setRate(1);page.toast('Pickup area reached. Surface to complete the patrol.');}
- const extraction=extractionPrompt(page.extractionArmed,page.state);page.extractionArmed=extraction.armed;if(extraction.ask)askEndMission();
- if(page.state.difficulty.showSuspicion&&page.state.alert>40&&prior.alert<=40){page.setRate(1);page.toast('Possible detection. Time compression disengaged.');page.sound.tone('contact');}
- if(prior.event!==page.state.events[0]){const e=page.state.events[0];if(e.kind==='contact'||e.kind==='damage'||e.text.startsWith('Drone link')||(page.state.difficulty.showSuspicion&&page.state.alert>40&&page.rate>1))page.setRate(1);if(e.text.startsWith('Drone link')){page.toast(e.text);page.sound.tone('contact');}if(e.kind==='damage'&&!e.text.includes('Depth charge shock'))page.sound.tone(e.text.includes('in the water')?'contact':'damage');if(e.kind==='contact')page.sound.tone('contact');if(e.kind==='success'&&page.lastToast!==e.text){page.toast(e.text);page.lastToast=e.text;}}
 }
 function launchSelected(){
  const target=page.state.contacts.find(c=>c.id===page.selected);if(!target)return;

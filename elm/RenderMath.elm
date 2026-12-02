@@ -22,6 +22,8 @@ import Sim.SurfaceMotion as Motion
 import Sim.SurfaceWake as Wake
 import Sim.Vessel as Vessel exposing (Kind(..))
 import StationGeometry
+import StationGestures
+import StepNotices
 
 
 port renderInput : (D.Value -> msg) -> Sub msg
@@ -159,6 +161,12 @@ operation =
 
                     "helmOrders" ->
                         HelmOrders.decoder
+
+                    "stepNotices" ->
+                        StepNotices.decoder
+
+                    "stationGestures" ->
+                        StationGestures.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

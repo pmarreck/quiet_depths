@@ -1,1 +1,1 @@
-export * from '../typescript/view-gestures.ts';
+export * from '../typescript/view-gestures.js';

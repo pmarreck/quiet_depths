@@ -3,6 +3,9 @@ import * as elmModules from './elm-modules.mjs';
 const {imagerClue,leaveClue,searchClue,searchSeconds}=elmModules.suspicion;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {seeded} from './sim-harness.mjs';
+import {exactJson} from '../src/play-recording.js';
 import {sampleLine as recordLine,profiles,ImagerPaper} from '../src/sonar-imager.js';
 import {makeWreckPlates} from '../scripts/wreck-plates.mjs';
 import {stationLamp} from '../src/worker-readings.js';
@@ -234,4 +237,38 @@ test('two fingers distinguish a parallel scroll from an off-center pinch',async(
  const down=scroll.move(finger(0,30),finger(100,30));assert.ok(Math.abs(down.factor*up.factor-1)<1e-8);
  const pinch=new TwoFingerMotion(finger(0,0),finger(0,100));
  const spread=pinch.move(finger(0,0),finger(0,125));assert.equal(spread.kind,'pinch');assert.equal(spread.factor,1.25);
+});
+
+function stationGestureTrace(TwoFingerMotion,random) {
+  const pointer=(clientX,clientY)=>({clientX,clientY});
+  const values=[];
+  for(let trial=0;trial<640;trial++){
+    const x=(random()-.25)*300,y=(random()-.25)*350,span=4+random()*140;
+    let left=pointer(x-span/2,y),right=pointer(x+span/2,y);
+    const gesture=new TwoFingerMotion(left,right);
+    for(let move=0;move<16;move++){
+      const drift=(trial%4===0?.5:35)*(random()-.5);
+      const scale=(trial%4===1?.5:25)*(random()-.5);
+      left=pointer(left.clientX-scale,left.clientY+drift);
+      right=pointer(right.clientX+scale,right.clientY+drift);
+      values.push(gesture.move(left,right));
+    }
+  }
+  return values;
+}
+
+test('station touch input preserves the prior gesture coordinates and classification',async()=>{
+ const {TwoFingerMotion}=await import('../src/view-gestures.js');
+ const values=stationGestureTrace(TwoFingerMotion,seeded(339));
+ assert.equal(values.length,10240);
+ let scrolls=0;
+ const exact=values.map(value=>{
+  if(value?.kind!=='scroll')return value;
+  const expected=Math.exp(value.scroll*.009);
+  assert.ok(Math.abs(value.factor-expected)/expected<=4*Number.EPSILON);
+  scrolls++;
+  return {...value,factor:null};
+ });
+ assert.equal(scrolls,4253);
+ assert.equal(createHash('sha256').update(exactJson(exact)).digest('hex'),'7b130d50c1bc847c78bfa7d07cf2059e6e8a6f3cbcd44c42eec22226a6995a95');
 });
