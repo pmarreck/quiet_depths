@@ -23,7 +23,7 @@ import Sim.InvalidNumber as InvalidNumber
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
 import Sim.MessWatch as MessWatch
-import Sim.Ordnance exposing (Blast, GunOwner(..))
+import Sim.Ordnance exposing (GunOwner(..))
 import Sim.Ship exposing (Ship)
 import Sim.ShipDamage as ShipDamage
 import Sim.Status as Status
@@ -81,7 +81,7 @@ orZero value =
 {-| Where a falling bomb or sinking charge is: an aircraft's bomb falls
 through the air first, then both sink at a steady rate to their fuse depth.
 -}
-chargeAltitude : Blast -> Float
+chargeAltitude : { b | depth : Float, delay : Float, totalDelay : Float, exploded : Bool, airTime : Maybe Float, airHeight : Maybe Float } -> Float
 chargeAltitude charge =
     if charge.exploded then
         negate charge.depth

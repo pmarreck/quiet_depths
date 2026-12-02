@@ -1,4 +1,4 @@
-module BlastPresentation exposing (decoder)
+module BlastPresentation exposing (decoder, flashAt)
 
 {-| Fixed visual particles and the uniforms for a detonation at an event age.
 Replay can seek directly without advancing a particle or a random stream.
@@ -114,6 +114,24 @@ cloud age extent spray seed ignited =
 
 flash : (Float -> Float) -> Float -> Float -> Bool -> E.Value
 flash exp age depth underwater =
+    flashAt exp age depth underwater
+        |> Maybe.map
+            (\pulse ->
+                E.object
+                    [ ( "diameter", E.float pulse.diameter )
+                    , ( "intensity", E.float pulse.intensity )
+                    , ( "lift", E.float pulse.lift )
+                    ]
+            )
+        |> Maybe.withDefault E.null
+
+
+type alias Flash =
+    { diameter : Float, intensity : Float, lift : Float }
+
+
+flashAt : (Float -> Float) -> Float -> Float -> Bool -> Maybe { diameter : Float, intensity : Float, lift : Float }
+flashAt exp age depth underwater =
     let
         duration : Float
         duration =
@@ -128,7 +146,7 @@ flash exp age depth underwater =
                 M.max 0 (1 - M.max 0 depth / 16) ^ 2
     in
     if age < 0 || duration < age || age == duration || M.isZero transmission then
-        E.null
+        Nothing
 
     else
         let
@@ -136,16 +154,14 @@ flash exp age depth underwater =
             fade =
                 M.max 0 ((age - 0.12) / (duration - 0.12))
         in
-        E.object
-            [ ( "diameter", E.float (12 + 86 * (1 - exp (-age * 3.7))) )
-            , ( "intensity", E.float (transmission * (1 - fade * fade * (3 - 2 * fade))) )
-            , ( "lift"
-              , E.float
-                    (if underwater || depth < 0 then
-                        0
+        Just
+            (Flash
+                (12 + 86 * (1 - exp (-age * 3.7)))
+                (transmission * (1 - fade * fade * (3 - 2 * fade)))
+                (if underwater || depth < 0 then
+                    0
 
-                     else
-                        depth + 0.8
-                    )
-              )
-            ]
+                 else
+                    depth + 0.8
+                )
+            )

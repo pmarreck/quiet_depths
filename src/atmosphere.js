@@ -1,1 +1,1 @@
-export * from '../typescript/atmosphere.ts';
+export * from '../typescript/atmosphere.js';

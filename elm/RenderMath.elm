@@ -69,6 +69,8 @@ import TetherMesh
 import TransferPresentation
 import TransferWorkflow
 import WakeRibbons
+import WeatherEffects
+import WeatherGeometry
 import WhaleSwim
 
 
@@ -392,6 +394,12 @@ operation =
 
                     "photoCapture" ->
                         PhotoCapture.decoder
+
+                    "weatherGeometry" ->
+                        WeatherGeometry.decoder
+
+                    "weatherEffects" ->
+                        D.value |> D.map (WeatherEffects.calculate M.exp M.hypot3)
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

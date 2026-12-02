@@ -12,7 +12,7 @@ import {environmentAt,wavePhaseAt,surfaceHeight,scopePosition,boatSurfacePose,ha
 import {SEA_SAMPLE_GLSL,waterColumnLight} from './sea-shading.js';
 import {FloodBubbles} from './flood-bubbles.js';
 import {SternSpray} from './stern-spray.js';
-import {Atmosphere} from './atmosphere.ts';
+import {Atmosphere} from './atmosphere.js';
 import {UnderseaLife} from './undersea.ts';
 import {FLOOR_WIDTH,FLOOR_SEGMENTS} from './seafloor.js';
 import {createSubmarine,renderedScrewAngle} from './submarine-model.ts';

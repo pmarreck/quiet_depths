@@ -60,6 +60,8 @@ const sonarRocks = '$author$project$SonarImaging$acousticRocks';
 const sonarPaper = '$author$project$SonarPaper$validate';
 const photoRows = '$author$project$PhotoCapture$flipRows';
 const filmExposure = '$author$project$PhotoCapture$expose';
+const cloudPixels = '$author$project$WeatherGeometry$cloudPixels';
+const weatherEffects = '$author$project$WeatherEffects$calculate';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -100,6 +102,8 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + sonarPaper + ' = F3(') ||
   !source.includes('var ' + photoRows + ' = F5(') ||
   !source.includes('var ' + filmExposure + ' = F7(') ||
+  !source.includes('var ' + cloudPixels + ' = F2(') ||
+  !source.includes('var ' + weatherEffects + ' = F3(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -240,6 +244,15 @@ const writeFilm = F5((index, r, g, b, pixels) => {
 const multiplyFilm = F2(Math.imul);
 scope.exposePhoto = (pixels, seed, gray) =>
   A7(${filmExposure}, multiplyFilm, readFilm, writeFilm, seed, gray, pixels.length, pixels);
+const writeCloud = F3((index, shade, pixels) => {
+  pixels[index] = shade;
+  pixels[index + 1] = shade;
+  pixels[index + 2] = shade;
+  pixels[index + 3] = 255;
+  return pixels;
+});
+scope.fillSkyClouds = pixels => A2(${cloudPixels}, writeCloud, pixels);
+scope.weatherEffects = input => _Json_unwrap(A3(${weatherEffects}, Math.exp, nativeHypot, _Json_wrap(input)));
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
@@ -260,6 +273,7 @@ export const {printSonarWreck} = render;
 export const {scanSonarLine, sonarRocks} = render;
 export const {validateSonarPaper} = render;
 export const {flipPhotoRows, exposePhoto} = render;
+export const {fillSkyClouds, weatherEffects} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

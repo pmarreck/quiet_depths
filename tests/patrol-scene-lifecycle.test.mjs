@@ -20,6 +20,17 @@ const {CombatScene}=await browserModule('combat-scene.js');
 const {Atmosphere}=await browserModule('atmosphere.js');
 const {blastCloud,animateCloud,detonationFlash}=await browserModule('blast-cloud.js');
 
+test('each atmosphere receives the original cloud texture and rain geometry in independent buffers',()=>{
+ const first=new Atmosphere(new THREE.Scene()),second=new Atmosphere(new THREE.Scene());
+ const assets=sky=>[sky.uniforms.cloudNoise.value.image.data,sky.rain.geometry.attributes.position.array,sky.rain.geometry.attributes.seed.array];
+ const hash=createHash('sha256'),others=assets(second);
+ for(const [index,buffer] of assets(first).entries()){
+  assert.deepEqual(buffer,others[index]);assert.notEqual(buffer.buffer,others[index].buffer);
+  hash.update(Buffer.from(buffer.buffer,buffer.byteOffset,buffer.byteLength));
+ }
+ assert.equal(hash.digest('hex'),'0497032515218a95bbac43ed329ce2e7d07efe01665e00ad41fe2fcfe554807a');
+});
+
 test('visual blast seeds stay fixed and independent across clouds and replay ages',()=>{
  const first=blastCloud(THREE),second=blastCloud(THREE);
  const hash=createHash('sha256');
