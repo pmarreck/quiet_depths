@@ -5,12 +5,16 @@
 // enumerated words and nullable alternatives the value showed, so a test can require that each
 // was seen at least once and no declaration passes only because nothing exercised it.
 
+import {inspectPageContract, openPageContract, pageContractCoverage} from './page-schema-link.js';
+
 export interface Report {
   problems: string[];
   seen: Set<string>;
 }
 export interface Shape<T> {
+  readonly descriptor: Descriptor;
   check(value: unknown, path: string, report: Report): void;
+  problems(value: unknown, path: string): string[];
   // The coverage points under `path`: what `check` adds to `seen` when a value shows them.
   points(path: string): string[];
   readonly optional?: true;
@@ -24,70 +28,61 @@ type OptionalKeys<F extends Fields> = {[K in keyof F]: F[K] extends {optional: t
 type Flatten<T> = {[K in keyof T]: T[K]};
 export type RecordOf<F extends Fields> = Flatten<{[K in RequiredKeys<F>]: TypeOf<F[K]>} & {[K in OptionalKeys<F>]?: TypeOf<F[K]>}>;
 
-const describe = (v: unknown) => v === null ? 'null' : Array.isArray(v) ? 'an array' : typeof v;
-const primitive = <T>(name: string, test: (v: unknown) => boolean): Shape<T> => ({
-  check(v, path, report) { if (!test(v)) report.problems.push(`${path}: expected ${name}, got ${describe(v)}`); },
-  points: () => [],
-});
+type Descriptor =
+  | {kind: 'number' | 'text' | 'flag'}
+  | {kind: 'words'; words: readonly string[]}
+  | {kind: 'nullable' | 'optional' | 'list'; shape: Descriptor}
+  | {kind: 'record'; fields: [string, Descriptor][]};
 
-export const num: Shape<number> = primitive('a number', v => typeof v === 'number');
-export const str: Shape<string> = primitive('a string', v => typeof v === 'string');
-export const bool: Shape<boolean> = primitive('a boolean', v => typeof v === 'boolean');
+type ContractName = 'custom' | 'patrol' | 'readings';
 
-// One of the given words.
+function shape<T>(descriptor: Descriptor, name: ContractName = 'custom'): Shape<T> {
+  let compiled: unknown;
+  const handle = () => compiled ??= openPageContract(name, descriptor);
+  return {
+    descriptor,
+    check(value, path, report) {
+      const found = inspectPageContract(handle(), path, value, true);
+      for (const problem of found.problems) report.problems.push(problem);
+      for (const point of found.seen) report.seen.add(point);
+    },
+    problems: (value, path) => inspectPageContract(handle(), path, value, false).problems,
+    points: path => pageContractCoverage(handle(), path),
+  };
+}
+
+// Bind an existing typed declaration to the worker's compiled Elm contract.
+export function namedContract<T>(name: Exclude<ContractName, 'custom'>, declaration: Shape<T>): Shape<T> {
+  return shape(declaration.descriptor, name);
+}
+
+export const num: Shape<number> = shape({kind: 'number'});
+export const str: Shape<string> = shape({kind: 'text'});
+export const bool: Shape<boolean> = shape({kind: 'flag'});
+
 export function oneOf<const V extends readonly string[]>(...words: V): Shape<V[number]> {
-  return {
-    check(v, path, report) {
-      if (typeof v === 'string' && words.includes(v)) report.seen.add(`${path}=${v}`);
-      else report.problems.push(`${path}: expected one of ${words.join(', ')}, got ${typeof v === 'string' ? JSON.stringify(v) : describe(v)}`);
-    },
-    points: path => words.map(w => `${path}=${w}`),
-  };
+  return shape({kind: 'words', words});
 }
 
-export function nullable<T>(shape: Shape<T>): Shape<T | null> {
-  return {
-    check(v, path, report) {
-      if (v === null) { report.seen.add(path + ' null'); return; }
-      report.seen.add(path + ' value');
-      shape.check(v, path, report);
-    },
-    points: path => [path + ' null', path + ' value', ...shape.points(path)],
-  };
+export function nullable<T>(member: Shape<T>): Shape<T | null> {
+  return shape({kind: 'nullable', shape: member.descriptor});
 }
 
-// A field a value may lack; inside `record` it becomes an optional property.
-export function optional<T>(shape: Shape<T>): Shape<T> & {optional: true} {
-  return {...shape, optional: true};
+export function optional<T>(member: Shape<T>): Shape<T> & {optional: true} {
+  return {...shape<T>({kind: 'optional', shape: member.descriptor}), optional: true};
 }
 
-export function list<T>(shape: Shape<T>): Shape<T[]> {
-  return {
-    check(v, path, report) {
-      if (!Array.isArray(v)) { report.problems.push(`${path}: expected an array, got ${describe(v)}`); return; }
-      for (const item of v) shape.check(item, path + '[]', report);
-    },
-    points: path => shape.points(path + '[]'),
-  };
+export function list<T>(member: Shape<T>): Shape<T[]> {
+  return shape({kind: 'list', shape: member.descriptor});
 }
 
 export function record<F extends Fields>(fields: F): Shape<RecordOf<F>> {
-  return {
-    check(v, path, report) {
-      if (typeof v !== 'object' || v === null || Array.isArray(v)) { report.problems.push(`${path}: expected a record, got ${describe(v)}`); return; }
-      for (const [key, shape] of Object.entries(fields)) {
-        const at = path + '.' + key, present = Object.hasOwn(v, key);
-        if (!present) { if (!shape.optional) report.problems.push(`${at}: missing`); continue; }
-        if (shape.optional) report.seen.add(at + ' present');
-        shape.check((v as Record<string, unknown>)[key], at, report);
-      }
-    },
-    points: path => Object.entries(fields).flatMap(([key, shape]) => [...(shape.optional ? [`${path}.${key} present`] : []), ...shape.points(`${path}.${key}`)]),
-  };
+  const descriptors: [string, Descriptor][] = Object.entries(fields).map(([key, member]) => [key, member.descriptor]);
+  return shape({kind: 'record', fields: descriptors});
 }
 
-// Checks `value` against `shape`, adding to `report` (a fresh one when none is given).
-export function validate<T>(shape: Shape<T>, value: unknown, report: Report = {problems: [], seen: new Set()}, path = '$'): Report {
-  shape.check(value, path, report);
+// Checks a value against a schema, appending to the same coverage report.
+export function validate<T>(schema: Shape<T>, value: unknown, report: Report = {problems: [], seen: new Set()}, path = '$'): Report {
+  schema.check(value, path, report);
   return report;
 }

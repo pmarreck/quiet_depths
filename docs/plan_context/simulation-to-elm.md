@@ -4813,6 +4813,10 @@ Elm plans the main scene camera, waterline lighting, seabed colors,
 particle locations, ship visibility and hull fittings. The renderer
 applies those values to its Three.js objects and buffers.
 
+Elm validates the patrol and worker readings against their boundary
+contracts. Tests still collect the optional fields, alternatives and
+words demonstrated by live worker replies.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

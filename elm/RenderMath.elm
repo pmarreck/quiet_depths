@@ -23,6 +23,7 @@ import Json.Decode as D
 import Json.Encode as E
 import ListenerAudio
 import NoticeInput
+import PageContracts
 import PanelPresentation
 import PatrolLaunch
 import PatrolStorage
@@ -410,6 +411,9 @@ operation =
 
                     "sceneVessels" ->
                         D.map (SceneVessels.frame M.hypot2) D.value
+
+                    "pageContracts" ->
+                        PageContracts.decoder
 
                     "underseaFrameCount" ->
                         UnderseaMotion.frameCount

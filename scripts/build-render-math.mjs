@@ -74,6 +74,9 @@ const seaLighting = '$author$project$SceneLighting$frame';
 const seaVessels = '$author$project$SceneVessels$frame';
 const seaTerrain = '$author$project$SceneTerrain$paintMesh';
 const seaDrift = '$author$project$SceneTerrain$driftBuffer';
+const pageContract = '$author$project$PageContracts$resolve';
+const pageValidation = '$author$project$PageSchema$validate';
+const pageCoverage = '$author$project$PageSchema$coverage';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -127,6 +130,9 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + seaVessels + ' = F2(') ||
   !source.includes('var ' + seaTerrain + ' = F7(') ||
   !source.includes('var ' + seaDrift + ' = F4(') ||
+  !source.includes('var ' + pageContract + ' = F2(') ||
+  !source.includes('var ' + pageValidation + ' = F6(') ||
+  !source.includes('var ' + pageCoverage + ' = F2(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -167,6 +173,22 @@ scope.advanceUndersea = (input, bottom, scene) => {
 scope.combatFrame = input => _Json_unwrap(A2(${combatFrame}, Math.exp, _Json_wrap(input)));
 scope.sceneLighting = input => _Json_unwrap(A2(${seaLighting}, Math.exp, _Json_wrap(input)));
 scope.sceneVessels = input => _Json_unwrap(A2(${seaVessels}, planarHypot, _Json_wrap(input)));
+scope.openPageContract = (name, descriptor) => {
+  const result = A2(${pageContract}, name, _Json_wrap(descriptor));
+  if (result.a === undefined) throw new Error('Unknown or invalid page contract ' + name);
+  return result.a;
+};
+const pageValueKind = wrapped => {
+  const value = _Json_unwrap(wrapped);
+  return value === null ? 'null' : Array.isArray(value) ? 'an array' : typeof value;
+};
+const pageOwnField = F2((key, wrapped) => {
+  const object = _Json_unwrap(wrapped);
+  return Object.hasOwn(object, key) ? $elm$core$Maybe$Just(_Json_wrap(object[key])) : $elm$core$Maybe$Nothing;
+});
+scope.inspectPageContract = (shape, path, value, collect) =>
+  _Json_unwrap(A6(${pageValidation}, pageValueKind, pageOwnField, collect, shape, path, _Json_wrap(value)));
+scope.pageContractCoverage = (shape, path) => _List_toArray(A2(${pageCoverage}, shape, path));
 const readTerrainVertex = F3((index, east, data) => east ? data.positions.getX(index) : data.positions.getY(index));
 const writeTerrainVertex = F5((index, height, color, shade, data) => {
   data.write(index, height, color, shade);
@@ -355,6 +377,7 @@ export const {replayDigest, replaySampled} = render;
 export const {renderScrewAngle, deformWreckSkin, advanceUndersea} = render;
 export const {writeTorpedoTrail} = render;
 export const {paintTerrain, stretchWaterCoordinate, driftingBubbles} = render;
+export const {openPageContract, inspectPageContract, pageContractCoverage} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

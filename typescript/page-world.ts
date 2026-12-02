@@ -7,7 +7,7 @@
 // alternative to appear, so a declaration cannot drift from what the worker sends. The page's
 // strict TypeScript grows this a stage at a time (docs/plan_context/simulation-to-elm.md, "app.js
 // to strict TypeScript, in stages").
-import {bool, list, nullable, num, oneOf, optional, record, str} from './page-shape.ts';
+import {bool, list, namedContract, nullable, num, oneOf, optional, record, str} from './page-shape.ts';
 import type {TypeOf} from './page-shape.ts';
 
 export const SIDES = ['friendly', 'hostile'] as const;
@@ -49,7 +49,7 @@ export const torpedoTrackShape = record({
 // elm/Sim/SaveParts.elm `encodeEstimate`: a lamp report's estimate of a sender's position.
 export const lampEstimateShape = record({text: str, x: num, y: num, radius: num, time: num, sender: str, number: num});
 
-export const pageWorldShape = record({
+export const pageWorldShape = namedContract('patrol', record({
   status: oneOf(...STATUSES), patrol: record({seed: num}),
   time: num, x: num, y: num, depth: num, heading: num, pitch: num, pingAge: num, scope: bool, scopeAngle: num, scopeTravel: optional(num),
   wavePhase: optional(num), mission: str, phase: str,
@@ -71,7 +71,7 @@ export const pageWorldShape = record({
   drone: record({mode: oneOf(...DRONE_MODES), x: num, y: num}),
   // Restore fills in a missing sailing day (elm/Sim/RestoreChecks.elm), so the mirror always has one.
   environment: record({startDay: num, chartSeed: optional(num), startHour: num, startWeather: str, changing: bool, seed: num}),
-});
+}));
 
 export type PageContact = TypeOf<typeof contactShape>;
 export type PageShip = TypeOf<typeof shipShape>;

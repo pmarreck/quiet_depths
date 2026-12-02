@@ -108,6 +108,19 @@ test('a shape reports a wrong type, a missing field and an unknown word by path,
   assert.deepEqual(validate(shape, {b: []}).problems, ['$.a: missing', '$.e: missing']);
 });
 
+test('a shape reads own fields on records with missing or shadowed prototypes', async () => {
+  const {record, list, num, optional, str} = await import('../src/page-shape.js');
+  const shape = record({depth: num, label: optional(str), tracks: list(num)});
+  const prototypeFree = Object.assign(Object.create(null), {depth: -0, tracks: []});
+  const shadowed = {depth: 2, tracks: [3], hasOwnProperty: false};
+  assert.deepEqual(validate(shape, prototypeFree).problems, []);
+  assert.deepEqual(validate(shape, shadowed).problems, []);
+  const inherited = Object.assign(Object.create({depth: 10}), {label: undefined, tracks: []});
+  assert.deepEqual(validate(shape, inherited).problems, [
+    '$.depth: missing', '$.label: expected a string, got undefined',
+  ]);
+});
+
 test('the canvases are typed against the page\'s world', () => {
   const canvas = readFileSync(new URL('../typescript/page-canvas.js', import.meta.url), 'utf8');
   assert.match(canvas, /@typedef \{import\('\.\/page-world\.ts'\)\.PageWorld\} PageWorld/);
