@@ -3,7 +3,7 @@
 import {call} from './elm-sim.mjs';
 import {rememberReadings} from '../src/worker-readings.js';
 import {patrolKills as pageKills,saveServiceRecord as pageSave} from '../src/service-record.js';
-import {patrolReport as pageReport} from '../src/patrol-report.js';
+import {patrolReport as pageReport} from '../src/worker-readings.js';
 export function refreshReport(s){rememberReadings(s,call('sim.readings',s));return s;}
 export function patrolKills(s){return pageKills(refreshReport(s));}
 export function saveServiceRecord(storage,s){return pageSave(storage,s.patrolId?refreshReport(s):s);}

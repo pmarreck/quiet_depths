@@ -6,9 +6,8 @@ import {createGame} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
 import {transport,SOURCES,strict} from './elm-simulation-harness.mjs';
-import {patrolReport,patrolVictory} from '../src/patrol-report.js';
+import {patrolReport,patrolVictory,rememberReadings,readingsOf} from '../src/worker-readings.js';
 import {patrolKills} from '../src/service-record.js';
-import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 const fixtures=JSON.parse(gunzipSync(readFileSync(new URL('./patrol-report-readings.json.gz',import.meta.url))));
 test('report and sinking readers use cached worker facts and isolate their returned data',()=>{
  const page={mission:'recon'},report={victory:'Worker victory',kills:{ships:7,submarines:2},afloat:{friendly:3,hostile:1},details:{title:'Worker title',body:'Worker body',medal:'Worker medal',stamp:{title:'Worker stamp',angle:4},debrief:['Worker debrief'],stats:[{label:'SUNK',value:'Worker stat'}]}};

@@ -8,7 +8,7 @@ import {readingsOf} from './worker-readings.ts';
 import {scopeEyeHeight} from './periscope.ts';
 import {surfaceMotion, wavePhaseAt, surfaceHeight, WAVE_COMPONENTS, hash01, boatPoint} from './surface-motion.ts';
 import {SUB_DESIGN as D} from './hull-design.ts';
-export {DAY_SECONDS} from './patrol-calendar.ts';
+export {daySeconds as DAY_SECONDS} from './environment-catalog.ts';
 export {wavePhaseAt, surfaceHeight, WAVE_COMPONENTS, hash01};
 export const WEATHER = Object.freeze(weatherPresets);
 export const TIMES = Object.freeze(timePresets);

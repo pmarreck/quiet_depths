@@ -57,6 +57,19 @@ export function objectiveState(world: object) {
   return {...objective};
 }
 
+export const patrolVictory = (world: object) => readingsOf(world).report.victory;
+
+export function patrolReport(world: {mission: string}, captain: string) {
+  const details = readingsOf(world).report.details;
+  if (details === null) throw new Error('Mission ' + world.mission + ' has no partial credit');
+  return {
+    ...details, captain,
+    stamp: details.stamp ? {...details.stamp} : null,
+    debrief: [...details.debrief],
+    stats: details.stats.map(stat => ({...stat})),
+  };
+}
+
 export const depthLimit = (world: object) => readingsOf(world).pressure.depthLimit;
 export const pressureLevel = (world: object) => readingsOf(world).pressure.level;
 export const torpedoTubes = (world: object) => ({...readingsOf(world).tubes});

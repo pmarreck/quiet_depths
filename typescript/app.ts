@@ -55,7 +55,7 @@ import {persistPatrol,resumablePatrol} from './persistence.ts';
 import {captainName,humorousName,patrolCaptain,legacyPatrolId,readCaptainOutcomes,captainPreference} from './captain.ts';
 import {checkStation} from './patrol-transfer.ts';
 import {serviceEntries} from './service-record.ts';
-import {patrolReport} from './patrol-report.ts';
+import {patrolReport} from './worker-readings.ts';
 const all=(q:string)=>[...document.querySelectorAll<HTMLElement>(q)];
 const launchQuery=new URLSearchParams(location.search);
 // The brief message at the foot of the screen, an Elm view that hides it after 4.5 seconds

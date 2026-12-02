@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import * as calendar from '../src/patrol-calendar.js';
+import {DAY_SECONDS} from '../src/environment.js';
 import {chartDepth, shelfOutcrops} from '../src/coast.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
 test('the page shares the canonical patrol clock period', async () => {
-  assert.deepEqual((await elm('patrolCalendar.constants'))[0], {DAY_SECONDS: calendar.DAY_SECONDS});
+  assert.deepEqual((await elm('patrolCalendar.constants'))[0], {DAY_SECONDS});
 });
 
 test('the Elm chart gives the TypeScript depths on the shelf, among the islands and at the shore', async () => {
