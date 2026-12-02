@@ -165,7 +165,16 @@ export function pageSaves<P extends SavesPatrol, R extends Restored>(page: Saves
     try {
       if (command.action === 'import-slot' || command.action === 'import-state') {
         const input = page.transferInput(); input.value = ''; input.accept = command.action === 'import-state' ? '.qdstate.json,.json,application/json' : '.qdsave.json,.json,application/json';
-        input.onchange = () => { const file = input.files?.[0]; if (file) importSelection(file, command, request).catch(error => showTransferNotice(error.message)); }; input.click(); return;
+        input.onchange = async () => {
+          const file = input.files?.[0];
+          if (!file) return;
+          try { await importSelection(file, command, request); }
+          catch (error) {
+            if (request === transferRequest && page.briefingOpen())
+              showTransferNotice(error instanceof Error ? error.message : String(error));
+          }
+        };
+        input.click(); return;
       }
       if (command.action === 'export-state') {
         const current = portableCurrent(), setup: Setup = {...command.setup, ...page.typedSetup()};

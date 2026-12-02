@@ -71,3 +71,27 @@ test('a refused imported patrol is retained for recovery and never handed to the
   assert.equal(stored.entries.has(stored.token), true);
   assert.equal(stored.session.size, 1);
 });
+
+test('an old import error cannot overwrite the next briefing', async () => {
+  const p = page(async () => assert.fail('A malformed JSON file should not be restored'));
+  const input = {files: [], click() {}};
+  let chooseFile;
+  Object.assign(p.view, {transferInput: () => input, briefingOpen: () => true});
+  p.view.ports.transferFile.subscribe = handler => { chooseFile = handler; };
+  const saves = pageSaves(p.view);
+  const command = {action: 'import-state'};
+  await chooseFile(command);
+  let read;
+  input.files = [{text: () => new Promise(resolve => { read = resolve; })}];
+  const oldImport = input.onchange();
+  saves.briefingClosed();
+  saves.showTransferNotice('Current briefing message.');
+  read('malformed JSON');
+  await oldImport;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(p.notices.at(-1), 'Current briefing message.');
+  await chooseFile(command);
+  input.files = [{text: async () => 'malformed JSON'}];
+  await input.onchange();
+  assert.match(p.notices.at(-1), /JSON/);
+});
