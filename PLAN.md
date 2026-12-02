@@ -8,7 +8,6 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 ## Playtest fixes (owner feedback 2026-12-02)
 
 - [ ] Keep OpenAI Sites publication on hold. GitHub Pages is authorized after the CoreMath build passes verification (owner 2026-12-02, context: docs/plan_context/december-2-playtest.md).
-- [x] Restore audible evening music and crew chatter, with a deterministic test that exercises the shipped recordings in a real browser (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
 - [x] Default sound on for desktop and off for mobile, preserve the player's saved setting, and start audio on a browser-supported gesture. (done 2026-12-02 15:55 EST, commit 44cae93).
 - [x] Replace the synthesized photograph tone with a licensed mechanical film-camera shutter recording (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
 - [x] Give the noisemaker a full-size button in a Countermeasures section below Torpedo and draw the deployed device in external views. (done 2026-12-02 15:55 EST, commit 44cae93).
@@ -29,8 +28,9 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 	- [ ] Build the owner's number rules as types in both languages, for the partial operations (division, sqrt, acos, asin, log, powers) and stored world fields while +, - and * stay on Float (owner, 2026-11-28) (non-negative, unit-range and non-zero types with total operations, saturation to ±MAX and ±MIN, no negative zero, saves rejecting saturated values), piloted on one module, then the mirrored modules, with a check rejecting raw partial operations in simulation code, and multiplicative fades ending by an explicit threshold rather than by underflow reaching zero (context: docs/plan_context/numerics.md); taken up once the TypeScript is deleted, so the rules are written once rather than in both languages (agent's sequencing, 2026-11-28).
 		- [ ] Once the number rules make NaN and negative zero impossible, remove the simulation's emulations of JavaScript's NaN and signed-zero handling (Sim.Math's notLess, isZero, max, min, abs, truthy and their uses), returning to Elm's operators (owner 2026-11-29: "remove our workarounds"; the fork's fixes cover none of them; context: docs/plan_context/numerics.md, "Pinning the fork's 0.19.4 beta").
 	- [ ] The cutover (owner 2026-11-30 13:04 EST: "Let's do the cutover"; tests ported too), in five stages (context: docs/plan_context/simulation-to-elm.md, "The cutover"):
-		- [ ] Record the exact math provider in saves and recordings, dispatch to the recorded provider, and preserve historical replay oracles (context: docs/plan_context/core-math-wasm.md).
-		- [ ] Qualify the announced CoreMath Wasm pin f8a2fa3 for game math, worker failure handling, WebKit and packaged offline play (owner 2026-12-02, context: docs/plan_context/core-math-wasm.md).
+		- [x] Record the exact math provider in saves and recordings, dispatch to the recorded provider, and preserve historical replay oracles (context: docs/plan_context/core-math-wasm.md). (done 2026-12-02 17:04 EST, commit 9b0a16b).
+		- [x] Qualify the announced CoreMath Wasm pin f8a2fa3 for game math, worker failure handling, WebKit and packaged offline play (owner 2026-12-02, context: docs/plan_context/core-math-wasm.md). (done 2026-12-02 17:17 EST, commit b98d7d2).
+		- [ ] Confirm packaged CoreMath startup and offline resume in Safari on Apple hardware. Linux WebKit passed (context: docs/plan_context/core-math-wasm.md).
 		- [ ] Deploy the verified CoreMath build and completed playtest fixes to GitHub Pages (owner 2026-12-02, context: docs/plan_context/core-math-wasm.md).
 
 
@@ -45,7 +45,6 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 
 - [ ] Deferred until requested: Roc + Joy research, followed possibly by yet another rewrite. Evaluate determinism, speed, platform fit and migration cost before deciding (context: docs/plan_context/roc-joy.md).
 
-- [x] Delete the cutover-goldens branch and worktree after the Elm cutover. The old comparison history has a local recovery bundle (context: docs/plan_context/simulation-to-elm.md, "The goldens stay on their branch") (done 2026-12-02 12:19 EST, commit 13b6323).
 - [ ] When the mechatron-prime agent provides a public-project cache GitHub-hosted runners can read (requested 2026-11-29 at the owner's ask; acknowledged: the fleet Attic is private and its publication is off pending a CPU-portability review), add it to the Pages workflow as a substituter, so deploys stop rebuilding what Mechatron built; its measured benefit is small: with the fork pinned (34847e5), a hosted run builds the compiler from source in about 70 s of a 9-minute run, and the audit at b3520eb found nixpkgs' 0.19.2 compiler and its whole closure on cache.nixos.org, fetched by GitHub; a separate compiler target was proposed and then withdrawn at mechatron-prime's ask until the fork is pinned, reviewed and needs one (context: docs/plan_context/numerics.md, "Pinning the fork's 0.19.4 beta" and "The compiler's cache audit").
 - [ ] Future optimization (owner, 2026-11-29): the main browser check plays each mission for a fixed 2 s at 1x and 4 s at 20x, about 72 s; replace the fixed play with waits for an amount of patrol time once the higher-risk phase is over (context: docs/plan_context/simulation-to-elm.md, "The toast's timing, proved in milliseconds").
 

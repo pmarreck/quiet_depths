@@ -566,3 +566,13 @@ argument order, and square root uses WebAssembly's `f64.sqrt` instruction.
 Ordinary IEEE arithmetic and integer operations keep their existing
 expressions. This leaves game rules in Elm while giving another language
 the same available numerical primitives and replay inputs.
+
+The packaged provider digest is
+`545cf90905125a282b7e13385ecfebbf450d8e5e90474d65f8d4e1de2578a060`.
+The linked scalar payload is 282,927 bytes. The canonical game gate passed
+1,118 Node tests and 11 Chromium checks, including packaged Node–Chromium
+reply comparison and offline resume. A separate run through the packaged
+worker matched all 25,080 calls and world digests from 17 patrol recordings
+in Node and Chromium. A controlled uncertified compass angle caused the
+worker to return only an error and refuse further commands. WebKitGTK 2.54.2
+started a patrol and resumed it with network responses disabled.
