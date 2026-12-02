@@ -1,4 +1,4 @@
-port module PhotoGallery exposing (Card, Model, Msg, Reading, main)
+port module PhotoGallery exposing (Card, Model, Msg, Photo, Reading, cards, main)
 
 {-| The photographs view: each photograph's card, newest first, or a note
 when there are none. Pressing a card asks the page to open it. The cards
@@ -13,6 +13,7 @@ import Html exposing (Html, button, div, img, small, strong, text)
 import Html.Attributes exposing (alt, attribute, class, classList, id, src)
 import Html.Events exposing (onClick)
 import Html.Keyed
+import PhotoDetails
 
 
 type alias Card =
@@ -20,7 +21,17 @@ type alias Card =
 
 
 type alias Reading =
-    { shown : Bool, photos : List Card }
+    { shown : Bool, photos : List Photo }
+
+
+type alias Photo =
+    { id : String, image : String, caption : String, meta : PhotoDetails.Metadata }
+
+
+cards : List Photo -> List Card
+cards photos =
+    List.reverse photos
+        |> List.map (\p -> { id = p.id, image = p.image, caption = p.caption, details = PhotoDetails.text p.meta })
 
 
 port galleryReading : (Reading -> msg) -> Sub msg
@@ -32,7 +43,7 @@ port galleryOpen : String -> Cmd msg
 
 
 type alias Model =
-    Reading
+    { shown : Bool, photos : List Card }
 
 
 type Msg
@@ -44,7 +55,7 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         Read r ->
-            ( r, Cmd.none )
+            ( { shown = r.shown, photos = cards r.photos }, Cmd.none )
 
         Open photo ->
             ( model, galleryOpen photo )

@@ -1,9 +1,31 @@
 // Photos holds real scene exposures and recon plates within a storage budget.
+import type {PhotoGallery_Photo} from './elm-ports.ts';
+
 export const PHOTO_LIMIT = 24, PHOTO_BUDGET = 1400000;
 const sources = new Set(['scope', 'drone', 'satellite']);
 
 export interface Photo {id?: number | string; source: string; takenAt: number; image: string; caption?: unknown; [key: string]: unknown}
 type Archive = {photoArchive?: unknown; photoSequence?: number};
+
+function photoNumber(value: unknown): number | null {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+export function photoInput(p: Photo): PhotoGallery_Photo {
+  return {
+    id: String(p.id), image: p.image, caption: String(p.caption ?? ''),
+    meta: {
+      source: p.source,
+      takenAt: p.takenAt,
+      receivedAt: typeof p.receivedAt === 'number' && Number.isFinite(p.receivedAt) ? p.receivedAt : null,
+      bearing: photoNumber(p.bearing) ?? 0,
+      depth: photoNumber(p.depth) ?? 0,
+      coverage: photoNumber(p.coverage),
+      night: !!p.night,
+    },
+  };
+}
 
 export function validPhoto(p: unknown): p is Photo {
   if (!p || typeof p !== 'object') return false;

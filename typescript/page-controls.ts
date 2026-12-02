@@ -9,9 +9,8 @@ import {maxRun} from "./combat.ts";
 import {WEATHER,TIMES} from "./environment.ts";
 import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,throttleDetent,applyHelmKeys,zoomChart} from "./controls.ts";
 import {electricalStatus} from './worker-readings.ts';
-import {photoMetadata} from "./evidence-readings.ts";
 import {SONAR_RANGES} from "./ui.ts";
-import {photoArchive} from "./photos.ts";
+import {photoArchive,photoInput} from "./photos.ts";
 import {difficultyPanel,patrolDifficulty} from "./difficulty.ts";
 import type {PagePatrol} from './page-patrol.ts';
 import type {pageActions} from './page-actions.ts';
@@ -248,7 +247,8 @@ reconView.ports.reconOrder.subscribe(async kind=>{
 const galleryView=globalThis.Elm.PhotoGallery.init({node:$('gallery-root')}),photoView=globalThis.Elm.PhotoDialog.init({node:$('photo-dialog-root')});
 galleryView.ports.galleryOpen.subscribe(id=>{
  const photo=photoArchive(page.state).find(p=>String(p.id)===id);if(!photo)return;
- photoView.ports.photoReading.send({image:photo.image,title:String(photo.caption??''),details:photoMetadata(photo)});
+ const {image,caption,meta}=photoInput(photo);
+ photoView.ports.photoReading.send({image,title:caption,meta});
  // The dialog opens once the view has drawn the photograph, at the next frame.
  requestAnimationFrame(()=>{$('photo-dialog').showModal();page.updateUI();page.sound.update();});
 });

@@ -25,10 +25,10 @@ import {stationLamp} from './convoy-watch.ts';
 import {copyPercent} from './signal-lamp.ts';
 import {wrapHeading,scopeBearing,canIssue,feedActive,helmFor} from './controls.ts';
 import {droneStatus} from './vehicle-status.ts';
-import {reconPanelReading,photoCards} from './evidence-readings.ts';
+import {reconStatus} from './recon.ts';
 import {orderSheetReading,headingReading,depthReading,speedReading,soundingsReading,boatReading,droneBayReading,stationReading,logReading,missionReading,operationReading,footerReading,resourceReading,torpedoReading} from './panel-readings.ts';
 import {patrolNotices,SONAR_RANGES} from './ui.ts';
-import {photoArchive} from './photos.ts';
+import {photoArchive,photoInput} from './photos.ts';
 import {contactPanelInput} from './contact-readings.ts';
 import {suspicionLabel} from './suspicion.ts';
 import {lossPresentation} from './loss.ts';
@@ -229,8 +229,9 @@ function updateExtras(s:PanelWorld,env:Environment,v:Helm){
   for(const tools of page.rovTools)tools.ports.rovReading.send(reading);}
  page.mobileHelm.ports.helmReading.send({vehicle:v,rov,rovTouch,engineHint:page.engineHint,enabled:canIssue(s,page.context())&&page.pilotEnabled(),held:[...page.keys]});
  page.orderSheet.ports.orderSheetReading.send({...orderSheetReading(page.orderAxis,v,rov,s.noise),enabled:canIssue(s,page.context())&&page.pilotEnabled(),handled:page.orderSheetHandled});
- page.reconView.ports.reconReading.send(reconPanelReading(s,page.reconPlacement,!!page.chart.reconArea,canIssue(s,page.context())&&page.reconRequest.enabled()));
- {const archive=photoArchive(s),key=archive.map(p=>p.id).join(',')+'|'+(page.view==='photos');if(key!==page.galleryKey){page.galleryKey=key;page.galleryView.ports.galleryReading.send({shown:page.view==='photos',photos:photoCards(archive)});}}
+ page.reconView.ports.reconReading.send({satellite:!!s.difficulty.satellite,placing:page.reconPlacement,areaChosen:!!page.chart.reconArea,
+  requestEnabled:canIssue(s,page.context())&&page.reconRequest.enabled(),status:reconStatus(s)});
+ {const archive=photoArchive(s),key=archive.map(p=>p.id).join(',')+'|'+(page.view==='photos');if(key!==page.galleryKey){page.galleryKey=key;page.galleryView.ports.galleryReading.send({shown:page.view==='photos',photos:archive.map(photoInput)});}}
  if(page.view==='photos')$('scope-overlay').style.display='none';
  if(s.status==='lost'){const e=lossPresentation(s,(performance.now()-page.lossStartedAt)/1000,page.view);$('loss-layer').classList.toggle('hidden',!e.active);}
 }

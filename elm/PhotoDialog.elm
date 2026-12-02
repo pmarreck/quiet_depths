@@ -10,10 +10,11 @@ import Browser
 import Html exposing (Html, button, div, h2, img, p, text)
 import Html.Attributes exposing (alt, attribute, class, id, src, style)
 import Html.Events exposing (onClick)
+import PhotoDetails
 
 
 type alias Reading =
-    { image : String, title : String, details : String }
+    { image : String, title : String, meta : PhotoDetails.Metadata }
 
 
 port photoReading : (Reading -> msg) -> Sub msg
@@ -23,7 +24,7 @@ port photoClose : () -> Cmd msg
 
 
 type alias Model =
-    Reading
+    { image : String, title : String, details : String }
 
 
 type Msg
@@ -35,7 +36,7 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         Read r ->
-            ( r, Cmd.none )
+            ( { image = r.image, title = r.title, details = PhotoDetails.text r.meta }, Cmd.none )
 
         Close ->
             ( model, photoClose () )

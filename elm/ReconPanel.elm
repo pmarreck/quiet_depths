@@ -1,9 +1,9 @@
-port module ReconPanel exposing (Model, Msg, Reading, main)
+port module ReconPanel exposing (Display, Model, Msg, Reading, Status, describe, main)
 
 {-| The classified orbital recon panel: the task's stage and what it needs
 next, its progress, the radio link, requesting a task, and the chart to
-choose its square. The page words it and checks a request as the command
-it is when it arrives.
+choose its square. Elm renders those readings and the page checks each
+request on arrival.
 -}
 
 import Browser
@@ -13,7 +13,63 @@ import Html.Events exposing (onClick)
 
 
 type alias Reading =
+    { satellite : Bool, placing : Bool, areaChosen : Bool, requestEnabled : Bool, status : Status }
+
+
+type alias Status =
+    { title : String, detail : String, linkLabel : String, progress : Float, phase : String, cooldownRemaining : Float }
+
+
+type alias Display =
     { shown : Bool, title : String, detail : String, link : String, progress : Float, phase : String, loading : Bool, requestEnabled : Bool }
+
+
+describe : Reading -> Display
+describe r =
+    let
+        status : Status
+        status =
+            r.status
+
+        area : String
+        area =
+            if r.placing then
+                " Tap the chart to place the square."
+
+            else if not r.areaChosen then
+                " Select a search square first."
+
+            else
+                ""
+
+        cooldown : String
+        cooldown =
+            if status.cooldownRemaining > 0 && List.member status.phase [ "complete", "idle" ] then
+                " Next task in " ++ String.fromInt (ceiling status.cooldownRemaining) ++ " s."
+
+            else
+                ""
+
+        progress : Float
+        progress =
+            status.progress * 100
+    in
+    { shown = r.satellite
+    , title = String.toUpper status.title
+    , detail = status.detail ++ area ++ cooldown
+    , link =
+        status.linkLabel
+            ++ (if status.phase == "idle" then
+                    ""
+
+                else
+                    " · " ++ String.fromInt (round progress) ++ "%"
+               )
+    , progress = progress
+    , phase = status.phase
+    , loading = not (List.member status.phase [ "idle", "complete", "failed" ])
+    , requestEnabled = r.requestEnabled
+    }
 
 
 port reconReading : (Reading -> msg) -> Sub msg
@@ -25,7 +81,7 @@ port reconOrder : String -> Cmd msg
 
 
 type alias Model =
-    Reading
+    Display
 
 
 type Msg
@@ -37,7 +93,7 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         Read r ->
-            ( r, Cmd.none )
+            ( describe r, Cmd.none )
 
         Give kind ->
             ( model, reconOrder kind )

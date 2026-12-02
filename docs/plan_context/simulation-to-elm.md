@@ -4332,3 +4332,8 @@ events and Cache Storage. The Nix build supplies the asset manifest and
 no longer needs a second TypeScript compiler pass or worker configuration.
 The installed-package checks exercise asset integrity, scoped activation
 cleanup, cached requests, and fallback to the original network request.
+
+Elm now formats the recon panel and photo details and orders the gallery
+newest first. The three displays matched 4,800 outputs from the previous
+compiled TypeScript. Satellite photographs without a recorded coverage
+value now display `COVERAGE UNKNOWN`.

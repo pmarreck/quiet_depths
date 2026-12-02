@@ -1,12 +1,17 @@
 import {pageSource} from './page-source.mjs';
-import {createGame, refreshReadings} from './elm-sim.mjs';
-// The recon panel and the photographs: worded by typescript/evidence-readings.ts,
-// drawn by elm/ReconPanel.elm, elm/PhotoGallery.elm and elm/PhotoDialog.elm.
+import {call, createGame, refreshReadings} from './elm-sim.mjs';
+// Elm words the recon panel and the photographs.
 // scripts/browser-recon-check.mjs works them in a real browser.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {reconPanelReading, photoMetadata, photoCards} from '../src/evidence-readings.js';
+import {photoInput} from '../src/photos.js';
+import {reconStatus} from '../src/recon.js';
+
+const reconPanelReading = (world, placing, areaChosen, requestEnabled) =>
+  call('reconPanel.describe', {satellite: !!world.difficulty.satellite, placing, areaChosen, requestEnabled, status: reconStatus(world)});
+const photoMetadata = photo => call('photoDetails.text', photoInput(photo).meta);
+const photoCards = archive => call('photoGallery.cards', archive.map(photoInput));
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const [page, app, gallery, dialog, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/PhotoGallery.elm', 'elm/PhotoDialog.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));
@@ -29,6 +34,7 @@ test('a photograph\'s details name its camera, its times and where it looked, or
   assert.equal(photoMetadata({source: 'scope', takenAt: 125.7, image: '', bearing: 40.4, depth: 12.2}), 'PERISCOPE · CAPTURE 2m 5s · 040° · 12 m');
   assert.equal(photoMetadata({source: 'drone', takenAt: 3, image: ''}), 'ROV CAMERA · CAPTURE 0m 3s · 000° · 0 m');
   assert.equal(photoMetadata({source: 'satellite', takenAt: 600, receivedAt: 662.9, image: '', coverage: .834, night: true}), 'ORBITAL RECON · CAPTURE 10m 0s · RECEIVED 11m 2s · 83% COVERAGE · LIGHTS ONLY');
+  assert.equal(photoMetadata({source: 'satellite', takenAt: 600, image: ''}), 'ORBITAL RECON · CAPTURE 10m 0s · COVERAGE UNKNOWN');
 });
 
 test('the gallery shows the newest photograph first, each with its own key', () => {
@@ -51,8 +57,8 @@ test('the three views stand where the page drew them, and the page no longer bui
 
 test('a recon request is checked as the command it was, and the gallery is sent only when it changes', () => {
   assert.ok(app.includes("if(kind==='request'&&page.view!=='orbit'&&canIssue(page.state,page.context())&&page.reconRequest.enabled())page.reconRequest.run();"));
-  assert.ok(app.includes("page.reconView.ports.reconReading.send(reconPanelReading(s,page.reconPlacement,!!page.chart.reconArea,canIssue(s,page.context())&&page.reconRequest.enabled()));"));
-  assert.ok(app.includes("key=archive.map(p=>p.id).join(',')+'|'+(page.view==='photos');if(key!==page.galleryKey){page.galleryKey=key;page.galleryView.ports.galleryReading.send({shown:page.view==='photos',photos:photoCards(archive)});}"));
+  assert.ok(app.includes("page.reconView.ports.reconReading.send({satellite:!!s.difficulty.satellite,placing:page.reconPlacement,areaChosen:!!page.chart.reconArea,\n  requestEnabled:canIssue(s,page.context())&&page.reconRequest.enabled(),status:reconStatus(s)});"));
+  assert.ok(app.includes("key=archive.map(p=>p.id).join(',')+'|'+(page.view==='photos');if(key!==page.galleryKey){page.galleryKey=key;page.galleryView.ports.galleryReading.send({shown:page.view==='photos',photos:archive.map(photoInput)});}"));
   assert.equal([...app.matchAll(/galleryKey='';/g)].length, 3, 'a new patrol and each new photograph refresh the gallery');
   assert.doesNotMatch(app, /\bphotoKey\s*=/, 'the old key is gone everywhere');
   assert.ok(app.includes("requestAnimationFrame(()=>{$('photo-dialog').showModal();page.updateUI();page.sound.update();});"));

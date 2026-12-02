@@ -8,6 +8,9 @@ import Json.Decode as D
 import Json.Encode as E
 import MobileHelm
 import MobileVitals
+import PhotoDetails
+import PhotoGallery
+import ReconPanel
 import RovTools
 import SimHarness.Codec exposing (andMap, call1, maybe)
 import SonarTools
@@ -278,6 +281,63 @@ encodeContacts r =
         ]
 
 
+photoMeta : D.Decoder PhotoDetails.Metadata
+photoMeta =
+    D.map7 PhotoDetails.Metadata
+        (D.field "source" D.string)
+        (D.field "takenAt" D.float)
+        (D.field "receivedAt" (D.nullable D.float))
+        (D.field "bearing" D.float)
+        (D.field "depth" D.float)
+        (D.field "coverage" (D.nullable D.float))
+        (D.field "night" D.bool)
+
+
+photo : D.Decoder PhotoGallery.Photo
+photo =
+    D.map4 PhotoGallery.Photo (D.field "id" D.string) (D.field "image" D.string) (D.field "caption" D.string) (D.field "meta" photoMeta)
+
+
+encodeCard : PhotoGallery.Card -> E.Value
+encodeCard c =
+    E.object [ ( "id", E.string c.id ), ( "image", E.string c.image ), ( "caption", E.string c.caption ), ( "details", E.string c.details ) ]
+
+
+reconReading : D.Decoder ReconPanel.Reading
+reconReading =
+    let
+        status : D.Decoder ReconPanel.Status
+        status =
+            D.map6 ReconPanel.Status
+                (D.field "title" D.string)
+                (D.field "detail" D.string)
+                (D.field "linkLabel" D.string)
+                (D.field "progress" D.float)
+                (D.field "phase" D.string)
+                (D.field "cooldownRemaining" D.float)
+    in
+    D.map5 ReconPanel.Reading
+        (D.field "satellite" D.bool)
+        (D.field "placing" D.bool)
+        (D.field "areaChosen" D.bool)
+        (D.field "requestEnabled" D.bool)
+        (D.field "status" status)
+
+
+encodeRecon : ReconPanel.Display -> E.Value
+encodeRecon r =
+    E.object
+        [ ( "shown", E.bool r.shown )
+        , ( "title", E.string r.title )
+        , ( "detail", E.string r.detail )
+        , ( "link", E.string r.link )
+        , ( "progress", E.float r.progress )
+        , ( "phase", E.string r.phase )
+        , ( "loading", E.bool r.loading )
+        , ( "requestEnabled", E.bool r.requestEnabled )
+        ]
+
+
 function : String -> Maybe (D.Decoder E.Value)
 function name =
     case name of
@@ -295,6 +355,15 @@ function name =
 
         "contactsPanel.describe" ->
             Just (call1 contactsReading encodeContacts ContactsPanel.describe)
+
+        "photoGallery.cards" ->
+            Just (call1 (D.list photo) (E.list encodeCard) PhotoGallery.cards)
+
+        "photoDetails.text" ->
+            Just (call1 photoMeta E.string PhotoDetails.text)
+
+        "reconPanel.describe" ->
+            Just (call1 reconReading encodeRecon ReconPanel.describe)
 
         _ ->
             Nothing
