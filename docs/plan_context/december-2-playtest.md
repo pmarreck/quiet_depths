@@ -19,8 +19,8 @@ preview of cabled_mess's CC0 recording of a mechanical 35 mm SLR.
 ## Damage and repair
 
 One hit left the dive planes at 96% condition with an 85% repair limit.
-The current rule removes 15% of the previous limit for every hit regardless
-of damage. Use a permanent fraction of the actual condition lost instead.
+The old rule removed 15% of the previous limit on each hit, independent
+of its severity. The new rule keeps a fraction of the actual damage permanent.
 For example, a 4-point hit can remove 0.6 points permanently and leave 3.4
 points recoverable. Retain destruction as a distinct outcome. Handle old
 saves whose current condition exceeds their printed limit. The beacon and
@@ -52,3 +52,16 @@ damage behavior. Projectile flight and nominal aiming should share the
 game's gravity and drag. Low light and poor weather should affect shot
 dispersion. The aiming aid uses nominal conditions and leaves the weather
 error to actual flight or dispersion.
+
+The deck gun rechecks the selected target at each shot. Visual selection
+reaches 2.2 km in sufficiently clear conditions. New rounds preserve their
+trajectory through a save. The rescue and convoy-defense recordings reach
+their original state digests using the trajectories their older orders specified.
+
+## Verification
+
+The combined changes passed all 1,117 Node tests and ten Chromium checks
+through `./test`. The WebGL hull probe measured a moving pattern on upper
+surfaces at 5 and 10 m, none on the belly, and none anywhere on the hull at
+15 or 35 m. At 35 m the upper surface remains brighter under daylight.
+Publication awaits the owner's go-ahead.

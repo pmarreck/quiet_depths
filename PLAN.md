@@ -7,39 +7,30 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 
 ## Playtest fixes (owner feedback 2026-12-02)
 
-- [ ] Hold further GitHub Pages and OpenAI Sites publication while the reported playtest issues are addressed (context: docs/plan_context/december-2-playtest.md).
-- [ ] Restore audible evening music and crew chatter, with a deterministic test that exercises the shipped recordings in a real browser (context: docs/plan_context/december-2-playtest.md).
-- [ ] Default sound on for desktop and off for mobile, preserve the player's saved setting, and start audio on a browser-supported gesture.
-- [ ] Replace the synthesized photograph tone with a licensed mechanical film-camera shutter recording (context: docs/plan_context/december-2-playtest.md).
-- [ ] Give the noisemaker a full-size button in a Countermeasures section below Torpedo and draw the deployed device in external views.
-- [ ] Raise the alarm and beacon as soon as repairable damage occurs, retain other alarm causes, and make repeated damage lower the repair ceiling in proportion to the hit (context: docs/plan_context/december-2-playtest.md).
-- [ ] Verify enemy sub loss in replay and use crushed geometry only when its damaged hull actually implodes.
-- [ ] Texture the Moon and show the calendar's lit phase while preserving the reflection on the sea (context: docs/plan_context/december-2-playtest.md).
-- [ ] Offer visible aircraft and surface boats as deck-gun targets, lead aircraft and aim at boat waterlines, model projectile gravity and drag, and increase dispersion in poor visibility (context: docs/plan_context/december-2-playtest.md).
-- [ ] Fade and blur the hull's sunlight patterns between 5 and 15 m, project them onto the upper surfaces, and preserve overhead shading at depth (context: docs/plan_context/december-2-playtest.md).
+- [ ] Keep GitHub Pages and OpenAI Sites publication on hold until the owner lifts the playtest hold (context: docs/plan_context/december-2-playtest.md).
+- [x] Restore audible evening music and crew chatter, with a deterministic test that exercises the shipped recordings in a real browser (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
+- [x] Default sound on for desktop and off for mobile, preserve the player's saved setting, and start audio on a browser-supported gesture. (done 2026-12-02 15:55 EST, commit 44cae93).
+- [x] Replace the synthesized photograph tone with a licensed mechanical film-camera shutter recording (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
+- [x] Give the noisemaker a full-size button in a Countermeasures section below Torpedo and draw the deployed device in external views. (done 2026-12-02 15:55 EST, commit 44cae93).
+- [x] Raise the alarm and beacon as soon as repairable damage occurs, retain other alarm causes, and make repeated damage lower the repair ceiling in proportion to the hit (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
+- [x] Verify enemy sub loss in replay and use crushed geometry only when its damaged hull actually implodes. (done 2026-12-02 15:55 EST, commit 44cae93).
+- [x] Texture the Moon and show the calendar's lit phase while preserving the reflection on the sea (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
+- [x] Offer visible aircraft and surface boats as deck-gun targets, lead aircraft and aim at boat waterlines, model projectile gravity and drag, and increase dispersion in poor visibility (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 16:12 EST, commit 6e57f54).
+- [x] Fade and blur the hull's sunlight patterns between 5 and 15 m, project them onto the upper surfaces, and preserve overhead shading at depth (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 16:12 EST, commit 6e57f54).
 
 
 ## Elm migration
 
-- [x] Port all first-party TypeScript to Elm and remove the TypeScript toolchain. Preserve gameplay, saves, replay, rendering, audio and offline behavior through platform adapters (context: docs/plan_context/simulation-to-elm.md, "Complete TypeScript retirement") (done 2026-12-02 12:19 EST, commit 13b6323).
 - [ ] Delete the separate owner-only OpenAI Sites publication when the Sites sidebar is available, then review the tracked `dist/` snapshot. GitHub Pages is the sole release channel (owner, 2026-12-02).
 
 
 
 - [ ] Finish the Elm migration’s numeric and deterministic-math work; the active patrol engine, restoration, actions and rule-derived readings are now Elm, with frontend geometry and protocol contracts retained (context: docs/plan_context/simulation-to-elm.md, "Final unused rule retirement and engine boundary audit").
 	- [ ] Build the owner's number rules as types in both languages, for the partial operations (division, sqrt, acos, asin, log, powers) and stored world fields while +, - and * stay on Float (owner, 2026-11-28) (non-negative, unit-range and non-zero types with total operations, saturation to ±MAX and ±MIN, no negative zero, saves rejecting saturated values), piloted on one module, then the mirrored modules, with a check rejecting raw partial operations in simulation code, and multiplicative fades ending by an explicit threshold rather than by underflow reaching zero (context: docs/plan_context/numerics.md); taken up once the TypeScript is deleted, so the rules are written once rather than in both languages (agent's sequencing, 2026-11-28).
-		- [x] Add opaque square-root inputs, preserve 4,096 scatter answers and RNG states, reject five invalid compiler consumers and 22 raw-operation bypasses, and pass 994 Node tests plus all eight browser checks (context: docs/plan_context/numerics.md, "Checked square-root domains"; done 2026-12-01 08:05 EST; commit 42527b0).
-		- [x] Reject saturated and subnormal save values before restore, autosave, slot and download effects, qualify 4,211 numeric cases and old-code regressions, and pass 1,002 Node tests plus all eight browser checks (context: docs/plan_context/numerics.md, "Saturated values at the save boundary"; done 2026-12-01 08:20 EST; commit 3eeb4bf).
-		- [x] Check torpedo division/root domains, preserve 4,096 actual combat updates and 200,009 square results, reject seven invalid compiler consumers and 44 bypasses, and pass 1,002 Node tests plus all eight browser checks (context: docs/plan_context/numerics.md, "Torpedo movement partial operations"; done 2026-12-01 08:35 EST; commit 5ef2c84).
-		- [x] Check wake and lamp geometry domains and type the stored shock duration; preserve 4,035 wake and 4,096 lamp bearing comparisons, reject eight compiler fixtures and 77 review bypasses, and pass 1,004 Node tests and eight browser checks (context: docs/plan_context/numerics.md, "Wake and lamp bearing geometry"; done 2026-12-01 12:32 EST; commit 2e0e734).
-		- [x] Check hull and shoal division and square-root domains; preserve 8,192 compiled geometry answers, reject invalid shoal inputs and 88 review bypasses, and pass 1,005 Node tests and eight browser checks (context: docs/plan_context/numerics.md, "Checked hull contact and shoal geometry"; done 2026-12-01 12:42 EST; commit 227ddd8).
-		- [x] Check capsule normals and seabed impact fractions, end seabed friction at the normal floor, and type sonar and photo cooldowns; preserve ordinary geometry and timing, reject invalid inputs, and pass 1,010 Node tests and eight browser checks (context: docs/plan_context/numerics.md, "Capsule contact, seabed damping and cooldowns"; done 2026-12-01 13:58 EST; commit 192d292).
 		- [ ] Once the number rules make NaN and negative zero impossible, remove the simulation's emulations of JavaScript's NaN and signed-zero handling (Sim.Math's notLess, isZero, max, min, abs, truthy and their uses), returning to Elm's operators (owner 2026-11-29: "remove our workarounds"; the fork's fixes cover none of them; context: docs/plan_context/numerics.md, "Pinning the fork's 0.19.4 beta").
 	- [ ] The cutover (owner 2026-11-30 13:04 EST: "Let's do the cutover"; tests ported too), in five stages (context: docs/plan_context/simulation-to-elm.md, "The cutover"):
 		- [ ] Requalify the portable upstream CORE-MATH binary64 package at 8596a7c, preserve historical replay oracles, record the provider on new patrols, install the tested worker guard, and verify Safari and packaged offline startup (context: docs/plan_context/core-math-wasm.md).
-		- [x] Measure shared library performance and reusable multi-output programs. Scalar trig added about 2–7% to three single-core worker replays; dedicated sincos helped paired projection, while the tested movement loops cost more. A 64-result program reached scalar parity and cr_hypot needs separate replay qualification (context: docs/plan_context/core-math-wasm.md; done 2026-12-01 13:54 EST).
 
-- [x] Did the enhanced core_math_wasm help? Answer: yes for determinism: shared binary64 trig now matches all 1,962 current recon replay calls between Node and Chromium, with a diverging native control; production integration is next, and no whole-game speedup is claimed (context: docs/plan_context/core-math-wasm.md, "Current-worker proof repeated here"; done 2026-12-01 09:01 EST).
 
 
 ## New gameplay
