@@ -8,7 +8,6 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 ## Playtest fixes (owner feedback 2026-12-02)
 
 - [ ] Keep OpenAI Sites publication on hold. GitHub Pages is authorized after the CoreMath build passes verification (owner 2026-12-02, context: docs/plan_context/december-2-playtest.md).
-- [x] Default sound on for desktop and off for mobile, preserve the player's saved setting, and start audio on a browser-supported gesture. (done 2026-12-02 15:55 EST, commit 44cae93).
 - [x] Replace the synthesized photograph tone with a licensed mechanical film-camera shutter recording (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
 - [x] Give the noisemaker a full-size button in a Countermeasures section below Torpedo and draw the deployed device in external views. (done 2026-12-02 15:55 EST, commit 44cae93).
 - [x] Raise the alarm and beacon as soon as repairable damage occurs, retain other alarm causes, and make repeated damage lower the repair ceiling in proportion to the hit (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
@@ -31,7 +30,7 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 		- [x] Record the exact math provider in saves and recordings, dispatch to the recorded provider, and preserve historical replay oracles (context: docs/plan_context/core-math-wasm.md). (done 2026-12-02 17:04 EST, commit 9b0a16b).
 		- [x] Qualify the announced CoreMath Wasm pin f8a2fa3 for game math, worker failure handling, WebKit and packaged offline play (owner 2026-12-02, context: docs/plan_context/core-math-wasm.md). (done 2026-12-02 17:17 EST, commit b98d7d2).
 		- [ ] Confirm packaged CoreMath startup and offline resume in Safari on Apple hardware. Linux WebKit passed (context: docs/plan_context/core-math-wasm.md).
-		- [ ] Deploy the verified CoreMath build and completed playtest fixes to GitHub Pages (owner 2026-12-02, context: docs/plan_context/core-math-wasm.md).
+		- [x] Deploy the verified CoreMath build and completed playtest fixes to GitHub Pages (owner 2026-12-02, context: docs/plan_context/core-math-wasm.md). (done 2026-12-02 17:43 EST, commit 8951592).
 
 
 

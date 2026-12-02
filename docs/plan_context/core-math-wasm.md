@@ -576,3 +576,19 @@ worker matched all 25,080 calls and world digests from 17 patrol recordings
 in Node and Chromium. A controlled uncertified compass angle caused the
 worker to return only an error and refuse further commands. WebKitGTK 2.54.2
 started a patrol and resumed it with network responses disabled.
+
+### GitHub Pages deployment
+
+GitHub Pages deployed `r584-895159` on December 2, 2026. Both Mechatron
+targets passed for `8951592`. The public site reports the verified release
+commit and upstream CoreMath pin. Its Wasm bytes match the qualified digest
+and are served as `application/wasm`. Its game math module and simulation
+worker match the qualified local package byte for byte.
+[GitHub Pages workflow](https://github.com/pmarreck/quiet_depths/actions/runs/46984954412)
+[Live build provenance](https://pmarreck.github.io/quiet_depths/build-provenance.json)
+[Live CoreMath provenance](https://pmarreck.github.io/quiet_depths/core-math-provenance.json)
+
+On the public site, Chromium matched all 47 Node worker replies, started
+a new tagged patrol, and resumed it with the browser offline. The same
+release carries the completed December 2 playtest fixes. Startup and
+offline resume on Apple Safari remain an open verification item.
