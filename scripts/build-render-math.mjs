@@ -45,6 +45,8 @@ const frameElapsed = '$author$project$FramePlan$elapsed';
 const reconEligible = '$author$project$ReconEvidence$eligible';
 const replayWheelScale = '$author$project$ReplayGestures$wheelScale';
 const stationWeather = '$author$project$StationSound$weatherMix';
+const crewSnore = '$author$project$CrewSound$synthesize';
+const crewBreath = '$author$project$CrewSound$initialBreath';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -70,6 +72,8 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + reconEligible + ' = F4(') ||
   !source.includes('var ' + replayWheelScale + ' = F2(') ||
   !source.includes('var ' + stationWeather + ' = F7(') ||
+  !source.includes('var ' + crewSnore + ' = F5(') ||
+  !source.includes('var ' + crewBreath + ' = ') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -112,6 +116,13 @@ scope.reconEligible = (phase, packet, sequence, archived) => A4(${reconEligible}
 scope.replayWheelScale = delta => A2(${replayWheelScale}, Math.exp, delta);
 scope.stationWeather = (depth, view, camera, drone) =>
   _Json_unwrap(A7(${stationWeather}, Math.exp, depth, view, camera != null, camera ?? 0, drone != null, drone ?? 0));
+const writeCrewSample = F3((index, sample, buffer) => {
+  buffer[index] = sample;
+  return buffer;
+});
+scope.fillCrewSnore = (buffer, rate) => {
+  A5(${crewSnore}, writeCrewSample, rate, buffer.length, ${crewBreath}, buffer);
+};
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
@@ -123,6 +134,7 @@ export const {frameElapsed} = render;
 export const {reconEligible} = render;
 export const {replayWheelScale} = render;
 export const {interiorStation, stationWeather} = render;
+export const {fillCrewSnore} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

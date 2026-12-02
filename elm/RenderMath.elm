@@ -10,6 +10,7 @@ import BoatActions
 import CaptainStorage
 import ChartTiles
 import ControllerAudio
+import CrewSound
 import FramePlan
 import HelmOrders
 import InstrumentDamage
@@ -340,6 +341,9 @@ operation =
 
                     "radioProgram" ->
                         RadioProgram.decoder
+
+                    "crewSound" ->
+                        CrewSound.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

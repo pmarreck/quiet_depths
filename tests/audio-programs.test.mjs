@@ -5,6 +5,7 @@ import {weatherMix,stationMix,interiorStation} from '../src/station-audio.js';
 import {shapeImpulse} from '../src/impulse-sound.js';
 import {exactJson} from '../src/play-recording.js';
 import {SoundSystem} from '../src/audio.js';
+import {CrewAmbience} from '../src/crew-ambience.js';
 import {createGame} from './elm-sim.mjs';
 import {readingsOf,rememberReadings} from '../src/worker-readings.js';
 import {renderMath} from '../src/render-math-elm.js';
@@ -102,4 +103,26 @@ test('a playback tail survives a dialog and blackout leaves only the water mix',
   const power={running:true,blackout:true,engine:'diesel',speed:7,drive:1,generator:.5};
   const mix=renderMath({operation:'controllerAudio',kind:'ambient',weather,power});
   assert.deepEqual(mix,{seaCutoff:(120+6*6)*2.2,sea:(.03+2*.035)*2.5,rain:0,motorFrequency:45,motor:0});
+});
+
+test('the linked Elm breathing sample produces the previous Float32 buffers',()=>{
+  const samples=[];
+  for(const rate of [8,22050,32000,44100,48000,96000]){
+    const context={
+      sampleRate:rate,createGain:()=>({gain:{value:0},connect:node=>node}),
+      createBuffer:(_channels,length)=>{
+        const data=new Float32Array(length);
+        return {getChannelData:()=>data};
+      },
+      createBufferSource:()=>({playbackRate:{value:1},connect:node=>node,start(){}}),
+    };
+    for(const seed of [0,.22,.9999]){
+      const crew=new CrewAmbience(context,{});
+      crew.playSnore(seed);
+      const data=crew.snoreBuffer.getChannelData(0);
+      const bits=createHash('sha256').update(Buffer.from(data.buffer)).digest('hex');
+      samples.push([rate,seed,data.length,crew.snore.source.playbackRate.value,bits]);
+    }
+  }
+  assert.equal(digest(samples),'ca42fc9e105f4d745ed2ea8901ff4c6b290d252abc5971a02d86b4967c8c3641');
 });

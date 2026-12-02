@@ -4732,6 +4732,10 @@ Elm provides the alarm horn's sweep and the radio's track selection,
 MP3 frame range and playback fades. The audio adapters handle fetch,
 decode, cancellation and scheduling.
 
+The crew's routine, chatter, damage reports and breathing sample now use
+Elm. The browser owns decoded clips and applies cues in order, including
+when a cue depends on a previous clip actually starting.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

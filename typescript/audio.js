@@ -1,7 +1,7 @@
 import {redAlertSound} from './red-alert.js';
 import {environmentAt} from './environment.ts';
 import {engineSound, aircraftSound, perceivedSound} from './acoustics.js';
-import {CrewAmbience} from './crew-ambience.ts';
+import {CrewAmbience} from './crew-ambience.js';
 import {shapeImpulse} from './impulse-sound.js';
 import {interiorStation, stationMix, weatherMix} from './station-audio.js';
 import {electricalStatus,propulsion,readingsOf} from './worker-readings.ts';
