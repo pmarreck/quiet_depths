@@ -189,6 +189,7 @@ gunRound =
         |> andMap (D.field "age" D.float)
         |> andMap (D.field "tracer" D.bool)
         |> andMap (optional "previous" aloft)
+        |> andMap (optional "ballistic" D.bool)
 
 
 encodeRound : Round -> E.Value
@@ -205,7 +206,7 @@ encodeRound r =
          , ( "age", E.float r.age )
          , ( "tracer", E.bool r.tracer )
          ]
-            ++ present [ ( "previous", Maybe.map encodeAloft r.previous ) ]
+            ++ present [ ( "previous", Maybe.map encodeAloft r.previous ), ( "ballistic", Maybe.map E.bool r.ballistic ) ]
         )
 
 

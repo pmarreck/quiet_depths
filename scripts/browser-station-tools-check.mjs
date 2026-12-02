@@ -249,12 +249,51 @@ await page.send('Input.dispatchMouseEvent', {type: 'mousePressed', ...trigger, b
 show('trigger held', await eventually(gun, g => { assert.ok(g.held, 'the trigger shows held while held'); assert.ok(Number(g.sight.split(' ')[0]) < 240, 'rounds are fired'); }));
 await page.send('Input.dispatchMouseEvent', {type: 'mouseReleased', ...trigger, button: 'left', clickCount: 1});
 const released = show('trigger released', await eventually(gun, g => assert.ok(!g.held, 'the trigger shows held only while held')));
-// Nothing is in the sight's list at the convoy defense's start, so the gun cannot aim yet.
-assert.deepEqual(show('gun targets', await page.evaluate(`[...document.querySelectorAll('#gun-target option')].map(o => o.value)`)), ['']);
-assert.equal(released.aim, false, 'no target, no aim');
+const targetChoices = () => page.evaluate(`[...document.querySelectorAll('#gun-target option')].map(o => o.value)`);
+assert.equal(show('gun targets', await targetChoices())[0], '');
+assert.equal(released.aim, false, 'manual aim does not train on a listed target');
 await rebindToY('KeyJ', 'Fire deck gun set to Y.');
 show('trigger key after the rebind', await eventually(gun, g => assert.equal(g.trigger, 'HOLD TO FIRE Y')));
 await click('#reset-shortcuts');
+
+// Resume a surfaced patrol with exactly one visible, crossing aircraft.
+const crossing = await page.evaluate(`(async () => {
+  const {elmSimulation,workerTransport}=await import('./elm-simulation.js');
+  const worker=new Worker('sim-worker.js');
+  try {
+    const sim=await elmSimulation(workerTransport(worker));
+    const s=await sim.create('recon',31,{weather:'clear',timeOfDay:'day',changing:false});
+    Object.assign(s,{depth:0,targetDepth:0,speed:0,targetSpeed:0,heading:0,targetHeading:0,ships:[],contacts:[]});
+    Object.assign(s.airSupport,{status:'airborne',requestedAt:0,launchAt:0});
+    s.aircraft=[{id:'crossing',name:'Crossing aircraft',hull:100,x:s.x,y:s.y+310,altitude:65,heading:90,speed:55,
+      phase:'approach',takeoffUntil:0,attack:500,bank:0,bombDropped:false}];
+    const serialized=JSON.stringify(s);
+    if(!await sim.restore(serialized))throw new Error('The game refused the crossing aircraft fixture');
+    return serialized;
+  } finally {
+    worker.terminate();
+  }
+})()`);
+await page.setStorage(site, {'quiet-depths-v1':crossing});
+await page.load(url);
+await page.until(`document.getElementById('briefing').open && !document.getElementById('resume').classList.contains('hidden')`);
+await click('#resume');
+await page.until(`!document.getElementById('briefing').open`);
+await click('[data-view="gun"]');
+await eventually(targetChoices, choices => assert.deepEqual(choices, ['', 'crossing']));
+await click('#contacts [data-contact="crossing"]');
+const selection = () => page.evaluate(`({
+  target:document.getElementById('gun-target').value,
+  active:document.querySelector('#contacts [data-contact="crossing"]').classList.contains('active'),
+  aim:!document.getElementById('aim-gun').disabled
+})`);
+show('aircraft selected in Contacts', await eventually(selection, s => assert.deepEqual(s,{target:'crossing',active:true,aim:true})));
+await click('#aim-gun');
+show('automatic elevation', await eventually(gun, g => assert.ok(Number(g.sight.match(/ELEV (-?\d+\.\d)/)?.[1])>5)));
+await page.evaluate(`(() => {
+  const e=document.getElementById('gun-target'); e.value=''; e.dispatchEvent(new Event('change',{bubbles:true}));
+})()`);
+show('manual aim stays selected', await eventually(selection, s => assert.deepEqual(s,{target:'',active:true,aim:false})));
 
 const said = heardSince(page.heard);
 console.log('console:', said);

@@ -116,6 +116,14 @@ view model =
         choice : String -> String -> ( String, Html Msg )
         choice key caption =
             ( key, option [ value key, selected (key == r.target) ] [ text caption ] )
+
+        unavailable : List ( String, Html Msg )
+        unavailable =
+            if r.target /= "" && not (List.any (\target -> target.id == r.target) r.targets) then
+                [ choice r.target "TARGET OUT OF SIGHT OR RANGE" ]
+
+            else
+                []
     in
     div [ class "gun-panel" ]
         [ section [ class "countermeasures", attribute "aria-label" "Countermeasures" ]
@@ -125,11 +133,11 @@ view model =
             ]
         , div [ class "gun-control" ]
             [ div [ class "section-heading" ] [ text "DECK GUN ", span [ id "gun-ammo" ] [ text (visible (.ammo >> String.fromInt)) ] ]
-            , p [] [ text "Surface, open Gun, aim with a drag and hold FIRE. Aim at the waterline to cause flooding. Every fifth round is a tracer." ]
+            , p [] [ text "Surface and open Gun. Select a visual contact for automatic aim, or drag to aim manually. Hold FIRE. Every fifth round is a tracer." ]
             , label [ for "gun-target" ] [ text "VISUAL TARGET" ]
             , Keyed.node "select"
                 [ id "gun-target", attribute "aria-label" "Deck gun visual target", on "change" (Decode.map Choose targetValue) ]
-                (choice "" "MANUAL AIM" :: List.map (\t -> choice t.id (targetLabel t)) r.targets)
+                (choice "" "MANUAL AIM" :: (List.map (\t -> choice t.id (targetLabel t)) r.targets ++ unavailable))
             , button [ id "open-gun", disabled (not r.openEnabled), onClick OpenSight ] [ text "OPEN GUN SIGHT" ]
             ]
         ]

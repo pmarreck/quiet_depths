@@ -44,7 +44,7 @@ export const recallDrone = (s) => run('recallDrone', s, [], e => e.act(s, {kind:
 export const log = (s, text, logKind) =>
   run('log', s, [text, logKind], e => e.act(s, {kind: 'log', text, logKind}).then(() => undefined));
 export const fireDeckGun = (s, aim) =>
-  run('fireDeckGun', s, [aim], e => e.act(s, {kind: 'fireDeckGun', bearing: aim.bearing, elevation: aim.elevation}));
+  run('fireDeckGun', s, [aim], e => e.act(s, {kind: 'fireDeckGun', bearing: aim.bearing, elevation: aim.elevation, ...(aim.target===undefined?{}:{target:aim.target})}));
 export const aimGunAt = (s, point) =>
   run('aimGunAt', s, [point], e => e.act(s, {kind: 'aimGunAt', ...point}).then(() => undefined));
 export const orderScope = (s, raised) =>

@@ -51,8 +51,8 @@ view =
         (D.field "time" D.float)
 
 
-plan : (Float -> Float) -> View -> Sky -> Motion.Sea a -> E.Value
-plan exp lens climate sea =
+plan : View -> Sky -> Motion.Sea a -> E.Value
+plan lens climate sea =
     let
         ( x, y, z ) =
             lens.camera
@@ -117,6 +117,19 @@ plan exp lens climate sea =
             else
                 light.ambient
 
+        causticBlur : Float
+        causticBlur =
+            M.clamp 0 1 ((lens.boatDepth - 5) / 10)
+
+        causticStrength : Float
+        causticStrength =
+            let
+                sunlight : SeaShading.ColumnLight
+                sunlight =
+                    SeaShading.columnLight 0 climate.daylight climate.cloud climate.sunAltitude
+            in
+            sunlight.direct * 0.63 * (1 - causticBlur ^ 2 * (3 - 2 * causticBlur))
+
         flash : Float
         flash =
             climate.flash
@@ -153,7 +166,8 @@ plan exp lens climate sea =
                 ]
           )
         , ( "causticTime", E.float (lens.time * (0.7 + climate.waveScale * 0.2)) )
-        , ( "causticStrength", E.float (light.beam * 0.63 * exp (-(M.max 0 lens.boatDepth) / 37)) )
+        , ( "causticStrength", E.float causticStrength )
+        , ( "causticBlur", E.float causticBlur )
         , ( "beam", E.float light.beam )
         , ( "ambient", E.float (ambient + flash) )
         , ( "sun", E.float light.sun )
@@ -190,14 +204,14 @@ plan exp lens climate sea =
         ]
 
 
-decoder : (Float -> Float) -> D.Decoder E.Value
-decoder exp =
-    D.map3 (plan exp) view (D.field "sea" sky) (D.field "sea" Motion.seaDecoder)
+decoder : D.Decoder E.Value
+decoder =
+    D.map3 plan view (D.field "sea" sky) (D.field "sea" Motion.seaDecoder)
 
 
-frame : (Float -> Float) -> D.Value -> E.Value
-frame exp input =
-    case D.decodeValue (decoder exp) input of
+frame : D.Value -> E.Value
+frame input =
+    case D.decodeValue decoder input of
         Ok answer ->
             E.object [ ( "answer", answer ) ]
 

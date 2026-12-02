@@ -1,4 +1,4 @@
-module Sim.AircraftFlight exposing (updateAircraft)
+module Sim.AircraftFlight exposing (updateAircraft, verticalSpeed)
 
 {-| Flying a sortie: aircraft take off, approach the last report, search
 around it, and attack a boat they can see, strafing it on the surface; each
@@ -308,14 +308,6 @@ steer dt destination p =
         turn : Float
         turn =
             M.clamp (negate dt * 22) (dt * 22) (Mechanics.delta (Mechanics.bearing p destination) p.heading)
-
-        desiredAltitude : Float
-        desiredAltitude =
-            if p.phase == Attack then
-                65
-
-            else
-                180
     in
     { p
         | heading = CombatGeometry.wrap (p.heading + turn)
@@ -325,8 +317,31 @@ steer dt destination p =
 
             else
                 M.clamp -0.5 0.5 (negate turn / M.max dt 0.001 * 0.02)
-        , altitude = p.altitude + M.clamp (negate dt * 10) (dt * 5) (desiredAltitude - p.altitude)
+        , altitude = p.altitude + climb dt p
     }
+
+
+climb : Float -> Aircraft -> Float
+climb dt p =
+    let
+        desired : Float
+        desired =
+            if p.phase == Attack then
+                65
+
+            else
+                180
+    in
+    M.clamp (negate dt * 10) (dt * 5) (desired - p.altitude)
+
+
+verticalSpeed : Aircraft -> Float
+verticalSpeed p =
+    if p.phase == Return then
+        0
+
+    else
+        4 * climb 0.25 p
 
 
 {-| The attack run: within 900 m and off its cooldown, an aircraft strafes a
@@ -398,6 +413,7 @@ strafe r report p s =
             , age = 0
             , tracer = True
             , previous = Nothing
+            , ballistic = Nothing
             }
     in
     ( { p | attack = 0.45 }

@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {call,createGame,heardContact,refreshReadings} from './elm-sim.mjs';
 import {readingsOf} from '../src/worker-readings.js';
+import {contactPanelInput} from '../src/page-panels.js';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,elm,mobile,torpedo]=await Promise.all([read('src/index.html'),pageSource(),read('elm/GunControl.elm'),read('src/mobile.css'),read('elm/TorpedoControl.elm')]);
+const [page,app,elm,mobile,torpedo,loop]=await Promise.all([read('src/index.html'),pageSource(),read('elm/GunControl.elm'),read('src/mobile.css'),read('elm/TorpedoControl.elm'),read('src/page-loop.js')]);
 
 test('the deck gun and noisemaker are drawn only by their Elm view, beside torpedo control',()=>{
  assert.match(page,/<section class="weapons"><div id="torpedo-control-root"><\/div><div id="gun-control-root"><\/div><\/section>/);
@@ -33,10 +34,10 @@ test('every deck gun order has the rule its control had, and the target is the p
   " if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run();",' page.updateUI();']);
  assert.ok(app.includes("openEnabled:able(page.gunOrders.open.enabled),decoyEnabled:able(page.gunOrders.decoy.enabled),handled:page.gunHandled"));
  // The aim command and a contact's selection read and set the same choice.
- assert.ok(app.includes("aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&!!page.gunTarget,run:aimSelected}"));
- assert.match(app,/function aimSelected\(\)\{\n const id=page\.gunTarget;/);
- assert.match(app,new RegExp("contactsPanel\\.ports\\.contactOrder\\.subscribe\\(\\(\\{id,seq\\}\\)=>\\{page\\.contactsHandled=Math\\.max\\(page\\.contactsHandled,seq\\);page\\.selected=id;page\\.gunTarget=page\\.selected;",""));
- assert.ok(app.includes("page.gunTarget=renderMath({operation:'panel',kind:'gunSelection',target:page.gunTarget,selected:page.selected,targets:gunTargets});"));
+ assert.ok(app.includes("aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&sightedGunTarget(),run:aimSelected}"));
+ assert.match(app,/function aimSelected\(\)\{\n if\(sightedGunTarget\(\)\)aimGunAt\(page.state,\{target:page.gunTarget\}\);/);
+ assert.match(app,/page\.gunTarget=readingsOf\(page\.state\)\.gunTargets\.some\(target=>target.id===id\)\?id:'';/);
+ assert.match(loop,/fireDeckGun\(s, \{\.\.\.fire,target:page.gunTarget\|\|null\}\)/);
  // A chosen target is held until handled; opening the sight and deploying claim no new sequence number.
  assert.match(elm,/if reading\.handled >= model\.seq then/);
  assert.match(elm,/gunOrder \{ kind = "target", target = chosen, seq = model\.seq \+ 1 \}/);
@@ -44,25 +45,34 @@ test('every deck gun order has the rule its control had, and the target is the p
  assert.match(elm,/gunOrder \{ kind = "decoy", target = "", seq = model\.seq \}/);
 });
 
-test('the worker lists fresh identified surface contacts and only living aircraft in sight',()=>{
+test('the worker lists visible surface hulls and living aircraft, and Contacts adds only unplotted sightings',()=>{
  const world=createGame('recon',7,{timeOfDay:'dusk',weather:'rain',changing:false});
  const target=(id,overrides={})=>heardContact({id,name:id,bearing:90,range:950,kind:'merchant',identified:true,...overrides});
  const plane=(id,x,altitude,hull=100)=>({id,name:id,x,y:0,altitude,hull,heading:0,speed:70,phase:'search',takeoffUntil:0,attack:0,bank:0,bombDropped:false});
  Object.assign(world,{x:0,y:0,depth:1});
- const range=readingsOf(world).environment.opticalRange;
- const legacy=target('legacy',{age:9.999,range:1050});
- delete legacy.name; delete legacy.kind;
- world.contacts=[target('first'),target('friendly',{side:'friendly'}),target('old',{age:10}),target('sub',{kind:'sub'}),
-  target('no-range',{range:0}),target('unknown',{identified:false}),legacy];
+ const range=Math.min(2200,readingsOf(world).environment.opticalRange);
+ const hull=(id,x,overrides={})=>({id,name:'Hidden vessel name',kind:'merchant',x,y:0,hull:100,heading:0,
+  speed:0,alert:0,attack:999,...overrides});
+ world.contacts=[target('first'),target('old',{age:10}),target('sub',{kind:'sub'})];
+ world.ships=[hull('first',range/2),hull('silhouette',range*.75),hull('friendly',range/3,{side:'friendly'}),
+  hull('sub',range/2,{kind:'sub'}),hull('out-of-sight',range+1),hull('destroyed',range/2,{hull:0})];
  world.aircraft=[plane('Visible',range-.01,85.5),plane('At cutoff',range,24),plane('Beyond cutoff',range+1,22),plane('Destroyed',200,88,0)];
- const contacts=[{id:'first',name:'first',meters:950,aircraft:false},{id:'legacy',name:'undefined',meters:1050,aircraft:false}];
  refreshReadings(world);
  const targets=readingsOf(world).gunTargets;
- assert.deepEqual(targets,[...contacts,{id:'Visible',name:'Visible',meters:85.5,aircraft:true}]);
- assert.deepEqual(targets.map(target=>call('gunControl.targetLabel',target)),['first · '+(.95).toFixed(1)+' KM','undefined · '+(1.05).toFixed(1)+' KM','Visible · 86 M ALT']);
+ assert.deepEqual(targets,[
+  {id:'first',name:'first',meters:range/2,aircraft:false,bearing:90,range:range/2},
+  {id:'silhouette',name:'Surface vessel',meters:range*.75,aircraft:false,bearing:90,range:range*.75},
+  {id:'Visible',name:'Visible',meters:85.5,aircraft:true,bearing:90,range:range-.01},
+ ]);
+ assert.deepEqual(targets.map(target=>call('gunControl.targetLabel',target)),[
+  'first · '+(range/2000).toFixed(1)+' KM','Surface vessel · '+(range*.75/1000).toFixed(1)+' KM','Visible · 86 M ALT']);
+ const contacts=contactPanelInput(world,'Visible',2).contacts;
+ assert.deepEqual(contacts.map(c=>c.id),['first','old','sub','silhouette','Visible']);
+ assert.equal(contacts.at(-1).affiliation,'AIRCRAFT');
  world.depth=1.0001;
  refreshReadings(world);
- assert.deepEqual(readingsOf(world).gunTargets,contacts);
+ assert.deepEqual(readingsOf(world).gunTargets,[]);
+ assert.deepEqual(contactPanelInput(world,null,2).contacts.map(c=>c.id),['first','old','sub']);
 });
 
 // On a phone, the gun station's contacts drawer shows the deck gun and hides

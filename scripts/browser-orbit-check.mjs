@@ -120,7 +120,7 @@ const rendering = await page.evaluate(`(async () => {
   let scene;
   try {
     const sim = await elmSimulation(workerTransport(worker));
-    const world = await sim.create('recon', 1972, {weather:'clear', changing:false});
+    const world = await sim.create('recon', 1972, {weather:'clear', timeOfDay:'day', changing:false});
     const shot = [800, 1200, 1600, 2000, 2400].map(offset => ({
       x:world.x+offset, y:world.y+offset, depth:22, id:1, owner:'player'
     })).find(p => [p.x, p.x+76].every(x => bottom(x,p.y,world.environment.chartSeed)>50));
@@ -164,17 +164,72 @@ const rendering = await page.evaluate(`(async () => {
     world.noisemaker = null;
     scene.render(world,'orbit',1,world.time,camera);
     if (!deployed || scene.noisemaker.visible) throw new Error('The external view did not follow the deployed noisemaker');
-    return rows;
+    // Keep the game lights and hull material, and isolate the object from the ocean
+    // while sampling the same pixels with two caustic times.
+    Object.assign(world,{x:shot.x,y:shot.y,heading:0,ships:[],aircraft:[]});
+    const {OrthographicCamera}=scene.THREE;
+    const probe=new OrthographicCamera(-20,20,15,-15,.1,100);
+    probe.up.set(0,0,-1);
+    const capture=()=>{
+      const bytes=new Uint8Array(empty.length);
+      scene.renderer.render(scene.scene,probe);
+      gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+      return bytes;
+    };
+    const caustics=[];
+    for(const depth of [5,10,15,35]){
+      world.depth=depth;
+      const focus={x:world.x,y:world.y,depth};
+      scene.render(world,'orbit',1,world.time,{focus,distance:38,yaw:0,pitch:-.15});
+      const live=new Set([scene.own,scene.hemi,scene.sun,scene.moon]);
+      const visible=new Map(scene.scene.children.map(child=>[child,child.visible]));
+      for(const child of visible.keys())child.visible=live.has(child);
+      const hull=scene.own.userData.hull, fittings=new Map(scene.own.children.map(child=>[child,child.visible]));
+      for(const child of fittings.keys())child.visible=child===hull;
+      scene.renderer.setClearColor(0);
+      const center=scene.own.position;
+      const sample=sign=>{
+        probe.position.set(center.x,center.y+sign*26,center.z);
+        probe.lookAt(center);
+        scene.caustics.causticTime.value=0;
+        const first=capture();
+        scene.caustics.causticTime.value=1.17;
+        const second=capture();
+        let changed=0,max=0,luma=0,lit=0;
+        for(let i=0;i<first.length;i+=4){
+          const delta=Math.max(...[0,1,2].map(k=>Math.abs(first[i+k]-second[i+k])));
+          if(delta>0)changed++;
+          max=Math.max(delta,max);
+          const pixel=(first[i]+first[i+1]+first[i+2])/3;
+          if(pixel>0){luma+=pixel;lit++;}
+        }
+        return {changed,max,luma:luma/lit};
+      };
+      caustics.push({depth,top:sample(1),belly:sample(-1),strength:scene.caustics.causticStrength.value,
+        blur:scene.caustics.causticBlur?.value??null});
+      for(const [child,wasVisible] of visible)child.visible=wasVisible;
+      for(const [child,wasVisible] of fittings)child.visible=wasVisible;
+    }
+    return {rows,caustics};
   } finally {
     scene?.renderer.dispose();
     worker.terminate();
   }
 })()`);
-show('ships rendered from a submerged camera', rendering);
-for (const {view,kind,changed,depth} of rendering) {
+show('ships rendered from a submerged camera', rendering.rows);
+for (const {view,kind,changed,depth} of rendering.rows) {
   assert.ok(depth>10, `${view} fixture must be underwater`);
   assert.ok(changed>100, `${view} must draw the ${kind} hull, got ${changed} changed pixels`);
 }
+const [near,mid,limit,deep]=show('light projected onto the own hull',rendering.caustics);
+assert.ok(near.top.changed>100&&near.top.max>5,'shallow water projects a moving pattern onto the hull');
+for(const reading of [near,mid,limit,deep])
+  assert.equal(reading.belly.changed,0,`the projection is absent from the underside at ${reading.depth} m`);
+assert.ok(mid.top.changed>100&&mid.top.max<near.top.max,'the pattern fades with depth');
+assert.equal(limit.top.changed,0,'the pattern is gone at 15 m');
+assert.equal(deep.top.changed,0,'the pattern stays gone in deeper water');
+assert.ok(mid.blur>near.blur&&mid.strength<near.strength,'the shader broadens and dims the pattern');
+assert.ok(deep.top.luma>deep.belly.luma,'overhead light still shades the belly beyond the caustic range');
 
 const said = heardSince(page.heard);
 console.log('console:', said);

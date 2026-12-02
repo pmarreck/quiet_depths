@@ -29,12 +29,6 @@ decoder =
                             (D.field "engine" D.string)
                             (D.field "depth" D.float)
 
-                    "gunSelection" ->
-                        D.map3 gunSelection
-                            (D.field "target" D.string)
-                            (D.field "selected" (D.nullable D.string))
-                            (D.field "targets" (D.list (D.field "id" D.string)))
-
                     _ ->
                         D.fail ("Unknown panel presentation " ++ kind)
             )
@@ -181,24 +175,4 @@ engineHint drone status silent ahead engine depth =
                     else
                         ""
                    )
-        )
-
-
-gunSelection : String -> Maybe String -> List String -> E.Value
-gunSelection target selected targets =
-    let
-        wanted : String
-        wanted =
-            if String.isEmpty target then
-                Maybe.withDefault "" selected
-
-            else
-                target
-    in
-    E.string
-        (if List.member wanted targets then
-            wanted
-
-         else
-            ""
         )

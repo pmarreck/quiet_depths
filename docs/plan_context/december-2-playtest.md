@@ -37,6 +37,12 @@ The sky's disk and the water reflection both follow the 1972 lunar phase
 calendar. The disk samples NASA's LRO color map from the CGI Moon Kit,
 resized to 1024 by 512 for the game. [NASA Scientific Visualization Studio](https://svs.gsfc.nasa.gov/4720)
 
+The hull's wave-focused sunlight stays sharp through 5 m, then dims and
+softens until it disappears at 15 m. Dimming follows the boat's depth, so
+moving the orbit camera cannot restore the pattern on a deep hull. The shader
+projects it onto up-facing surfaces. Submerged daylight and moonlight come
+from above even after the pattern disappears.
+
 ## Deck gun
 
 Keep manual aim available. Surface boats and aircraft should appear as

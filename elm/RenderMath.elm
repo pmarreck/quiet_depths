@@ -409,7 +409,7 @@ operation =
                         SceneFittings.decoder
 
                     "sceneLight" ->
-                        D.map (SceneLighting.frame M.exp) D.value
+                        D.map SceneLighting.frame D.value
 
                     "sceneTerrain" ->
                         SceneTerrain.decoder

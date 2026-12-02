@@ -4,7 +4,7 @@ import {attachCompassSteering} from "./compass-steering.js";
 import {emergency,endPatrolEarly} from "./simulation.js";
 import {maxRun} from "./combat.js";
 import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,applyHelmKeys,zoomChart} from "./controls.js";
-import {electricalStatus,equipmentOutput} from './worker-readings.js';
+import {electricalStatus,equipmentOutput,readingsOf} from './worker-readings.js';
 import {stationControl} from './station-actions.js';
 import {photoArchive,photoInput} from "./photos.js";
 /** @typedef {object} ElmRegistry */
@@ -349,7 +349,15 @@ torpedoControl.ports.torpedoOrder.subscribe(({kind,value,seq})=>{
  if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run(value);
  page.updateUI();
 });
-contactsPanel.ports.contactOrder.subscribe(({id,seq})=>{page.contactsHandled=Math.max(page.contactsHandled,seq);page.selected=id;page.gunTarget=page.selected;const c=page.state.contacts.find(c=>c.id===page.selected);if(c&&page.view==='scope'&&feedActive(page.state,'scope')&&canIssue(page.state,page.context())){page.state.scopeSteerBearing=null;page.state.scopeAngle=relativeBearing(c.bearing,page.state.heading);}page.updateUI();});
+contactsPanel.ports.contactOrder.subscribe(({id,seq})=>{
+ page.contactsHandled=Math.max(page.contactsHandled,seq);page.selected=id;
+ page.gunTarget=readingsOf(page.state).gunTargets.some(target=>target.id===id)?id:'';
+ const c=page.state.contacts.find(c=>c.id===id);
+ if(c&&page.view==='scope'&&feedActive(page.state,'scope')&&canIssue(page.state,page.context())){
+  page.state.scopeSteerBearing=null;page.state.scopeAngle=relativeBearing(c.bearing,page.state.heading);
+ }
+ page.updateUI();
+});
 operationCard.ports.operationOrder.subscribe(kind=>{
  const command=ownKey(page.operationOrders,kind)?page.operationOrders[kind]:undefined;
  if(!command||page.view==='orbit'||!canIssue(page.state,page.context())||!command.enabled())return;

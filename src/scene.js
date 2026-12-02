@@ -131,7 +131,7 @@ export class OceanScene {
   this.ships=new Map();this.own=this.makeSub();this.scene.add(this.own);
   this.rov=makeRov(T);this.rov.visible=false;this.scene.add(this.rov);
   this.noisemaker=makeNoisemaker();this.scene.add(this.noisemaker);
-  this.caustics={causticTime:{value:0},causticStrength:{value:0}};
+  this.caustics={causticTime:{value:0},causticStrength:{value:0},causticBlur:{value:0},causticHullY:{value:0}};
   this.own.traverse(part=>{
    const material=(part).material;
    if(!material?.isMeshStandardMaterial)return;
@@ -139,13 +139,17 @@ export class OceanScene {
     Object.assign(shader.uniforms,this.caustics);
     shader.vertexShader='varying vec3 causticPoint;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',
      '#include <worldpos_vertex>\ncausticPoint = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    shader.fragmentShader='varying vec3 causticPoint;\nuniform float causticTime;\nuniform float causticStrength;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',
+    shader.fragmentShader='varying vec3 causticPoint;\nuniform float causticTime;\nuniform float causticStrength;\nuniform float causticBlur;\nuniform float causticHullY;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',
      `#include <emissivemap_fragment>
-     vec2 ray = causticPoint.xz * 0.66;
-     ray += vec2(sin(ray.y * 0.7 + causticTime), sin(ray.x * 0.85 - causticTime)) * 0.55;
-     float ridges = abs(sin(ray.x + causticTime * 0.43) + sin(ray.y - causticTime * 0.27));
-     float caustic = (1.0 - smoothstep(0.015, 0.27, ridges)) * causticStrength * step(causticPoint.y, 0.0);
-     totalEmissiveRadiance += vec3(0.09, 0.22, 0.24) * caustic;`);
+     if (causticStrength > 0.0 && causticPoint.y > causticHullY && causticPoint.y < 0.0) {
+         float skyFacing = smoothstep(0.22, 1.0, inverseTransformDirection(nonPerturbedNormal, viewMatrix).y);
+         vec2 ray = causticPoint.xz * 0.66;
+         ray += vec2(sin(ray.y * 0.7 + causticTime), sin(ray.x * 0.85 - causticTime)) * 0.55;
+         float ridges = abs(sin(ray.x + causticTime * 0.43) + sin(ray.y - causticTime * 0.27));
+         float pattern = 1.0 - smoothstep(mix(0.015, 0.0, causticBlur), mix(0.27, 0.73, causticBlur), ridges);
+         float underwater = smoothstep(0.0, 0.2, -causticPoint.y);
+         totalEmissiveRadiance += vec3(0.09, 0.22, 0.24) * pattern * causticStrength * skyFacing * underwater;
+     }`);
    };
   });
   this.life=new UnderseaLife(this.scene,()=>this.makeSub(),ship=>this.makeShip(ship));
@@ -335,6 +339,8 @@ export class OceanScene {
   }
   this.caustics.causticTime.value=lighting.causticTime;
   this.caustics.causticStrength.value=lighting.causticStrength;
+  this.caustics.causticBlur.value=lighting.causticBlur;
+  this.caustics.causticHullY.value=hullY;
   this.water.position.set(viewOrigin.x,0,-viewOrigin.y);
   const water=this.waterUniforms;
   water.time.value=time;water.wavePhase.value=wavePhaseAt(time,e);
@@ -350,10 +356,12 @@ export class OceanScene {
   this.sun.intensity=lighting.sun;
   this.sun.color.setHex(lighting.sunColor);
   this.hemi.color.setHex(lighting.ambientColor);
-  this.sun.position.set(e.sunDirection.x*5000,e.sunDirection.y*5000,e.sunDirection.z*5000);
+  const skyLight=(light,direction)=>light.position.set(direction.x*(underwater?1500:5000),
+   (underwater?1:direction.y)*5000,direction.z*(underwater?1500:5000));
+  skyLight(this.sun,e.sunDirection);
   water.moonDir.value.set(e.moonDirection.x,e.moonDirection.y,e.moonDirection.z).normalize();
   water.moonLight.value=e.moonLight;water.clearLight.value=e.clearLight;
-  this.moon.position.copy(water.moonDir.value).multiplyScalar(5000);
+  skyLight(this.moon,e.moonDirection);
   this.moon.intensity=lighting.moon;
   this.particles.visible=underwater;this.light.visible=underwater;
   const liveShipIds=new Set(s.ships.map(v=>v.id));for(const [id,mesh] of this.ships)if(!liveShipIds.has(id)){this.scene.remove(mesh);mesh.traverse(node=>{const o=node;o.geometry?.dispose();if(o.material)o.material.dispose();});this.ships.delete(id);}

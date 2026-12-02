@@ -32,6 +32,7 @@ import { frameElapsed, renderMath } from './render-math-elm.js';
  * @property {boolean} paused
  * @property {number} rate
  * @property {string} view
+ * @property {string} gunTarget
  * @property {Set<string>} keys
  * @property {ReplayRecorder|null} recorder
  * @property {Track} follow
@@ -113,7 +114,7 @@ export function pageLoop(page) {
             });
             if (fire) {
                 gunFiring = true;
-                fireDeckGun(s, fire).then((fired)=>{
+                fireDeckGun(s, {...fire,target:page.gunTarget||null}).then((fired)=>{
                     if (fired) page.setRate(1);
                 }).finally(()=>{
                     gunFiring = false;

@@ -1,4 +1,4 @@
-module Sim.Combat exposing (Combat, Gun, aimGunAt, chargeAltitude, fireDeckGun, firingBearing, launchHostileTorpedo, launchTorpedo, restoreIncomingRun, updateCombat)
+module Sim.Combat exposing (Combat, Gun, aimGunAt, chargeAltitude, fireDeckGun, fireDeckGunIn, firingBearing, launchHostileTorpedo, launchTorpedo, restoreIncomingRun, trainDeckGun, updateCombat)
 
 {-| The boat's weapons and what fights around it: firing a torpedo at a
 contact or the deck gun at a bearing, an enemy's torpedo at a report, and
@@ -16,6 +16,7 @@ import Sim.CombatGeometry as Geometry
 import Sim.Contact exposing (Contact)
 import Sim.Equipment as Equipment
 import Sim.FleetTheater as FleetTheater
+import Sim.GunBallistics as Ballistics
 import Sim.GunRounds as GunRounds
 import Sim.HullDesign as HullDesign
 import Sim.HunterReports as Reports exposing (Track)
@@ -312,7 +313,17 @@ ships within 6 km come to at least 65 alert. An aim that is not a finite
 number is reported and refused.
 -}
 fireDeckGun : { bearing : Float, elevation : Float } -> Combat s p n -> ( Bool, Combat s p n )
-fireDeckGun aim s0 =
+fireDeckGun =
+    fireRound False 0
+
+
+fireDeckGunIn : Float -> Ballistics.Aim -> Combat s p n -> ( Bool, Combat s p n )
+fireDeckGunIn =
+    fireRound True
+
+
+fireRound : Bool -> Float -> Ballistics.Aim -> Combat s p n -> ( Bool, Combat s p n )
+fireRound ballistic spread aim s0 =
     let
         invalid : Float -> Bool
         invalid v =
@@ -350,31 +361,45 @@ fireDeckGun aim s0 =
             shots =
                 gun.shots + 1
 
-            a : Float
-            a =
-                Mechanics.rad s0.heading
+            origin : Sim.Ordnance.Aloft
+            origin =
+                Ballistics.mount s0
+
+            scattered : Float -> Float -> Float
+            scattered axis angle =
+                if ballistic then
+                    angle + spread * (2 * SurfaceMotion.hash01 s0.patrol.seed (toFloat s0.weaponSequence * 2 + axis) - 1)
+
+                else
+                    angle
 
             b : Float
             b =
-                Mechanics.rad aim.bearing
+                Mechanics.rad (scattered 0 aim.bearing)
 
             e : Float
             e =
-                Mechanics.rad (M.clamp -15 85 aim.elevation)
+                Mechanics.rad (M.clamp -15 85 (scattered 1 aim.elevation))
 
             round : Sim.Ordnance.Round
             round =
                 { id = s0.weaponSequence
                 , owner = PlayerGun
-                , x = s0.x + sin a * 16
-                , y = s0.y + cos a * 16
-                , altitude = 6 - s0.depth
-                , vx = sin b * cos e * 600
-                , vy = cos b * cos e * 600
-                , vz = sin e * 600
+                , x = origin.x
+                , y = origin.y
+                , altitude = origin.altitude
+                , vx = sin b * cos e * Ballistics.muzzleSpeed
+                , vy = cos b * cos e * Ballistics.muzzleSpeed
+                , vz = sin e * Ballistics.muzzleSpeed
                 , age = 0
                 , tracer = M.isZero (M.remainder shots 5)
                 , previous = Nothing
+                , ballistic =
+                    if ballistic then
+                        Just True
+
+                    else
+                        Nothing
                 }
 
             fired : Combat s p n
@@ -401,6 +426,16 @@ fireDeckGun aim s0 =
                     fired.ships
           }
         )
+
+
+trainDeckGun : Ballistics.Aim -> Combat s p n -> Combat s p n
+trainDeckGun aim s =
+    let
+        gun : Gun
+        gun =
+            s.gun
+    in
+    { s | gun = { gun | angle = Geometry.wrap (aim.bearing - s.heading), elevation = aim.elevation } }
 
 
 {-| Trains the deck gun on a point, leading a moving one by the round's

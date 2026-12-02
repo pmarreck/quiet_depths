@@ -9,7 +9,7 @@ import Json.Decode as D
 import Json.Encode as E
 import Sim.InvalidNumber exposing (InvalidNumber)
 import Sim.Mechanics as Mechanics
-import Sim.Patrol exposing (Action(..), Done, Tick)
+import Sim.Patrol exposing (Action(..), Done, GunOrder(..), Tick)
 import Sim.PatrolTick as PatrolTick
 import Sim.ReplayEvents as Replay
 import Sim.SaveCodec exposing (andMap, optional)
@@ -105,15 +105,24 @@ action =
                         D.succeed RecallDrone
 
                     "fireDeckGun" ->
-                        D.map2 (\bearing elevation -> FireDeckGun { bearing = bearing, elevation = elevation }) (D.field "bearing" D.float) (D.field "elevation" D.float)
+                        -- Orders recorded before ballistics lacked this field. Manual aim now sends null.
+                        D.map3 (\bearing elevation target -> FireDeckGun { bearing = bearing, elevation = elevation } target)
+                            (D.field "bearing" D.float)
+                            (D.field "elevation" D.float)
+                            (optional "target" (D.nullable D.string)
+                                |> D.map (Maybe.map BallisticShot >> Maybe.withDefault FlatShot)
+                            )
 
                     "aimGunAt" ->
-                        D.succeed (\x y vx vy altitude -> AimGunAt { x = x, y = y, vx = vx, vy = vy, altitude = altitude })
-                            |> andMap (D.field "x" D.float)
-                            |> andMap (D.field "y" D.float)
-                            |> andMap (optional "vx" D.float)
-                            |> andMap (optional "vy" D.float)
-                            |> andMap (optional "altitude" D.float)
+                        D.oneOf
+                            [ D.map AimDeckGunTarget (D.field "target" D.string)
+                            , D.succeed (\x y vx vy altitude -> AimGunAt { x = x, y = y, vx = vx, vy = vy, altitude = altitude })
+                                |> andMap (D.field "x" D.float)
+                                |> andMap (D.field "y" D.float)
+                                |> andMap (optional "vx" D.float)
+                                |> andMap (optional "vy" D.float)
+                                |> andMap (optional "altitude" D.float)
+                            ]
 
                     "orderScope" ->
                         D.map OrderScope (D.field "raised" D.bool)

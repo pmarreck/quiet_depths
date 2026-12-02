@@ -16,6 +16,7 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 - [ ] Verify enemy sub loss in replay and use crushed geometry only when its damaged hull actually implodes.
 - [ ] Texture the Moon and show the calendar's lit phase while preserving the reflection on the sea (context: docs/plan_context/december-2-playtest.md).
 - [ ] Offer visible aircraft and surface boats as deck-gun targets, lead aircraft and aim at boat waterlines, model projectile gravity and drag, and increase dispersion in poor visibility (context: docs/plan_context/december-2-playtest.md).
+- [ ] Fade and blur the hull's sunlight patterns between 5 and 15 m, project them onto the upper surfaces, and preserve overhead shading at depth (context: docs/plan_context/december-2-playtest.md).
 
 
 ## Elm migration

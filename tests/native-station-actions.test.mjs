@@ -8,15 +8,8 @@ import * as THREE from '../vendor/three.module.js';
 
 test('sonar transmission and aim use the current profile and observed target', () => {
   const patrol=createGame('recon',43), readings=readingsOf(patrol), effects=[];
-  const contact={id:'target',range:30,fix:{vx:NaN,vy:-3}};
-  const air={id:'target',heading:375,speed:42,x:45,y:60,altitude:70};
-  patrol.contacts=[contact];
-  patrol.aircraft=[air];
-  const update=(visible,estimate)=>rememberReadings(patrol,{
-    ...readings,gunTargets:visible?[{id:'target',aircraft:true,name:'Plane',meters:70}]:[],
-    contactDisplay:{...readings.contactDisplay,affiliations:[{
-      id:contact.id,label:'HOSTILE',sonar:{bearing:0,range:30},estimate,
-    }]},
+  const update=(id,aircraft)=>rememberReadings(patrol,{
+    ...readings,gunTargets:id?[{id,aircraft,name:'Visual target',meters:70,range:100,bearing:15}]:[],
   });
   const page={state:patrol,gunTarget:'target',instrument:'scribbler',
     selectedProfiles:{scribbler:'detail'},persist:()=>effects.push('save')};
@@ -30,21 +23,18 @@ test('sonar transmission and aim use the current profile and observed target', (
     assert.equal(patrol.imagers.scribbler,null);
     page.instrument='bearings';
     action.sonarCommands.transmit.run();
-    update(true,null);
+    update('target',true);
     action.gunToolOrders.aim.run();
-    const estimate={x:2,y:8,major:1,minor:1,angle:0,age:2,hasFix:true};
-    update(false,estimate);
+    update('boat',false);
     action.gunToolOrders.aim.run();
-    contact.range=0;
+    page.gunTarget='boat';
     action.gunToolOrders.aim.run();
-    contact.range=1;
-    update(false,null);
+    update(null,false);
     action.gunToolOrders.aim.run();
-    const angle=air.heading*Math.PI/180;
     assert.deepEqual(effects,[
       'save','save',
-      {kind:'aimGunAt',...air,vx:Math.sin(angle)*air.speed,vy:Math.cos(angle)*air.speed},
-      {kind:'aimGunAt',x:2,y:8,vx:0,vy:-3,altitude:2},
+      {kind:'aimGunAt',target:'target'},
+      {kind:'aimGunAt',target:'boat'},
     ]);
   } finally {
     useElmSimulation(null);

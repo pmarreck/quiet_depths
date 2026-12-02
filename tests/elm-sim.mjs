@@ -122,7 +122,7 @@ export const recallDrone = s => { act(s, {kind: 'recallDrone'}); };
 // src/sim.js's log was the plain function on any record with events and a
 // time (src/mechanics.ts), not the page's log action.
 export const log = (s, text, kind = 'info') => { refreshChanged(s, {events: call('mechanics.log', {events: s.events, time: s.time}, text, kind)}, []); };
-export const fireDeckGun = (s, {bearing, elevation}) => act(s, {kind: 'fireDeckGun', bearing, elevation});
+export const fireDeckGun = (s, {bearing, elevation, target}) => act(s, {kind: 'fireDeckGun', bearing, elevation, target});
 export const aimGunAt = (s, point) => act(s, {kind: 'aimGunAt', ...point});
 export const orderScope = (s, raised) => act(s, {kind: 'orderScope', raised});
 export const requestRecon = (s, area) => act(s, {kind: 'requestRecon', area});

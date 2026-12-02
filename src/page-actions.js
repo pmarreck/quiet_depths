@@ -7,7 +7,6 @@ import {scopeWashed} from "./environment.js";
 import {scopeBearing,alignScope,canIssue,feedActive,setHelmOrder,opticalZoomLimit} from "./controls.js";
 import {photoArchive} from "./photos.js";
 import {captureOptics,captureSatellite} from "./photo-capture.js";
-import {contactEstimate} from "./contact-display-cache.js";
 import {batteryOutput,droneDeployReason,electricalStatus,equipmentOutput,generatorOutput,operationApproach,operationConditions,opticCondition,partialCredit,readingsOf,reconSettled,reconStatus,torpedoTubes} from "./worker-readings.js";
 import {stepEffects} from './step-notices.js';
 import {planBoatAction} from './boat-actions.js';
@@ -192,23 +191,13 @@ function assignDamageControl(){
 // The deck gun's tools over its sight. The aim is a command, checked when it arrives;
 // the trigger is a held control the page's own listeners work.
 const gunToolOrders={
- aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&!!page.gunTarget,run:aimSelected},
+ aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&sightedGunTarget(),run:aimSelected},
 };
+function sightedGunTarget(){
+ return readingsOf(page.state).gunTargets.some(target=>target.id===page.gunTarget);
+}
 function aimSelected(){
- const id=page.gunTarget;
- const contact=page.state.contacts.find(c=>c.id===id);
- const air=page.state.aircraft.find(plane=>plane.id===id);
- const visible=air?readingsOf(page.state).gunTargets:[];
- const source=stationAction('aimSource',{id,visible,range:contact?.range});
- if(source==='aircraft'&&air){
-  const speed=stationAction('aimAir',{heading:air.heading,speed:air.speed});
-  aimGunAt(page.state,{...air,...speed});
-  return;
- }
- if(source==='contact'&&contact){
-  const point=contactEstimate(page.state,contact);
-  if(point)aimGunAt(page.state,stationAction('aimContact',{point,fix:contact.fix}));
- }
+ if(sightedGunTarget())aimGunAt(page.state,{target:page.gunTarget});
 }
 const gunOrders={
  open:{enabled:()=>true,run:()=>page.setView('gun')},

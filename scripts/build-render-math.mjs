@@ -126,7 +126,7 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + underseaMotion + ' = F8(') ||
   !source.includes('var ' + combatFrame + ' = F2(') ||
   !source.includes('var ' + torpedoTrail + ' = F5(') ||
-  !source.includes('var ' + seaLighting + ' = F2(') ||
+  !source.includes('var ' + seaLighting + ' = function (') ||
   !source.includes('var ' + seaVessels + ' = F2(') ||
   !source.includes('var ' + seaTerrain + ' = F7(') ||
   !source.includes('var ' + seaDrift + ' = F4(') ||
@@ -171,7 +171,7 @@ scope.advanceUndersea = (input, bottom, scene) => {
   if (result.a === undefined) throw new Error('Invalid undersea frame');
 };
 scope.combatFrame = input => _Json_unwrap(A2(${combatFrame}, Math.exp, _Json_wrap(input)));
-scope.sceneLighting = input => _Json_unwrap(A2(${seaLighting}, Math.exp, _Json_wrap(input)));
+scope.sceneLighting = input => _Json_unwrap(${seaLighting}(_Json_wrap(input)));
 scope.sceneVessels = input => _Json_unwrap(A2(${seaVessels}, planarHypot, _Json_wrap(input)));
 scope.openPageContract = (name, descriptor) => {
   const result = A2(${pageContract}, name, _Json_wrap(descriptor));

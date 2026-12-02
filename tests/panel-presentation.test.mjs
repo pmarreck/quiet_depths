@@ -33,7 +33,7 @@ test('panel styles match the previous values at damage, power and view boundarie
   }
 });
 
-test('propulsion copy and gun selection preserve the previous values from the readings',()=>{
+test('propulsion copy preserves the previous values from the readings',()=>{
   const status='RUNNING';
   for(const drone of [false,true]){
     for(const engine of ['electric','diesel']){
@@ -47,13 +47,6 @@ test('propulsion copy and gun selection preserve the previous values from the re
           }
         }
       }
-    }
-  }
-  const targets=[{id:'same'},{id:'__proto__'}];
-  for(const target of ['', 'same', '__proto__', 'unobserved']){
-    for(const selected of [null,'','same','__proto__','unobserved']){
-      const wanted=target||selected||'';
-      assert.equal(panel('gunSelection',{target,selected,targets}),targets.some(row=>row.id===wanted)?wanted:'');
     }
   }
 });

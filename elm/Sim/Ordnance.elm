@@ -117,4 +117,5 @@ type alias Round =
     , age : Float
     , tracer : Bool
     , previous : Maybe Aloft
+    , ballistic : Maybe Bool
     }

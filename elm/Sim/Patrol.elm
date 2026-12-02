@@ -1,4 +1,4 @@
-module Sim.Patrol exposing (Action(..), Done, Emergency(..), Tick, act, step)
+module Sim.Patrol exposing (Action(..), Done, Emergency(..), GunOrder(..), Tick, act, step)
 
 {-| The simulation as the page drives it, the port of `sim.ts`: a frame of
 play tick by tick, and each action the player can take. Every result comes
@@ -18,6 +18,8 @@ import Sim.EarlyEnd as EarlyEnd
 import Sim.Electrical as Electrical
 import Sim.Environment as Env exposing (Environment)
 import Sim.Extraction as Extraction
+import Sim.GunBallistics as Ballistics
+import Sim.GunTargets as GunTargets
 import Sim.InvalidNumber exposing (InvalidNumber)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind)
@@ -63,8 +65,9 @@ type Action
     | Decoy
     | DeployDrone
     | RecallDrone
-    | FireDeckGun { bearing : Float, elevation : Float }
+    | FireDeckGun Ballistics.Aim GunOrder
     | AimGunAt { x : Float, y : Float, vx : Maybe Float, vy : Maybe Float, altitude : Maybe Float }
+    | AimDeckGunTarget String
     | OrderScope Bool
     | RequestRecon (Maybe { x : Float, y : Float, size : Float })
     | StartRescue
@@ -78,6 +81,11 @@ type Emergency
     = BlowBallast
     | StartDiesel
     | RepairElectrical
+
+
+type GunOrder
+    = FlatShot
+    | BallisticShot (Maybe String)
 
 
 {-| The sea and sky over the patrol now.
@@ -218,11 +226,19 @@ perform action s =
         RecallDrone ->
             poweredEffect DroneOrders.recallDrone
 
-        FireDeckGun aim ->
-            poweredFlag (Combat.fireDeckGun aim)
+        FireDeckGun aim gunOrder ->
+            case gunOrder of
+                FlatShot ->
+                    poweredFlag (Combat.fireDeckGun aim)
+
+                BallisticShot target ->
+                    poweredFlag (fireDeckGun aim target)
 
         AimGunAt point ->
             poweredEffect (Combat.aimGunAt point)
+
+        AimDeckGunTarget id ->
+            poweredEffect (\world -> GunTargets.aimAt (environment world).opticalRange id world |> Maybe.map (\aim -> Combat.trainDeckGun aim world) |> Maybe.withDefault world)
 
         RequestRecon area ->
             usingPower (E.bool False) (requestRecon area)
@@ -236,6 +252,40 @@ perform action s =
 
         Log text kind ->
             poweredEffect (Mechanics.log text kind)
+
+
+fireDeckGun : Ballistics.Aim -> Maybe String -> World -> ( Bool, World )
+fireDeckGun manual target s =
+    let
+        weather : Environment
+        weather =
+            environment s
+
+        spread : Float
+        spread =
+            Ballistics.dispersion weather
+    in
+    case target of
+        Nothing ->
+            Combat.fireDeckGunIn spread manual s
+
+        Just id ->
+            case GunTargets.aimAt weather.opticalRange id s of
+                Nothing ->
+                    ( False, s )
+
+                Just aim ->
+                    let
+                        ( fired, after ) =
+                            Combat.fireDeckGunIn spread aim s
+                    in
+                    ( fired
+                    , if fired then
+                        Combat.trainDeckGun aim after
+
+                      else
+                        after
+                    )
 
 
 emergency : Emergency -> World -> ( Bool, World )

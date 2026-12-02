@@ -27,13 +27,18 @@ import {copyPercent,depthLimit,droneStatus,electricalStatus,equipmentOutput,getS
  * @returns {object}
  */
 export function contactPanelInput(s,selected,handled){
+ const plotted=new Set(s.contacts.map(contact=>contact.id));
+ const visual=readingsOf(s).gunTargets.filter(target=>!plotted.has(target.id));
  return {
   time:s.time,heading:s.heading,lampContact:matchingBearing(s)??null,selected,handled,
-  contacts:s.contacts.map(contact=>({
+  contacts:[...s.contacts.map(contact=>({
    id:contact.id,label:contact.label,name:contact.name??null,kind:contact.kind??'',identified:!!contact.identified,
    fix:contact.fix?{source:contact.fix.source??'',time:contact.fix.time}:null,
    affiliation:contactAffiliation(s,contact),...sonarContact(s,contact),
-  })),
+  })),...visual.map(target=>({
+   id:target.id,label:target.aircraft?'AIR':'VIS',name:target.name,kind:target.aircraft?'aircraft':'surface',identified:true,
+   fix:null,affiliation:target.aircraft?'AIRCRAFT':'VISUAL',bearing:target.bearing,range:target.range,
+  }))],
   tracks:s.torpedoTracks.map(track=>({
    id:track.id,distance:distance(s,track),depth:track.depth,speed:track.speed,course:track.course,heardAt:track.time,
   })),
@@ -240,7 +245,6 @@ function updateUI(){
    shots:s.projectiles.map(p=>({owner:p.owner??'',age:p.age,locked:!!p.lock,heading:p.heading})),armingTime:combat.armingTime,
    fireEnabled:able(page.torpedoOrders.fire.enabled),runEnabled:able(page.torpedoOrders.run.enabled),handled:page.torpedoHandled});}
  {const able=enabled=>canIssue(s,page.context())&&enabled();
-  page.gunTarget=renderMath({operation:'panel',kind:'gunSelection',target:page.gunTarget,selected:page.selected,targets:gunTargets});
   page.gunControl.ports.gunReading.send({ammo:s.gun.ammo,decoys:s.decoys,targets:gunTargets,target:page.gunTarget,openEnabled:able(page.gunOrders.open.enabled),decoyEnabled:able(page.gunOrders.decoy.enabled),handled:page.gunHandled});}
  {const able=command=>canIssue(s,page.context())&&command.enabled();
   page.mobileBoat.ports.subActionsReading.send({engine:s.engine,silent:s.silent,dieselMode:s.dieselMode,dieselModes:page.dieselModeOptions,

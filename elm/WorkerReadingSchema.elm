@@ -311,6 +311,8 @@ shape =
                     , ( "name", Text )
                     , ( "meters", Number )
                     , ( "aircraft", Flag )
+                    , ( "bearing", Number )
+                    , ( "range", Number )
                     ]
                 )
           )

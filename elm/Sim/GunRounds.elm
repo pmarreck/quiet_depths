@@ -12,6 +12,7 @@ import Sim.Carrier as Carrier
 import Sim.ColdWatch as ColdWatch
 import Sim.CombatGeometry as Geometry
 import Sim.Equipment exposing (System(..))
+import Sim.GunBallistics as Ballistics
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
 import Sim.Ordnance exposing (Aloft, GunOwner(..), Round)
@@ -102,7 +103,23 @@ nearest from r s =
                 found
 
             else
-                closer (AnAircraft i p) (Geometry.sphereHit from to { x = p.x, y = p.y, altitude = p.altitude } 10) found
+                let
+                    start : Aloft
+                    start =
+                        case
+                            if r.ballistic == Just True then
+                                p.previous
+
+                            else
+                                Nothing
+                        of
+                            Just previous ->
+                                { x = from.x + (p.x - previous.x), y = from.y + (p.y - previous.y), altitude = from.altitude + (p.altitude - previous.altitude) }
+
+                            Nothing ->
+                                from
+                in
+                closer (AnAircraft i p) (Geometry.sphereHit start to { x = p.x, y = p.y, altitude = p.altitude } 10) found
     in
     case r.owner of
         PlayerGun ->
@@ -124,15 +141,43 @@ fly dt r0 s =
         from =
             { x = r0.x, y = r0.y, altitude = r0.altitude }
 
+        flown : Round
+        flown =
+            if r0.ballistic == Just True then
+                Ballistics.advance dt r0
+
+            else
+                { r0 | x = r0.x + r0.vx * dt, y = r0.y + r0.vy * dt, altitude = r0.altitude + r0.vz * dt }
+
         r : Round
         r =
-            { r0 | age = r0.age + dt, previous = Just from, x = r0.x + r0.vx * dt, y = r0.y + r0.vy * dt, altitude = r0.altitude + r0.vz * dt }
+            { flown | age = r0.age + dt, previous = Just from }
 
         impact : Aloft -> String -> Firing s p n -> Firing s p n
         impact point kind state =
             { state | impacts = state.impacts ++ [ { id = r.id, x = point.x, y = point.y, altitude = point.altitude, time = state.time, kind = kind } ] }
+
+        splash : Maybe Float
+        splash =
+            if r.altitude < 0 then
+                Just (M.clamp 0 1 (from.altitude / (from.altitude - r.altitude)))
+
+            else
+                Nothing
+
+        collision : Maybe ( Target, Float )
+        collision =
+            nearest from r s
+                |> Maybe.andThen
+                    (\( target, t ) ->
+                        if r.ballistic == Just True && Maybe.withDefault 1 splash < t then
+                            Nothing
+
+                        else
+                            Just ( target, t )
+                    )
     in
-    case nearest from r s of
+    case collision of
         Just ( target, t ) ->
             let
                 point : Aloft
@@ -142,41 +187,38 @@ fly dt r0 s =
             ( { r | age = 99 }, struck target point (impact point "hit" s) )
 
         Nothing ->
-            if r.altitude < 0 then
-                let
-                    f : Float
-                    f =
-                        M.clamp 0 1 (from.altitude / (from.altitude - r.altitude))
+            case splash of
+                Just f ->
+                    let
+                        point : Aloft
+                        point =
+                            { x = from.x + (r.x - from.x) * f, y = from.y + (r.y - from.y) * f, altitude = 0 }
 
-                    point : Aloft
-                    point =
-                        { x = from.x + (r.x - from.x) * f, y = from.y + (r.y - from.y) * f, altitude = 0 }
+                        splashed : Firing s p n
+                        splashed =
+                            impact point "splash" s
+                    in
+                    ( { r | age = 99 }
+                    , if r.owner == PlayerGun then
+                        { splashed
+                            | ships =
+                                List.map
+                                    (\v ->
+                                        if v.kind /= Submarine && Mechanics.distance v point < 150 then
+                                            ColdWatch.playerSignal False (Just { x = splashed.x, y = splashed.y }) splashed v
 
-                    splashed : Firing s p n
-                    splashed =
-                        impact point "splash" s
-                in
-                ( { r | age = 99 }
-                , if r.owner == PlayerGun then
-                    { splashed
-                        | ships =
-                            List.map
-                                (\v ->
-                                    if v.kind /= Submarine && Mechanics.distance v point < 150 then
-                                        ColdWatch.playerSignal False (Just { x = splashed.x, y = splashed.y }) splashed v
+                                        else
+                                            v
+                                    )
+                                    splashed.ships
+                        }
 
-                                    else
-                                        v
-                                )
-                                splashed.ships
-                    }
+                      else
+                        splashed
+                    )
 
-                  else
-                    splashed
-                )
-
-            else
-                ( r, s )
+                Nothing ->
+                    ( r, s )
 
 
 setShip : Int -> Ship -> Firing s p n -> Firing s p n
