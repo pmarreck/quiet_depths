@@ -62,6 +62,7 @@ import SurfaceHull
 import TetherMesh
 import TransferPresentation
 import TransferWorkflow
+import WakeRibbons
 import WhaleSwim
 
 
@@ -364,6 +365,9 @@ operation =
 
                     "sternParticles" ->
                         SternParticles.decoder
+
+                    "wakeRibbons" ->
+                        WakeRibbons.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

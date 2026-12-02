@@ -4752,6 +4752,10 @@ Elm emits stern spray on the patrol clock and advances its world-space
 droplets. The scene supplies the water sample and writes the positions,
 opacity, and sizes to the native buffers.
 
+Elm lays out the wake's foam crests from the saved trail and live bow
+crossing. The renderer receives their positions, opacity, and triangle
+indices in the existing typed buffers.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

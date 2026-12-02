@@ -51,6 +51,7 @@ const floodAdvance = '$author$project$FloodParticles$advance';
 const floodEmpty = '$author$project$FloodParticles$empty';
 const sternAdvance = '$author$project$SternParticles$advance';
 const sternEmpty = '$author$project$SternParticles$empty';
+const wakeRibbons = '$author$project$WakeRibbons$advance';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -82,6 +83,7 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + floodEmpty + ' = ') ||
   !source.includes('var ' + sternAdvance + ' = F6(') ||
   !source.includes('var ' + sternEmpty + ' = ') ||
+  !source.includes('var ' + wakeRibbons + ' = F5(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -154,6 +156,25 @@ const writeSternParticle = F7((index, x, y, z, opacity, width, buffers) => {
 scope.emptySternParticles = ${sternEmpty};
 scope.advanceSternParticles = (surface, changed, frame, state, buffers) =>
   A6(${sternAdvance}, F3(surface), writeSternParticle, changed, _Json_wrap(frame), state, buffers);
+const writeWakeVertex = F6((index, x, y, z, foam, buffers) => {
+  const offset = 3 * index;
+  buffers.positions[offset] = x;
+  buffers.positions[offset + 1] = y;
+  buffers.positions[offset + 2] = z;
+  buffers.foam[index] = foam;
+  return buffers;
+});
+const writeWakeIndices = F8((index, a, b, c, d, e, f, buffers) => {
+  buffers.indices[index] = a;
+  buffers.indices[index + 1] = b;
+  buffers.indices[index + 2] = c;
+  buffers.indices[index + 3] = d;
+  buffers.indices[index + 4] = e;
+  buffers.indices[index + 5] = f;
+  return buffers;
+});
+scope.fillWakeRibbons = (boat, sea, buffers) =>
+  A5(${wakeRibbons}, writeWakeVertex, writeWakeIndices, _Json_wrap(boat), _Json_wrap(sea), buffers);
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
@@ -168,6 +189,7 @@ export const {interiorStation, stationWeather} = render;
 export const {fillCrewSnore} = render;
 export const {advanceFloodParticles, emptyFloodParticles} = render;
 export const {advanceSternParticles, emptySternParticles} = render;
+export const {fillWakeRibbons} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

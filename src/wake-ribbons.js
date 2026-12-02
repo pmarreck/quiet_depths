@@ -1,1 +1,1 @@
-export * from '../typescript/wake-ribbons.ts';
+export * from '../typescript/wake-ribbons.js';
