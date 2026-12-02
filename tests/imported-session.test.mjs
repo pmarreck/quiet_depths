@@ -35,7 +35,7 @@ function storedSession(t, backup) {
 }
 function page(restore) {
   const called = [], notices = [], subscribe = {subscribe() {}};
-  const view = {restore, ports: {saveSlot: subscribe, readSlot: subscribe, transferFile: subscribe, transferOrder: subscribe,
+  const view = {restore, settlePhotos: async () => {}, ports: {saveSlot: subscribe, readSlot: subscribe, transferFile: subscribe, transferOrder: subscribe,
     transferReading: {send: v => notices.push(v.notice)}},
   start: (world, station) => { assert.ok(readingsOf(world)); called.push(['start', world, station]); },
   keepSaved: world => { assert.ok(readingsOf(world)); called.push(['saved', world]); },

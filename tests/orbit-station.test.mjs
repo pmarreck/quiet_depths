@@ -19,7 +19,7 @@ function patrolPage(state){
  const page={$:()=>node,starting:false,state,selected:'old-contact',saved:null,patrolStarted:true,instruments:['scribbler','painter'],selectedProfiles:{},
   orbit:{yaw:0,pitch:0,distance:18},follow:{follow:7,last:{x:100,y:200,depth:4},lostAt:9},NO_FOLLOW:{follow:null,last:null,lostAt:null},
   lossSoundPlayed:true,extractionArmed:false,recorder:null,scene:null,loop:{resetPatrolClock(){}},document:{body:{classList:{remove(){},add(){}}}},
-  patrolCaptain:()=> 'Captain',legacyPatrolId:()=> 'legacy-id',library:[],photoArchive:s=>s.photoArchive??[],galleryKey:'old',reconPlacement:true,
+  patrolCaptain:()=> 'Captain',legacyPatrolId:()=> 'legacy-id',library:[],photoArchive:s=>s.photoArchive??[],settlePhotos:async()=>{},galleryKey:'old',reconPlacement:true,
   chart:{},zoom:1,resultShown:true,lastToast:'old',toastSeq:0,toastView:{ports:{toastReading:{send(){}}}},view:'orbit',paused:true,
   reconState:()=>page.state.recon,setRate(){},isSurfaced:()=>false,setPaused(){},persist(){},updateUI(){},sound:{update(){}},
   async requestStation({action}){assert.equal(action,'begin');assert.equal(node.open,true);}};
@@ -86,4 +86,14 @@ test('changing patrols clears the old follow target while resuming the current p
   if(changed){assert.deepEqual(page.follow,{follow:null,last:null,lostAt:null});assert.equal(page.orbit,null);}
   else assert.equal(page.follow,follow,'resuming does not discard the live target');
  }
+});
+
+test('a patrol change waits for earlier exposures to finish writing',async()=>{
+ const old=createGame('recon',31),next=createGame('survey',44),{page}=patrolPage(old);
+ let finish;
+ const writing=new Promise(resolve=>{finish=resolve;});
+ page.settlePhotos=()=>writing;
+ const started=entry(['start','beginPatrol'],page).start(null,next,null);
+ await Promise.resolve();assert.equal(page.state,old);
+ finish();await started;assert.equal(page.state,next);
 });

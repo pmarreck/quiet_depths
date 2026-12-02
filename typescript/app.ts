@@ -41,7 +41,7 @@ import {MISSIONS} from './missions.ts';
 
 import {createGame,restore,ping,useElmSimulation,recordPlay} from './simulation.ts';
 import {playRecorder} from './play-recording.ts';
-import {elmSimulation,workerTransport} from './elm-simulation.ts';
+import {elmSimulation,workerTransport,type ElmSimulation} from './elm-simulation.ts';
 import {patrolSetup} from './mission-panel.ts';
 import {OceanScene} from './scene.ts';
 import {HeldInput} from './input.ts';
@@ -49,7 +49,7 @@ import {SoundSystem} from './audio.ts';
 import {canIssue,setHelmOrder,applyHelmKeys,initialOrbit} from './controls.ts';
 import {isSurfaced} from './vehicle-status.ts';
 import {SONAR_RANGES} from './ui.ts';
-import {photoArchive,recordPhoto,restorePhotos,validPhoto} from './photos.ts';
+import {photoArchive,photoArchiveWriter,restorePhotoLibrary} from './photos.ts';
 import {captureSlotPortrait} from './photo-capture.ts';
 import {reconStatus,reconAreaForDisplay,reconFootprint} from './recon.ts';
 import {pageSaves} from './page-saves.ts';
@@ -73,15 +73,18 @@ const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:toastMilli
 const playRecording=new URLSearchParams(location.search).has('record')?playRecorder(navigator.userAgent.match(/(Firefox|Chrome|Safari)\/\d+/)?.[0]??'a browser'):null;
 if(playRecording){recordPlay(playRecording);window.quietDepthsRecording=playRecording;console.info('Recording play for the replay tests: quietDepthsRecording.save() downloads it.');}
 // The Elm worker owns every patrol. Recordings hear its orders and replies.
+let patrolWorker:ElmSimulation;
 {
  const worker=new Worker('sim-worker.js');
  const failed=new Promise<never>((_,reject)=>worker.addEventListener('error',e=>reject(new Error(e.message||'the worker did not load')),{once:true}));
  // A field the page writes outside the orders would be lost; say which.
- try{useElmSimulation(await Promise.race([elmSimulation(workerTransport(worker),{reports:playRecording??undefined,onStray:fields=>console.warn('Elm simulation: the page wrote '+fields.join(', ')+', which only the simulation changes; the write is lost.')}),failed]));}
+ try{patrolWorker=await Promise.race([elmSimulation(workerTransport(worker),{reports:playRecording??undefined,onStray:fields=>console.warn('Elm simulation: the page wrote '+fields.join(', ')+', which only the simulation changes; the write is lost.')}),failed]);}
  catch(e){worker.terminate();toast('The patrol could not start. Reload to try again.');throw e;}
 }
+useElmSimulation(patrolWorker);
 // Every simulation call resolves once its effect is on the patrol object; see simulation.ts.
 let state=await createGame(),view='scope',zoom=1,rate=1,paused=false,selected:string|null=null,lastToast='',resultShown=false;
+const photoWrites=photoArchiveWriter(patrolWorker.photoInsertion);
 let chart:PointerChart={x:0,y:0,zoom:1,follow:true,reconArea:null},saved:PagePatrol|null=null,patrolStarted=false;
 // The save slots and transfers (typescript/page-saves.ts), made where the briefing's views exist.
 let saves:ReturnType<typeof pageSaves>|null=null;
@@ -108,7 +111,7 @@ const NO_FOLLOW:FollowState={follow:null,last:null,lostAt:null};
 let follow=NO_FOLLOW;
 // The player's shortcut bindings and the drone's pitch inversion (typescript/page-keys.ts).
 const shortcuts=shortcutSettings(localStorage);
-try{library=restorePhotos(JSON.parse(localStorage.getItem('quiet-depths-photos-v1')||'[]'));}catch{}
+try{library=await restorePhotoLibrary(JSON.parse(localStorage.getItem('quiet-depths-photos-v1')||'[]'),patrolWorker.photoLibrary);}catch{}
 state.photoArchive=library;
 try{saved=resumablePatrol(await restore(localStorage.getItem('quiet-depths-v1')),undefined);}catch{}
 let scene:OceanScene|null=null;
@@ -221,6 +224,7 @@ async function start(setup:MissionPicker_Setup|null=null,snapshot:PagePatrol|nul
  starting=true;
  try{
   const checked=station===null?null:await validateStation(station);
+  await settlePhotos();
   if($('briefing').open)await beginPatrol(setup,snapshot,checked);
  }finally{starting=false;}
 }
@@ -257,7 +261,7 @@ async function beginPatrol(setup:MissionPicker_Setup|null,snapshot:PagePatrol|nu
  state.patrolId??=setup===null?legacyPatrolId(state):crypto.randomUUID().replaceAll('-','');
  if(snapshot&&library.length){
   const images=new Set(library.map(p=>p.image)),addition=photoArchive(state).filter(p=>!images.has(p.image));
-  if(addition.length){const combined={photoArchive:library};for(const p of addition)recordPhoto(combined,p);}
+  if(addition.length){const combined={photoArchive:library};for(const p of addition)await photoWrites.record(combined,p);}
  }
  state.photoArchive=library.length?library:photoArchive(state);galleryKey='';reconPlacement=false;document.body.classList.remove('loss');$('loss-layer').classList.add('hidden');
  chart={x:state.x,y:state.y,zoom:state.search&&!state.search.located?.4:1,follow:true,reconArea:reconState().area};saved=null;resultShown=false;lastToast='';toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});setRate(1);
@@ -290,7 +294,7 @@ seedEntry.ports.seedOrder.subscribe(({kind,text,seq,seed})=>{
 });
 newSeed(null);
 const conditionChoices=(catalog:Record<string,{name:string}>)=>Object.entries(catalog).map(([id,{name}])=>({id,name}));
-const {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,visualAircraft,askEndMission,launchSelected,changeZoom,beginReconArea,expose,captureEvidence,stepNotices,reconState,openOrder,periscopeOrders,sonarCommands,rovOrders,chartOrders,boatOrders,propulsionOrders,gunToolOrders,gunOrders,torpedoOrders,operationOrders,reconRequest}=pageActions({
+const {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,visualAircraft,askEndMission,launchSelected,changeZoom,beginReconArea,settlePhotos,captureEvidence,stepNotices,reconState,openOrder,periscopeOrders,sonarCommands,rovOrders,chartOrders,boatOrders,propulsionOrders,gunToolOrders,gunOrders,torpedoOrders,operationOrders,reconRequest}=pageActions({
  zooms,
  get state(){return state;},
  get view(){return view;},
@@ -311,6 +315,7 @@ const {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,
  setRate,
  persist,
  toast,
+ photoWrites,
  order,
  currentPaper,
  closeDrawer,
@@ -442,9 +447,9 @@ const transferPrompt=globalThis.Elm.TransferPrompt.init({node:$('transfer-root')
 saves=pageSaves({
  ports:{showSlots:missionPicker.ports.showSlots,saveSlot:missionPicker.ports.saveSlot,readSlot:missionPicker.ports.readSlot,transferFile:missionPicker.ports.transferFile,
   transferReading:transferPrompt.ports.transferReading,transferOrder:transferPrompt.ports.transferOrder},
- briefingPatrol,live:()=>state,started:()=>patrolStarted,library:()=>library,station:stationSnapshot,validateStation,
+ briefingPatrol,live:()=>state,started:()=>patrolStarted,library:()=>library,settlePhotos,station:stationSnapshot,validateStation,
  validateTransfer:transferValidator(transferPrompt.ports),
- portrait:patrol=>{if(!scene)throw new Error('Camera unavailable');return captureSlotPortrait(scene,patrol);},restore,validPhoto,briefingOpen:()=>$('briefing').open,briefingVisit:()=>briefingVisit,
+ portrait:patrol=>{if(!scene)throw new Error('Camera unavailable');return captureSlotPortrait(scene,patrol);},restore,briefingOpen:()=>$('briefing').open,briefingVisit:()=>briefingVisit,
  start:(patrol,station)=>start(null,patrol,station),openBriefing,toast,
  typedSetup:()=>({seed:seedText,captain:captainText,defaultCaptain:captainPlaceholder}),
  restoreSetup:setup=>{missionPicker.ports.selectSetup.send(setup);seedText=String(setup.seed??'');showSeed();captainText=setup.captain;captainPlaceholder=setup.defaultCaptain;showCaptainRecord();renderServiceRecord();},

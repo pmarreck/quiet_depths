@@ -13,7 +13,7 @@ import {maxRun} from "./combat.ts";
 import {environmentAt,scopeWashed} from "./environment.ts";
 import {scopeBearing,alignScope,canIssue,feedActive,setHelmOrder,opticalZoomLimit} from "./controls.ts";
 import {isSurfaced} from "./vehicle-status.ts";
-import {photoArchive,recordPhoto,recordExposure} from "./photos.ts";
+import {photoArchive,type photoArchiveWriter} from "./photos.ts";
 import {captureOptics,captureSatellite} from "./photo-capture.ts";
 import {reconStatus} from "./recon.ts";
 import {estimateAt} from "./track-estimates.ts";
@@ -31,12 +31,18 @@ export interface ActionsPage {
  readonly loop:{presentationSeconds:number};readonly vp:HTMLElement;readonly shortcuts:{rovKeyHint():string};readonly compactLayout:{matches:boolean};
  readonly chart:PointerChart;readonly selected:string|null;readonly instrument:'bearings'|Instrument;readonly selectedProfiles:Record<Instrument,Profile>;
  readonly sound:Pick<SoundSystem,'tone'>;updateUI():void;setView(view:string):Promise<void>;setRate(rate:number):void;persist():void;toast(text:string):void;
+ readonly photoWrites:ReturnType<typeof photoArchiveWriter>;
  order(axis:'heading'|'depth'|'speed',value:number):boolean;currentPaper():ImagerPaper;closeDrawer():void;openDrawer(name:string):void;
  readonly gunTarget:string;extractionArmed:boolean;readonly rate:number;lastToast:string;reconPlacement:boolean;galleryKey:string;
  readonly endMission:ReturnType<ElmRegistry['EndMission']['init']>;orderAxis:'heading'|'depth'|'speed'|null;
 }
 export function pageActions(page:ActionsPage){
- let reconCaptureAttempt=0;
+ let reconCaptureAttempt=0,writingRecon=false;
+ const scopeExposures=new Set<Promise<void>>();
+ const settlePhotos=async()=>{
+  await Promise.allSettled(scopeExposures);
+  await page.photoWrites.settled();
+ };
 function reconState(){const r=page.state.recon;if(!r)throw new Error('Reconnaissance state unavailable');return r;}
 // The periscope's tools, each order checked as the command it is when it arrives. The
 // readout returns the optics to their lowest magnification.
@@ -84,10 +90,13 @@ function takePhoto(){
  if(page.view!=='scope'||!feedActive(page.state,'scope'))return;
  if(scopeWashed(page.state)){page.toast('A wave washed over the lens. Wait for the trough.');return;}
  const patrol=page.state,look=scopeBearing(page.state);
- photograph(patrol,look).then(evidence=>{
+ const pending=photograph(patrol,look).then(async evidence=>{
   if(patrol!==page.state)return;
-  expose({source:'scope',takenAt:page.state.time,bearing:look,depth:page.state.depth,caption:evidence?'Merchant silhouette · '+page.state.photos.length+'/'+page.state.patrol.photoGoal:'Periscope exposure',seed:page.state.patrol.seed,mission:page.state.mission});page.sound.tone('photo');page.updateUI();
+  const exposure=expose({source:'scope',takenAt:page.state.time,bearing:look,depth:page.state.depth,caption:evidence?'Merchant silhouette · '+page.state.photos.length+'/'+page.state.patrol.photoGoal:'Periscope exposure',seed:page.state.patrol.seed,mission:page.state.mission});page.sound.tone('photo');page.updateUI();
+  await exposure;
  });
+ scopeExposures.add(pending);
+ void pending.then(()=>scopeExposures.delete(pending),error=>{scopeExposures.delete(pending);console.warn('Camera capture unavailable',error);});
  page.state.photoCooldown=4;
 }
 function doPing(){if(!canIssue(page.state,page.context()))return;ping(page.state).then(pinged=>{if(pinged){page.sound.tone('ping');page.setRate(1);}else page.toast(equipmentOutput(page.state,'sonar')?'Sonar capacitors recharging.':'Sonar array offline.');page.updateUI();});}
@@ -182,16 +191,41 @@ async function beginReconArea(){
  page.reconPlacement=true;page.chart.zoom=Math.min(page.chart.zoom,1);page.toast('Tap the chart to center a 10 km reconnaissance square. Drag still pans.');page.updateUI();
 }
 const reconRequest={enabled:()=>!!page.chart.reconArea&&reconStatus(page.state).canRequest,run:()=>{const area=page.chart.reconArea;if(!area)return;return requestRecon(page.state,area).then(queued=>{if(queued){page.setRate(1);page.toast('Recon task queued. Radio uplink needs 15 m or less; reception holds below 30 m.');page.persist();}});}};
-function expose(p:Parameters<typeof recordExposure>[1]&{source:'scope'|'drone'}){
- try{if(!page.scene)throw new Error('Camera unavailable');const r=page.vp.getBoundingClientRect();page.scene.resize(r.width,r.height);page.scene.render(page.state,p.source,page.zoom,page.state.time,undefined,page.loop.presentationSeconds);const photo=recordExposure(page.state,p,()=>captureOptics(page.scene,opticCondition(page.state,p.source==='scope'?'scope':'drone')));if(photo){page.persist();page.galleryKey='';page.toast('Photograph archived in Photos.');}else page.toast('Camera image unavailable. Exposure was not archived.');}catch(error){console.warn('Camera capture unavailable',error);page.toast('Camera capture failed. Try another exposure.');}
+async function expose(p:Record<string,unknown>&{source:'scope'|'drone'}){
+ const patrol=page.state,scene=page.scene;
+ try{
+  if(!scene)throw new Error('Camera unavailable');
+  const r=page.vp.getBoundingClientRect();scene.resize(r.width,r.height);scene.render(patrol,p.source,page.zoom,patrol.time,undefined,page.loop.presentationSeconds);
+  const photo=await page.photoWrites.expose(patrol,p,()=>captureOptics(scene,opticCondition(patrol,p.source==='scope'?'scope':'drone')));
+  if(patrol!==page.state)return;
+  if(photo){page.persist();page.galleryKey='';page.toast('Photograph archived in Photos.');}
+  else page.toast('Camera image unavailable. Exposure was not archived.');
+ }catch(error){
+  console.warn('Camera capture unavailable',error);
+  if(patrol===page.state)page.toast('Camera capture failed. Try another exposure.');
+ }
 }
 function captureEvidence(){
- if(electricalStatus(page.state).blackout)return;
- const r=page.state.recon;if(!r||!page.scene||r.phase!=='complete'||!r.packet||page.state.reconArchivedSequence>=r.sequence||performance.now()<reconCaptureAttempt)return;
- const packet=r.packet;
- const existing=photoArchive(page.state).some(p=>p.reconId===packet.id&&p.seed===page.state.patrol.seed&&p.takenAt===packet.capturedAt);if(existing){page.state.reconArchivedSequence=r.sequence;return;}
+ const patrol=page.state,r=patrol.recon,scene=page.scene;
+ if(writingRecon||electricalStatus(patrol).blackout||!r||!scene||r.phase!=='complete'||!r.packet||patrol.reconArchivedSequence>=r.sequence||performance.now()<reconCaptureAttempt)return;
+ const {packet,sequence}=r;
+ const existing=photoArchive(patrol).some(p=>p.reconId===packet.id&&p.seed===patrol.patrol.seed&&p.takenAt===packet.capturedAt);
+ if(existing){patrol.reconArchivedSequence=sequence;return;}
  reconCaptureAttempt=performance.now()+5000;
- try{const image=captureSatellite(page.scene,page.state,r.packet);if(image){recordPhoto(page.state,{source:'satellite',image,takenAt:r.packet.capturedAt,receivedAt:r.packet.receivedAt,caption:'CLASSIFIED · '+(r.packet.night?'Night lights':'Surface reconnaissance'),night:r.packet.night,coverage:r.packet.coverage,area:r.packet.area,reconId:r.packet.id,seed:page.state.patrol.seed,mission:page.state.mission});page.state.reconArchivedSequence=r.sequence;page.persist();page.galleryKey='';page.toast('Reconnaissance image archived in Photos.');}}catch(error){console.warn('Reconnaissance camera unavailable',error);page.toast('Image rendering unavailable. The timestamped contact report is still on the chart.');}
+ const unavailable=(error:unknown)=>{
+  console.warn('Reconnaissance camera unavailable',error);
+  if(patrol===page.state)page.toast('Image rendering unavailable. The timestamped contact report is still on the chart.');
+ };
+ try{
+  const image=captureSatellite(scene,patrol,packet);if(!image)return;
+  const write=page.photoWrites.record(patrol,{source:'satellite',image,takenAt:packet.capturedAt,receivedAt:packet.receivedAt,caption:'CLASSIFIED · '+(packet.night?'Night lights':'Surface reconnaissance'),night:packet.night,coverage:packet.coverage,area:packet.area,reconId:packet.id,seed:patrol.patrol.seed,mission:patrol.mission});
+  writingRecon=true;
+  void write.then(photo=>{
+   if(patrol!==page.state)return;
+   if(!photo){page.toast('Image rendering unavailable. The timestamped contact report is still on the chart.');return;}
+   patrol.reconArchivedSequence=sequence;page.persist();page.galleryKey='';page.toast('Reconnaissance image archived in Photos.');
+  }).catch(unavailable).finally(()=>{writingRecon=false;});
+ }catch(error){unavailable(error);}
 }
- return {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,visualAircraft,askEndMission,launchSelected,changeZoom,beginReconArea,expose,captureEvidence,stepNotices,reconState,openOrder,periscopeOrders,sonarCommands,rovOrders,chartOrders,boatOrders,propulsionOrders,gunToolOrders,gunOrders,torpedoOrders,operationOrders,reconRequest};
+ return {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,visualAircraft,askEndMission,launchSelected,changeZoom,beginReconArea,settlePhotos,captureEvidence,stepNotices,reconState,openOrder,periscopeOrders,sonarCommands,rovOrders,chartOrders,boatOrders,propulsionOrders,gunToolOrders,gunOrders,torpedoOrders,operationOrders,reconRequest};
 }

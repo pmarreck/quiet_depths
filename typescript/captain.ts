@@ -5,6 +5,9 @@ export const outcomePrefix='quiet-depths-patrol-outcome-v1:';
 export function captainName(value:unknown):string {
   return typeof value==='string'?Array.from(value.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g,' ').trim().replace(/^(?:captain\b[.\s]*)+/i,'').replace(/\s+/g,' ').trim()).slice(0,48).join(''):'';
 }
+export function validSavedCaptain(value:unknown):boolean {
+  return value===undefined||typeof value==='string'&&value.length>0&&value===captainName(value);
+}
 export function humorousName(seed:number) {
   return given[(seed>>>0)%given.length]+' '+surnames[Math.floor((seed>>>0)/given.length)%surnames.length];
 }

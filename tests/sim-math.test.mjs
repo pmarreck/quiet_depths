@@ -149,6 +149,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     ['contactsPanel', ['ContactsPanel', 'page-readings']],
     ['photoGallery', ['PhotoGallery', 'evidence-readings']],
     ['photoDetails', ['PhotoDetails', 'evidence-readings']],
+    ['photoArchive', ['PhotoArchive', 'page-fields']],
     ['reconPanel', ['ReconPanel', 'evidence-readings']],
     ['soundings', ['Soundings']],
     ['stationStrip', ['StationStrip']],

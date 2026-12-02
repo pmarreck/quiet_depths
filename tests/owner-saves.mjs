@@ -8,7 +8,6 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {decodeFile} from '../src/patrol-transfer.js';
-import {validPhoto} from '../src/photos.js';
 import {call} from './elm-sim.mjs';
 
 export const SAVES = ['survey-start', 'survey-drone-returning'];
@@ -33,7 +32,7 @@ export const digest = world => createHash('sha256').update(canonical(world)).dig
 // Resumes a save with the given simulation's restore and steps it, returning
 // the digest of the world as resumed and after each ten seconds.
 export async function trajectory(name, {restore, step}) {
-  const {patrol} = await decodeFile(read(name), 'patrol', async raw => restore(raw), () => true, validPhoto,
+  const {patrol} = await decodeFile(read(name), 'patrol', async raw => restore(raw), () => true,
     (stage,value) => call('transferSave.problem',stage,value));
   if (!patrol) throw new Error(name + ' did not resume');
   const digests = [digest(patrol)];

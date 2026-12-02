@@ -1,8 +1,8 @@
 module Sim.PatrolRestore exposing (restore)
 
 {-| Restore: a saved patrol, untrusted JSON, brought up to date and checked
-field by field before the patrol may resume. The page splits off the photo
-archive and the captain's name, and checks them, before this sees the save.
+field by field before the patrol may resume. The photo archive and captain's
+name are checked separately from the simulated world.
 -}
 
 import Dict

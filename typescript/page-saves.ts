@@ -10,8 +10,7 @@ import {readStorage, saveDocument, stateDocument, decodeFile, downloadJson, type
 import {captainName, patrolCaptain, transferFilename} from './captain.ts';
 import type {PageWorld} from './page-world.ts';
 
-// A patrol as these read it: the page's world, with the fields the page keeps beside it
-// (typescript/page-fields.ts).
+// A patrol as these read it: the page's world, with its captain and photo archive.
 export type SavesPatrol = PageWorld & {captain?: string; photoArchive?: unknown[]};
 // A patrol a slot, a file or a backup gave back, which these only hand to the page.
 type Loaded = Awaited<ReturnType<typeof readSlotEntry>>['patrol'];
@@ -42,6 +41,7 @@ export interface SavesPage<P extends SavesPatrol = SavesPatrol, R extends Restor
   started(): boolean;
   // The photo library, for a patrol without photos of its own.
   library(): unknown[];
+  settlePhotos(): Promise<void>;
   // The station's settings now, and their check on a file's.
   station(): unknown;
   validateStation(data: unknown): Promise<unknown>;
@@ -49,7 +49,6 @@ export interface SavesPage<P extends SavesPatrol = SavesPatrol, R extends Restor
   // A slot's picture of the patrol, which may throw when the camera is unavailable.
   portrait(patrol: P): string;
   restore(raw: string): Promise<R | null>;
-  validPhoto(photo: unknown): boolean;
   briefingOpen(): boolean;
   // A count the page raises each time the briefing opens.
   briefingVisit(): number;
@@ -87,6 +86,9 @@ export function pageSaves<P extends SavesPatrol, R extends Restored>(page: Saves
     if (request === slotsRequest) ports.showSlots.send({entries, message, canSave: page.briefingPatrol()?.status === 'patrol'});
   }
   ports.saveSlot.subscribe(async ({id, revision}) => {
+    const visit = page.briefingVisit();
+    await page.settlePhotos();
+    if (!page.briefingOpen() || visit !== page.briefingVisit()) return;
     const current = page.briefingPatrol();
     if (!current || current.status !== 'patrol') return refreshSlots('Start a patrol to save it.');
     let image = '';
@@ -128,7 +130,7 @@ export function pageSaves<P extends SavesPatrol, R extends Restored>(page: Saves
   function describePatrol(p: {mission: string; captain?: string; patrol: {seed: number}}) { return 'Captain ' + patrolCaptain(p) + ' · ' + missionName(p.mission); }
   async function importSelection(file: File, command: TransferCommand, request: number) {
     const full = command.action === 'import-state';
-    const data = await decodeFile(await file.text(), full ? 'state' : 'patrol', page.restore, page.validateStation, page.validPhoto, page.validateTransfer);
+    const data = await decodeFile(await file.text(), full ? 'state' : 'patrol', page.restore, page.validateStation, page.validateTransfer);
     if (request !== transferRequest || !page.briefingOpen()) return;
     if (!full && !command.revision && !isBackup(data)) {
       await writeSlot(command.id, '', data.patrol, data.image, data.label, data.station);
@@ -146,6 +148,7 @@ export function pageSaves<P extends SavesPatrol, R extends Restored>(page: Saves
     const {command, data} = pendingTransfer; cancelTransfer();
     try {
       if (command.action === 'import-state') {
+        await page.settlePhotos();
         installingBackup = true;
         const token = 'import:' + crypto.randomUUID(); sessionStorage.setItem(transferTokenKey, token);
         await installBackup(localStorage, data as Backup, token);
@@ -176,6 +179,9 @@ export function pageSaves<P extends SavesPatrol, R extends Restored>(page: Saves
         };
         input.click(); return;
       }
+      const visit = page.briefingVisit();
+      await page.settlePhotos();
+      if (request !== transferRequest || visit !== page.briefingVisit() || !page.briefingOpen()) return;
       if (command.action === 'export-state') {
         const current = portableCurrent(), setup: Setup = {...command.setup, ...page.typedSetup()};
         const name = current ? patrolCaptain(current.patrol) : captainName(setup.captain) || setup.defaultCaptain;

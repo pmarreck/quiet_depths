@@ -5,8 +5,10 @@ The browser validates storage contents and restores patrols through the
 simulation after these checks succeed.
 -}
 
+import ImageData
 import Json.Decode as D
 import PatrolMission
+import PhotoArchive
 import Sim.Environment as Environment
 import Sim.SaveCodec exposing (checked, object, require)
 
@@ -23,32 +25,9 @@ header kind =
         |> require object
 
 
-base64 : Char -> Bool
-base64 c =
-    ('A' <= c && c <= 'Z')
-        || ('a' <= c && c <= 'z')
-        || ('0' <= c && c <= '9')
-        || (c == '+' || c == '/' || c == '=')
-
-
 image : D.Decoder String
 image =
-    checked
-        (\value ->
-            if value == "" then
-                True
-
-            else
-                case String.split ";base64," value of
-                    [ mime, payload ] ->
-                        List.member mime [ "data:image/jpeg", "data:image/png", "data:image/webp" ]
-                            && (payload /= "")
-                            && String.all base64 payload
-
-                    _ ->
-                        False
-        )
-        D.string
+    checked (\value -> value == "" || ImageData.valid value) D.string
 
 
 patrol : D.Decoder String
@@ -121,6 +100,13 @@ problem stage value =
 
         "slot" ->
             invalid "save slot" slot value
+
+        "photos" ->
+            if PhotoArchive.validLibrary value then
+                Nothing
+
+            else
+                Just "Invalid photo archive. No changes made."
 
         _ ->
             Just "Unknown saved-file validation check."

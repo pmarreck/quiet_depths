@@ -16,7 +16,7 @@
 //
 // The page records Elm under `?record`. Historical TypeScript-verified
 // oracles stay unchanged; new recordings and additional oracles use Elm.
-import {PAGE_FIELDS} from './page-fields.ts';
+import {PAGE_FIELDS} from './page-patrol.ts';
 import type {World} from './patrol-world.ts';
 
 export const RECORDING_FORMAT = 'quiet-depths-play/1';

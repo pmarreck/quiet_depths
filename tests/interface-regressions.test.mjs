@@ -1,5 +1,5 @@
 import {pageSource} from './page-source.mjs';
-import {createGame,save,restore,freshShip,heardContact,refreshReadings} from './elm-sim.mjs';
+import {call,createGame,save,restore,freshShip,heardContact,refreshReadings} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 import {readingsOf,rememberReadings} from '../src/worker-readings.js';
 const {launchTorpedo}=elmModules.combat;
@@ -178,18 +178,20 @@ test('keyed contact updates retain a pressed target and its listener across chan
 test('photo archive preserves captured evidence and bounds persistence without inventing legacy images',async()=>{
  let photos;try{photos=await import('../src/photos.js');}catch{}assert.ok(photos,'photo archive must exist');
  const s=createGame();assert.deepEqual(photos.photoArchive(s),[]);
+ const writer=photos.photoArchiveWriter(async input=>call('photoArchive.insertion',input));
  const original={source:'scope',image:'data:image/jpeg;base64,QUJD',takenAt:12,caption:'Unknown contact A1',bearing:42};
- const p=photos.recordPhoto(s,original);assert.ok(p);original.caption='changed after shutter';assert.equal(p.caption,'Unknown contact A1');
- for(let i=0;i<100;i++)photos.recordPhoto(s,{...original,takenAt:i});
- const archive=photos.photoArchive(s);assert.ok(archive.length<=24);assert.equal(new Set(archive.map(v=>v.id)).size,archive.length);
- const before=JSON.stringify(archive);assert.equal(photos.recordPhoto(s,{...original,image:'javascript:alert(1)'}),null);assert.equal(JSON.stringify(archive),before);
+ const pending=writer.record(s,original);original.caption='changed after shutter';const p=await pending;assert.ok(p);assert.equal(p.caption,'Unknown contact A1');
+ const shots=Array.from({length:100},(_,i)=>writer.record(s,{...original,takenAt:i}));await writer.settled();
+ assert.deepEqual((await Promise.all(shots)).map(photo=>photo.id),Array.from({length:100},(_,i)=>i+2));
+ const archive=photos.photoArchive(s);assert.deepEqual(archive.map(photo=>photo.id),Array.from({length:24},(_,i)=>i+78));
+ const before=JSON.stringify(archive);assert.equal(await writer.record(s,{...original,image:'javascript:alert(1)'}),null);assert.equal(JSON.stringify(archive),before);
  const restored=JSON.parse(JSON.stringify(s));assert.deepEqual(photos.photoArchive(restored),archive);
 });
 test('an exposure freezes pixels synchronously before a station switch can replace the camera frame',async()=>{
- const photos=await import('../src/photos.js');assert.equal(typeof photos.recordExposure,'function');const s=createGame();let frame='data:image/jpeg;base64,QUJD',reads=0;
- const photograph=photos.recordExposure(s,{source:'scope',takenAt:12,caption:'Shutter frame'},()=>{reads++;return frame;});frame='data:image/jpeg;base64,REVG';
- assert.equal(reads,1);assert.equal(photograph.image,'data:image/jpeg;base64,QUJD');assert.equal(photograph.takenAt,12);assert.equal(photos.photoArchive(s).length,1);
- assert.equal(photos.recordExposure(s,{source:'scope',takenAt:13},()=>null),null);assert.equal(photos.photoArchive(s).length,1);
+ const photos=await import('../src/photos.js');const writer=photos.photoArchiveWriter(async input=>call('photoArchive.insertion',input));const s=createGame();let frame='data:image/jpeg;base64,QUJD',reads=0;
+ const pending=writer.expose(s,{source:'scope',takenAt:12,caption:'Shutter frame'},()=>{reads++;return frame;});frame='data:image/jpeg;base64,REVG';
+ assert.equal(reads,1);const photograph=await pending;assert.equal(photograph.image,'data:image/jpeg;base64,QUJD');assert.equal(photograph.takenAt,12);assert.equal(photos.photoArchive(s).length,1);
+ assert.equal(await writer.expose(s,{source:'scope',takenAt:13},()=>null),null);assert.equal(photos.photoArchive(s).length,1);
 });
 test('loss effects cover every station and remain absent for a successful extraction',async()=>{
  let loss;try{loss=await import('../src/loss.js');}catch{}assert.ok(loss,'terminal presentation model must exist');

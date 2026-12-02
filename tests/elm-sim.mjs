@@ -18,7 +18,8 @@ import {compiledElm} from './sim-harness.mjs';
 import {refreshChanged, refreshMirror} from '../src/world-mirror.js';
 import {markReplay} from '../src/replay-events.js';
 import {reportInvalidNumber} from '../src/invalid-numbers.js';
-import {PAGE_FIELDS, restorePageFields} from '../src/page-fields.js';
+import {PAGE_FIELDS} from '../src/page-patrol.js';
+import {validSavedCaptain} from '../src/captain.js';
 import {isDeepStrictEqual} from 'node:util';
 
 const OUTGOING_SLEEP = /(function _Platform_setupOutgoingPort\(name\)\s*\{[\s\S]*?var init = )_Process_sleep\(0\);/;
@@ -132,16 +133,16 @@ export const endPatrolEarly = s => act(s, {kind: 'endPatrolEarly'});
 // The save is the world as JSON, as the page writes it.
 export const save = s => JSON.stringify(s);
 
-// Restores a save as the page's adapter does: the page checks and keeps its
-// own fields, and the simulation restores the rest.
+// Restores a save with the same Elm archive and patrol decoders as the worker.
 export function restore(raw) {
   let saved;
   try { saved = JSON.parse(raw); } catch { return null; }
-  if (!saved || typeof saved !== 'object' || Array.isArray(saved) || !restorePageFields(saved)) return null;
-  const page = {};
-  for (const k of PAGE_FIELDS) if (saved[k] !== undefined) page[k] = saved[k];
+  if (!isRecord(saved) || !validSavedCaptain(saved.captain)) return null;
+  const {photoArchive, photoSequence, captain} = saved;
+  const archive = call('photoArchive.restore', defined({photoArchive, photoSequence}));
+  if (!archive) return null;
   const world = call('patrolRestore.restore', sent(saved));
-  return world ? refreshReadings(Object.assign(world, page)) : null;
+  return world ? refreshReadings(Object.assign(world, archive, captain === undefined ? {} : {captain})) : null;
 }
 
 // Functions the page's actions do not cover, which tests call directly.

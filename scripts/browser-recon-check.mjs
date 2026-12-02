@@ -3,7 +3,8 @@
 // (a real click), requesting the task and its first stage; then the photos
 // view with none, a periscope photograph, the gallery card it makes, the
 // photograph opened (its title, details and image) and closed. Prints each
-// reading and exits nonzero on the first that is wrong or if the console was
+// reading and checks the photograph again after reloading and continuing the
+// patrol. Exits nonzero on the first wrong reading or if the console was
 // not quiet. Each reading after an action waits for the page's answer; the
 // patrol has a fixed seed, so it is the same every run.
 //   node scripts/browser-recon-check.mjs CDP_URL SITE_URL [QUERY]
@@ -75,6 +76,15 @@ await click(`[data-photo="${card.photo}"]`);
 show('photograph opened', await eventually(photos, p => assert.deepEqual([p.dialog, p.title, p.details, p.full], [true, card.caption, card.meta, 'data:image/'])));
 await click('#close-photo');
 show('photograph closed', await eventually(photos, p => assert.equal(p.dialog, false)));
+
+await page.load(url);
+await page.until(`document.getElementById('briefing').open && !document.getElementById('resume').classList.contains('hidden')`);
+await click('#resume');
+await page.until(`!document.getElementById('briefing').open`);
+await click('[data-view="photos"]');
+show('photograph after reload', await eventually(photos, p => {
+  assert.deepEqual([p.gallery, p.empty, p.cards], [true, false, [card]]);
+}));
 
 const said = heardSince(page.heard);
 console.log('console:', said);

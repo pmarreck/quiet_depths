@@ -4401,3 +4401,26 @@ its buttons. The page applies the choice only to the camera and patrol
 that requested it. The ticker also preserves legacy clock values beyond
 signed 32-bit milliseconds. The previous Elm build displayed 22:57 for a
 saved clock whose torpedo ETA was 16:00.
+
+The Elm worker validates saved patrol photo archives before adopting the
+patrol. Whole-game imports use the same image decoder for the backup's
+separate photo library. IDs, duplicate detection, count and byte limits,
+legacy defaults, and opaque image metadata matched the previous compiled
+TypeScript across 3,212 cases for each archive. A raw command carrying an
+invalid archive was accepted by the previous Elm worker. Both current
+transports refuse it and keep the patrol that was already active. The
+TypeScript page-fields module and development shim are retired.
+
+The Elm worker also chooses which photographs to load from browser storage
+at startup, assigns their restored IDs, and trims the library to the existing
+byte budget. The browser maintains original exposure metadata and converts
+legacy captions using the storage format's JavaScript string rules. The new
+path matched 2,612 prior library restores. The browser check photographs a
+scene, reloads, continues the patrol, and checks the same image and caption.
+
+Elm validates new scope, ROV, and satellite exposures and assigns the next
+archive ID and the number of older images to remove. The browser freezes
+canvas pixels at the shutter, applies the archive decision in capture order,
+and waits for earlier captures before saving, exporting, or switching patrols.
+Existing image strings stay on the page during insertion. The insertion
+results and the saved records match 2,818 cases from the preceding build.

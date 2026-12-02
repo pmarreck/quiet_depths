@@ -12,7 +12,7 @@ type Patrol={status:string;mission:string;patrol:{seed:number};captain?:string};
 // The simulation's restore, which answers asynchronously.
 type Decoder=(raw:string)=>Promise<Patrol|null>;
 type SessionDecoder=(session:unknown)=>void|Promise<unknown>;
-export type TransferValidationStage='patrol'|'state'|'entry'|'setup'|'backup'|'slot';
+export type TransferValidationStage='patrol'|'state'|'entry'|'setup'|'backup'|'slot'|'photos';
 export type TransferValidator=(stage:TransferValidationStage,value:unknown)=>Promise<string|null>|string|null;
 export interface PortablePatrol {patrol:Patrol;station:unknown;image:string;label:string}
 export interface SlotFile extends PortablePatrol {id:number}
@@ -52,11 +52,11 @@ export function replaceStorage(storage:Storage,entries:Record<string,Json>){
   for(const k of existing)storage.removeItem(k);
   for(const k of keys)storage.setItem(k,JSON.stringify(entries[k]));
 }
-async function checkStorage(entries:Record<string,unknown>,restore:Decoder,photo:(p:unknown)=>boolean){
+async function checkStorage(entries:Record<string,unknown>,restore:Decoder,validate:TransferValidator){
   for(const [k,v] of Object.entries(entries)){
     if(!owned(k))bad('storage key');
     if(k==='quiet-depths-v1'&&(await restore(JSON.stringify(v)))?.status!=='patrol')bad('autosave');
-    if(k==='quiet-depths-photos-v1'&&(!Array.isArray(v)||v.length>24||!v.every(photo)))bad('photo archive');
+    if(k==='quiet-depths-photos-v1')await accept(validate,'photos',v);
     if(k.startsWith(outcomePrefix)&&(!/^[0-9a-f]{32}$/.test(k.slice(outcomePrefix.length))||!validOutcome(v)))bad('captain record');
     if(k.startsWith('quiet-depths-service-record-v1:')&&(!object(v)||!safeCount(v.ships)||!safeCount(v.submarines)))bad('service record');
     if(k===captainPreference&&(typeof v!=='string'||v!==captainName(v)))bad('captain name');
@@ -66,7 +66,7 @@ async function checkStorage(entries:Record<string,unknown>,restore:Decoder,photo
     if(k==='quiet-depths-radio-history-v1'&&(!Array.isArray(v)||v.length>2||!v.every(n=>Number.isInteger(n)&&n>=1&&n<=8)))bad('radio history');
   }
 }
-export async function decodeFile(text:string,kind:'patrol'|'state',restore:Decoder,checkStation:SessionDecoder,photo:(p:unknown)=>boolean,validate:TransferValidator){
+export async function decodeFile(text:string,kind:'patrol'|'state',restore:Decoder,checkStation:SessionDecoder,validate:TransferValidator){
   const v:unknown=JSON.parse(text);
   await accept(validate,kind,v);
   if(kind==='patrol')return readPatrol(v,restore,checkStation,true,validate);
@@ -74,7 +74,7 @@ export async function decodeFile(text:string,kind:'patrol'|'state',restore:Decod
   await accept(validate,'setup',backup.setup);
   if(captainName(backup.setup.defaultCaptain)!==backup.setup.defaultCaptain)return bad('mission setup');
   await accept(validate,'backup',backup);
-  await checkStorage(backup.localStorage,restore,photo);
+  await checkStorage(backup.localStorage,restore,validate);
   const ids=new Set<number>(),slots=[];
   for(const row of backup.slots){
     await accept(validate,'slot',row);

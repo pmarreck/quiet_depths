@@ -1,4 +1,4 @@
-import type {PagePatrol} from './page-patrol.ts';
+import {PAGE_FIELDS, type PagePatrol} from './page-patrol.ts';
 // Runs the patrol simulation in the Elm worker (elm/SimWorker.elm) while the
 // page keeps reading and writing its patrol object as it did with the
 // TypeScript simulation. The worker holds the world. Each command sends the
@@ -27,10 +27,11 @@ import {rememberReadings, type WorkerReadings} from './worker-readings.ts';
 import {refreshMirror, refreshChanged} from './world-mirror.ts';
 import {markReplay, type ReplayEvent} from './replay-events.ts';
 import {reportInvalidNumber, type InvalidNumber} from './invalid-numbers.ts';
-import {PAGE_FIELDS, restorePageFields} from './page-fields.ts';
+import {validSavedCaptain} from './captain.ts';
 import type {Instrument, Profile} from './sonar-transmitters.ts';
 import type {World} from './patrol-world.ts';
 import type {CallReports} from './play-recording.ts';
+import type {InsertionPlan, LibraryPlan, PhotoInsertion} from './photos.ts';
 
 type Fields = Record<string, unknown>;
 type Announced = {replay: {time: number; event: ReplayEvent}[]; invalid: InvalidNumber[]};
@@ -40,7 +41,7 @@ export interface Changes {set: Fields; unset: string[]; whole: boolean}
 type Sent = {world?: Fields | null; changes?: Changes; readings?: WorkerReadings};
 type Snapshot = {changes: Changes; readings: WorkerReadings | undefined};
 const snapshotOf = (r: Sent): Snapshot => ({changes: changesOf(r)!, readings: r.readings});
-export type Reply = Partial<Announced> & Sent & {error?: string; ticks?: (Announced & Sent)[]; result?: unknown; boat?: string[]; gun?: string[]; drone?: string[]};
+export type Reply = Partial<Announced> & Sent & {error?: string; ticks?: (Announced & Sent)[]; result?: unknown; boat?: string[]; gun?: string[]; drone?: string[]; archive?: Pick<PagePatrol, 'photoArchive' | 'photoSequence'>};
 const changesOf = (r: Sent): Changes | null => r.changes ?? (r.world ? {set: r.world, unset: [], whole: true} : null);
 const worldOf = (r: Sent): Fields | null => r.world ?? r.changes?.set ?? null;
 
@@ -68,6 +69,8 @@ export interface FrameInput {
 export interface ElmSimulation {
   create(mission: string, seed: number, options?: Fields): Promise<PagePatrol>;
   restore(raw: string | null): Promise<PagePatrol | null>;
+  photoLibrary(photos: unknown): Promise<LibraryPlan>;
+  photoInsertion(exposure: PhotoInsertion): Promise<InsertionPlan | null>;
   step(s: World, dt: number, input?: FrameInput): Promise<void>;
   act(s: World, action: Action): Promise<unknown>;
 }
@@ -272,14 +275,16 @@ function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: strin
       if (raw === null) return null;
       let saved: unknown;
       try { saved = JSON.parse(raw); } catch { return null; }
-      if (!isRecord(saved) || !restorePageFields(saved)) return null;
-      const page = pick(saved, PAGE_FIELDS.filter(k => saved[k] !== undefined)), rest = {...saved};
-      for (const k of PAGE_FIELDS) delete rest[k];
-      const reply = await exchange({kind: 'restore', save: rest}), world = worldOf(reply);
-      if (!world) return null;
+      if (!isRecord(saved) || !validSavedCaptain(saved.captain)) return null;
+      const {photoArchive, photoSequence, captain, ...save} = saved;
+      const archive = pick({photoArchive, photoSequence}, ['photoArchive', 'photoSequence']);
+      const reply = await exchange({kind: 'restore', save, archive}), world = worldOf(reply);
+      if (!world || !reply.archive) return null;
       rememberReadings(world, reply.readings);
-      return adopt(Object.assign(world, page) as unknown as PagePatrol);
+      return adopt(Object.assign(world, reply.archive, captain === undefined ? {} : {captain}) as unknown as PagePatrol);
     }),
+    photoLibrary: photos => jobs(async exchange => (await exchange({kind: 'photoLibrary', photos})).result as LibraryPlan),
+    photoInsertion: exposure => jobs(async exchange => (await exchange({kind: 'photoInsertion', exposure})).result as InsertionPlan | null),
     step: (s, dt, input = {}) => call(s, async (exchange, t, own) => {
       const {afterTick, beforeTicks, ...frame} = input;
       await holding(s, exchange);

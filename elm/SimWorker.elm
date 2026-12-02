@@ -6,8 +6,10 @@ takes first, and each reply carries the world in the save's shape for the
 page to mirror, with what the command announced. Commands:
 
   - `create`: a new patrol for a mission, seed and options.
-  - `restore`: a saved patrol (without the page's photo archive and captain),
-    or `world: null` when the save is refused.
+  - `restore`: a saved patrol and its separate photo archive, or `world: null`
+    when the save is refused.
+  - `photoLibrary`: which stored photographs fit in the local library.
+  - `photoInsertion`: whether a new exposure is stored and what it replaces.
   - `load`: a patrol this worker sent earlier, held again in place of the
     current one, when the page goes back to it.
   - `step`: a frame of play, answered tick by tick.
@@ -18,6 +20,7 @@ page to mirror, with what the command announced. Commands:
 
 import Json.Decode as D
 import Json.Encode as E
+import PhotoArchive
 import Sim.PageReadings as PageReadings
 import Sim.Patrol as Patrol
 import Sim.PatrolCommand as PatrolCommand
@@ -88,16 +91,17 @@ command model =
                             (D.oneOf [ D.field "options" options, D.succeed { timeOfDay = Nothing, weather = Nothing, changing = Nothing, difficulty = E.null } ])
 
                     "restore" ->
-                        D.field "save" D.value
-                            |> D.map
-                                (\saved ->
-                                    case PatrolRestore.restore saved of
-                                        Just s ->
-                                            ( Just s, E.object (( "world", WorldEncoder.encodeWorld s ) :: PageReadings.fields s) )
+                        D.map2 (restore model)
+                            (D.field "save" D.value)
+                            (optional "archive" D.value)
 
-                                        Nothing ->
-                                            ( model, E.object [ ( "world", E.null ) ] )
-                                )
+                    "photoLibrary" ->
+                        D.field "photos" D.value
+                            |> D.map (\photos -> ( model, E.object [ ( "result", PhotoArchive.libraryPlan photos ) ] ))
+
+                    "photoInsertion" ->
+                        D.field "exposure" D.value
+                            |> D.map (\exposure -> ( model, E.object [ ( "result", PhotoArchive.insertion exposure ) ] ))
 
                     "load" ->
                         D.field "world" WorldDecoder.decoder |> D.map (\s -> ( Just s, E.object (( "world", WorldEncoder.encodeWorld s ) :: PageReadings.fields s) ))
@@ -142,6 +146,16 @@ command model =
                     _ ->
                         D.fail ("no such command: " ++ kind)
             )
+
+
+restore : Maybe World -> D.Value -> Maybe D.Value -> ( Maybe World, E.Value )
+restore model saved archive =
+    case archive |> Maybe.withDefault (E.object []) |> PhotoArchive.restore |> Maybe.andThen (\photos -> Maybe.map (Tuple.pair photos) (PatrolRestore.restore saved)) of
+        Just ( photos, s ) ->
+            ( Just s, E.object (( "world", WorldEncoder.encodeWorld s ) :: ( "archive", photos ) :: PageReadings.fields s) )
+
+        Nothing ->
+            ( model, E.object [ ( "world", E.null ) ] )
 
 
 options : D.Decoder PatrolCreate.Options

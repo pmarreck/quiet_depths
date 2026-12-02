@@ -1,11 +1,15 @@
 // Photos holds real scene exposures and recon plates within a storage budget.
 import type {PhotoGallery_Photo} from './elm-ports.ts';
 
-export const PHOTO_LIMIT = 24, PHOTO_BUDGET = 1400000;
-const sources = new Set(['scope', 'drone', 'satellite']);
-
 export interface Photo {id?: number | string; source: string; takenAt: number; image: string; caption?: unknown; [key: string]: unknown}
 type Archive = {photoArchive?: unknown; photoSequence?: number};
+export interface LibraryPlan {entries: {index: number; id: number}[]; discarded: number}
+export interface PhotoInsertion {
+  photo: unknown;
+  sequence: number;
+  existing: {id: number; length: number}[];
+}
+export interface InsertionPlan {id: number; next: number; discarded: number}
 
 function photoNumber(value: unknown): number | null {
   const number = Number(value);
@@ -27,36 +31,47 @@ export function photoInput(p: Photo): PhotoGallery_Photo {
   };
 }
 
-export function validPhoto(p: unknown): p is Photo {
-  if (!p || typeof p !== 'object') return false;
-  const photo = p as Record<string, unknown>;
-  return sources.has(photo.source as string) && Number.isFinite(photo.takenAt) && (photo.takenAt as number) >= 0 &&
-    typeof photo.image === 'string' && photo.image.length < 300000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo.image);
-}
-
 export function photoArchive(s: Archive): Photo[] {
   if (!Array.isArray(s.photoArchive)) s.photoArchive = [];
   return s.photoArchive as Photo[];
 }
 
-export function recordExposure(s: Archive, metadata: Record<string, unknown>, capture: () => string | null | undefined) {
-  const image = capture();
-  return image ? recordPhoto(s, {...metadata, image}) : null;
+function savedExposure(photo: Photo, id: number): Photo {
+  return JSON.parse(JSON.stringify({...photo, id, caption: String(photo.caption || 'Photograph').slice(0, 200)})) as Photo;
 }
 
-export function recordPhoto(s: Archive, photo: unknown): Photo | null {
-  if (!validPhoto(photo)) return null;
-  const archive = photoArchive(s);
-  s.photoSequence = Math.max(1, s.photoSequence || 1, ...archive.map(p => (Number(p.id) || 0) + 1));
-  const p = JSON.parse(JSON.stringify({...photo, id: s.photoSequence++, caption: String(photo.caption || 'Photograph').slice(0, 200)})) as Photo;
-  archive.push(p);
-  while (archive.length > PHOTO_LIMIT || archive.reduce((n, v) => n + v.image.length, 0) > PHOTO_BUDGET) archive.shift();
-  return p;
+export function photoArchiveWriter(readPlan: (input: PhotoInsertion) => Promise<InsertionPlan | null>) {
+  let tail: Promise<void> = Promise.resolve();
+
+  function record(s: Archive, photo: unknown): Promise<Photo | null> {
+    const captured = structuredClone(photo);
+    const write = tail.then(async () => {
+      const archive = Array.isArray(s.photoArchive) ? s.photoArchive as Photo[] : [];
+      const existing = archive.map(p => ({id: Number(p.id) || 0, length: p.image.length}));
+      const plan = await readPlan({photo: captured, sequence: s.photoSequence || 1, existing});
+      if (plan === null) return null;
+
+      s.photoArchive = archive;
+      s.photoSequence = plan.next;
+      const saved = savedExposure(captured as Photo, plan.id);
+      archive.splice(0, plan.discarded);
+      archive.push(saved);
+      return saved;
+    });
+    tail = write.then(() => undefined, () => undefined);
+    return write;
+  }
+
+  async function expose(s: Archive, metadata: Record<string, unknown>, capture: () => string | null | undefined) {
+    const image = capture();
+    return image ? record(s, {...metadata, image}) : null;
+  }
+
+  return {record, expose, settled: () => tail};
 }
 
-export function restorePhotos(raw: unknown): Photo[] {
+export async function restorePhotoLibrary(raw: unknown, readPlan: (photos: unknown) => Promise<LibraryPlan>): Promise<Photo[]> {
   if (!Array.isArray(raw)) return [];
-  const state: Archive = {photoArchive: [], photoSequence: 1};
-  for (const p of raw.slice(-PHOTO_LIMIT)) if (validPhoto(p)) recordPhoto(state, p);
-  return state.photoArchive as Photo[];
+  const {entries, discarded} = await readPlan(raw);
+  return entries.map(({index, id}) => savedExposure(raw[index], id)).slice(discarded);
 }

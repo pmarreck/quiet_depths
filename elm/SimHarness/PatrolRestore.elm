@@ -6,6 +6,7 @@ resumed and written back as a save, or null when refused.
 
 import Json.Decode as D
 import Json.Encode as E
+import PhotoArchive
 import Sim.PatrolRestore as PatrolRestore
 import Sim.SavedNumbers as SavedNumbers
 import Sim.WorldEncoder as WorldEncoder
@@ -22,6 +23,15 @@ function name =
 
         "patrolRestore.validNumbers" ->
             Just (D.map (SavedNumbers.valid >> E.bool) (arg 0 D.value))
+
+        "photoArchive.restore" ->
+            Just (D.map (PhotoArchive.restore >> Maybe.withDefault E.null) (arg 0 D.value))
+
+        "photoArchive.libraryPlan" ->
+            Just (D.map PhotoArchive.libraryPlan (arg 0 D.value))
+
+        "photoArchive.insertion" ->
+            Just (D.map PhotoArchive.insertion (arg 0 D.value))
 
         _ ->
             Nothing
