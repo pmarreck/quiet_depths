@@ -1,4 +1,4 @@
-module Sim.PatrolCreate exposing (Options, Soundings, createGame, getSoundings, updateWatchWarnings)
+module Sim.PatrolCreate exposing (Options, createGame, updateWatchWarnings)
 
 {-| A new patrol: the boat fresh from port with the starting cast, the
 mission's seeded layout, a long patrol's search area, and the watch's first
@@ -9,6 +9,7 @@ import Dict
 import Json.Decode as D
 import PatrolMission exposing (Mission(..))
 import Sim.AirSupport exposing (Sortie(..))
+import Sim.BoatSensors as BoatSensors
 import Sim.Coast as Coast exposing (Coastline)
 import Sim.Cooldown as Cooldown
 import Sim.Difficulty as Difficulty
@@ -39,32 +40,6 @@ type alias Options =
     { timeOfDay : Maybe String, weather : Maybe String, changing : Maybe Bool, difficulty : D.Value }
 
 
-{-| The water under a hull: its depth, the hull's reference depth, and what
-lies below the keel.
--}
-type alias Soundings =
-    { waterDepth : Float, referenceDepth : Float, belowKeel : Float, keelOffset : Float }
-
-
-{-| Soundings under the boat (her keel lower as she pitches), or under the drone.
--}
-getSoundings : Bool -> { s | x : Float, y : Float, depth : Float, pitch : Float, chart : Maybe Coastline, drone : { d | x : Float, y : Float, depth : Float } } -> Soundings
-getSoundings drone s =
-    let
-        ( at, keelOffset ) =
-            if drone then
-                ( { x = s.drone.x, y = s.drone.y, depth = s.drone.depth }, 0.7 )
-
-            else
-                ( { x = s.x, y = s.y, depth = s.depth }, 5 + 27.5 * M.abs (sin s.pitch) )
-
-        waterDepth : Float
-        waterDepth =
-            Coast.chartDepth s.chart at.x at.y
-    in
-    { waterDepth = waterDepth, referenceDepth = at.depth, belowKeel = waterDepth - at.depth - keelOffset, keelOffset = keelOffset }
-
-
 level : Battery -> Int
 level battery =
     case battery of
@@ -90,7 +65,7 @@ updateWatchWarnings s =
 
         current : Warnings
         current =
-            WatchWarnings.warnings (getSoundings False s).belowKeel s.battery previous
+            WatchWarnings.warnings (BoatSensors.patrolSoundings False s).belowKeel s.battery previous
 
         wasBottom : Bool
         wasBottom =

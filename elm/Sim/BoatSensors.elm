@@ -1,12 +1,14 @@
-module Sim.BoatSensors exposing (Soundings, boatSurfacePose, scopePosition, scopeWashed, soundings)
+module Sim.BoatSensors exposing (Soundings, boatSurfacePose, patrolSoundings, scopePosition, scopeWashed, soundings)
 
 {-| What the boat's instruments register at sea: how the hull rides the
 waves, where the periscope's eye is and whether a wave washes over it, and
 the echo sounder's readings.
 -}
 
+import Sim.Coast as Coast exposing (Coastline)
 import Sim.Environment exposing (Environment)
 import Sim.HullDesign exposing (design)
+import Sim.Math as Math
 import Sim.Periscope exposing (Scope, scopeEyeHeight)
 import Sim.SurfaceMotion exposing (Point, Pose, Sea, boatPoint, surfaceHeight, surfaceMotion)
 
@@ -44,3 +46,14 @@ type alias Soundings =
 soundings : Float -> Float -> Float -> Soundings
 soundings waterDepth referenceDepth keelOffset =
     { waterDepth = waterDepth, referenceDepth = referenceDepth, belowKeel = waterDepth - referenceDepth - keelOffset, keelOffset = keelOffset }
+
+
+{-| Soundings below the hull as it pitches, or below the drone.
+-}
+patrolSoundings : Bool -> { s | x : Float, y : Float, depth : Float, pitch : Float, chart : Maybe Coastline, drone : { d | x : Float, y : Float, depth : Float } } -> Soundings
+patrolSoundings drone patrol =
+    if drone then
+        soundings (Coast.chartDepth patrol.chart patrol.drone.x patrol.drone.y) patrol.drone.depth 0.7
+
+    else
+        soundings (Coast.chartDepth patrol.chart patrol.x patrol.y) patrol.depth (5 + 27.5 * Math.abs (sin patrol.pitch))

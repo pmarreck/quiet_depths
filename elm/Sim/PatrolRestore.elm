@@ -9,6 +9,7 @@ import Dict
 import Json.Decode as D
 import Json.Encode as E
 import PatrolMission exposing (Mission(..))
+import Sim.BoatSensors as BoatSensors
 import Sim.Carrier as Carrier
 import Sim.Combat as Combat
 import Sim.ConvoySaves as ConvoySaves
@@ -16,7 +17,6 @@ import Sim.FleetActionSaves as FleetActionSaves
 import Sim.Math as M
 import Sim.MessWatch as MessWatch
 import Sim.MissionObjective as MissionObjective
-import Sim.PatrolCreate as PatrolCreate
 import Sim.PatrolPhase exposing (Phase(..))
 import Sim.PatrolSearch as PatrolSearch
 import Sim.RestoreChecks as RestoreChecks
@@ -251,7 +251,7 @@ resume legacyCrewWatch f =
                         s
 
                     Nothing ->
-                        { s | watchWarnings = Just (WatchWarnings.warnings (PatrolCreate.getSoundings False s).belowKeel s.battery Nothing) }
+                        { s | watchWarnings = Just (WatchWarnings.warnings (BoatSensors.patrolSoundings False s).belowKeel s.battery Nothing) }
             )
         |> Maybe.andThen
             (\s ->

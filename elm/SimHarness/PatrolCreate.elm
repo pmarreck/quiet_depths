@@ -6,6 +6,7 @@ and the briefing's choices, as a save writes it.
 
 import Json.Decode as D
 import Json.Encode as E
+import Sim.BoatSensors as BoatSensors
 import Sim.PatrolCreate as PatrolCreate
 import SimHarness.Codec exposing (arg)
 import SimHarness.Fleet exposing (optional)
@@ -34,7 +35,7 @@ function name =
             Just
                 (D.map2
                     (\s drone ->
-                        PatrolCreate.getSoundings drone s
+                        BoatSensors.patrolSoundings drone s
                             |> (\v -> E.object [ ( "waterDepth", E.float v.waterDepth ), ( "referenceDepth", E.float v.referenceDepth ), ( "belowKeel", E.float v.belowKeel ), ( "keelOffset", E.float v.keelOffset ) ])
                     )
                     (arg 0 Patrol.decoder)

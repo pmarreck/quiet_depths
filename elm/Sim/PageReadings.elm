@@ -87,9 +87,28 @@ encode s =
         , ( "operation", operation s )
         , ( "objective", PageObjective.encode s )
         , ( "pressure", E.object [ ( "depthLimit", E.float (Pressure.depthLimit s) ), ( "level", E.int (Pressure.pressureLevel s) ) ] )
+        , ( "soundings", soundings s )
         , ( "recon", recon environment s )
         , ( "lamp", LampReadings.encode environment s )
         , ( "optics", E.object [ ( "scopeWashed", E.bool (BoatSensors.scopeWashed s environment) ) ] )
+        ]
+
+
+soundings : World -> E.Value
+soundings s =
+    let
+        encodeSounding : BoatSensors.Soundings -> E.Value
+        encodeSounding reading =
+            E.object
+                [ ( "waterDepth", E.float reading.waterDepth )
+                , ( "referenceDepth", E.float reading.referenceDepth )
+                , ( "belowKeel", E.float reading.belowKeel )
+                , ( "keelOffset", E.float reading.keelOffset )
+                ]
+    in
+    E.object
+        [ ( "boat", encodeSounding (BoatSensors.patrolSoundings False s) )
+        , ( "drone", encodeSounding (BoatSensors.patrolSoundings True s) )
         ]
 
 

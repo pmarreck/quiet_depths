@@ -13,7 +13,6 @@ import {propulsion,throttlePercent} from './power-plant.ts';
 import {DRONE_PARTS,SYSTEM_KEYS,SYSTEM_NAMES,equipmentOutput} from './equipment.ts';
 import {lensFilter} from './instrument-damage.ts';
 import {bearing,distance,separation} from './mechanics.ts';
-import {getSoundings} from './soundings-reading.ts';
 import {environmentAt,scopeWashed} from './environment.ts';
 import {stationLamp} from './convoy-watch.ts';
 import {copyPercent} from './signal-lamp.ts';
@@ -24,7 +23,7 @@ import {firingBearing} from './combat.ts';
 import {noticeInput,SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoInput} from './photos.ts';
 import {contactPanelInput} from './contact-readings.ts';
-import {depthLimit,electricalStatus,objectiveState,pressureLevel,readingsOf} from './worker-readings.ts';
+import {depthLimit,electricalStatus,getSoundings,objectiveState,pressureLevel,readingsOf} from './worker-readings.ts';
 type PanelWorld=PagePatrol;
 type View<N extends keyof ElmRegistry>=ReturnType<ElmRegistry[N]['init']>;
 type Command={enabled():boolean};
@@ -98,7 +97,7 @@ function updatePatrolLog(events:World['events']){
 function updateUI(){
  if(!page.patrolStarted||page.replay)return;
  const s=page.state,env=environmentAt(s),extract=s.phase==='extract',objective=objectiveState(s);
- const {plantDisplay,viewMessages,watch,equipment,drone:droneFacts,tubes,combat,alert}=readingsOf(s);
+ const {plantDisplay,viewMessages,watch,equipment,drone:droneFacts,tubes,combat,alert,soundings}=readingsOf(s);
  const power=electricalStatus(s),blackout=power.blackout;
  document.body.classList.toggle('blackout',blackout);
  $('emergency-controls').hidden=!blackout||s.status!=='patrol';
@@ -173,7 +172,7 @@ function updateUI(){
  $('viewport').dataset.weather=env.weatherId;$('viewport').dataset.dayPhase=env.phase;$('viewport').dataset.lightningActive=String(env.flash>.1);$('viewport').dataset.simSeconds=s.time.toFixed(2);
  $('viewport').dataset.lastLightning=String(s.lightning.at(-1)?.id||'');$('viewport').dataset.heardThunder=String(s.acoustics.filter(a=>a.type==='thunder'&&a.heard).length);
  $('viewport').dataset.visibleBolt=String(!!page.scene?.boltVisible);
- const droneSounding=page.view==='drone'&&['remote','return'].includes(s.drone.mode),seabed=getSoundings(s,droneSounding);
+ const droneSounding=page.view==='drone'&&['remote','return'].includes(s.drone.mode),seabed=droneSounding?soundings.drone:soundings.boat;
  page.soundingsStrip.ports.soundingsReading.send({drone:droneSounding,belowKeel:seabed.belowKeel,waterDepth:seabed.waterDepth,wind:env.wind});
  page.pingView.ports.pingReading.send({cooldown:s.pingCooldown,key:page.shortcuts.label('KeyG'),enabled:canIssue(s,page.context())&&page.pingCommand.enabled()});
  page.contactsPanel.ports.contactsReading.send(contactPanelInput(s,page.selected,page.contactsHandled));
@@ -194,7 +193,7 @@ function updateUI(){
  page.resourcePanel.ports.resourceReading.send({battery:Number(s.battery),oxygen:Number(s.oxygen),fuel:Number(s.fuel),
   batteryBank:Number(s.systems.batteryBank),fuelTank:Number(s.systems.fuelTank)});
  page.footerStatus.ports.footerReading.send({show:!!s.difficulty.showSuspicion,alert:Number(s.alert),suspicion:watch.suspicion,noise:Number(s.noise),
-  belowKeel:getSoundings(s).belowKeel});
+  belowKeel:soundings.boat.belowKeel});
  $('damage-flash').style.opacity=s.shock?String(s.shock*.2):'0';$('cracks').classList.toggle('hidden',!(drone?active&&s.drone.camera<65:page.view==='scope'&&active&&s.systems.periscope<=45));
  const viewContext={view:page.view,active,chartZoom:page.chart.zoom,archived:photoArchive(s).length};
  const message=active&&(page.view==='scope'||tower)?stationLamp(s):null;

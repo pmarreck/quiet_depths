@@ -15,6 +15,7 @@ const reportDetail = record({title: str, body: str, medal: nullable(str), stamp:
 const notice = record({id: str, text: str, critical: optional(bool)});
 const prompt = record({ask: bool, armed: bool});
 const stationMessage = record({headline: str, detail: str, mastHint: bool, touchHint: str});
+const sounding = record({waterDepth: num, referenceDepth: num, belowKeel: num, keelOffset: num});
 export const workerReadingsShape = record({contactDisplay: record({affiliations: list(record({id: str, label: affiliationLabel})), chart: record({observed: list(str), exact: list(record({contact: exactContact, affiliation: affiliationLabel}))})}), report: record({victory: str, kills: record({ships: num, submarines: num}), afloat: record({friendly: num, hostile: num}), details: nullable(reportDetail)}), notices: record({hazards: list(notice), damage: list(notice), detectionPercent: nullable(num), fleet: nullable(notice), hail: bool, telegram: nullable(notice), air: nullable(notice), reports: list(notice)}), transmission: record({off: str, scribbler: str, painter: str, both: str}), audio: record({hushed: bool, restClear: bool, period: nullable(oneOf('sleep', 'breakfast', 'coffee', 'meal', 'music', 'lights-out'))}), crew: record({onAlert: bool, offDutyAlert: bool}), watch: record({suspicion: oneOf('Under pursuit', 'Searching', 'Suspicious', 'No suspicion'), threats: list(watchTrack)}), equipment: record({outputs: record({sonar: num, tubes: num, periscope: num, deckgun: num}), hullLabel: str, systemLabels: labelsFor(SYSTEM_KEYS), droneLabels: labelsFor(DRONE_PARTS), optics: record({scope: optic, drone: optic})}), alert: record({seriousRepairs: bool}), plantDisplay: record({status: str, availableSpeed: num}), plant: record({generator: num, battery: num,
   propulsion: record({generator: num, drive: num, ahead: num, astern: num, chargeRate: num, assistDrain: num}),
   routing: oneOf('', 'CHARGING', 'BATTERY FULL', 'BATTERY OFFLINE', 'CHARGE OFF', 'ASSIST UNAVAILABLE', 'BATTERY ASSIST ACTIVE', 'BATTERY ASSIST READY'),
@@ -29,7 +30,8 @@ export const workerReadingsShape = record({contactDisplay: record({affiliations:
   approach: nullable(record({x: num, y: num, depth: num, radius: num})),
   conditions: nullable(record({range: num, depth: num, onStation: bool, holding: bool})),
   criteria: record({closestRange: num, farthestRange: num, depthTolerance: num, fastestKnots: num, transferSeconds: num}),
-}), objective: nullable(record({label: str, text: str, progress: str, advice: str})), pressure: record({depthLimit: num, level: num}), recon: record({
+}), objective: nullable(record({label: str, text: str, progress: str, advice: str})), pressure: record({depthLimit: num, level: num}),
+soundings: record({boat: sounding, drone: sounding}), recon: record({
   footprint: num, panel: record({phase: str, title: str, detail: str, progress: num,
     canRequest: bool, cooldownRemaining: num, linkLabel: str}),
 })});
@@ -72,6 +74,7 @@ export function patrolReport(world: {mission: string}, captain: string) {
 
 export const depthLimit = (world: object) => readingsOf(world).pressure.depthLimit;
 export const pressureLevel = (world: object) => readingsOf(world).pressure.level;
+export const getSoundings = (world: object, drone = false) => ({...readingsOf(world).soundings[drone ? 'drone' : 'boat']});
 export const torpedoTubes = (world: object) => ({...readingsOf(world).tubes});
 export const earlyEndOffered = (world: object) => readingsOf(world).extraction.offered;
 export const partialCredit = (world: object) => readingsOf(world).extraction.partialCredit;
