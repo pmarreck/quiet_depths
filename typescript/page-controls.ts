@@ -16,7 +16,7 @@ import type {PagePatrol} from './page-patrol.ts';
 import type {pageActions} from './page-actions.ts';
 import type {pagePointer} from './page-pointer.ts';
 import type {PointerChart} from './page-pointer.ts';
-import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_Setup,OrbitTools_FollowDecision,OrbitTools_Shot,SeedEntry_Parsed,StationNav_Change} from './elm-ports.ts';
+import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_Setup,OrbitTools_FocusRequest,OrbitTools_FollowDecision,OrbitTools_Shot,SeedEntry_Parsed,StationNav_Change,TorpedoCamera_Focus} from './elm-ports.ts';
 import type {Instrument,Profile} from './sonar-transmitters.ts';
 import type {Orbit} from './scene.ts';
 import type {TransferValidationStage} from './patrol-transfer.ts';
@@ -228,6 +228,9 @@ const orbitPorts=orbitViews[1].ports;
 const requestOrbitFollow=portRead<{digit:number;shots:OrbitTools_Shot[]},OrbitTools_FollowDecision>(
  (id,input)=>orbitPorts.chooseOrbitFollow.send({id,...input}),
  read=>orbitPorts.orbitFollowChosen.subscribe(decision=>read(decision.id,decision)));
+const requestOrbitFocus=portRead<Omit<OrbitTools_FocusRequest,'id'>,TorpedoCamera_Focus>(
+ (id,input)=>orbitPorts.trackOrbitFocus.send({id,...input}),
+ read=>orbitPorts.orbitFocusTracked.subscribe(({id,result})=>read(id,result)));
 for(const tools of orbitViews)tools.ports.orbitOrder.subscribe(({kind,digit})=>{
  if(kind==='toggle')page.changeOrbit();
  else if(kind==='pause')page.togglePause();
@@ -286,5 +289,5 @@ galleryView.ports.galleryOpen.subscribe(id=>{
  requestAnimationFrame(()=>{$('photo-dialog').showModal();page.updateUI();page.sound.update();});
 });
 photoView.ports.photoClose.subscribe(()=>$('photo-dialog').close());
-return {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,requestOrbitFollow,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis};
+return {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,requestOrbitFollow,requestOrbitFocus,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis};
 }

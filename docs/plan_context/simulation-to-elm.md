@@ -4424,3 +4424,10 @@ canvas pixels at the shutter, applies the archive decision in capture order,
 and waits for earlier captures before saving, exporting, or switching patrols.
 Existing image strings stay on the page during insertion. The insertion
 results and the saved records match 2,818 cases from the preceding build.
+
+Elm tracks the followed torpedo and keeps the camera on its last position
+for four patrol seconds after it disappears. All 3,600 tracking and hold
+results matched the preceding TypeScript. The animation loop samples only
+changed patrol times or targets and discards superseded camera replies. The
+browser's underwater hull pixel checks now take their camera focus from the
+live Elm port. The TypeScript `torpedo-cam.ts` module and shim are retired.

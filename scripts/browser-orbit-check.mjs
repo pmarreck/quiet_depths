@@ -91,8 +91,8 @@ show('V enters orbit', await eventually(orbit, o => assert.deepEqual([o.tools, o
 // player's boat. A vessel counts as visible only if it changes the WebGL
 // picture. The empty frame also controls for water, bubbles, and lighting.
 const rendering = await page.evaluate(`(async () => {
-  const [{OceanScene}, {elmSimulation, workerTransport}, {bottom}, {followFocus}] = await Promise.all([
-    import('./scene.js'), import('./elm-simulation.js'), import('./mechanics.js'), import('./torpedo-cam.js')
+  const [{OceanScene}, {elmSimulation, workerTransport}, {bottom}] = await Promise.all([
+    import('./scene.js'), import('./elm-simulation.js'), import('./mechanics.js')
   ]);
   const worker = new Worker('sim-worker.js');
   let scene;
@@ -103,7 +103,12 @@ const rendering = await page.evaluate(`(async () => {
       x:world.x+offset, y:world.y+offset, depth:22, id:1, owner:'player'
     })).find(p => [p.x, p.x+76].every(x => bottom(x,p.y,world.environment.chartSeed)>50));
     if (!shot) throw new Error('No deep water for the TorpedoCam fixture');
-    const {focus} = followFocus({follow:shot.id,last:null,lostAt:null},[shot],world.time);
+    const cameraTools = globalThis.Elm.OrbitTools.init({node:document.createElement('div'),flags:'tools'}).ports;
+    const {focus} = await new Promise(resolve => {
+      cameraTools.orbitFocusTracked.subscribe(({result}) => resolve(result));
+      cameraTools.trackOrbitFocus.send({id:1,track:{follow:shot.id,last:null,lostAt:null},shots:[shot],time:world.time});
+    });
+    if (!focus) throw new Error('TorpedoCam did not supply a tracking position');
     const camera = {focus, distance:76, yaw:Math.PI/2, pitch:-0.16};
     const vessel = world.ships.find(v => v.kind==='merchant');
     if (!vessel) throw new Error('The fixture needs a merchant ship');

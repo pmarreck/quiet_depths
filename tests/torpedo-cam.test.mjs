@@ -3,9 +3,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {difficultyControls,patrolDifficulty} from '../src/difficulty.js';
-import {HOLD_SECONDS,followFocus,torpedoCamActive} from '../src/torpedo-cam.js';
+import {loopFixture} from './page-loop-fixture.mjs';
 
 const shot=(id,owner,x=0)=>({id,owner,x,y:id*10,depth:3});
+const followFocus=(state,shots,time)=>call('torpedoCamera.focus',state,shots,time);
 
 test('TorpedoCam is an Orbit option, on by default, and only active with Orbit',()=>{
  const control=difficultyControls.find(c=>c.id==='torpedoCam');
@@ -13,9 +14,9 @@ test('TorpedoCam is an Orbit option, on by default, and only active with Orbit',
  assert.equal(control.requires,'orbitCamera');
  assert.equal(control.initial,true);
  assert.equal(patrolDifficulty({}).torpedoCam,true);
- assert.equal(torpedoCamActive({orbitCamera:true,torpedoCam:true}),true);
- assert.equal(torpedoCamActive({orbitCamera:false,torpedoCam:true}),false);
- assert.equal(torpedoCamActive({orbitCamera:true,torpedoCam:false}),false);
+ assert.equal(call('torpedoCamera.enabled',true,true),true);
+ assert.equal(call('torpedoCamera.enabled',false,true),false);
+ assert.equal(call('torpedoCamera.enabled',true,false),false);
  const s=createGame('recon',3,{difficulty:{torpedoCam:false}});
  assert.equal(restore(save(s)).difficulty.torpedoCam,false);
  const legacy=JSON.parse(save(createGame('recon',3)));delete legacy.difficulty.torpedoCam;
@@ -43,10 +44,26 @@ test('the camera follows a torpedo, holds on its last position briefly, then ret
  // The torpedo detonates or runs out. The camera stays on the spot to show what happened.
  step=followFocus(step.state,[],12);
  assert.deepEqual(step.focus,{x:74,y:70,depth:3});
- step=followFocus(step.state,[],12+HOLD_SECONDS-.25);
+ step=followFocus(step.state,[],15.75);
  assert.deepEqual(step.focus,{x:74,y:70,depth:3});
- step=followFocus(step.state,[],12+HOLD_SECONDS);
+ step=followFocus(step.state,[],16);
  assert.deepEqual(step,{state:idle,focus:null});
+});
+
+test('the camera samples only changed patrol readings and ignores a superseded target reply',async()=>{
+ const f=loopFixture();try{
+  const ready=[],camera={yaw:0,pitch:0,distance:18};
+  Object.assign(f.page,{view:'orbit',paused:true,orbit:camera,follow:{follow:7,last:null,lostAt:null},requestOrbitFocus:input=>new Promise(resolve=>ready.push(()=>resolve(followFocus(input.track,input.shots,input.time))))});
+  f.page.state.projectiles=[shot(7,'player',50),shot(8,'player',74)];
+  f.begin();f.frame(100);f.frame(200);assert.equal(ready.length,1);
+  f.page.follow={follow:8,last:null,lostAt:null};ready.shift()();await Promise.resolve();
+  assert.equal(f.page.follow.follow,8);assert.equal(camera.focus,undefined);
+  f.frame(300);ready.shift()();await Promise.resolve();assert.equal(camera.focus.x,74);
+  f.frame(400);assert.equal(ready.length,0);
+  f.page.state.time=.25;
+  f.page.state.projectiles[1].x=80;
+  f.frame(500);assert.equal(ready.length,1);ready.shift()();await Promise.resolve();assert.equal(camera.focus.x,80);
+ }finally{f.dispose();}
 });
 
 test('Orbit offers on-screen TorpedoCam buttons for touch screens',async()=>{

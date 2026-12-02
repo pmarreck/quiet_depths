@@ -9,7 +9,7 @@ import {step,fireDeckGun} from './simulation.ts';
 import {equipmentOutput} from './equipment.ts';
 import {instruments,type Instrument,type Profile} from './sonar-transmitters.ts';
 import {canIssue,applyHelmKeys,feedActive,wrapHeading,scopeBearing} from './controls.ts';
-import {followFocus,type FollowState} from './torpedo-cam.ts';
+import type {OrbitTools_FocusRequest,TorpedoCamera_Focus,TorpedoCamera_Track} from './elm-ports.ts';
 import {drawSonar,drawScope,drawGun,drawChart,drawHydrophones} from './page-canvas.ts';
 import {distance} from './mechanics.ts';
 import {electricalStatus} from './worker-readings.ts';
@@ -17,7 +17,8 @@ export interface FrameNodes {briefing:HTMLDialogElement;viewport:HTMLElement;wor
 export interface PageFrame {
  readonly state:World;readonly patrolStarted:boolean;readonly scene:OceanScene|null;readonly replay:ReplayPlayback|null;
  readonly paused:boolean;readonly rate:number;readonly view:string;readonly keys:Set<string>;readonly recorder:ReplayRecorder|null;
- follow:FollowState;readonly orbit:Orbit|null;readonly zoom:number;readonly instrument:string;lossSoundPlayed:boolean;readonly resultShown:boolean;
+ follow:TorpedoCamera_Track;readonly orbit:Orbit|null;readonly zoom:number;readonly instrument:string;lossSoundPlayed:boolean;readonly resultShown:boolean;
+ requestOrbitFocus(input:Omit<OrbitTools_FocusRequest,'id'>):Promise<TorpedoCamera_Focus>;
  readonly sound:Pick<SoundSystem,'update'|'loss'|'replayTailActive'>;readonly nodes:FrameNodes;
  context():NonNullable<Parameters<SoundSystem['update']>[1]>;setRate(rate:number):void;
  currentPaper(mode:Instrument,profile:Profile):Pick<ImagerPaper,'advance'>;
@@ -32,6 +33,22 @@ export function pageLoop(page:PageFrame){
  let last=performance.now(),lastUI=0,lastSave=0,frameRequest:number|null=null,renderClock=0,presentationSeconds=0;
  // One step stays in flight; intervening frame time joins the next step.
  let shaking=false,stepping=false,unsteppedTime=0,gunFiring=false,stepInFlight:Promise<void>|null=null,clockHeld=false;
+ let orbitSample:{camera:Orbit;patrol:World;time:number;track:TorpedoCamera_Track}|null=null,orbitReading=false;
+ function followOrbit(){
+  const camera=page.orbit,patrol=page.state,track=page.follow;
+  if(page.view!=='orbit'||!camera){orbitSample=null;return;}
+  camera.distance=Math.max(page.orbitMinimum(),camera.distance);
+  if(track.follow===null){delete camera.focus;orbitSample=null;return;}
+  const time=patrol.time;
+  if(orbitReading||orbitSample?.camera===camera&&orbitSample.patrol===patrol&&orbitSample.track===track&&orbitSample.time===time)return;
+  const reading={camera,patrol,time,track};orbitSample=reading;orbitReading=true;
+  void page.requestOrbitFocus({track,shots:patrol.projectiles,time}).then(result=>{
+   orbitReading=false;
+   if(orbitSample!==reading||page.view!=='orbit'||camera!==page.orbit||patrol!==page.state||track!==page.follow)return;
+   page.follow=result.state;reading.track=result.state;
+   if(result.focus)camera.focus=result.focus;else delete camera.focus;
+  },error=>{orbitReading=false;console.warn('Orbit camera focus unavailable',error);});
+ }
  function scheduleFrame(){if(page.patrolStarted&&frameRequest===null&&!$('briefing').open)frameRequest=requestAnimationFrame(frame);}
  $('briefing').addEventListener('close',()=>{last=performance.now();scheduleFrame();});
 function frame(now:number){
@@ -83,7 +100,7 @@ function frame(now:number){
   page.nodes.viewport.style.setProperty('--shock-y',Math.cos(renderClock*19)*page.state.shock*1.7+'px');
  }
  const r=page.nodes.viewport.getBoundingClientRect();
- if(page.view==='orbit'&&page.orbit){const next=followFocus(page.follow,page.state.projectiles,page.state.time);page.follow=next.state;if(next.focus)page.orbit.focus=next.focus;else delete page.orbit.focus;page.orbit.distance=Math.max(page.orbitMinimum(),page.orbit.distance);}
+ followOrbit();
  if(page.scene&&feedActive(page.state,page.view)){page.scene.resize(r.width,r.height);page.scene.render(page.state,page.view,page.zoom,renderClock,page.orbit,presentationSeconds);}
  const canvasView=page.canvasScene();if(page.view==='scope'&&feedActive(page.state,'scope'))drawScope($('scope-overlay'),canvasView);if(page.view==='gun'&&feedActive(page.state,'gun'))drawGun($('scope-overlay'));if(page.view==='sonar'){drawSonar($('tactical'),false,renderClock,canvasView);if(page.instrument==='bearings'&&!$('hydrophones').hidden)drawHydrophones($('hydrophone-trace'),renderClock,canvasView);}if(page.view==='chart')drawChart($('tactical'),canvasView);drawSonar($('mini-sonar'),true,renderClock,canvasView);page.captureEvidence();
  if(now-lastUI>100){page.updateUI();page.sound.update();lastUI=now;}if(now-lastSave>8000&&!ctx.modal&&!page.paused){page.persist();lastSave=now;}scheduleFrame();

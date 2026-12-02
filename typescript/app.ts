@@ -9,13 +9,12 @@ import type {Station} from './patrol-transfer.ts';
 import type {AudioStatus} from './audio.ts';
 import type {PointerChart} from './page-pointer.ts';
 import type {PanelPage} from './page-panels.ts';
-import type {MissionPicker_Setup,StatusLines_Reading} from './elm-ports.ts';
+import type {MissionPicker_Setup,StatusLines_Reading,TorpedoCamera_Track} from './elm-ports.ts';
 import type {Clip} from './instant-replay.ts';
 import {maybeElement} from './page-dom.ts';
 import type {World} from './patrol-world.ts';
 import type {PagePatrol} from './page-patrol.ts';
 import type {Orbit} from './scene.ts';
-import type {FollowState} from './torpedo-cam.ts';
 import type {Instrument,Profile} from './sonar-transmitters.ts';
 import type {Photo} from './photos.ts';
 type ViewInstrument=Instrument|'bearings';
@@ -33,8 +32,6 @@ import {wreckPlates} from './wreck-plates.js';
 import {dieselModes} from './power-plant.ts';
 import {bindBriefingNavigation} from './briefing-navigation.ts';
 import {ReplayRecorder,ReplayPlayback,replayLabels} from './instant-replay.ts';
-
-import {torpedoCamActive} from './torpedo-cam.ts';
 
 import {distance,clamp} from './mechanics.ts';
 import {MISSIONS} from './missions.ts';
@@ -107,7 +104,7 @@ function currentPaper(mode:ViewInstrument=instrument,profile?:Profile){
 const maximumSonarRange=SONAR_RANGES.at(-1);if(maximumSonarRange===undefined)throw new Error('Missing sonar ranges.');
 let sonarRange:number=maximumSonarRange;
 let orbit:Orbit|null=null,recorder:ReplayRecorder|null=null,replay:ReplayPlayback|null=null,returnFocus:HTMLElement|null=null,lossSoundPlayed=false,extractionArmed=true;
-const NO_FOLLOW:FollowState={follow:null,last:null,lostAt:null};
+const NO_FOLLOW:TorpedoCamera_Track={follow:null,last:null,lostAt:null};
 let follow=NO_FOLLOW;
 // The player's shortcut bindings and the drone's pitch inversion (typescript/page-keys.ts).
 const shortcuts=shortcutSettings(localStorage);
@@ -330,7 +327,7 @@ const {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,
  get orderAxis(){return orderAxis;},set orderAxis(value){orderAxis=value;}
 });
 
-const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,requestOrbitFollow,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis}=pageControls({
+const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,requestOrbitFollow,requestOrbitFocus,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis}=pageControls({
  openBriefing,
  openOrder,
  get timeHandled(){return timeHandled;},set timeHandled(value){timeHandled=value;},
@@ -523,7 +520,7 @@ const {openSettings}=pageKeys({
  shortcuts,ports:{settingsReading:settingsPanel.ports.settingsReading,settingsOrder:settingsPanel.ports.settingsOrder,showPauseKey:missionPicker.ports.showPauseKey},
  settingsDialog:$('settings-dialog'),held,replaying:()=>!!replay,exitReplay,focusReplayExit:()=>$('replay-exit').focus(),
  patrolStarted:()=>patrolStarted,modal:()=>context().modal,underWay:()=>state.status==='patrol',view:()=>view,
- canIssue:()=>canIssue(state,context()),pilotEnabled,setPaused,togglePause,changeOrbit,torpedoCam:()=>torpedoCamActive(state.difficulty),followDigit,setView,
+ canIssue:()=>canIssue(state,context()),pilotEnabled,setPaused,togglePause,changeOrbit,torpedoCam:()=>state.difficulty.orbitCamera&&state.difficulty.torpedoCam,followDigit,setView,
  applyHelmKeys:keySet=>applyHelmKeys(state,context(),keySet,.12),commands:{KeyP:scopeToggle,KeyF:takePhoto,KeyG:doPing,KeyR:silent},updateUI,persist,
 });
 $('open-settings').onclick=openSettings;$('briefing-settings').onclick=openSettings;
@@ -560,7 +557,7 @@ const loop=pageLoop({
  get state(){return state;},get patrolStarted(){return patrolStarted;},get scene(){return scene;},get replay(){return replay;},get paused(){return paused;},get rate(){return rate;},get view(){return view;},get keys(){return keys;},get recorder(){return recorder;},get orbit(){return orbit;},get zoom(){return zoom;},get instrument(){return instrument;},get resultShown(){return resultShown;},
  get follow(){return follow;},set follow(next){follow=next;},get lossSoundPlayed(){return lossSoundPlayed;},set lossSoundPlayed(next){lossSoundPlayed=next;},
  sound,nodes:{briefing:$('briefing'),viewport:vp,world:$('world'),'scope-overlay':$('scope-overlay'),tactical:$('tactical'),hydrophones:$('hydrophones'),'hydrophone-trace':$('hydrophone-trace'),'mini-sonar':$('mini-sonar')},
- context,setRate,currentPaper,stepNotices,stepFailed,exitReplay,beginReplay,showResult,updateUI,canvasScene,captureEvidence,persist,orbitMinimum,
+ context,setRate,currentPaper,stepNotices,stepFailed,exitReplay,beginReplay,showResult,updateUI,canvasScene,captureEvidence,persist,orbitMinimum,requestOrbitFocus,
 });
 if(testClockAllowed(location.search))window.quietDepthsTestClock=loop.testClock;
 
