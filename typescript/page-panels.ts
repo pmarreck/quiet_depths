@@ -12,7 +12,7 @@ import {DRONE_PARTS,SYSTEM_KEYS,SYSTEM_NAMES} from './page-catalog.js';
 import {lensFilter} from './instrument-damage.ts';
 import {bearing,distance,separation} from './mechanics.ts';
 import {environmentAt,scopeWashed} from './environment.ts';
-import {wrapHeading,scopeBearing,canIssue,feedActive,helmFor} from './controls.ts';
+import {wrapHeading,scopeBearing,canIssue,feedActive,helmFor} from './controls.js';
 import {firingBearing} from './combat.ts';
 import {noticeInput,SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoInput} from './photos.ts';

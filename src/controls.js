@@ -1,2 +1,2 @@
-// Node uses the typed source. Nix places the compiled module here for browsers.
-export * from '../typescript/controls.ts';
+// Node uses the source adapter. The Nix site installs it beside compiled Elm.
+export * from '../typescript/controls.js';

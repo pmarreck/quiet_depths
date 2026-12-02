@@ -5,6 +5,7 @@ calculation to the scene within its current frame, including replay and photo
 captures.
 -}
 
+import HelmOrders
 import Json.Decode as D
 import Json.Encode as E
 import ReplayCamera
@@ -155,6 +156,9 @@ operation =
 
                     "stationGeometry" ->
                         StationGeometry.decoder
+
+                    "helmOrders" ->
+                        HelmOrders.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

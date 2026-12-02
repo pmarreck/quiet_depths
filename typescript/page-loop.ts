@@ -7,7 +7,7 @@ import type {ImagerPaper,Instrument,Profile} from './sonar-imager.ts';
 import type {CanvasScene} from './page-canvas.ts';
 import {step,fireDeckGun} from './simulation.ts';
 import {instruments} from './page-catalog.js';
-import {canIssue,applyHelmKeys,feedActive,wrapHeading,scopeBearing} from './controls.ts';
+import {canIssue,applyHelmKeys,feedActive,wrapHeading,scopeBearing} from './controls.js';
 import type {OrbitTools_FocusRequest,TorpedoCamera_Focus,TorpedoCamera_Track} from './elm-ports.ts';
 import {drawSonar,drawScope,drawGun,drawChart,drawHydrophones} from './page-canvas.ts';
 import {distance} from './mechanics.ts';

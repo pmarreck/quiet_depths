@@ -8,6 +8,8 @@ import {createHash} from 'node:crypto';
 import {seeded} from './sim-harness.mjs';
 import {exactJson} from '../src/play-recording.js';
 import * as stationGeometry from '../src/station-geometry.js';
+import * as helm from '../src/controls.js';
+import {rememberReadings} from '../src/worker-readings.js';
 import * as THREE from '../vendor/three.module.js';
 import {relativeBearing,scopeBearing,setHelmOrder,applyHelmKeys,steerDrone,droneCameraPitch,cameraEuler,chartTransform,chartWorldAt,panChart,zoomChart} from '../src/controls.js';
 const shortcutTable=input=>call('shortcuts.settings',input??null).active;
@@ -160,4 +162,49 @@ test('station geometry preserves exact chart, optics, orbit and compass coordina
  const trace=stationGeometryTrace(stationGeometry,seeded(237));
  assert.equal(trace.samples.length,1600);
  assert.equal(createHash('sha256').update(exactJson(trace)).digest('hex'),'1ab616bdd027bc938570191ae2ef15f6909e520f63faa59b0ff78c7450cf3492');
+});
+
+function helmOrderTrace(api, random, readings) {
+  const keys=['KeyW','KeyS','KeyA','KeyD','KeyC','Space','rovPitchUp','rovPitchDown','rovLeft','rovRight','rovFaster','rovSlower','rovStop','Other'];
+  const choose=values=>values[Math.floor(random()*values.length)];
+  const range=(lo,hi)=>lo+(hi-lo)*random();
+  const values=[NaN,-0,0,Infinity,-Infinity,280,360];
+  return Array.from({length:1728},(_,i)=>{
+    const signedOrder=()=>i%11===0?choose(values):range(-700,800);
+    const status=i%17===0?'won':i%43===0?'lost':'patrol';
+    const remote=i%13!==0, view=i%3===0?'drone':i%3===1?'scope':choose(['chart','orbit','tower','gun','photos','sonar',undefined]);
+    const context={view,paused:i%19===0,modal:i%23===0,invertRovPitch:i%2===1};
+    const s={
+      status,heading:range(0,360),scopeAngle:range(-900,900),scopeSteerBearing:range(-180,540),
+      targetHeading:range(-80,440),targetDepth:range(-3,280),targetSpeed:range(-4,17),
+      route:i%3===0?null:{x:64,y:-14,radius:40},silent:i%2===1,
+      drone:{
+        mode:remote?'remote':choose(['return','stowed','lost']),nosePitch:i%5===0?null:range(-60,60),
+        heading:range(0,360),depth:range(0,280),verticalSpeed:range(-2,2),
+        targetHeading:range(-20,420),targetDepth:range(0,280),targetSpeed:range(-3,10),
+      },
+    };
+    const electrical={blackout:i%7===0,critical:i%7===0,repairable:i%7===0};
+    const feeds={orbit:i%2===0,scope:i%4!==0,tower:i%3!==0,gun:i%5!==0,drone:remote};
+    api.rememberReadings(s,{...readings,electrical,feeds});
+    const active=api.canIssue(s,context);
+    const selected=api.helmFor(s,view)===s.drone;
+    const visible=api.feedActive(s,view);
+    const input=i%2===0?new Set(keys.filter(()=>random()<.3)):new Set([choose(keys),choose(keys)]);
+    const before={
+      set:api.setHelmOrder(s,context,choose(['heading','depth','speed','unknown']),signedOrder()),
+      align:api.alignScope(s,context,choose(['center','helm-to-scope','unknown'])),
+      nudge:api.nudgeHelm(s,context,signedOrder()),
+    };
+    api.applyHelmKeys(s,context,input,i%11===0?choose(values):range(0,.4));
+    const afterKeys=structuredClone(s);
+    api.steerDrone(s,context,signedOrder(),signedOrder());
+    return {active,selected,visible,before,afterKeys,s};
+  });
+}
+
+test('pilot requests preserve helm, scope and ROV orders across input and power states',()=>{
+ const trace=helmOrderTrace({...helm,rememberReadings},seeded(267),call('sim.readings',createGame()));
+ assert.equal(trace.length,1728);
+ assert.equal(createHash('sha256').update(exactJson(trace)).digest('hex'),'de9732af54e8c48e23c33d46635d244e4ef9e34c856ae4219e52696a0ae79d7e');
 });

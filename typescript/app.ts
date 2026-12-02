@@ -39,7 +39,7 @@ import {elmSimulation,workerTransport,type ElmSimulation} from './elm-simulation
 import {OceanScene} from './scene.ts';
 import {HeldInput} from './input.ts';
 import {SoundSystem} from './audio.ts';
-import {canIssue,setHelmOrder,applyHelmKeys,initialOrbit} from './controls.ts';
+import {canIssue,setHelmOrder,applyHelmKeys,initialOrbit} from './controls.js';
 import {SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoArchiveWriter,restorePhotoLibrary} from './photos.ts';
 import {captureSlotPortrait} from './photo-capture.ts';

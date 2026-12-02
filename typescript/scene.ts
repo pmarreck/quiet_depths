@@ -7,7 +7,7 @@ import {damageWreck} from './wrecks.ts';
 import {founderingPose,wreckVisible} from './foundering.js';
 import * as T from './vendor/three.module.js';
 import {bottom,rad} from './mechanics.ts';
-import {feedActive,cameraEuler,droneCameraPitch,orbitVerticalFov} from './controls.ts';
+import {feedActive,cameraEuler,droneCameraPitch,orbitVerticalFov} from './controls.js';
 import {environmentAt,wavePhaseAt,surfaceHeight,scopePosition,boatSurfacePose,hash01} from './environment.ts';
 import {SEA_SAMPLE_GLSL,waterColumnLight} from './sea-shading.ts';
 import {FloodBubbles} from './flood-bubbles.ts';

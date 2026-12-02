@@ -4,7 +4,7 @@
 import {SONAR_RANGES, hydrophoneStrength, sonarLayout, sonarRangeFraction} from './ui.ts';
 import {affiliation} from './fleet-action.js';
 import {chartContacts,contactEstimate,sonarContact} from './contact-display-cache.ts';
-import {chartTransform, chartWorldAt, relativeBearing, scopeBearing, wrapHeading} from './controls.ts';
+import {chartTransform, chartWorldAt, relativeBearing, scopeBearing, wrapHeading} from './controls.js';
 import {chartRelief} from './chart-relief.ts';
 import {drawSonarGlass, signalOpacity} from './instrument-damage.ts';
 import {scopeWashed} from './environment.ts';

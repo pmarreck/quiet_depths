@@ -4566,11 +4566,22 @@ handles camera gestures. The compiled playback matched 16,200 schedule
 steps, 2,450 pictures, and 3,420 gesture states from the previous renderer.
 Commit `be0ce45` passed 1,054 Node tests and eight Chromium checks and
 leaves 96 tracked TypeScript files.
+On a fixed workload of 5,600 pictures and 58,816 actor blends per sample,
+packaged picture construction in Node averaged 118–121 microseconds per
+picture after the port and 38–40 before it. All 1,400 distinct pictures
+matched, and the work check rejected a shortened sample.
 
 The live chart, camera, and compass share their geometry with the station
 save codec in Elm. The port preserves the previous results across 1,600
 sets of chart projections, camera angles, and compass positions. The browser
-adapter captures pointers and applies the resulting positions.
+adapter captures pointers and applies the resulting positions. Commit
+`a1ea5a0` passed 1,055 Node tests and eight Chromium checks and leaves 94
+tracked TypeScript files.
+
+Elm also interprets helm keys, scope alignment, ROV drag, and direct orders.
+The browser supplies live input and applies the returned changes to its
+patrol mirror. The previous implementation matched all 1,728 tested input
+sequences, including held keys, disabled controls, and power loss.
 
 ### Tracked staging snapshot
 

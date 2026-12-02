@@ -5,7 +5,7 @@
 // app.js (stage 3 of "app.js to strict TypeScript, in stages", docs/plan_context/
 // simulation-to-elm.md). The page hands in what these read and do (PointerPage).
 import {bindTwoFinger} from './view-gestures.ts';
-import {applyHelmKeys, canIssue, chartWorldAt, feedActive, orbitDrag, panChart, steerDrone, wrapHeading, zoomChart} from './controls.ts';
+import {applyHelmKeys, canIssue, chartWorldAt, feedActive, orbitDrag, panChart, steerDrone, wrapHeading, zoomChart} from './controls.js';
 import {clamp} from './mechanics.ts';
 import {SONAR_RANGES} from './ui.ts';
 
