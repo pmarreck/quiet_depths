@@ -1,6 +1,6 @@
 module Sim.RepairAlert exposing (seriousRepairs)
 
-{-| Repair work serious enough to sound the boat's alert.
+{-| Conditions that keep the boat's repair alert active.
 -}
 
 import Sim.Boat as Boat
@@ -12,7 +12,12 @@ import Sim.World exposing (World)
 
 needsMajorRepair : Float -> Float -> Bool
 needsMajorRepair value limit =
-    0 < value && value < 50 && value < limit
+    value < 50 && needsRepair value limit
+
+
+needsRepair : Float -> Float -> Bool
+needsRepair value limit =
+    0 < value && value < limit
 
 
 seriousRepairs : World -> Bool
@@ -43,13 +48,9 @@ seriousRepairs s =
     0
         < s.fuelFire
         || droneWork
-        || (0
-                < s.repair
-                && (0
-                        < s.flood
-                        || 4
-                        < s.water
-                        || needsMajorRepair s.hull s.repairLimits.hull
-                        || List.any (\key -> needsMajorRepair (Boat.condition key s.systems) (Boat.condition key s.repairLimits)) Equipment.systems
-                   )
-           )
+        || 0
+        < s.flood
+        || 4
+        < s.water
+        || needsRepair s.hull s.repairLimits.hull
+        || List.any (\key -> needsRepair (Boat.condition key s.systems) (Boat.condition key s.repairLimits)) Equipment.systems

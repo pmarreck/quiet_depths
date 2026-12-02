@@ -142,8 +142,9 @@ sky f =
             Nothing
 
 
-{-| `readLimits`: each part's condition and saved limit from 0 to 100, a
-destroyed part's limit zero, and every limit 100 if none were saved.
+{-| Each part's condition and saved limit from 0 to 100, a destroyed part's
+limit zero, and every limit 100 if none were saved. A legacy limit below
+the working condition comes up to that condition.
 -}
 readLimits : List String -> Fields -> Maybe D.Value -> Maybe E.Value
 readLimits keys parts saved =
@@ -182,7 +183,7 @@ readLimits keys parts saved =
                                         0
 
                                      else
-                                        limit
+                                        M.max part limit
                                     )
                                 )
                                     :: rest

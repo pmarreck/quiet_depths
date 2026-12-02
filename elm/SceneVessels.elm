@@ -139,7 +139,7 @@ pose hypot context ship =
 
         wreck : Bool
         wreck =
-            Foundering.wreckVisible ship.damage sceneTime
+            Foundering.wreckVisible ship.damage sceneTime && (not sub || ship.damage.collapsed)
 
         sub : Bool
         sub =

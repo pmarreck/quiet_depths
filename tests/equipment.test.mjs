@@ -58,6 +58,11 @@ test('old saves preserve damaged and destroyed parts, modern saves validate each
  const old=restore(save(s));
  assert.equal(old.systems.sonar,47);assert.equal(old.repairLimits.sonar,100);assert.equal(old.repairLimits.periscope,0);
  assert.equal(old.drone.mobility,28);assert.equal(old.drone.repairLimits.mobility,100);assert.equal(old.drone.repairLimits.camera,0);
+ old.systems.planes=96;old.repairLimits.planes=85;
+ const normalized=restore(save(old));
+ assert.equal(normalized.systems.planes,96);assert.equal(normalized.repairLimits.planes,96);
+ damageSystem(normalized,'planes',4);
+ assert.equal(normalized.systems.planes,92);assert.equal(normalized.repairLimits.planes,95.4);
  for(const mutate of [x=>delete x.repairLimits.planes,x=>x.repairLimits=null,x=>x.drone.repairLimits.camera=101,x=>x.drone.camera=-2]){
   const bad=structuredClone(old);mutate(bad);assert.equal(restore(save(bad)),null);
  }
@@ -66,14 +71,18 @@ test('old saves preserve damaged and destroyed parts, modern saves validate each
 test('separate hull and dockside repair limits apply only to parts struck',()=>{
  const s=boat();s.ships=[];
  hurt(s,2,'collision','rudder');hurt(s,2,'collision','rudder');
- assert.equal(s.repairLimits.hull,72.25);assert.equal(s.repairLimits.rudder,72.25);assert.equal(s.repairLimits.engine,100);
+ assert.ok(Math.abs(s.repairLimits.hull-99.4)<1e-12);
+ assert.ok(s.repairLimits.rudder>s.systems.rudder && s.repairLimits.rudder<100);
+ assert.equal(s.repairLimits.engine,100);
  assert.equal(s.hull,96);const outer=s.outerHull;
  assert.ok(deployDrone(s));damageDrone(s,65,'collision');damageDrone(s,2,'collision');
- assert.deepEqual(s.drone.repairLimits,{hull:72.25,mobility:72.25,buoyancy:72.25,camera:72.25});
+ for(const key of ['hull','mobility','buoyancy','camera'])
+  assert.ok(Math.abs(s.drone.repairLimits[key]-(100-.15*(100-s.drone[key])))<1e-12);
+ const droneCap=s.drone.repairLimits.hull;
  s.drone.mode='stowed';s.drone.camera=0;s.repair=120;
  for(let i=0;i<5;i++)step(s,60);
- assert.equal(s.hull,96);assert.equal(s.outerHull,outer);
- assert.equal(s.drone.hull,72.25);assert.equal(s.drone.camera,0);
+ assert.equal(s.hull,s.repairLimits.hull);assert.equal(s.outerHull,outer);
+ assert.equal(s.drone.hull,droneCap);assert.equal(s.drone.camera,0);
 });
 
 test('20 percent enables short-range observation and a slower deck station',()=>{

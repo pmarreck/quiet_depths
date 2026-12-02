@@ -41,6 +41,8 @@ export class SoundSystem {
   /** @type {GainNode|undefined} */
   controlsGain;
   lastBlackout = false;
+  nextAlarmAt = 0;
+  photoBuffer = null;
 
   /**
    * @param {()=>World} getState
@@ -77,14 +79,28 @@ export class SoundSystem {
     this.own = c.createOscillator(); this.own.frequency.value = control('ownFrequency',{speed:this.getState().speed}); this.ownGain = c.createGain(); this.ownGain.gain.value = 0;
     this.own.connect(this.ownGain).connect(this.master); this.own.start();
     this.crew = new CrewAmbience(c, this.master);
+    if (typeof c.decodeAudioData === 'function') {
+      fetch(new URL('./film-shutter.mp3', import.meta.url)).then(response => {
+        if (!response.ok) throw Error('Film shutter recording unavailable');
+        return response.arrayBuffer();
+      }).then(bytes => c.decodeAudioData(bytes)).then(buffer => { this.photoBuffer = buffer; }).catch(() => {});
+    }
+  }
+
+  activate() {
+    if (!this.on) return false;
+    this.init();
+    if (!this.ctx) return false;
+    this.ctx.resume();
+    this.played = new Set((this.getState().acoustics || []).filter(e => e.heard).map(e => e.id));
+    this.update();
+    return true;
   }
 
   toggle() {
-    this.init();
-    if (!this.ctx) return false;
-    this.on = !this.on; this.ctx.resume();
-    this.played = new Set((this.getState().acoustics || []).filter(e => e.heard).map(e => e.id));
-    this.update();
+    this.on = !this.on;
+    if (this.on) this.on = this.activate();
+    else this.update();
     return this.on;
   }
 
@@ -104,6 +120,15 @@ export class SoundSystem {
     const patrol=this.getState();
     if (electricalStatus(patrol).blackout) return;
     const output = this.controlsGain ?? this.master;
+    if (type === 'photo' && this.photoBuffer) {
+      const shutter = this.ctx.createBufferSource(), level = this.ctx.createGain();
+      shutter.buffer = this.photoBuffer;
+      level.gain.value = .32;
+      shutter.connect(level).connect(output);
+      shutter.onended = () => { shutter.disconnect(); level.disconnect(); };
+      shutter.start();
+      return;
+    }
     const c = this.ctx, time = c.currentTime, oscillator = c.createOscillator(), gain = c.createGain();
     const envelope=control('tone',{type:type??'',time,quiet:!!patrol.silent});
     oscillator.connect(gain).connect(output);
@@ -177,7 +202,7 @@ export class SoundSystem {
       this.lastState = s; this.played = new Set(s.acoustics.filter(e => e.heard).map(e => e.id));
       for (const v of this.voices.values()) { v.osc.stop(); v.pulse.stop(); }
       for (const v of this.effectVoices) v.stop();
-      this.effectVoices.clear(); this.voices.clear(); this.lastReceipt = null; this.tailUntil = 0; this.alarmLevel = 0;
+      this.effectVoices.clear(); this.voices.clear(); this.lastReceipt = null; this.tailUntil = 0; this.nextAlarmAt = 0;
     }
     const c = this.ctx, t = c.currentTime, e = environmentAt(s);
     for (const event of s.acoustics) {
@@ -202,8 +227,11 @@ export class SoundSystem {
     const {alert,watch}=readingsOf(s);
     const alarm = control('alarm',{blackout,critical:electrical.critical,pressure:s.pressureAlarm,
       repairs:alert.seriousRepairs,threats:watch.threats.length});
-    if (running && alarm && !this.alarmLevel) { redAlertSound(c, this.controlsGain ?? this.master, s.silent); this.alarmLevel = 1; }
-    if (!alarm) this.alarmLevel = 0;
+    if (!running || !alarm) this.nextAlarmAt = 0;
+    else if (t >= this.nextAlarmAt) {
+      redAlertSound(c, this.controlsGain ?? this.master, s.silent);
+      this.nextAlarmAt = t + 6;
+    }
     const {drive,generator} = propulsion(s);
     const ambient=control('ambient',{
       weather:{wind:e.wind,waves:e.waveScale,rain:e.rain,seaCutoff:mix.seaCutoff,sea:mix.sea,rainMix:mix.rain},

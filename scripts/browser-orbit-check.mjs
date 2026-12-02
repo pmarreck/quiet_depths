@@ -157,6 +157,13 @@ const rendering = await page.evaluate(`(async () => {
         rows.push({view,kind,changed,depth:scene.listener.depth});
       }
     }
+    world.noisemaker = {...shot, time:world.time};
+    scene.render(world,'orbit',1,world.time,camera);
+    const deployed = scene.noisemaker.visible && scene.noisemaker.children.length > 0
+      && scene.noisemaker.position.equals(new scene.THREE.Vector3(shot.x,-shot.depth,-shot.y));
+    world.noisemaker = null;
+    scene.render(world,'orbit',1,world.time,camera);
+    if (!deployed || scene.noisemaker.visible) throw new Error('The external view did not follow the deployed noisemaker');
     return rows;
   } finally {
     scene?.renderer.dispose();

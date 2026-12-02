@@ -60,6 +60,7 @@ show('closed', await eventually(settings, s => assert.deepEqual([s.open, s.brief
 
 // The sound toggle: its label, pressed state, word and icon, and the audio status it
 // carries for inspection (the audio context's state and the engines it is playing).
+await page.send('Emulation.setDeviceMetricsOverride', {width:1440,height:900,deviceScaleFactor:1,mobile:false});
 await beginPatrol(page, url, 'recon');
 const soundButton = () => page.evaluate(`(() => {
   const b = document.getElementById('sound'), r = b.getBoundingClientRect();
@@ -67,6 +68,13 @@ const soundButton = () => page.evaluate(`(() => {
     context: b.dataset.audioContext ?? null, engines: b.dataset.engineSources ?? null, effects: b.dataset.effects ?? null, x: r.x + r.width / 2, y: r.y + r.height / 2};
 })()`);
 const realClick = async ({x, y}) => { for (const type of ['mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', {type, x, y, button: 'left', clickCount: 1}); };
+show('desktop sound default', await eventually(soundButton, b => assert.deepEqual([b.label,b.pressed,b.word,b.waves], ['Disable sound','true','ON',true])));
+await realClick(await page.evaluate(`(() => {
+  const r=document.querySelector('.top-coords').getBoundingClientRect();
+  return {x:r.x+r.width/2,y:r.y+r.height/2};
+})()`));
+show('desktop audio after first gesture', await eventually(soundButton, b => assert.equal(b.context,'running')));
+await realClick(await soundButton());
 show('sound off', await eventually(soundButton, b => assert.deepEqual([b.label, b.pressed, b.word, b.waves], ['Enable sound', 'false', 'OFF', false])));
 await realClick(await soundButton());
 show('sound on', await eventually(soundButton, b => {
@@ -76,6 +84,19 @@ show('sound on', await eventually(soundButton, b => {
 }));
 await realClick(await soundButton());
 show('sound off again', await eventually(soundButton, b => assert.deepEqual([b.label, b.pressed, b.word, b.waves], ['Enable sound', 'false', 'OFF', false])));
+await page.load(url);
+await page.until(`!!document.getElementById('sound')`);
+show('remembered desktop sound preference', await eventually(soundButton, b => assert.equal(b.pressed,'false')));
+// Let the install script's same-scope registration finish before navigating.
+await page.evaluate(`navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(()=>{
+  localStorage.removeItem('quiet-depths-sound-preference-v1');
+})`);
+await page.send('Emulation.setDeviceMetricsOverride', {width:393,height:852,deviceScaleFactor:2,mobile:true});
+await page.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+await page.load(url);
+await page.until(`!!document.getElementById('sound')`);
+show('mobile sound default', await eventually(soundButton, b => assert.equal(b.pressed,'false')));
+await page.evaluate(`navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(()=>true)`);
 
 const said = heardSince(page.heard);
 console.log('console:', said);

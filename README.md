@@ -4,7 +4,7 @@
 
 You command SS-214, a fictional diesel-electric submarine in the North Atlantic in 1972. A sound off the port bow might be a merchant, an escort, or another sub. Listening can give you a bearing. Getting a better look can also give away your position. What you know, what the crew suspects, and what actually happened can be three different stories by the time you reach the debrief.
 
-**[Play Quiet Depths in your browser](https://pmarreck.github.io/quiet_depths/)**. Sound starts off. The game is single-player, runs locally, and can be installed for offline play. WebGL draws the ocean views. The chart and sonar also work when WebGL is unavailable.
+**[Play Quiet Depths in your browser](https://pmarreck.github.io/quiet_depths/)**. Sound defaults to on for desktop and off for mobile. The game is single-player, runs locally, and can be installed for offline play. WebGL draws the ocean views. The chart and sonar also work when WebGL is unavailable.
 
 [Screenshots](#screenshots) · [Patrols](#patrols) · [Helm and power](#helm-and-power) · [Sonar, chart and optics](#sonar-chart-and-optics) · [Encounters](#encounters-and-enemy-knowledge) · [Weapons](#weapons-and-air-support) · [Damage](#damage-and-survival) · [Orbit and ROV](#orbit-replay-and-the-rov) · [Weather and sound](#weather-sea-life-and-sound) · [Mobile](#mobile-controls-and-offline-play) · [Saves and service records](#captains-service-records-and-portable-saves) · [Build](#building-and-verifying-the-game)
 

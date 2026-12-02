@@ -42,7 +42,7 @@ test('the toggle is drawn by its Elm view, its icon in the SVG namespace, and to
   assert.doesNotMatch(page, /id="sound"/);
   assert.ok(flake.includes('elm/SoundToggle.elm'));
   assert.ok(!/\$\('sound'\)/.test(app));
-  assert.ok(app.includes("soundToggle.ports.soundOrder.subscribe(kind=>{if(kind==='toggle'){sound.toggle();renderSound();}});"));
+  assert.match(app,/soundToggle\.ports\.soundOrder\.subscribe\(kind=>\{\s*if\(kind!=='toggle'\)return;\s*const enabled=sound\.toggle\(\);[\s\S]*?renderSound\(\);\s*\}\);/);
   assert.ok(app.includes("mountSoundToggle($('sound-root'),()=>state,context)"));
   assert.ok(app.includes("const sound=new SoundSystem(patrol,context,status=>{audioStatus=status;renderSound();});"));
   assert.ok(app.includes('soundToggle.ports.soundReading.send({on:sound.on,status});'));

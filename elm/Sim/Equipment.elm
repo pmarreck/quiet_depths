@@ -15,9 +15,8 @@ module Sim.Equipment exposing
     )
 
 {-| The submarine's equipment: its fourteen systems, the compartment each sits
-in, and how hits damage and repairs restore them. Condition and repair limit
-are independent: a light hit may leave more working equipment intact than the
-crew could rebuild after a later hit.
+in, and how hits damage and repairs restore them. A fraction of each hit
+becomes permanent wear, and the crew can restore the rest.
 -}
 
 import Sim.Math as M
@@ -233,7 +232,7 @@ damage amount part =
                 0
 
             else
-                part.limit * 0.85
+                M.max condition (M.max part.condition part.limit - 0.15 * (part.condition - condition))
         }
 
 

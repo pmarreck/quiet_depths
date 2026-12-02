@@ -41,6 +41,13 @@ const gun = () => page.evaluate(`({ammo: document.getElementById('gun-ammo').tex
   toast: document.getElementById('toast').textContent, toastShown: document.getElementById('toast').classList.contains('show')})`);
 show('deck gun panel', await eventually(gun, g => assert.deepEqual([g.ammo, g.decoys, g.targets[0]], ['240', '3 LEFT', 'MANUAL AIM'])));
 await page.until("!document.getElementById('decoy').disabled && !document.querySelector('dialog[open]')");
+const countermeasures = await page.evaluate(`(() => {
+  const button = document.getElementById('decoy'), section = button.closest('.countermeasures');
+  return {label: section?.getAttribute('aria-label'), height: button.getBoundingClientRect().height,
+    belowTorpedoes: !!(document.querySelector('.torpedo-control').compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)};
+})()`);
+assert.equal(countermeasures.label, 'Countermeasures');
+assert.ok(countermeasures.height >= 44 && countermeasures.belowTorpedoes);
 // The toast shows up. At its real display time (4.5 s) a frame always falls while it is up, even
 // on a busy machine, where the checks' browser draws a frame only every 130 to 470 ms (measured
 // with scripts/frame-gap-probe.mjs, 2026-11-29); a toast shorter than a frame could come and go

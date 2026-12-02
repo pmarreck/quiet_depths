@@ -5,7 +5,17 @@ Measured performance baselines are preapproved; keep correctness, validity and g
 Elm owns the patrol engine and rule-derived page readings. Keep paired frontend geometry, settings and worker protocol contracts aligned (context: docs/plan_context/simulation-to-elm.md).
 
 
-## Playtest fixes (owner feedback 2026-11-27)
+## Playtest fixes (owner feedback 2026-12-02)
+
+- [ ] Hold further GitHub Pages and OpenAI Sites publication while the reported playtest issues are addressed (context: docs/plan_context/december-2-playtest.md).
+- [ ] Restore audible evening music and crew chatter, with a deterministic test that exercises the shipped recordings in a real browser (context: docs/plan_context/december-2-playtest.md).
+- [ ] Default sound on for desktop and off for mobile, preserve the player's saved setting, and start audio on a browser-supported gesture.
+- [ ] Replace the synthesized photograph tone with a licensed mechanical film-camera shutter recording (context: docs/plan_context/december-2-playtest.md).
+- [ ] Give the noisemaker a full-size button in a Countermeasures section below Torpedo and draw the deployed device in external views.
+- [ ] Raise the alarm and beacon as soon as repairable damage occurs, retain other alarm causes, and make repeated damage lower the repair ceiling in proportion to the hit (context: docs/plan_context/december-2-playtest.md).
+- [ ] Verify enemy sub loss in replay and use crushed geometry only when its damaged hull actually implodes.
+- [ ] Texture the Moon and show the calendar's lit phase while preserving the reflection on the sea (context: docs/plan_context/december-2-playtest.md).
+- [ ] Offer visible aircraft and surface boats as deck-gun targets, lead aircraft and aim at boat waterlines, model projectile gravity and drag, and increase dispersion in poor visibility (context: docs/plan_context/december-2-playtest.md).
 
 
 ## Elm migration

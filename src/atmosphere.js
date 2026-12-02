@@ -14,8 +14,17 @@ const cloudSize = weatherGeometry({kind: 'size'});
 const rainMesh = weatherGeometry({kind: 'rain'});
 /** @type {Uint8Array | undefined} */
 let cloudBytes;
+let lunarTexture;
+function moonTexture(){
+ if(!lunarTexture){
+  lunarTexture=typeof document==='undefined' ? new T.Texture() : new T.TextureLoader().load(new URL('./moon-lroc.jpg',import.meta.url).href);
+  lunarTexture.colorSpace=T.SRGBColorSpace;
+ }
+ return lunarTexture;
+}
 const skyFragment=`
 varying vec3 vPos;uniform float time;uniform float daylight;uniform float cloud;uniform float twilight;uniform float flash;uniform float mist;uniform vec3 strikeDir;uniform vec3 sunDir;uniform vec3 moonDir;uniform float lunarCos;uniform float clearLight;uniform float starTime;uniform sampler2D cloudNoise;
+uniform sampler2D moonMap;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);}
 float fbm(vec2 p){float n=0.;float a=.5;for(int i=0;i<5;i++){n+=noise(p)*a;p=p*2.03+vec2(7.1,3.7);a*=.5;}return n;}
@@ -28,9 +37,15 @@ float alignment=dot(d,moonDir);
 if(alignment>.99983 && d.y>0.){
  vec3 disc=(d-alignment*moonDir)/.016;
  float r2=dot(disc,disc),rim=1.-smoothstep(.88,1.,r2);
+ float facing=sqrt(max(0.,1.-r2));
+ vec3 north=abs(moonDir.y)>.999?vec3(0.,0.,1.):vec3(0.,1.,0.);
+ vec3 east=normalize(cross(north,moonDir));
+ vec3 localUp=cross(moonDir,east);
+ vec2 lunarUV=vec2(.5+atan(dot(disc,east),max(.0001,facing))/6.2831853,.5+asin(clamp(dot(disc,localUp),-1.,1.))/3.1415927);
+ vec3 albedo=mix(vec3(.36),vec3(1.44),texture2D(moonMap,lunarUV).rgb);
  vec3 towardSun=sunDir-dot(sunDir,moonDir)*moonDir;
- float normalLight=dot(disc,towardSun/max(.0001,length(towardSun)))*sqrt(max(0.,1.-lunarCos*lunarCos))-sqrt(max(0.,1.-r2))*lunarCos;
- col+=vec3(.72,.79,.94)*rim*smoothstep(-.035,.035,normalLight)*clearLight*(1.-.6*daylight);
+ float normalLight=dot(disc,towardSun/max(.0001,length(towardSun)))*sqrt(max(0.,1.-lunarCos*lunarCos))-facing*lunarCos;
+ col+=vec3(.72,.79,.94)*albedo*rim*smoothstep(-.035,.035,normalLight)*clearLight*(1.-.6*daylight);
 }
 vec2 uv=d.xz/(.18+max(d.y,0.))*.65+vec2(time*.002,time*.0007);float n=texture2D(cloudNoise,uv*.13).r;float cover=smoothstep(mix(.82,.23,cloud),mix(.94,.56,cloud),n);vec3 cloudCol=mix(vec3(.025,.038,.065),vec3(.43,.48,.52),daylight);cloudCol+=vec3(.7,.8,1.)*flash*.8;col=mix(col,cloudCol,cover*clamp(cloud*1.25,0.,1.));col=mix(col,vec3(.61,.66,.65),mist*(1.-smoothstep(.01,.3,h))*.85);col+=vec3(.45,.55,.7)*flash*(.15+.35*cloud);col+=vec3(.70,.78,1.)*flash*pow(max(0.,dot(d,strikeDir)),120.)*cloud;gl_FragColor=vec4(col,1.);}`;
 function cloudTexture() {
@@ -67,6 +82,7 @@ export class Atmosphere {
  constructor(scene,glow=null){
   this.wake=wakeMesh();scene.add(this.wake);this.scene=scene;this.strikes=new Map();this.charges=new Map();this.seenStrikes=new Set();this.lastFrameTime=null;this.lastState=null;
   this.uniforms={time:{value:0},daylight:{value:1},cloud:{value:0},twilight:{value:0},mist:{value:0},strikeDir:{value:new T.Vector3(0,1,0)},flash:{value:0},sunDir:{value:new T.Vector3()},moonDir:{value:new T.Vector3()},lunarCos:{value:1},clearLight:{value:1},starTime:{value:0},cloudNoise:{value:cloudTexture()}};
+  this.uniforms.moonMap={value:moonTexture()};
   this.sky=new T.Mesh(new T.SphereGeometry(20000,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:this.uniforms,vertexShader:'varying vec3 vPos;void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:skyFragment}));scene.add(this.sky);
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(rainMesh.position,3));

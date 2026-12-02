@@ -8,7 +8,7 @@ be given now. This view shows them and sends the orders back.
 -}
 
 import Browser
-import Html exposing (Html, button, div, label, option, p, span, text)
+import Html exposing (Html, button, div, label, option, p, section, span, text)
 import Html.Attributes exposing (attribute, class, disabled, for, id, selected, value)
 import Html.Events exposing (on, onClick, targetValue)
 import Html.Keyed as Keyed
@@ -118,7 +118,12 @@ view model =
             ( key, option [ value key, selected (key == r.target) ] [ text caption ] )
     in
     div [ class "gun-panel" ]
-        [ div [ class "gun-control" ]
+        [ section [ class "countermeasures", attribute "aria-label" "Countermeasures" ]
+            [ div [ class "section-heading" ] [ text "COUNTERMEASURES" ]
+            , button [ id "decoy", class "text-button", disabled (not r.decoyEnabled), onClick Deploy ]
+                [ text "DEPLOY NOISEMAKER ", span [ id "decoy-count" ] [ text (visible (\reading -> String.fromInt reading.decoys ++ " LEFT")) ] ]
+            ]
+        , div [ class "gun-control" ]
             [ div [ class "section-heading" ] [ text "DECK GUN ", span [ id "gun-ammo" ] [ text (visible (.ammo >> String.fromInt)) ] ]
             , p [] [ text "Surface, open Gun, aim with a drag and hold FIRE. Aim at the waterline to cause flooding. Every fifth round is a tracer." ]
             , label [ for "gun-target" ] [ text "VISUAL TARGET" ]
@@ -127,7 +132,6 @@ view model =
                 (choice "" "MANUAL AIM" :: List.map (\t -> choice t.id (targetLabel t)) r.targets)
             , button [ id "open-gun", disabled (not r.openEnabled), onClick OpenSight ] [ text "OPEN GUN SIGHT" ]
             ]
-        , button [ id "decoy", class "text-button", disabled (not r.decoyEnabled), onClick Deploy ] [ text "DEPLOY NOISEMAKER ", span [ id "decoy-count" ] [ text (visible (\reading -> String.fromInt reading.decoys ++ " LEFT")) ] ]
         ]
 
 

@@ -34,11 +34,15 @@ export class CrewAmbience {
     this.context = context; this.bus = context.createGain(); this.bus.gain.value = 0; this.bus.connect(master);
     this.radio = new EveningRadio(context, this.bus); this.reports = new Set(); this.routineSources = new Set(); this.holidaySources = new Set(); this.clips = new Map();
     this.state = null; this.slot = -1; this.nextHit = 0; this.nextLeak = 0; this.lastHull = 100; this.lastFlood = 0;
-    if (typeof context.decodeAudioData === 'function') for (const name of clips) {
-      fetch(new URL(`crew/${name}.mp3`, import.meta.url)).then(response => {
+    this.clipsReady = typeof context.decodeAudioData !== 'function';
+    if (!this.clipsReady) {
+      const loads = clips.map(async name => {
+        const response = await fetch(new URL(`crew/${name}.mp3`, import.meta.url));
         if (!response.ok) throw Error('Crew clip unavailable');
-        return response.arrayBuffer();
-      }).then(data => context.decodeAudioData(data)).then(buffer => this.clips.set(name, buffer)).catch(() => {});
+        const buffer = await context.decodeAudioData(await response.arrayBuffer());
+        this.clips.set(name, buffer);
+      });
+      void Promise.allSettled(loads).then(() => { this.clipsReady = true; });
     }
   }
 
@@ -147,7 +151,7 @@ export class CrewAmbience {
       });
       if (damage.hit) { this.speak(damage.hit.line,damage.hit.volume); this.nextHit=damage.hit.next; }
       if (damage.leak) { this.speak(damage.leak.line,damage.leak.volume); this.nextLeak=damage.leak.next; }
-      if (this.slot !== slot) {
+      if (this.clipsReady && this.slot !== slot) {
         this.slot = slot;
         const next=program('scheduled',{seed:s.patrol.seed,slot,last:this.lastLine,
           watch:{period:period??null,holiday:e.holiday||null,hour:e.hour,alert,sleeping,holidayQuiet}});
@@ -155,8 +159,8 @@ export class CrewAmbience {
           this.nextChatter = now + 20;
         }
         const line=next.meal;
-        if (line && now >= this.nextChatter) {
-          this.speak(line, .12, true); this.lastLine = line; this.nextChatter = now + 12; this.note(1840, now + .12, .19, .023); this.note(2700, now + .29, .15, .013);
+        if (line && now >= this.nextChatter && this.speak(line, .12, true)) {
+          this.lastLine = line; this.nextChatter = now + 12; this.note(1840, now + .12, .19, .023); this.note(2700, now + .29, .15, .013);
         }
         if (next.breathing !== null && now >= this.nextSnore) {
           this.playSnore(next.breathing);

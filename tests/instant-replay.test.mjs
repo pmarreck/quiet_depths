@@ -12,6 +12,8 @@ import {rememberEnvironment} from '../src/environment-readings.js';
 import {markReplay} from '../src/replay-events.js';
 import {readingsOf} from '../src/worker-readings.js';
 import {patrolNotices} from './notice-reading-fixture.mjs';
+import {bottom} from '../src/mechanics.js';
+import {sceneVessels} from '../src/render-math-elm.js';
 const {seriousRepairs}=elmModules.repairAlert;
 
 function passFixture(side,{enemy=true,enabled=true}={}){
@@ -269,12 +271,40 @@ test('active ping labels both owners and a failed or repeated ping cannot supply
  assert.equal(ping(world),false);assert.ok(world.torpedoTracks.every(t=>t.fixes===1));
 });
 
-test('a repair alert follows work on damage that crews can still repair',()=>{
- const s=createGame();s.systems.sonar=30;assert.equal(seriousRepairs(s),false);
+test('a repair alert starts at the hit and stays until the new repair ceiling',()=>{
+ const s=createGame();s.systems.sonar=96;s.repairLimits.sonar=99.4;
+ assert.equal(seriousRepairs(s),true);
+ s.systems.sonar=30;
  s.repair=10;assert.equal(seriousRepairs(s),true);s.repairLimits.sonar=30;assert.equal(seriousRepairs(s),false);
  s.systems.sonar=0;assert.equal(seriousRepairs(s),false);s.flood=.5;assert.equal(seriousRepairs(s),true);
- s.repair=0;s.drone.camera=28;assert.equal(seriousRepairs(s),true);
+ s.flood=0;s.repair=0;s.drone.camera=28;assert.equal(seriousRepairs(s),true);
  s.drone.mode='remote';assert.equal(seriousRepairs(s),false);
+});
+
+test('a sunken enemy submarine only shows a crushed hull after excess pressure',()=>{
+ const s=createGame('recon',31),original=s.ships.find(ship=>ship.kind==='sub');
+ const cap=elmModules.pressure.depthLimit({outerHull:100,hull:0});
+ const point=[800,1200,1600,2000,2400,2800,3200].map(delta=>({x:s.x+delta,y:s.y+delta}))
+  .find(p=>bottom(p.x,p.y,s.environment.chartSeed)>cap+50);
+ assert.ok(original&&point);
+ const sunk={...original,...point,hull:0,depth:60,sinkDepth:20,sunkAt:0,collapsed:false};
+ s.ships=[sunk];s.time=20;step(s,.25);
+ let ship=s.ships.find(next=>next.id===sunk.id);
+ assert.equal(ship.collapsed,false,'a shallow flooded hull has not imploded');
+ const pose=target=>sceneVessels({
+  time:s.time+.25,origin:point,underwater:true,seeSubs:true,
+  sea:elmModules.environment.environmentAt(s),ships:[target], support:s.airSupport,
+  sender:null,lampRange:0,
+ })[0];
+ const settled=pose({...ship,settled:true});
+ assert.equal(settled.wreck,false,'an intact hull on the seabed keeps its shape in replay');
+ assert.deepEqual(settled.scale,[1,1,1]);
+ ship.depth=cap+1;step(s,.25);
+ ship=s.ships.find(next=>next.id===sunk.id);
+ assert.equal(ship.collapsed,true);
+ assert.ok(ship.collapsedAt>0);
+ assert.equal(pose(ship).wreck,true);
+ assert.ok(pose(ship).scale.every(axis=>axis<1));
 });
 
 test('saved patrols keep the two replay settings separately and normalize old slider values',()=>{

@@ -30,13 +30,17 @@ test('the page reads the repair alert without recomputing repair or power rules'
  }
 });
 
-for(const [how,via] of SOURCES)test('worker repair alerts preserve 988 TypeScript boundary answers, '+how,async()=>{
+for(const [how,via] of SOURCES)test('worker repair alerts cover all 988 recorded boundary cases, '+how,async()=>{
  assert.equal(fixtures.length,988);assert.equal(fixtures.filter(f=>f.expected).length,124);
  const tr=transport(via);let answer;tr.listen(reply=>answer(reply));
  for(const f of fixtures){
-  const reply=await new Promise(resolve=>{answer=resolve;tr.send({kind:'load',world:patrol(f)});});
+  const s=patrol(f);
+  const repairable=(condition,limit)=>condition>0&&condition<limit;
+  const expected=f.expected||s.flood>0||s.water>4||repairable(s.hull,s.repairLimits.hull)
+    ||Object.keys(s.systems).some(key=>repairable(s.systems[key],s.repairLimits[key]));
+  const reply=await new Promise(resolve=>{answer=resolve;tr.send({kind:'load',world:s});});
   assert.ok(!reply.error,reply.error);
-  assert.equal(reply.readings.alert.seriousRepairs,f.expected,JSON.stringify(f.patch));
+  assert.equal(reply.readings.alert.seriousRepairs,expected,JSON.stringify(f.patch));
  }
 });
 
@@ -45,13 +49,15 @@ for(const [how,via] of SOURCES)test('repair alerts follow a held restore and eac
  await tr.release();const sim=await starting,creating=sim.create('survey',31);
  await tr.release();const world=await creating;
  const ready=fixtures.find(f=>f.patch.systems?.sonar===49.999&&f.patch.repair===1&&f.patch.repairLimits.sonar===100);
- const restoring=sim.restore(JSON.stringify(patrol(ready)));
+ const damaged=patrol(ready);
+ damaged.repairLimits.sonar=50.03;
+ const restoring=sim.restore(JSON.stringify(damaged));
  assert.equal(seriousRepairs(world),false);await tr.release();const repaired=await restoring;
  assert.ok(repaired);assert.equal(seriousRepairs(repaired),true);
  let ticks=0;
  const stepping=sim.step(repaired,1,{timeRate:1,afterTick:s=>{ticks++;assert.equal(seriousRepairs(s),call('sim.readings',s).alert.seriousRepairs);}});
  await tr.release();await stepping;assert.ok(ticks>1);
- assert.ok(repaired.systems.sonar>=50);
+ assert.equal(repaired.systems.sonar,50.03);
  assert.equal(seriousRepairs(repaired),false);
  assert.equal(typeof repaired.alert,'number');
  assert.equal(Object.hasOwn(repaired,'readings'),false);

@@ -14,6 +14,7 @@ import Sim.Debrief as Debrief
 import Sim.Foundering as Foundering
 import Sim.InvalidNumber exposing (InvalidNumber)
 import Sim.Math as M
+import Sim.Pressure as Pressure
 import Sim.ReplayEvents as Replay
 import Sim.Seafloor as Seafloor
 import Sim.Ship exposing (Ship)
@@ -252,11 +253,22 @@ sinking dt v0 s0 =
         collapses =
             v2.collapsed
                 /= Just True
-                && 45
-                < depth
-                && 18
-                < sinkDepth
-                && (sub || (M.notLess age Foundering.surfaceCollapseAge && lastVisible + 20 < depth && 0.45 < hash01 s3.patrol.seed sunkAt))
+                && (if sub then
+                        -- Flooding can disable a boat while its outer hull still carries pressure.
+                        Pressure.depthLimit { outerHull = 100, hull = v2.hull } < depth
+
+                    else
+                        45
+                            < depth
+                            && 18
+                            < sinkDepth
+                            && M.notLess age Foundering.surfaceCollapseAge
+                            && lastVisible
+                            + 20
+                            < depth
+                            && 0.45
+                            < hash01 s3.patrol.seed sunkAt
+                   )
 
         ( v3, s4 ) =
             if collapses then

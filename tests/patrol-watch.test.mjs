@@ -97,7 +97,11 @@ test('an impact is anonymous until debrief, a later collapse yields an estimated
  assert.ok(!s.events.some(e=>e.text.includes(victim.name)||e.text.includes('is sinking')));
  assert.ok(s.debrief.some(e=>e.text.includes(victim.name)));
  const verdict=disciplinaryFinding(s);assert.match(verdict.title,/COURT MARTIALED|RANK DEMOTION/);assert.ok(Math.abs(verdict.angle)>=3&&Math.abs(verdict.angle)<=20);
- step(s,15);assert.ok(text(s).includes('Possible implosion heard'));assert.ok(victim.wreckMark);
+ step(s,15);assert.ok(victim.depth+victim.sinkDepth<110);
+ assert.ok(!victim.collapsed&&!victim.wreckMark);
+ for(let i=0;i<60&&!victim.wreckMark;i++)step(s,1);
+ assert.ok(text(s).includes('Possible implosion heard'));assert.ok(victim.wreckMark);
+ assert.ok(victim.depth+victim.sinkDepth>110);
  assert.notDeepEqual([victim.x,victim.y],[victim.wreckMark.x,victim.wreckMark.y]);
  assert.ok(s.acoustics.some(e=>e.type==='creak'));const loaded=restore(save(s));assert.deepEqual(disciplinaryFinding(loaded),verdict);
  for(let i=0;i<3;i++)step(loaded,60);const wreck=loaded.ships[0];

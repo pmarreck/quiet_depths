@@ -34,6 +34,22 @@ const terrain = (kind, values = {}) => renderMath({operation:'sceneTerrain',kind
 const fittings = (kind, values) => renderMath({operation:'sceneFittings',kind,...values});
 const seeds = terrain('seeds');
 const ROV_LAMP_INTENSITY=1100;
+
+function makeNoisemaker(){
+ const marker=new T.Group();
+ const body=new T.Mesh(new T.CylinderGeometry(.38,.38,1.65,12),new T.MeshStandardMaterial({color:0x53746e}));
+ const collar=new T.CylinderGeometry(.41,.41,.13,12);
+ const paint=new T.MeshStandardMaterial({color:0xeab356,emissive:0x422811,emissiveIntensity:.35});
+ marker.add(body);
+ for(const height of [-.62,.62]){
+  const band=new T.Mesh(collar,paint);
+  band.position.y=height;
+  marker.add(band);
+ }
+ marker.rotation.z=.22;
+ marker.visible=false;
+ return marker;
+}
 const waterVertex=`
 uniform float time;uniform vec2 origin;uniform float waveScale;uniform float wavePhase;
 varying vec3 vWorld;
@@ -114,6 +130,7 @@ export class OceanScene {
   this.lampRay=new T.Raycaster();this.lampPosition=new T.Vector3();this.lampScreen=new T.Vector3();
   this.ships=new Map();this.own=this.makeSub();this.scene.add(this.own);
   this.rov=makeRov(T);this.rov.visible=false;this.scene.add(this.rov);
+  this.noisemaker=makeNoisemaker();this.scene.add(this.noisemaker);
   this.caustics={causticTime:{value:0},causticStrength:{value:0}};
   this.own.traverse(part=>{
    const material=(part).material;
@@ -408,6 +425,9 @@ export class OceanScene {
   this.life.update(s,e);this.updateFloodBubbles(s,time,e);this.combat.update(s,e,orbiting,time);
   const cable=tetherPoints(s,time,48,hull);this.cable.visible=!!cable.length;if(cable.length){const p=this.cable.geometry.attributes.position;cable.forEach((v,i)=>p.setXYZ(i,v.x,-v.depth,-v.y));p.needsUpdate=true;this.cable.geometry.setDrawRange(0,cable.length);this.cable.geometry.computeBoundingSphere();}
   this.rov.visible=this.cable.visible&&!drone;
+  const device=liveWorld?.noisemaker;
+  this.noisemaker.visible=!!device&&(orbiting||drone);
+  if(this.noisemaker.visible)this.noisemaker.position.set(device.x,-device.depth,-device.y);
   if(this.rov.visible){
    const d=s.drone;
    this.rov.position.set(d.x,-d.depth,-d.y);

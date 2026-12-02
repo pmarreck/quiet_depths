@@ -31,11 +31,11 @@ export const digest = world => createHash('sha256').update(canonical(world)).dig
 
 // Resumes a save with the given simulation's restore and steps it, returning
 // the digest of the world as resumed and after each ten seconds.
-export async function trajectory(name, {restore, step}) {
+export async function trajectory(name, {restore, step}, snapshot = digest) {
   const {patrol} = await decodeFile(read(name), 'patrol', async raw => restore(raw), () => true,
     (stage,value) => call('transferSave.problem',stage,value));
   if (!patrol) throw new Error(name + ' did not resume');
-  const digests = [digest(patrol)];
-  for (let i = 0; i < 12; i++) { step(patrol, 10); digests.push(digest(patrol)); }
+  const digests = [snapshot(patrol)];
+  for (let i = 0; i < 12; i++) { step(patrol, 10); digests.push(snapshot(patrol)); }
   return digests;
 }

@@ -143,14 +143,17 @@ test('rudder needs flow, and changing ballast can surface the stopped boat witho
  assert.ok(fast.depth>slow.depth&&fast.pitch<slow.pitch&&slow.pitch<0);
 });
 
-test('each separate hit compounds only its repair ceiling and damage control never revives destroyed equipment',()=>{
+test('each hit leaves proportional wear and damage control never revives destroyed equipment',()=>{
  const s=createGame();s.ships=[];s.speed=s.targetSpeed=0;
  damageSystem(s,'sonar',2);assert.equal(s.systems.sonar,98);
- assert.equal(s.repairLimits?.sonar,85);assert.equal(s.repairLimits.engine,100);
- s.repair=120;step(s,1);assert.equal(s.systems.sonar,98,'repairs cannot lower surviving condition');
- damageSystem(s,'sonar',27);assert.equal(s.repairLimits.sonar,72.25);
- damageSystem(s,'sonar',0);assert.equal(s.repairLimits.sonar,72.25);
- const resumed=restore(save(s));resumed.repair=120;step(resumed,60);assert.equal(resumed.systems.sonar,72.25);
+ assert.equal(s.repairLimits?.sonar,99.7);assert.equal(s.repairLimits.engine,100);
+ s.repair=120;step(s,1);assert.ok(s.systems.sonar>98,'the first small hit can be repaired');
+ damageSystem(s,'sonar',27);assert.ok(Math.abs(s.repairLimits.sonar-95.65)<1e-12);
+ const ceiling=s.repairLimits.sonar;
+ damageSystem(s,'sonar',0);assert.equal(s.repairLimits.sonar,ceiling);
+ const resumed=restore(save(s));
+ for(let i=0;i<4;i++){resumed.repair=120;step(resumed,60);}
+ assert.equal(resumed.systems.sonar,ceiling);
  damageSystem(resumed,'rudder',100);resumed.repair=120;step(resumed,60);
  assert.equal(resumed.systems.rudder,0);assert.equal(resumed.repairLimits.rudder,0);
 });
