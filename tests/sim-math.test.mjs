@@ -63,7 +63,7 @@ test('the Elm worker and the linked renderer match independent scalar formulas b
 // Elm port, so every module the simulation reaches must use the shared ones.
 test('the simulation reaches exp, expm1, tanh and cbrt only through the shared module', () => {
   const modules = simulationModules();
-  assert.ok(modules.has('coast') && modules.has('combat'), 'the scan reaches shared rules; the harness-to-source check below requires every remaining module');
+  assert.ok(modules.has('acoustics') && modules.has('combat'), 'the scan reaches shared rules; the harness-to-source check below requires every remaining module');
   const direct = [...modules].filter(([_name, code]) => /Math\.(exp|expm1|tanh|cbrt)\(/.test(code)).map(([name]) => name);
   assert.deepEqual(direct, []);
 });
@@ -76,7 +76,7 @@ test('the simulation reaches no Three.js, DOM, canvas, browser storage, class or
   const modules = simulationModules();
   for (const display of ['sonar-imager', 'stern-spray', 'wake-ribbons', 'instant-replay', 'sea-shading'])
     assert.ok(!modules.has(display), display + ' stays outside the simulation');
-  assert.ok(modules.has('coast') && modules.has('combat'), 'the remaining paired geometry stays under the source guard');
+  assert.ok(modules.has('acoustics') && modules.has('combat'), 'the remaining paired geometry stays under the source guard');
   const display = [...modules].flatMap(([name, code]) =>
     [...code.matchAll(/vendor\/three|\bdocument\.|\bwindow\.|CanvasRenderingContext2D|getContext\(|requestAnimationFrame|localStorage|\bnavigator\.|^\s*(?:export\s+)?class\s|\b(?:Float32|Float64|Int8|Uint8|Uint8Clamped|Int16|Uint16|Int32|Uint32)Array\b/gm)].map(m => name + ': ' + m[0].trim()));
   assert.deepEqual(display, []);
@@ -144,7 +144,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     for (const [, prefix] of readFileSync(new URL(file, harness), 'utf8').matchAll(/\n {8}"([a-zA-Z]+)\.\w+" ->/g)) prefixes.add(prefix);
   // Harness prefixes with no TypeScript module of their own, and those whose modules are named differently.
   const noModule = new Set(['text', 'ship', 'contact', 'sound', 'boat', 'world']), renamed = {math: ['sim-math', 'Math'], sim: ['sim', 'Patrol']};
-  const retired = new Set(['mechanics', 'periscope', 'math', 'sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch', 'missions', 'pressure', 'operation', 'earlyEnd', 'torpedoTubes', 'difficulty', 'patrolCalendar', 'equipment', 'systems', 'recon', 'carrier', 'hullDesign', 'contactReadings', 'trackEstimates', 'convoyWatch', 'signalLamp', 'vehicleStatus', 'powerPlant', 'messWatch', 'sonarTransmitters', 'foundering', 'rovFlight', 'surfaceMotion', 'surfaceWake', 'fleetAction']);
+  const retired = new Set(['coast', 'seafloor', 'mechanics', 'periscope', 'math', 'sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch', 'missions', 'pressure', 'operation', 'earlyEnd', 'torpedoTubes', 'difficulty', 'patrolCalendar', 'equipment', 'systems', 'recon', 'carrier', 'hullDesign', 'contactReadings', 'trackEstimates', 'convoyWatch', 'signalLamp', 'vehicleStatus', 'powerPlant', 'messWatch', 'sonarTransmitters', 'foundering', 'rovFlight', 'surfaceMotion', 'surfaceWake', 'fleetAction']);
   const retiredPage = new Map([
     ['orbitTools', ['OrbitTools', 'orbit-tools']],
     ['viewHeader', ['ViewHeader', 'view-readings']],

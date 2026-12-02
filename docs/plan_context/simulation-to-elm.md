@@ -4675,6 +4675,10 @@ The renderer now shares compass and distance calculations, checked hull
 contacts and periscope travel with the Elm simulation. The native scene
 sets the resulting mast height and visibility.
 
+The chart, sonar and seabed mesh sample the simulation's terrain in Elm.
+The browser caches eight opaque chart contexts by seed, and the retained
+reference checks the prior survey shelf, shoreline, rocks and floor triangles.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

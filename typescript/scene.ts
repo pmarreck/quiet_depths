@@ -14,7 +14,7 @@ import {FloodBubbles} from './flood-bubbles.ts';
 import {SternSpray} from './stern-spray.ts';
 import {Atmosphere} from './atmosphere.ts';
 import {UnderseaLife} from './undersea.ts';
-import {FLOOR_WIDTH,FLOOR_SEGMENTS} from './seafloor.ts';
+import {FLOOR_WIDTH,FLOOR_SEGMENTS} from './seafloor.js';
 import {createSubmarine,renderedScrewAngle} from './submarine-model.ts';
 import {SUB_DESIGN as D} from './page-catalog.js';
 import {CombatScene} from './combat-scene.ts';

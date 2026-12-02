@@ -2,13 +2,14 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DAY_SECONDS} from '../src/environment.js';
 import {chartDepth, shelfOutcrops} from '../src/coast.js';
+import * as reference from './coast-reference.mjs';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
 test('the page shares the canonical patrol clock period', async () => {
   assert.deepEqual((await elm('patrolCalendar.constants'))[0], {DAY_SECONDS});
 });
 
-test('the Elm chart gives the TypeScript depths on the shelf, among the islands and at the shore', async () => {
+test('the worker and renderer preserve the chart depths on the shelf, by islands and at the shore', async () => {
   const random = seeded(72), points = [];
   for (const seed of [null, 7, 12345, 2 ** 31 + 9]) {
     // The surveyed shelf's edges, where the seeded coast begins to blend in.
@@ -20,9 +21,12 @@ test('the Elm chart gives the TypeScript depths on the shelf, among the islands 
   for (let i = 0; i < 12000; i++) points.push([(random() - .5) * 50000, (random() - .5) * 50000, i % 10 === 0 ? null : Math.floor(random() * 2 ** 32)]);
   // Dense samples where the island chains lie, for a few seeds.
   for (const seed of [3, 99, 4242]) for (let i = 0; i < 3000; i++) points.push([(random() < .5 ? -1 : 1) * (9000 + random() * 14000), (random() - .5) * 30000, seed]);
-  const expected = points.map(([x, y, seed]) => chartDepth(x, y, seed ?? undefined));
+  const expected = points.map(([x, y, seed]) => reference.chartDepth(x, y, seed ?? undefined));
   assert.ok(expected.some(d => d < 0) && expected.some(d => d === -360), 'the corpus reaches islands above water and the depth floor');
   sameResults(await elm('coast.chartDepth', points), expected);
+  sameResults(points.map(([x,y,seed])=>chartDepth(x,y,seed??undefined)),expected);
   const sites = Array.from({length: 300}, () => [{x: (random() - .5) * 8000, y: (random() - .5) * 8000}, Math.floor(random() * 2 ** 32)]);
-  sameResults(await elm('coast.shelfOutcrops', sites), sites.map(([site, seed]) => shelfOutcrops(site, seed)));
+  const rocks=sites.map(([site,seed])=>reference.shelfOutcrops(site,seed));
+  sameResults(await elm('coast.shelfOutcrops', sites),rocks);
+  sameResults(sites.map(([site,seed])=>shelfOutcrops(site,seed)),rocks);
 });

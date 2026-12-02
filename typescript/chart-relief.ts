@@ -1,4 +1,4 @@
-import {chartDepth} from './coast.ts';
+import {chartDepth} from './coast.js';
 
 // Cache chart paper in world-aligned tiles. Panning reuses the same soundings.
 const tileSize=192,spacing=6,stride=tileSize/spacing+1;

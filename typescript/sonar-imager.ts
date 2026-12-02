@@ -1,5 +1,5 @@
 import {daySeconds as DAY_SECONDS,instruments,transmitterProfiles} from './page-catalog.js';
-import {chartDepth,shelfOutcrops} from './coast.ts';
+import {chartDepth,shelfOutcrops} from './coast.js';
 import {hash01} from './surface-motion.js';
 import {strips,printWreck,type WreckPlates,type WreckEcho} from './sonar-strip.ts';
 

@@ -14,6 +14,7 @@ import NoticeInput
 import PatrolStorage
 import RenderMechanics
 import RenderSurface
+import RenderTerrain
 import ReplayCamera
 import ReplayEnvironment
 import ReplayGestures
@@ -277,6 +278,9 @@ operation =
 
                     "scopeGeometry" ->
                         ScopeModel.decoder
+
+                    "terrainGeometry" ->
+                        RenderTerrain.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as mech from '../src/mechanics.js';
 import * as mechanicsReference from './mechanics-reference.mjs';
 import {floorSurface, FLOOR_WIDTH, FLOOR_SEGMENTS} from '../src/seafloor.js';
+import {floorSurface as originalFloor, FLOOR_WIDTH as originallyWide, FLOOR_SEGMENTS as originalSegments} from './coast-reference.mjs';
 import {tetherAttachment} from '../src/tether.js';
 import {tetherOffset} from '../src/page-catalog.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
@@ -60,6 +61,8 @@ test('an indeterminate capsule cannot produce a contact normal', async () => {
 test('the Elm seafloor and ROV attachment geometry match independent renderer calculations', async () => {
   const random = seeded(83);
   assert.deepEqual((await elm('seafloor.constants'))[0], {FLOOR_WIDTH, FLOOR_SEGMENTS});
+  assert.equal(FLOOR_WIDTH,originallyWide);
+  assert.equal(FLOOR_SEGMENTS,originalSegments);
   const cell = FLOOR_WIDTH / FLOOR_SEGMENTS, floors = [];
   // Points on and beside each triangle's shared diagonal, and random ones.
   for (let i = 0; i < 300; i++) {
@@ -68,7 +71,9 @@ test('the Elm seafloor and ROV attachment geometry match independent renderer ca
     floors.push([west + f * cell, top - (1 - f) * cell, i % 3 ? 4242 : null], [west + f * cell, top - (1 - f) * cell - 1e-9, 4242]);
   }
   for (let i = 0; i < 2000; i++) floors.push([(random() - .5) * 20000, (random() - .5) * 20000, i % 4 ? Math.floor(random() * 2 ** 32) : null]);
-  sameResults(await elm('seafloor.floorSurface', floors), floors.map(([x, north, seed]) => floorSurface(x, north, seed ?? undefined)));
+  const surfaces=floors.map(([x,north,seed])=>originalFloor(x,north,seed??undefined));
+  sameResults(await elm('seafloor.floorSurface', floors),surfaces);
+  sameResults(floors.map(([x,north,seed])=>floorSurface(x,north,seed??undefined)),surfaces);
   assert.deepEqual((await elm('vehicleStatus.constants'))[0], {SURFACE_DEPTH: 1});
   const depths = [-5, 0, 1, 1.0001, 30, NaN, Infinity].map(d => [{depth: d}]);
   sameResults(await elm('vehicleStatus.isSurfaced', depths), depths.map(([s]) => Number.isFinite(s.depth) && s.depth <= 1));

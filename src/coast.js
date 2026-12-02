@@ -1,1 +1,1 @@
-export * from '../typescript/coast.ts';
+export * from '../typescript/coast.js';

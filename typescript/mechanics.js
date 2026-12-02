@@ -2,7 +2,7 @@ import {
   renderMath, rad as radians, clamp as bound, delta as difference,
   bearing as compass, distance as planarDistance, separation as spatialDistance,
 } from './render-math-elm.js';
-export {chartDepth as bottom} from './coast.ts';
+export {chartDepth as bottom} from './coast.js';
 
 /** @typedef {{x: number, y: number}} ChartPoint */
 /** @typedef {{x: number, y: number, depth: number}} Point */

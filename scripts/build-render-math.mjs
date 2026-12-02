@@ -35,6 +35,9 @@ const delta = '$author$project$Sim$Mechanics$delta';
 const bearing = '$author$project$RenderMechanics$bearing';
 const distance = '$author$project$RenderMechanics$distance';
 const separation = '$author$project$RenderMechanics$separation';
+const chartContext = '$author$project$RenderTerrain$chartContext';
+const chartDepth = '$author$project$Sim$Coast$chartDepth';
+const floorSample = '$author$project$RenderTerrain$floorSample';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -51,6 +54,9 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + bearing + ' = F4(') ||
   !source.includes('var ' + distance + ' = F4(') ||
   !source.includes('var ' + separation + ' = F6(') ||
+  !source.includes('var ' + chartContext + ' = F2(') ||
+  !source.includes('var ' + chartDepth + ' = F3(') ||
+  !source.includes('var ' + floorSample + ' = F3(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -83,11 +89,15 @@ scope.delta = (a, b) => A2(${delta}, a, b);
 scope.bearing = (a, b) => A4(${bearing}, a.x, a.y, b.x, b.y);
 scope.distance = (a, b) => A4(${distance}, a.x, a.y, b.x, b.y);
 scope.separation = (a, b) => A6(${separation}, a.x, a.y, a.depth, b.x, b.y, b.depth);
+scope.chartContext = (seeded, seed) => A2(${chartContext}, seeded, seed);
+scope.chartDepth = (chart, x, y) => A3(${chartDepth}, chart, x, y);
+scope.floorSample = (chart, x, north) => _Json_unwrap(A3(${floorSample}, chart, x, north));
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
 export const {surfaceHeight, surfaceHash} = render;
 export const {rad, clamp, delta, bearing, distance, separation} = render;
+export const {chartContext, chartDepth, floorSample} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

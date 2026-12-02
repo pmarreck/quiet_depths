@@ -1,4 +1,4 @@
-import {shelfOutcrops} from './coast.ts';
+import {shelfOutcrops} from './coast.js';
 import * as T from './vendor/three.module.js';
 import {createSwimmer} from './marine-life.ts';
 import {swimWhale} from './whale-swim.ts';
@@ -7,7 +7,7 @@ import {poseSurveyWreck} from './wrecks.ts';
 import {schoolFishShape} from './school-fish.ts';
 import {bottom,rad,clamp,capsuleContact} from './mechanics.js';
 import {hash01,surfaceHeight} from './environment.ts';
-import {floorSurface} from './seafloor.ts';
+import {floorSurface} from './seafloor.js';
 import {founderingPose} from './foundering.js';
 import type {Environment} from './environment.ts';
 import type {World} from './patrol-world.ts';
