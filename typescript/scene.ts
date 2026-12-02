@@ -1,4 +1,4 @@
-import type {ReplayPicture} from './instant-replay.ts';
+import type {ReplayPicture} from './instant-replay.js';
 import {applyScopePose} from './periscope.ts';
 import {lampLit,lampRange,stationLamp} from './worker-readings.ts';
 import {surfaceShip,isShipClass} from './surface-ship.ts';

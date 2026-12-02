@@ -1,7 +1,7 @@
 // Animation, drawing and worker-step coordination extracted from app.js.
 import type {World} from './patrol-world.ts';
 import type {OceanScene,Orbit} from './scene.ts';
-import type {ReplayRecorder,ReplayPlayback,Clip} from './instant-replay.ts';
+import type {ReplayRecorder,ReplayPlayback,Clip} from './instant-replay.js';
 import type {SoundSystem} from './audio.ts';
 import type {ImagerPaper,Instrument,Profile} from './sonar-imager.ts';
 import type {CanvasScene} from './page-canvas.ts';

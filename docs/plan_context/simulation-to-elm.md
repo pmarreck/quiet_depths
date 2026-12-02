@@ -4554,6 +4554,13 @@ checks and leaves 98 tracked TypeScript files. In a geometry workload of
 one crossing and six volleys, a frame took 65–68 microseconds after the
 port and 13–15 microseconds before it.
 
+The instant replay camera, event captions, weather interpolation, and
+near-miss detection now run in Elm. The preceding renderer's 2,240 camera
+views and 1,500 weather answers match exactly. A further 5,000 frames
+recorded the same 709 close passes. Commit `4315f21` passed 1,050 Node
+tests and eight Chromium checks. Commit `cd44eb0` passed 1,052 Node tests
+and eight Chromium checks and leaves 97 tracked TypeScript files.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

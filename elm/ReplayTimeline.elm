@@ -1,4 +1,4 @@
-module ReplayTimeline exposing (capture, mark, ready)
+module ReplayTimeline exposing (advance, capture, mark, ready, start)
 
 {-| Choose the snapshots and events kept around the live patrol. The browser
 stores the renderable frames and supplies the monotonic wall clock.
@@ -251,3 +251,26 @@ ready =
         (D.field "ended" D.bool)
         (D.field "eventTime" D.float)
         (D.field "kind" Replay.kindDecoder)
+
+
+start : D.Decoder E.Value
+start =
+    D.map2 (\first eventTime -> E.float (M.max first (eventTime - Timing.lead)))
+        (D.field "first" D.float)
+        (D.field "eventTime" D.float)
+
+
+advance : D.Decoder E.Value
+advance =
+    D.map3
+        (\cursor seconds eventTime ->
+            let
+                next : Float
+                next =
+                    cursor + seconds
+            in
+            E.object [ ( "cursor", E.float next ), ( "running", E.bool (next <= eventTime + Timing.aftermath) ) ]
+        )
+        (D.field "cursor" D.float)
+        (D.field "seconds" D.float)
+        (D.field "eventTime" D.float)

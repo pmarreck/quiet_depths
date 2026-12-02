@@ -9,6 +9,8 @@ import Json.Decode as D
 import Json.Encode as E
 import ReplayCamera
 import ReplayEnvironment
+import ReplayGestures
+import ReplayInterpolation
 import ReplayPasses
 import ReplayTimeline
 import Sim.FleetVolleys as Volleys
@@ -134,6 +136,21 @@ operation =
 
                     "replayReady" ->
                         ReplayTimeline.ready
+
+                    "replayStart" ->
+                        ReplayTimeline.start
+
+                    "replayAdvance" ->
+                        ReplayTimeline.advance
+
+                    "replayPicture" ->
+                        ReplayInterpolation.decoder
+
+                    "replayMove" ->
+                        ReplayGestures.move
+
+                    "replayZoom" ->
+                        ReplayGestures.zoom
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

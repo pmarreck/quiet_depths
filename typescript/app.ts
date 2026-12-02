@@ -10,7 +10,7 @@ import type {AudioStatus} from './audio.ts';
 import type {PointerChart} from './page-pointer.ts';
 import type {PanelPage} from './page-panels.ts';
 import type {CaptainService_Outcome,CurrentPatrol_Setup,MissionPicker_PatrolRequest,StatusLines_Reading,TorpedoCamera_Track} from './elm-ports.ts';
-import type {Clip} from './instant-replay.ts';
+import type {Clip} from './instant-replay.js';
 import {maybeElement} from './page-dom.ts';
 import type {World} from './patrol-world.ts';
 import type {PagePatrol} from './page-patrol.ts';
@@ -29,7 +29,7 @@ import {ImagerPaper,ImagerDisplay,type Instrument,type Profile} from './sonar-im
 import {wreckPlates} from './wreck-plates.js';
 import {dieselModes,instruments} from './page-catalog.js';
 import {bindBriefingNavigation} from './briefing-navigation.ts';
-import {ReplayRecorder,ReplayPlayback,replayLabels} from './instant-replay.ts';
+import {ReplayRecorder,ReplayPlayback,replayLabels} from './instant-replay.js';
 
 import {distance,clamp} from './mechanics.ts';
 

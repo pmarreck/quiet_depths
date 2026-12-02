@@ -1,1 +1,1 @@
-export * from '../typescript/instant-replay.ts';
+export * from '../typescript/instant-replay.js';

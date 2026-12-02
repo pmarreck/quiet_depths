@@ -371,8 +371,7 @@ metadata : E.Value
 metadata =
     E.object
         [ ( "labels", E.object (List.map (\kind -> ( Replay.kindName kind, E.string (label kind) )) Replay.kinds) )
-        , ( "lead", E.float lead )
-        , ( "aftermath", E.float aftermath )
+        , ( "trailSamples", E.int 32 )
         ]
 
 

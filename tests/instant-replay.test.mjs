@@ -3,7 +3,7 @@ import * as elmModules from './elm-modules.mjs';
 const {observeTorpedo,gameEcho}=elmModules.torpedoWatch;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ReplayRecorder,ReplayPlayback,replayCamera,replayLabels} from '../src/instant-replay.js';
+import {ReplayRecorder,ReplayPlayback,replayCamera,replayLabels,replayPicture} from '../src/instant-replay.js';
 import {createHash} from 'node:crypto';
 import {seeded} from './sim-harness.mjs';
 import {exactJson} from '../src/play-recording.js';
@@ -181,6 +181,65 @@ test('the replay timeline preserves snapshot windows, queue limits and delayed p
   assert.equal(Math.max(...frames.map(frame=>frame.pending.length)),8);
   assert.equal(frames.filter(frame=>frame.shown).length,1133);
   assert.equal(createHash('sha256').update(exactJson(trace)).digest('hex'),'a4eb7a152543edd969d9f9f7d61fe934e3e9b0c1db2ead0c1a3b3de498883c2b');
+});
+
+function replayPictureCases(random) {
+  const fields=['wavePhase','scopeTravel','depth','pitch','altitude','age','sinkDepth','propAngle','pingAge','bank'];
+  const actor=(id,seq)=>{
+    const value={id,x:(random()-.5)*4000,y:(random()-.5)*4000,heading:[0,179,359,-0][seq%4],extra:{label:'sample-'+seq}};
+    for(const [i,key] of fields.entries())if((seq+i)%3!==0)value[key]=seq%5===0&&i%3===0?-0:(random()-.5)*130;
+    return value;
+  };
+  return Array.from({length:350},(_,i)=>{
+    const times=[.3,1.4,6.9],types=['ships','aircraft','projectiles'];
+    const frames=times.map((time,j)=>{
+      const value={...actor('our-boat',i+j),time};
+      for(const [k,name] of types.entries())value[name]=[j===1?'a':1,0,-0,'1','a'].slice(0,2+(i+k+j)%4).map((id,n)=>actor(id,i+j+n+7*k));
+      value.drone=actor('camera',i+j+2);
+      return value;
+    });
+    return [-1,.3,.6,1.4,3.7,6.9,20].map(time=>[{frames},time]);
+  }).flat();
+}
+
+function replayControlTrace(Playback,rememberEnvironment,random) {
+  return Array.from({length:180},(_,i)=>{
+    const frame={time:i%15+2},point={x:0,y:0,depth:10};
+    rememberEnvironment(frame,{sunDirection:{x:1,y:0,z:0},moonDirection:{x:-1,y:0,z:0}});
+    const replay=new Playback({frames:[frame],event:{kind:'ground',time:frame.time+(i%7),point},wall:0});
+    const held=replay.rotation;
+    const states=[];
+    const remember=running=>states.push({cursor:replay.cursor,rotation:{...replay.rotation},running,sameRotation:held===replay.rotation});
+    remember(null);
+    for(let j=0;j<18;j++){
+      const x=(random()-.5)*1000,y=(random()-.5)*1000;
+      replay.press(3,x,y);
+      replay.move(3, x+j%2*9+1, y-j*3);
+      if(j%3===0)replay.press(5,x+1,y+1);
+      if(j%3===1)replay.press(5,x+(j+3)*4,y+(j+3)*5);
+      replay.move(3, x+(j%4)*8, y+(j%5)*9);
+      if(j%4===0)replay.zoomBy([.01,1,.8,2,12][(i+j)%5]);
+      if(j%8===0)replay.resetPointers();else replay.release(5);
+      replay.move(9,x,y);
+      remember(replay.advance([0,.13,.6,1.4][j%4]));
+    }
+    return states;
+  });
+}
+
+test('replay interpolation and playback controls preserve recorded positions and endpoints',()=>{
+  const inputs=replayPictureCases(seeded(651));
+  const pictures=inputs.map(([clip,time])=>{
+    const picture=replayPicture(clip,time);
+    if(time<.3)assert.equal(picture,clip.frames[0]);
+    if(time>=6.9)assert.equal(picture,clip.frames.at(-1));
+    return picture;
+  });
+  assert.equal(pictures.length,2450);
+  assert.equal(createHash('sha256').update(exactJson(pictures)).digest('hex'),'7d373497e9ef12c815b4ed85fea47b25eeae5cda87843dbc1b96cb71ebc38c8a');
+  const controls=replayControlTrace(ReplayPlayback,rememberEnvironment,seeded(357));
+  assert.equal(controls.flat().length,3420);
+  assert.equal(createHash('sha256').update(exactJson(controls)).digest('hex'),'dd7f4d3ca0de4a79dca5f553dc0874e06319e61b26dffa35f86a14248698220e');
 });
 
 test('active contacts keep separate fixes through passive pulses and lose stale ETA warnings',()=>{
