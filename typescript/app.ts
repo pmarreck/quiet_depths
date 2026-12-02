@@ -124,23 +124,14 @@ const statusViews=[['pause','status-pause-root'],['engine','status-engine-root']
 const status:StatusLines_Reading={pause:{paused:false,key:'Esc'},engine:'RUNNING ON BATTERIES',helm:null,resources:null,service:null,replay:'',message:null};
 function sendStatus(){for(const line of statusViews)line.ports.statusReading.send(status);}
 for(const line of statusViews)line.ports.statusPause.subscribe(togglePause);
-let saveStatusTimer:ReturnType<typeof setTimeout>|undefined,saveWarning='',saveStatus='LOCAL AUTOSAVE',timeHandled=0;
+let timeHandled=0;
 function persist(){
  if(!patrolStarted||saves?.installing())return;
  library=photoArchive(state);
- clearTimeout(saveStatusTimer);
- let warning='';
  try{
   const result=persistPatrol(localStorage,state,patrolStarted);if(!result)return;
-  const {photosSaved,recordSaved}=result;
-  if(!photosSaved&&!recordSaved)warning='Photos and service record could not be saved.';
-  else if(!photosSaved)warning='Photos could not be saved.';
-  else if(!recordSaved)warning='Service record could not be saved.';
- }catch{warning='Patrol progress could not be saved.';}
- saveStatus=warning||'PATROL SAVED';sendTime();
- if(!warning)saveStatusTimer=setTimeout(()=>{saveStatus='LOCAL AUTOSAVE';sendTime();},1400);
- if(warning&&warning!==saveWarning)toast(warning);
- saveWarning=warning;
+  timeControls.ports.autosaveReading.send({patrol:true,photos:result.photosSaved,record:result.recordSaved});
+ }catch{timeControls.ports.autosaveReading.send({patrol:false,photos:false,record:false});}
 }
 function order(axis:'heading'|'depth'|'speed',value:number){return setHelmOrder(state,context(),axis,value);}
 function closeDrawer(){mobileFooter.ports.mobileDrawerRequest.send(null);}
@@ -148,7 +139,7 @@ function setRate(r:number){rate=r;sendTime();}
 // The phone's footer shows which drawer is open and the time rate.
 function sendFooter(){mobileFooter.ports.mobileFooterReading.send({rate,timeEnabled:canIssue(state,context())});}
 // The Elm time controls show the rate, whether it may change now, and the autosave.
-function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(state,context()),save:saveStatus,handled:timeHandled});sendFooter();}
+function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(state,context()),handled:timeHandled});sendFooter();}
 const setPaused=(p:boolean)=>requestStation({action:'pause',paused:p});
 const setView=(v:string)=>requestStation({action:'select',view:v});
 function togglePause(){void requestStation({action:'toggle-pause'});}
@@ -388,6 +379,7 @@ const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,reques
  reconRequest
 });
 
+timeControls.ports.autosaveWarning.subscribe(toast);
 let orderSheetHandled=0;
 
 // The report's only order: another patrol, from the briefing.

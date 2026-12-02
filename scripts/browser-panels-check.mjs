@@ -36,6 +36,30 @@ await page.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900,
 
 // The deck gun and noisemaker, surfaced in the convoy defense.
 await beginPatrol(page, url, 'wolf-in-the-henhouse');
+const saveStatus = () => page.evaluate("document.getElementById('save-status').textContent");
+const chooseWithStorageFailure = key => page.evaluate(`(() => {
+  const original = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (name, value) {
+    if (name === ${JSON.stringify(key)}) throw new DOMException('Simulated quota error', 'QuotaExceededError');
+    original.call(this, name, value);
+  };
+  try { document.getElementById('choose-mission').click(); }
+  finally { Storage.prototype.setItem = original; }
+})()`);
+const closeBriefing = async () => {
+  await click('#close-briefing');
+  await page.until("!document.getElementById('briefing').open");
+};
+await chooseWithStorageFailure('quiet-depths-photos-v1');
+show('photo quota feedback', await eventually(saveStatus, status => assert.equal(status, 'Photos could not be saved.')));
+await closeBriefing();
+await chooseWithStorageFailure('quiet-depths-v1');
+show('patrol quota feedback', await eventually(saveStatus, status => assert.equal(status, 'Patrol progress could not be saved.')));
+assert.equal(await eventually(() => page.evaluate("document.getElementById('toast').textContent"), text => assert.equal(text, 'Patrol progress could not be saved.')), 'Patrol progress could not be saved.');
+await closeBriefing();
+await click('#choose-mission');
+show('autosave recovered', await eventually(saveStatus, status => assert.equal(status, 'LOCAL AUTOSAVE')));
+await closeBriefing();
 const gun = () => page.evaluate(`({ammo: document.getElementById('gun-ammo').textContent, decoys: document.getElementById('decoy-count').textContent,
   targets: [...document.querySelectorAll('#gun-target option')].map(o => o.textContent), station: document.body.dataset.station,
   toast: document.getElementById('toast').textContent, toastShown: document.getElementById('toast').classList.contains('show')})`);
