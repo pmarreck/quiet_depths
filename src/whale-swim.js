@@ -1,1 +1,1 @@
-export * from '../typescript/whale-swim.ts';
+export * from '../typescript/whale-swim.js';

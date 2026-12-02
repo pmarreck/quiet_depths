@@ -4740,6 +4740,10 @@ Elm prepares the periscope and gun reticles, scopes the nearest named
 contact, and lays out the sonar dial and chart grid. The Canvas adapter
 applies the paths, colors and labels in their original order.
 
+Elm supplies the fish school's indexed mesh and the whale's spine
+interpolation and swimming rotations. Three.js owns the live geometry
+and joint transforms.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

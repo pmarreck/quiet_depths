@@ -1,10 +1,10 @@
 import {shelfOutcrops} from './coast.js';
 import * as T from './vendor/three.module.js';
 import {createSwimmer} from './marine-life.ts';
-import {swimWhale} from './whale-swim.ts';
+import {swimWhale} from './whale-swim.js';
 import {surfaceHull} from './surface-hull.js';
 import {poseSurveyWreck} from './wrecks.ts';
-import {schoolFishShape} from './school-fish.ts';
+import {schoolFishShape} from './school-fish.js';
 import {bottom,rad,clamp,capsuleContact} from './mechanics.js';
 import {hash01,surfaceHeight} from './environment.ts';
 import {floorSurface} from './seafloor.js';

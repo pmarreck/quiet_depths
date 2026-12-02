@@ -1,1 +1,1 @@
-export * from '../typescript/school-fish.ts';
+export * from '../typescript/school-fish.js';

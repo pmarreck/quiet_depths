@@ -34,6 +34,7 @@ import ReplayInterpolation
 import ReplayPasses
 import ReplayTimeline
 import RovModel
+import SchoolFish
 import ScopeModel
 import SeaShading
 import ShortcutInput
@@ -59,6 +60,7 @@ import SurfaceHull
 import TetherMesh
 import TransferPresentation
 import TransferWorkflow
+import WhaleSwim
 
 
 port renderInput : (D.Value -> msg) -> Sub msg
@@ -348,6 +350,12 @@ operation =
 
                     "canvasPresentation" ->
                         CanvasPresentation.decoder
+
+                    "schoolFish" ->
+                        D.succeed SchoolFish.shape
+
+                    "whaleSwim" ->
+                        WhaleSwim.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

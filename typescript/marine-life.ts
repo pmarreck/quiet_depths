@@ -1,5 +1,5 @@
 import type * as Three from './vendor/three.module.js';
-import {whaleSpine,spineBlend} from './whale-swim.ts';
+import {whaleSpine,spineBlend} from './whale-swim.js';
 
 type Vec3 = [number, number, number];
 // A body station: along the body, half width, half height and centerline height.
