@@ -106,6 +106,30 @@ test('the ROV cable is attached at both ends, changes with water motion, and sta
  s.drone.mode='stowed';assert.deepEqual(module.tetherPoints(s,1),[]);s.drone.mode='lost';assert.deepEqual(module.tetherPoints(s,1),[]);
 });
 
+test('live and recorded cable samples preserve the native curve at fractional and integral counts',async()=>{
+ const {tetherAttachment,tetherPoints}=await import('../src/tether.js');
+ const {droneTetherAttachment}=await import('../src/rov-flight.js');
+ const {environmentAt}=await import('../src/environment.js');
+ for(const weather of ['clear','storm']){
+  const s=createGame('survey',13,{weather,changing:false});
+  Object.assign(s.drone,{mode:'remote',x:145,y:-34,depth:21,heading:220,nosePitch:-12});
+  const pose={x:113,y:-57,depth:12,heading:47,pitch:.1,roll:-.23};
+  const a=tetherAttachment(pose),b=droneTetherAttachment(s.drone),sea=environmentAt(s);
+  const sag=Math.min(2.1,.35+Math.hypot(b.x-a.x,b.y-a.y,b.depth-a.depth)*.025);
+  const wave=Math.exp(-Math.max(0,(a.depth+b.depth)/2)/25)*sea.waveScale*.35;
+  for(const count of [0,1,2,5.5,48,71,NaN])for(const time of [0,1,17.75]){
+   const original=Array.from({length:count},(_,i)=>{
+    const f=i/(count-1),bow=4*f*(1-f);
+    const flutter=(.18+wave)*Math.sin(time*.8-f*6.5),cross=(.12+wave*.7)*Math.cos(time*.57+f*5.2);
+    return {x:a.x+(b.x-a.x)*f+bow*flutter,y:a.y+(b.y-a.y)*f+bow*cross,
+     depth:a.depth+(b.depth-a.depth)*f+bow*(sag+wave*.3*Math.sin(time*.6-f*4))};
+   });
+   assert.deepEqual(tetherPoints(s,time,count,pose),original);
+  }
+  assert.throws(()=>tetherPoints(s,0,Infinity,pose),RangeError);
+ }
+});
+
 test('the deployed inspection vehicle has a camera, lights and a cable seated in its frame through turns and dives',async()=>{
  const {makeRov}=await import('../src/rov-model.js'),{tetherPoints}=await import('../src/tether.js');
  const s=createGame('survey',22),model=makeRov(THREE),d=s.drone;

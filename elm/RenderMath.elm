@@ -19,6 +19,7 @@ import ReplayInterpolation
 import ReplayPasses
 import ReplayTimeline
 import RovModel
+import SeaShading
 import ShortcutInput
 import Sim.Finite as Finite
 import Sim.FleetVolleys as Volleys
@@ -35,6 +36,7 @@ import StationGestures
 import StationInput
 import StepNotices
 import SurfaceHull
+import TetherMesh
 import TransferPresentation
 import TransferWorkflow
 
@@ -248,6 +250,21 @@ operation =
 
                     "rovParts" ->
                         D.succeed RovModel.model
+
+                    "waterColumnLight" ->
+                        SeaShading.lightDecoder
+
+                    "seaShader" ->
+                        D.succeed (E.string SeaShading.shader)
+
+                    "tetherAttachment" ->
+                        TetherMesh.attachmentDecoder
+
+                    "tetherDeployed" ->
+                        D.field "mode" D.string |> D.map (TetherMesh.deployed >> E.bool)
+
+                    "tetherPath" ->
+                        D.map (TetherMesh.plan M.exp M.hypot3) D.value
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

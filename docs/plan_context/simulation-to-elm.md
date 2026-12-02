@@ -4661,6 +4661,11 @@ Elm builds the five surface hull meshes and describes the inspection rover.
 Three.js owns the mutable buffers and materials. Frozen earlier mesh
 buffers and rover descriptors guard their geometry and appearance.
 
+The water shader reads the same wave components as the Elm simulation.
+Elm calculates camera light attenuation and both the reel attachment and
+the live or replay cable curve. The tether keeps the native scalar
+exponential and hypotenuse used by the renderer.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

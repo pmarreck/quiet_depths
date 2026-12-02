@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as mech from '../src/mechanics.js';
 import {floorSurface, FLOOR_WIDTH, FLOOR_SEGMENTS} from '../src/seafloor.js';
 import {tetherAttachment} from '../src/tether.js';
+import {tetherOffset} from '../src/page-catalog.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
 const nums = random => [0, -0, 1, -1, 359.999, 360, 540, -540, 1e6, NaN, ...Array.from({length: 600}, () => (random() - .5) * 2000)];
@@ -49,7 +50,7 @@ test('an indeterminate capsule cannot produce a contact normal', async () => {
   assert.deepEqual([invalidHeading, invalidPosition, infiniteRadius], [null,null,null]);
 });
 
-test('the Elm seafloor and ROV attachment geometry match the TypeScript', async () => {
+test('the Elm seafloor and ROV attachment geometry match independent renderer calculations', async () => {
   const random = seeded(83);
   assert.deepEqual((await elm('seafloor.constants'))[0], {FLOOR_WIDTH, FLOOR_SEGMENTS});
   const cell = FLOOR_WIDTH / FLOOR_SEGMENTS, floors = [];
@@ -65,5 +66,14 @@ test('the Elm seafloor and ROV attachment geometry match the TypeScript', async 
   const depths = [-5, 0, 1, 1.0001, 30, NaN, Infinity].map(d => [{depth: d}]);
   sameResults(await elm('vehicleStatus.isSurfaced', depths), depths.map(([s]) => Number.isFinite(s.depth) && s.depth <= 1));
   const hulls = Array.from({length: 600}, () => {const h = {x: random() * 100, y: random() * 100, heading: random() * 360, depth: random() * 300 - 5, pitch: (random() - .5) * .3}; if (random() < .5) h.roll = (random() - .5) * .3; return [h];});
-  sameResults(await elm('vehicleStatus.tetherAttachment', hulls), hulls.map(([h]) => tetherAttachment(h)));
+  const anchors=hulls.map(([h])=>{
+    const {side,forward,down}=tetherOffset;
+    const angle=h.heading*Math.PI/180, sn=Math.sin(angle), cs=Math.cos(angle);
+    const cp=Math.cos(h.pitch||0), sp=Math.sin(h.pitch||0);
+    const cr=Math.cos(h.roll||0), sr=Math.sin(h.roll||0);
+    const right=side*cr+down*sr, below=down*cr-side*sr, ahead=forward*cp+below*sp;
+    return {x:h.x+right*cs+ahead*sn,y:h.y-right*sn+ahead*cs,depth:h.depth-forward*sp+below*cp};
+  });
+  sameResults(await elm('vehicleStatus.tetherAttachment', hulls),anchors);
+  sameResults(hulls.map(([h])=>tetherAttachment(h)),anchors);
 });

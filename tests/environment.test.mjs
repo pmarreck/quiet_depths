@@ -3,14 +3,29 @@ import * as elmModules from './elm-modules.mjs';
 const {AIR_SOUND_SPEED,WATER_SOUND_SPEED,airWaterPath,propagationTime,emitSound,updateAcoustics}=elmModules.acoustics;
 const {soundings,scopeWashed,environmentAt}=elmModules.environment;
 import {test} from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {DAY_SECONDS,WEATHER,TIMES,surfaceHeight} from '../src/environment.js';
-import {waterColumnLight} from '../src/sea-shading.js';
+import {SEA_SAMPLE_GLSL,waterColumnLight} from '../src/sea-shading.js';
 import {perceivedSound,engineSound} from '../src/acoustics.js';
 import {collectInvalidNumbers} from '../src/invalid-numbers.js';
 import * as sea from '../src/environment.js';
 import {SUB_DESIGN as design} from '../src/page-catalog.js';
 import {SternSpray} from '../src/stern-spray.js';
+
+test('the Elm sea shader and water-column coefficients preserve the renderer inputs',()=>{
+ assert.equal(createHash('sha256').update(SEA_SAMPLE_GLSL).digest('hex'),
+  'e07694d8141126500e36c3bee3e3fcfcd7d9b094c6758793a396400b630d788c');
+ for(const depth of [-2,-0,0,1,4,60,170,300,Infinity,NaN]){
+  for(const daylight of [0,.36,1])for(const cloud of [0,.42,1])for(const sunAltitude of [-.3,.1,1]){
+   const meters=Math.max(0,depth),diffuse=daylight*(1-.52*cloud);
+   assert.deepEqual(waterColumnLight(depth,{daylight,cloud,sunAltitude}),{
+    red:diffuse*(Math.E**(-.12*meters)),green:diffuse*(Math.E**(-.045*meters)),blue:diffuse*(Math.E**(-.023*meters)),
+    direct:daylight*Math.sqrt(Math.max(0,sunAltitude))*(1-cloud)**2,
+   });
+  }
+ }
+});
 
 test('surface trim exposes one quarter of the hull diameter and wave pitch fades by periscope depth',()=>{
  const s=createGame('recon',121,{weather:'storm',changing:false});s.depth=0;s.pitch=0;
