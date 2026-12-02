@@ -15,7 +15,7 @@ import type {PagePatrol} from './page-patrol.ts';
 import type {pageActions} from './page-actions.ts';
 import type {pagePointer} from './page-pointer.ts';
 import type {PointerChart} from './page-pointer.ts';
-import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_PatrolRequest,OrbitTools_FocusRequest,OrbitTools_FollowDecision,OrbitTools_Shot,SeedEntry_Parsed,StationNav_Change,TorpedoCamera_Focus} from './elm-ports.ts';
+import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_PatrolRequest,OrbitTools_FocusRequest,OrbitTools_FollowDecision,OrbitTools_Shot,SeedEntry_Parsed,StationNav_Change,TorpedoCamera_Focus,TransferSave_LabelFacts,TransferSave_Labels} from './elm-ports.ts';
 import type {Instrument,Profile} from './sonar-transmitters.ts';
 import type {Orbit} from './scene.ts';
 import type {TransferValidationStage} from './patrol-transfer.ts';
@@ -61,6 +61,11 @@ export function transferValidator(ports:ReturnType<ElmRegistry['TransferPrompt']
   (id,input)=>ports.checkTransfer.send({id,...input}),
   read=>ports.transferChecked.subscribe(({id,problem})=>read(id,problem)));
  return (stage:TransferValidationStage,value:unknown)=>check({stage,value});
+}
+export function transferLabeler(ports:ReturnType<ElmRegistry['TransferPrompt']['init']>['ports']){
+ return portRead<TransferSave_LabelFacts,TransferSave_Labels|null>(
+  (id,facts)=>ports.labelTransfer.send({id,facts}),
+  read=>ports.transferLabeled.subscribe(({id,labels})=>read(id,labels)));
 }
 export function pageControls(page:ControlsPage){
 const telegraph=globalThis.Elm.EngineTelegraph.init({node:$('telegraph-root')});

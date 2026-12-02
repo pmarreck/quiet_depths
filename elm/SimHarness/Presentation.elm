@@ -432,6 +432,27 @@ function name =
         "transferSave.problem" ->
             Just (call2 D.string D.value (maybe E.string) TransferSave.problem)
 
+        "transferSave.labels" ->
+            Just
+                (call1
+                    (D.map4 TransferSave.LabelFacts
+                        (D.field "mission" D.string)
+                        (D.field "captain" D.string)
+                        (D.field "time" (D.nullable D.float))
+                        (D.field "seed" D.int)
+                    )
+                    (maybe
+                        (\value ->
+                            E.object
+                                [ ( "mission", E.string value.mission )
+                                , ( "patrol", E.string value.patrol )
+                                , ( "slot", maybe E.string value.slot )
+                                ]
+                        )
+                    )
+                    TransferSave.labels
+                )
+
         "torpedoCamera.choose" ->
             Just (call2 D.int (D.list orbitShot) encodeChoice TorpedoCamera.choose)
 

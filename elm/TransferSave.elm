@@ -1,8 +1,8 @@
-module TransferSave exposing (problem)
+module TransferSave exposing (LabelFacts, Labels, labels, problem)
 
-{-| Metadata checks for versioned patrol files and whole-game backups.
-The browser validates storage contents and restores patrols through the
-simulation after these checks succeed.
+{-| Metadata and storage checks for versioned patrol files and whole-game
+backups, plus the labels used when a patrol is saved or transferred.
+The browser handles file and storage effects.
 -}
 
 import Dict
@@ -13,8 +13,45 @@ import PhotoArchive
 import Shortcuts
 import Sim.Difficulty as Difficulty
 import Sim.Environment as Environment
+import Sim.Math as Math
 import Sim.SaveCodec exposing (checked, object, optional, require)
 import Sim.SaveFields as SaveFields
+
+
+type alias LabelFacts =
+    { mission : String, captain : String, time : Maybe Float, seed : Int }
+
+
+type alias Labels =
+    { mission : String, patrol : String, slot : Maybe String }
+
+
+slotClock : Float -> String
+slotClock seconds =
+    String.fromInt (floor (seconds / 60))
+        ++ ":"
+        ++ String.padLeft 2 '0' (String.fromInt (floor (Math.remainder (toFloat (floor seconds)) 60)))
+
+
+labels : LabelFacts -> Maybe Labels
+labels facts =
+    PatrolMission.fromId facts.mission
+        |> Maybe.map
+            (\mission ->
+                let
+                    name : String
+                    name =
+                        (PatrolMission.briefing mission).name
+
+                    patrolTitle : String
+                    patrolTitle =
+                        "Captain " ++ facts.captain ++ " · " ++ name
+                in
+                { mission = name
+                , patrol = patrolTitle
+                , slot = Maybe.map (\time -> patrolTitle ++ " · " ++ slotClock time ++ " · Seed " ++ String.fromInt facts.seed) facts.time
+                }
+            )
 
 
 oneOf : List String -> D.Decoder String

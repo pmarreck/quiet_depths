@@ -26,6 +26,14 @@ type alias CheckResult =
     { id : Int, problem : Maybe String }
 
 
+type alias LabelRequest =
+    { id : Int, facts : TransferSave.LabelFacts }
+
+
+type alias LabelResult =
+    { id : Int, labels : Maybe TransferSave.Labels }
+
+
 port transferReading : (Reading -> msg) -> Sub msg
 
 
@@ -40,6 +48,12 @@ port checkTransfer : (Check -> msg) -> Sub msg
 port transferChecked : CheckResult -> Cmd msg
 
 
+port labelTransfer : (LabelRequest -> msg) -> Sub msg
+
+
+port transferLabeled : LabelResult -> Cmd msg
+
+
 type alias Model =
     Reading
 
@@ -48,6 +62,7 @@ type Msg
     = Read Reading
     | Give String
     | Inspect Check
+    | Label LabelRequest
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -61,6 +76,9 @@ update msg model =
 
         Inspect request ->
             ( model, transferChecked { id = request.id, problem = TransferSave.problem request.stage request.value } )
+
+        Label request ->
+            ( model, transferLabeled { id = request.id, labels = TransferSave.labels request.facts } )
 
 
 view : Model -> Html Msg
@@ -81,5 +99,5 @@ main =
         { init = \_ -> ( { notice = "", question = "", asking = False }, Cmd.none )
         , update = update
         , view = view
-        , subscriptions = \_ -> Sub.batch [ transferReading Read, checkTransfer Inspect ]
+        , subscriptions = \_ -> Sub.batch [ transferReading Read, checkTransfer Inspect, labelTransfer Label ]
         }

@@ -6,6 +6,7 @@ import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {call} from './elm-sim.mjs';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const [page, app, elm, flake, saves] = await Promise.all(['src/index.html', 'src/app.js', 'elm/TransferPrompt.elm', 'flake.nix', 'typescript/page-saves.ts'].map(path=>path==="src/app.js"?pageSource():read(path)));
@@ -28,4 +29,15 @@ test('the answer replaces or cancels, and asking puts focus on Cancel once the q
   assert.ok(saves.includes("    transferNotice = ''; transferQuestion = question; transferAsking = true; showTransferPrompt();"));
   assert.ok(saves.includes("    requestAnimationFrame(() => document.getElementById('cancel-transfer')?.focus());"));
   assert.ok(saves.includes('  function cancelTransfer() { pendingTransfer = null; transferAsking = false; showTransferPrompt(); }'));
+});
+
+test('Elm labels a slot with its elapsed minutes, padded seconds and unsigned seed', () => {
+  const facts = {mission: 'recon', captain: 'Ahab', time: 65.875, seed: 4294967295};
+  const label = call('transferSave.labels', facts);
+  assert.equal(label.patrol, 'Captain Ahab · ' + label.mission);
+  assert.equal(label.slot, label.patrol + ' · 1:05 · Seed 4294967295');
+  const wide = call('transferSave.labels', {...facts, time: 4294967296 * 60 + 59.75});
+  assert.equal(wide.slot, label.patrol + ' · 4294967296:59 · Seed 4294967295');
+  assert.deepEqual(call('transferSave.labels', {...facts, time: null}), {...label, slot: null});
+  assert.equal(call('transferSave.labels', {...facts, mission: 'unknown-mission'}), null);
 });

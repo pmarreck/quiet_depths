@@ -4,11 +4,11 @@
 // TypeScript, in stages", docs/plan_context/simulation-to-elm.md). The page hands in what these
 // read and do (SavesPage) rather than the module reaching for the page's globals; the station's
 // settings (the view, the zooms, the sonar papers) stay the page's and come in as functions.
-import {missions} from './mission-catalog.ts';
 import {SLOT_COUNT, listSlots, writeSlot, readSlotEntry, allSlotEntries, unpackSlot, installBackup, importedSession} from './patrol-slots.ts';
 import {readStorage, saveDocument, stateDocument, decodeFile, downloadJson, type Backup, type PortablePatrol, type Setup, type TransferValidator} from './patrol-transfer.ts';
 import {captainName, patrolCaptain, transferFilename} from './captain.ts';
 import type {PageWorld} from './page-world.ts';
+import type {TransferSave_LabelFacts,TransferSave_Labels} from './elm-ports.ts';
 
 // A patrol as these read it: the page's world, with its captain and photo archive.
 export type SavesPatrol = PageWorld & {captain?: string; photoArchive?: unknown[]};
@@ -46,6 +46,7 @@ export interface SavesPage<P extends SavesPatrol = SavesPatrol, R extends Restor
   station(): unknown;
   validateStation(data: unknown): Promise<unknown>;
   validateTransfer: TransferValidator;
+  labelTransfer(facts: TransferSave_LabelFacts): Promise<TransferSave_Labels | null>;
   // A slot's picture of the patrol, which may throw when the camera is unavailable.
   portrait(patrol: P): string;
   restore(raw: string): Promise<R | null>;
@@ -65,16 +66,16 @@ export interface SavesPage<P extends SavesPatrol = SavesPatrol, R extends Restor
 }
 
 const transferTokenKey = 'quiet-depths-import-tab-v1';
-function missionName(id: string) {
-  const mission = missions.find(m => m.id === id);
-  if (!mission) throw new Error('No mission ' + id);
-  return mission.name;
-}
 const isBackup = (data: PortablePatrol | Backup): data is Backup => 'slots' in data;
 
 export function pageSaves<P extends SavesPatrol, R extends Restored>(page: SavesPage<P, R>) {
   const {ports} = page;
   let slotsRequest = 0, installingBackup = false;
+  async function patrolLabels(patrol: PortablePatrol['patrol'], time: number | null = null) {
+    const labels = await page.labelTransfer({mission: patrol.mission, captain: patrolCaptain(patrol), seed: patrol.patrol.seed, time});
+    if (!labels) throw new Error('No mission ' + patrol.mission);
+    return labels;
+  }
   async function refreshSlots(message = '') {
     const request = ++slotsRequest;
     let entries: SlotRow[] = [];
@@ -93,11 +94,15 @@ export function pageSaves<P extends SavesPatrol, R extends Restored>(page: Saves
     if (!current || current.status !== 'patrol') return refreshSlots('Start a patrol to save it.');
     let image = '';
     try { image = page.portrait(current); } catch { /* A camera failure leaves the patrol save usable. */ }
-    const name = missionName(current.mission);
-    const minutes = Math.floor(current.time / 60), seconds = String(Math.floor(current.time) % 60).padStart(2, '0');
-    const label = 'Captain ' + patrolCaptain(current) + ' · ' + name + ' · ' + minutes + ':' + seconds + ' · Seed ' + current.patrol.seed;
-    try { await writeSlot(id, revision, withPhotos(current), image, label, current === page.live() ? page.station() : null); await refreshSlots('Saved to slot ' + id + '.'); }
-    catch (error) { await refreshSlots(error instanceof Error && error.message || 'Could not write the slot.'); }
+    try {
+      const {slot} = await patrolLabels(current, current.time);
+      if (!page.briefingOpen() || visit !== page.briefingVisit()) return;
+      if (slot === null) throw new Error('Could not label the slot.');
+      await writeSlot(id, revision, withPhotos(current), image, slot, current === page.live() ? page.station() : null);
+      await refreshSlots('Saved to slot ' + id + '.');
+    } catch (error) {
+      if (page.briefingOpen() && visit === page.briefingVisit()) await refreshSlots(error instanceof Error && error.message || 'Could not write the slot.');
+    }
   });
   ports.readSlot.subscribe(async ({id, revision}) => {
     const visit = page.briefingVisit();
@@ -109,11 +114,12 @@ export function pageSaves<P extends SavesPatrol, R extends Restored>(page: Saves
   function withPhotos(patrol: SavesPatrol) {
     return {...patrol, captain: patrolCaptain(patrol), photoArchive: patrol.photoArchive?.length ? patrol.photoArchive : page.library()};
   }
-  function portableCurrent() {
+  async function portableCurrent() {
     const current = page.briefingPatrol();
     if (!current) return null;
-    const patrol = withPhotos(current), label = missionName(patrol.mission);
-    return {patrol, station: page.started() ? page.station() : null, image: '', label};
+    const patrol = withPhotos(current), station = page.started() ? page.station() : null;
+    const {mission: label} = await patrolLabels(patrol);
+    return {patrol, station, image: '', label};
   }
 
   // The transfer's notice and its replace question are an Elm view; these word them and act on
@@ -127,18 +133,21 @@ export function pageSaves<P extends SavesPatrol, R extends Restored>(page: Saves
   });
   let pendingTransfer: {command: TransferCommand; data: PortablePatrol | Backup} | null = null, transferRequest = 0;
   function cancelTransfer() { pendingTransfer = null; transferAsking = false; showTransferPrompt(); }
-  function describePatrol(p: {mission: string; captain?: string; patrol: {seed: number}}) { return 'Captain ' + patrolCaptain(p) + ' · ' + missionName(p.mission); }
   async function importSelection(file: File, command: TransferCommand, request: number) {
     const full = command.action === 'import-state';
     const data = await decodeFile(await file.text(), full ? 'state' : 'patrol', page.restore, page.validateStation, page.validateTransfer);
     if (request !== transferRequest || !page.briefingOpen()) return;
+    const description = isBackup(data) ? '' : (await patrolLabels(data.patrol)).patrol;
+    if (request !== transferRequest || !page.briefingOpen()) return;
     if (!full && !command.revision && !isBackup(data)) {
       await writeSlot(command.id, '', data.patrol, data.image, data.label, data.station);
-      await refreshSlots(); showTransferNotice(describePatrol(data.patrol) + ' imported into slot ' + command.id + '.'); return;
+      await refreshSlots();
+      if (request === transferRequest && page.briefingOpen()) showTransferNotice(description + ' imported into slot ' + command.id + '.');
+      return;
     }
     pendingTransfer = {command, data};
     const question = full ? 'Replace this game’s current patrol, six slots, settings, photos and service records with this backup?' :
-      'Replace slot ' + command.id + ' with ' + describePatrol((data as PortablePatrol).patrol) + '?';
+      'Replace slot ' + command.id + ' with ' + description + '?';
     transferNotice = ''; transferQuestion = question; transferAsking = true; showTransferPrompt();
     // Cancel takes focus once the view has drawn the question, at the next frame.
     requestAnimationFrame(() => document.getElementById('cancel-transfer')?.focus());
@@ -180,21 +189,27 @@ export function pageSaves<P extends SavesPatrol, R extends Restored>(page: Saves
         input.click(); return;
       }
       const visit = page.briefingVisit();
+      const currentTransfer = () => request === transferRequest && visit === page.briefingVisit() && page.briefingOpen();
       await page.settlePhotos();
-      if (request !== transferRequest || visit !== page.briefingVisit() || !page.briefingOpen()) return;
+      if (!currentTransfer()) return;
       if (command.action === 'export-state') {
-        const current = portableCurrent(), setup: Setup = {...command.setup, ...page.typedSetup()};
+        const current = await portableCurrent(), setup: Setup = {...command.setup, ...page.typedSetup()};
         const name = current ? patrolCaptain(current.patrol) : captainName(setup.captain) || setup.defaultCaptain;
         const slots = await Promise.all((await allSlotEntries()).map(unpackSlot)), storage = readStorage(localStorage);
+        if (!currentTransfer()) return;
         downloadJson(transferFilename(name), stateDocument({slots, localStorage: storage, current, started: page.started(), setup}));
       } else {
-        const entry = command.action === 'export-slot' ? await readSlotEntry(command.id, command.revision) : portableCurrent();
+        const entry = command.action === 'export-slot' ? await readSlotEntry(command.id, command.revision) : await portableCurrent();
         if (!entry || entry.patrol.status !== 'patrol') throw new Error('Choose an active patrol to export.');
-        const {patrol, image, label, station} = entry, mission = missionName(patrol.mission);
+        const {patrol, image, label, station} = entry;
+        const mission = command.action === 'export-slot' ? (await patrolLabels(patrol)).mission : label;
+        if (!currentTransfer()) return;
         downloadJson(transferFilename(patrolCaptain(patrol), mission), saveDocument({patrol, image, label, station}));
       }
       showTransferNotice('JSON file ready to save.');
-    } catch (error) { showTransferNotice(error instanceof Error ? error.message : String(error)); }
+    } catch (error) {
+      if (request === transferRequest && page.briefingOpen()) showTransferNotice(error instanceof Error ? error.message : String(error));
+    }
   });
   async function resumeImportedBackup() {
     let token;

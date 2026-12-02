@@ -15,7 +15,7 @@
 //   node scripts/browser-briefing-check.mjs CDP_URL SITE_URL [QUERY]
 // scripts/browser-checks.mjs runs it with a browser and server of its own.
 import assert from 'node:assert/strict';
-import {mkdtempSync, readdirSync, rmSync} from 'node:fs';
+import {mkdtempSync, readFileSync, readdirSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {openPage, eventually, heardSince} from './cdp.mjs';
@@ -182,6 +182,10 @@ await realClick('button[aria-label="Export slot 1"]');
 show('exported', await eventually(transfer, x => assert.deepEqual([x.notice, x.confirm], ['JSON file ready to save.', false])));
 const [exported] = await eventually(() => Promise.resolve(readdirSync(downloads).filter(name => name.endsWith('.json'))), names => assert.equal(names.length, 1, 'one file downloaded'));
 const file = join(downloads, exported);
+const savedSlot = JSON.parse(readFileSync(file, 'utf8'));
+const {time} = savedSlot.patrol;
+const savedClock = Math.floor(time / 60) + ':' + String(Math.floor(time) % 60).padStart(2, '0');
+assert.equal(savedSlot.label, reopened.mission + ' · ' + savedClock + ' · Seed 424242');
 await importInto(2, file);
 show('imported into an empty slot', await eventually(transfer, x => assert.deepEqual([x.notice, x.confirm], [`${reopened.mission} imported into slot 2.`, false])));
 await importInto(1, file);

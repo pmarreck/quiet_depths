@@ -1,6 +1,6 @@
 import {orbitLimits,stationOrbit} from './orbit-settings.ts';
 import {pageElement as $} from './page-dom.ts';
-import {pageControls,seedParser,transferValidator} from './page-controls.ts';
+import {pageControls,seedParser,transferLabeler,transferValidator} from './page-controls.ts';
 import {pageActions} from './page-actions.ts';
 setInvalidNumberReporter(warnOnInvalidNumber);
 
@@ -437,6 +437,7 @@ saves=pageSaves({
   transferReading:transferPrompt.ports.transferReading,transferOrder:transferPrompt.ports.transferOrder},
  briefingPatrol,live:()=>state,started:()=>patrolStarted,library:()=>library,settlePhotos,station:stationSnapshot,validateStation,
  validateTransfer:transferValidator(transferPrompt.ports),
+ labelTransfer:transferLabeler(transferPrompt.ports),
  portrait:patrol=>{if(!scene)throw new Error('Camera unavailable');return captureSlotPortrait(scene,patrol);},restore,briefingOpen:()=>$('briefing').open,briefingVisit:()=>briefingVisit,
  start:(patrol,station)=>start(null,patrol,station),openBriefing,toast,
  typedSetup:()=>({seed:seedText,captain:captainText,defaultCaptain:captainPlaceholder}),
