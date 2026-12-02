@@ -18,8 +18,8 @@ import {photoArchive,photoInput} from "./photos.ts";
 /** @typedef {import('./elm-ports.ts').TransferSave_LabelFacts} TransferLabelFacts */
 /** @typedef {import('./elm-ports.ts').TransferSave_Labels} TransferLabels */
 /** @typedef {import('./patrol-transfer.js').TransferValidationStage} TransferValidationStage */
-/** @typedef {import('./sonar-imager.ts').Instrument} Instrument */
-/** @typedef {import('./sonar-imager.ts').Profile} Profile */
+/** @typedef {import('./sonar-imager.js').Instrument} Instrument */
+/** @typedef {import('./sonar-imager.js').Profile} Profile */
 /** @typedef {'heading'|'depth'|'speed'} OrderAxis */
 /** @typedef {ReturnType<typeof import('./page-actions.js').pageActions>} Actions */
 /**
@@ -50,7 +50,7 @@ import {photoArchive,photoInput} from "./photos.ts";
  *   openOrder(axis: string): void,
  *   sendTime(): void,
  *   context(): Parameters<typeof canIssue>[1],
- *   currentPaper(): import('./sonar-imager.ts').ImagerPaper,
+ *   currentPaper(): import('./sonar-imager.js').ImagerPaper,
  *   setView(view: string): Promise<void>,
  *   hasScene(): boolean,
  *   canOrbit(): boolean,

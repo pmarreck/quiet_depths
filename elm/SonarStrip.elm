@@ -1,4 +1,4 @@
-module SonarStrip exposing (decoder)
+module SonarStrip exposing (decoder, layout)
 
 {-| The Scribbler's compressed range scale and the acoustic return and shadow
 of a scanned hull. The host holds the height plate and writable line bytes.
@@ -53,8 +53,8 @@ decoder =
                     "layouts" ->
                         D.succeed
                             (E.object
-                                [ ( "survey", strip 384 112 1.75 80 Survey )
-                                , ( "detail", strip 512 160 3 45 Detail )
+                                [ ( "survey", strip Survey )
+                                , ( "detail", strip Detail )
                                 ]
                             )
 
@@ -79,9 +79,22 @@ decoder =
             )
 
 
-strip : Int -> Int -> Float -> Float -> Profile -> E.Value
-strip width height rows near profile =
+layout : Profile -> { width : Int, height : Int, rows : Float, near : Float }
+layout profile =
+    case profile of
+        Survey ->
+            { width = 384, height = 112, rows = 1.75, near = 80 }
+
+        Detail ->
+            { width = 512, height = 160, rows = 3, near = 45 }
+
+
+strip : Profile -> E.Value
+strip profile =
     let
+        { width, height, rows, near } =
+            layout profile
+
         range : Float
         range =
             Transmitters.range profile

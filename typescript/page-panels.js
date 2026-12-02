@@ -68,7 +68,7 @@ export function contactPanelInput(s,selected,handled){
  *   boatOrders: Record<'engine'|'silent'|'stop'|'decoy'|'repair'|'dieselMode',Command>,
  *   commandControls: {el:HTMLButtonElement|HTMLInputElement|HTMLSelectElement,enabled():boolean}[],
  *   compactLayout: {matches:boolean},
- *   selectedProfiles: Partial<Record<Instrument,import('./sonar-imager.ts').Profile>>,
+ *   selectedProfiles: Partial<Record<Instrument,import('./sonar-imager.js').Profile>>,
  *   sonarCommands: {transmit:{enabled():unknown},ping:Command},
  *   sonarRange: number,
  *   rovOrders: Record<'deploy'|'recall'|'photo',Command>,
@@ -120,7 +120,7 @@ export function contactPanelInput(s,selected,handled){
  *   sendFooter(): void,
  *   sendStatus(): void,
  *   sendTime(): void,
- *   currentPaper(): Pick<import('./sonar-imager.ts').ImagerPaper,'browsing'>,
+ *   currentPaper(): Pick<import('./sonar-imager.js').ImagerPaper,'browsing'>,
  *   readLossStatus(status: string): void,
  * }} PanelPage
  */

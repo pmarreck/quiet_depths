@@ -1,1 +1,1 @@
-export * from '../typescript/sonar-imager.ts';
+export * from '../typescript/sonar-imager.js';

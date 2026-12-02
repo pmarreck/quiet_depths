@@ -18,8 +18,8 @@ export function isDieselMode(value) {
  return typeof value==='string'&&Object.hasOwn(dieselModes,value);
 }
 
-/** @typedef {import('./sonar-imager.ts').Instrument} Instrument */
-/** @typedef {import('./sonar-imager.ts').Profile} Profile */
+/** @typedef {import('./sonar-imager.js').Instrument} Instrument */
+/** @typedef {import('./sonar-imager.js').Profile} Profile */
 /** @typedef {'heading'|'depth'|'speed'} OrderAxis */
 /**
  * @typedef {Readonly<{
@@ -54,7 +54,7 @@ export function isDieselMode(value) {
  *   persist(): void,
  *   toast(text: string): void,
  *   order(axis: OrderAxis, value: number): boolean,
- *   currentPaper(): import('./sonar-imager.ts').ImagerPaper,
+ *   currentPaper(): import('./sonar-imager.js').ImagerPaper,
  *   closeDrawer(): void,
  *   openDrawer(name: string): void,
  * }} ActionsPage

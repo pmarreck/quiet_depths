@@ -49,6 +49,9 @@ import Sim.SaveParts as Saves
 import Sim.SurfaceMotion as Motion
 import Sim.SurfaceWake as Wake
 import Sim.Vessel as Vessel exposing (Kind(..))
+import SonarImaging
+import SonarPaper
+import SonarPaperDisplay
 import SonarPlot
 import SonarStrip
 import SoundPrograms
@@ -376,6 +379,15 @@ operation =
 
                     "sonarStrip" ->
                         SonarStrip.decoder
+
+                    "sonarImaging" ->
+                        SonarImaging.decoder
+
+                    "sonarPaper" ->
+                        SonarPaper.decoder
+
+                    "sonarPaperDisplay" ->
+                        SonarPaperDisplay.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

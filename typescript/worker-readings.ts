@@ -9,7 +9,7 @@ import {environmentShape, rememberEnvironment} from './environment-readings.ts';
 import type {TypeOf} from './page-shape.ts';
 import type {AlliedLamp, Convoy} from './convoy-watch-types.ts';
 import type {Transmission} from './signal-lamp-types.ts';
-import type {Transmitters} from './sonar-imager.ts';
+import type {Transmitters} from './sonar-imager.js';
 const watchTrack = record({id: num, time: num, x: num, y: num, depth: num, speed: num, inboundRun: bool,
   arrival: nullable(num), fixes: num, activeAt: num, activeX: num, activeY: num, course: nullable(num)});
 const affiliationLabel = oneOf('', 'FRIENDLY', 'HOSTILE', 'PROBABLE FRIENDLY', 'PROBABLE HOSTILE', 'MILITARY', 'NEUTRAL');

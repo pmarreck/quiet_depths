@@ -37,8 +37,8 @@ const velocity=fix=>fix&&fix.vx!==undefined&&fix.vy!==undefined?{vx:fix.vx,vy:fi
  *   sonarRange: number,
  *   presentationSeconds: number,
  *   reducedMotion: boolean,
- *   imagerDisplay: import('./sonar-imager.ts').ImagerDisplay,
- *   paper: () => import('./sonar-imager.ts').ImagerPaper,
+ *   imagerDisplay: import('./sonar-imager.js').ImagerDisplay,
+ *   paper: () => import('./sonar-imager.js').ImagerPaper,
  * }} CanvasScene
  */
 

@@ -12,7 +12,7 @@ import {setInvalidNumberReporter,warnOnInvalidNumber} from './invalid-numbers.js
 // In play, a number the simulation refuses is logged rather than thrown. Imports
 // are hoisted, so this runs before any other statement here.
 import {bindPageReplay} from './page-replay.js';
-import {ImagerPaper,ImagerDisplay} from './sonar-imager.ts';
+import {ImagerPaper,ImagerDisplay} from './sonar-imager.js';
 
 import {wreckPlates} from './wreck-plates.js';
 import {dieselModes,instruments} from './page-catalog.js';
@@ -41,8 +41,8 @@ import {checkStation} from './patrol-transfer.js';
 import {serviceEntries} from './service-record.js';
 import {patrolReport,reconChart,reconFootprint,readingsOf} from './worker-readings.ts';
 import {patrolLaunch} from './patrol-launch.js';
-/** @typedef {import('./sonar-imager.ts').Instrument} Instrument */
-/** @typedef {import('./sonar-imager.ts').Profile} Profile */
+/** @typedef {import('./sonar-imager.js').Instrument} Instrument */
+/** @typedef {import('./sonar-imager.js').Profile} Profile */
 /** @typedef {Instrument|'bearings'} ViewInstrument */
 /** @typedef {import('./page-patrol.js').PagePatrol} PagePatrol */
 /** @typedef {import('./elm-ports.ts').MissionPicker_PatrolRequest} PatrolRequest */

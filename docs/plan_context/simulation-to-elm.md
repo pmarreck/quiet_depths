@@ -4764,6 +4764,10 @@ Elm lays out the Scribbler's compressed range bands and computes the
 wreck echoes and shadows. The typed buffers hold the baked hull heights
 and the accumulating line of acoustic returns.
 
+Elm samples sonar returns from the chart and nearby objects, advances
+the write heads, validates restored paper, and lays out the display.
+The page stores the raster and archived rows in native typed buffers.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

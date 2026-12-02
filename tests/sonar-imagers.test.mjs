@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {seeded} from './sim-harness.mjs';
 import {exactJson} from '../src/play-recording.js';
-import {sampleLine as recordLine,profiles,ImagerPaper} from '../src/sonar-imager.js';
+import {sampleLine as recordLine,profiles,ImagerPaper,ImagerDisplay} from '../src/sonar-imager.js';
 import {makeWreckPlates} from '../scripts/wreck-plates.mjs';
 import {stationLamp} from '../src/worker-readings.js';
 import {patrolNotices} from './notice-reading-fixture.mjs';
@@ -14,6 +14,28 @@ const {copyPercent}=elmModules.signalLamp;
 
 const world=()=>({x:0,y:0,depth:85,heading:0,time:0,environment:{chartSeed:1},patrol:{seed:1},ships:[]});
 const plates=makeWreckPlates(),sampleLine=(s,mode,profile,row)=>recordLine(s,mode,profile,row,plates);
+test('the recorder paints the original paper colors and redraws only the live partial row',t=>{
+ const previousDocument=globalThis.document,previousImageData=globalThis.ImageData,updates=[],words=[];
+ t.after(()=>{
+  if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;
+  if(previousImageData===undefined)delete globalThis.ImageData;else globalThis.ImageData=previousImageData;
+ });
+ globalThis.document={createElement:()=>({getContext:()=>({putImageData(image,...args){
+  updates.push({painted:args.at(-1),first:[...image.data.slice(0,4)]});
+ }})})};
+ globalThis.ImageData=class{
+  constructor(width,height){this.width=width;this.height=height;this.data=new Uint8ClampedArray(width*height*4);}
+ };
+ const ctx={fillRect(){},drawImage(){},save(){},beginPath(){},arc(){},fill(){},restore(){},fillText(text){words.push(text);}};
+ const paper=new ImagerPaper('scribbler','detail',plates),display=new ImagerDisplay();
+ display.draw(ctx,390,580,paper,false,0);
+ assert.deepEqual(updates,[{painted:paper.height,first:[12,12,9,255]}]);
+ assert.deepEqual(words,['PORT','STBD','MAX 650 m','45 m','45 m','Seafloor strip · Start scan']);
+ paper.pixels[0]=128;paper.version++;paper.x=1;
+ display.draw(ctx,390,580,paper,true,.01);
+ assert.deepEqual(updates.at(-1),{painted:1,first:[135,93,37,255]});
+});
+
 test('a four-knot pass records the survey wreck from bow to stern with a resolved beam and deck in both profiles',()=>{
  for(const profile of ['survey','detail']){
   const s=createGame('survey',51972),wreck=s.site;

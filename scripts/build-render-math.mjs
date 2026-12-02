@@ -55,6 +55,9 @@ const wakeRibbons = '$author$project$WakeRibbons$advance';
 const blastUniforms = '$author$project$BlastPresentation$cloud';
 const blastFlash = '$author$project$BlastPresentation$flash';
 const wreckPrint = '$author$project$SonarStrip$printWreck';
+const sonarScan = '$author$project$SonarImaging$scanLine';
+const sonarRocks = '$author$project$SonarImaging$acousticRocks';
+const sonarPaper = '$author$project$SonarPaper$validate';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -90,6 +93,9 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + blastUniforms + ' = F5(') ||
   !source.includes('var ' + blastFlash + ' = F4(') ||
   !source.includes('var ' + wreckPrint + ' = F7(') ||
+  !source.includes('var ' + sonarScan + ' = F9(') ||
+  !source.includes('var ' + sonarRocks + ' = F3(') ||
+  !source.includes('var ' + sonarPaper + ' = F3(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -190,11 +196,25 @@ const writeWreckPixel = F3((index, value, line) => {
   line[index] = value;
   return line;
 });
+const bandReader = bands => F2((index, half) => half ? bands[index].half : bands[index].center);
 scope.printSonarWreck = (line, bands, echo, altitude) =>
-  A7(${wreckPrint}, wreckHypot,
-    F2((index, half) => half ? bands[index].half : bands[index].center),
+  A7(${wreckPrint}, wreckHypot, bandReader(bands),
     index => echo.plate.data[index] ?? 0, index => line[index], writeWreckPixel,
     _Json_wrap({length: line.length, altitude, echo}), line);
+scope.sonarRocks = (chart, site, seed) => _Json_unwrap(A3(${sonarRocks}, chart, _Json_wrap(site), seed));
+scope.scanSonarLine = (chart, world, rocks, scan, bands, line) =>
+  _Json_unwrap(A9(${sonarScan}, chart, wreckHypot, nativeHypot, bandReader(bands), writeWreckPixel,
+    _Json_wrap(world), _Json_wrap(rocks), _Json_wrap(scan), line).b);
+const checkPaperBytes = F2((length, raw) => {
+  const bytes = _Json_unwrap(raw);
+  return Array.isArray(bytes) && bytes.length === length &&
+    bytes.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255);
+});
+const checkPaperTimes = F2((length, raw) => {
+  const times = _Json_unwrap(raw);
+  return Array.isArray(times) && times.length === length && times.every(Number.isFinite);
+});
+scope.validateSonarPaper = input => A3(${sonarPaper}, checkPaperBytes, checkPaperTimes, _Json_wrap(input));
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
@@ -212,6 +232,8 @@ export const {advanceSternParticles, emptySternParticles} = render;
 export const {fillWakeRibbons} = render;
 export const {blastUniforms, blastFlash} = render;
 export const {printSonarWreck} = render;
+export const {scanSonarLine, sonarRocks} = render;
+export const {validateSonarPaper} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

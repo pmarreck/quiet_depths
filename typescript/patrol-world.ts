@@ -19,7 +19,7 @@ import type {activeVolleys} from './fleet-action.js';
 import type {photoArchive} from './photos.ts';
 import type {scopeWashed} from './environment.ts';
 import type {WreckListener} from './patrol-report-types.ts';
-import type {Transmitters} from './sonar-imager.ts';
+import type {Transmitters} from './sonar-imager.js';
 import type {Battle} from './fleet-action.js';
 
 interface SearchArea {x: number; y: number; radius: number; targets: string[]; recognized: string[]; located: boolean; activeSeconds: number; protectedTime: number}

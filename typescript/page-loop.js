@@ -14,9 +14,9 @@ import { frameElapsed, renderMath } from './render-math-elm.js';
 /** @typedef {import('./instant-replay.js').ReplayPlayback} ReplayPlayback */
 /** @typedef {import('./instant-replay.js').Clip} ReplayClip */
 /** @typedef {import('./audio.js').SoundSystem} SoundSystem */
-/** @typedef {import('./sonar-imager.ts').ImagerPaper} ImagerPaper */
-/** @typedef {import('./sonar-imager.ts').Instrument} Instrument */
-/** @typedef {import('./sonar-imager.ts').Profile} Profile */
+/** @typedef {import('./sonar-imager.js').ImagerPaper} ImagerPaper */
+/** @typedef {import('./sonar-imager.js').Instrument} Instrument */
+/** @typedef {import('./sonar-imager.js').Profile} Profile */
 /** @typedef {import('./page-canvas.js').CanvasScene} CanvasScene */
 /** @typedef {import('./elm-ports.ts').TorpedoCamera_Track} Track */
 /** @typedef {import('./elm-ports.ts').TorpedoCamera_Focus} Focus */
