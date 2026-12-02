@@ -1,4 +1,4 @@
-port module SoundToggle exposing (Audio, Model, Msg, Reading, main)
+port module SoundToggle exposing (Audio, Model, Msg, Reading, Receipt, Status, describe, main)
 
 {-| The sound toggle in the top bar: a speaker with waves when sound is on
 and a cross when it is off, and the word. It carries the audio status the
@@ -11,6 +11,7 @@ import Browser
 import Html exposing (Html, button, span, text)
 import Html.Attributes exposing (attribute, id, title)
 import Html.Events exposing (onClick)
+import Sim.Text exposing (toFixed)
 import VirtualDom
 
 
@@ -18,8 +19,22 @@ type alias Audio =
     { name : String, value : String }
 
 
+type alias Receipt =
+    { kind : Maybe String
+    , delay : Float
+    , gain : Float
+    , cutoff : Float
+    , currentGain : Maybe Float
+    , currentCutoff : Maybe Float
+    }
+
+
+type alias Status =
+    { context : String, engines : Int, effects : Int, last : Maybe Receipt }
+
+
 type alias Reading =
-    { on : Bool, audio : List Audio }
+    { on : Bool, status : Maybe Status }
 
 
 port soundReading : (Reading -> msg) -> Sub msg
@@ -29,7 +44,33 @@ port soundOrder : String -> Cmd msg
 
 
 type alias Model =
-    Reading
+    { on : Bool, audio : List Audio }
+
+
+describe : Reading -> Model
+describe r =
+    { on = r.on
+    , audio =
+        case r.status of
+            Nothing ->
+                []
+
+            Just status ->
+                [ Audio "audio-context" status.context
+                , Audio "engine-sources" (String.fromInt status.engines)
+                , Audio "effects" (String.fromInt status.effects)
+                ]
+                    ++ Maybe.withDefault [] (Maybe.map receiptAttributes status.last)
+    }
+
+
+receiptAttributes : Receipt -> List Audio
+receiptAttributes last =
+    Maybe.withDefault [] (Maybe.map (\kind -> [ Audio "last-acoustic" kind ]) last.kind)
+        ++ [ Audio "last-delay" (toFixed 3 last.delay)
+           , Audio "last-gain" (toFixed 4 (Maybe.withDefault last.gain last.currentGain))
+           , Audio "last-cutoff" (toFixed 0 (Maybe.withDefault last.cutoff last.currentCutoff))
+           ]
 
 
 type Msg
@@ -41,7 +82,7 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         Read r ->
-            ( r, Cmd.none )
+            ( describe r, Cmd.none )
 
         Toggle ->
             ( model, soundOrder "toggle" )

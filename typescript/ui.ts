@@ -1,5 +1,4 @@
 import {transmissionNotice} from './sonar-transmitters.ts';
-import {suspicionLabel} from './suspicion.ts';
 import {DAY_SECONDS} from './environment.ts';
 import {threats, etaText} from './torpedo-watch.ts';
 import {bearing, delta, distance} from './mechanics.ts';
@@ -10,7 +9,7 @@ export interface Notice {id: string; text: string; critical?: boolean}
 
 export function patrolNotices(s: World, opticalActive: boolean, soundOn: boolean, view: string, rate = 1, paused = false): Notice[] {
   if (s.status !== 'patrol') return [];
-  const notices: Notice[] = [], facts = readingsOf(s).notices;
+  const notices: Notice[] = [], {notices: facts, watch, lamp} = readingsOf(s);
   const append = (items: readonly Notice[]) => {for (const n of items) notices.push({...n});};
   for (const t of threats(s)) {
     const arrival = t.arrival as number;
@@ -21,9 +20,9 @@ export function patrolNotices(s: World, opticalActive: boolean, soundOn: boolean
   const sonar = transmissionNotice(s);
   if (sonar) notices.push({id: 'sonar-transmission', text: sonar});
   append(facts.damage);
-  if (s.difficulty?.showSuspicion !== false && facts.detectionPercent !== null) notices.push({id: 'detection', text: suspicionLabel(s) + ' · enemy suspicion ' + facts.detectionPercent + '%'});
+  if (s.difficulty?.showSuspicion !== false && facts.detectionPercent !== null) notices.push({id: 'detection', text: watch.suspicion + ' · enemy suspicion ' + facts.detectionPercent + '%'});
   if (facts.fleet) append([facts.fleet]);
-  const hail = readingsOf(s).lamp.hail;
+  const hail = lamp.hail;
   if (facts.hail && hail !== null) notices.push({id: 'signal-watch', text: hail});
   if (facts.telegram) append([facts.telegram]);
   if (s.difficulty?.airSupport !== false && facts.air) append([facts.air]);

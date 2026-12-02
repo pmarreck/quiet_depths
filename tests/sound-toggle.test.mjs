@@ -1,11 +1,18 @@
 import {pageSource} from './page-source.mjs';
-// The sound toggle in the top bar: worded by soundToggleReading
-// (typescript/panel-readings.ts), drawn by elm/SoundToggle.elm, toggled by
-// the page. scripts/browser-settings-check.mjs presses it in a real browser.
+// Elm presents the sound toggle and the page applies the setting.
+// scripts/browser-settings-check.mjs presses it in a real browser.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {soundToggleReading} from '../src/panel-readings.js';
+import {call} from './elm-sim.mjs';
+
+function soundToggleReading(on, status) {
+  const last = status?.last;
+  return call('soundToggle.describe', {on, status: status ? {...status, last: last ? {
+    kind: last.type ?? null, delay: last.delay, gain: last.gain, cutoff: last.cutoff,
+    currentGain: last.currentGain ?? null, currentCutoff: last.currentCutoff ?? null,
+  } : null} : null});
+}
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const [page, app, elm, flake, elmJson] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SoundToggle.elm', 'flake.nix', 'elm.json'].map(path=>path==="src/app.js"?pageSource():read(path)));
@@ -37,7 +44,7 @@ test('the toggle is drawn by its Elm view, its icon in the SVG namespace, and to
   assert.ok(!/\$\('sound'\)/.test(app));
   assert.ok(app.includes("soundToggle.ports.soundOrder.subscribe(kind=>{if(kind==='toggle'){sound.toggle();renderSound();}});"));
   assert.ok(app.includes("const sound=new SoundSystem(()=>state,context,status=>{audioStatus=status;renderSound();});"));
-  assert.ok(app.includes('soundToggle.ports.soundReading.send(soundToggleReading(sound.on,audioStatus));'));
+  assert.ok(app.includes('soundToggle.ports.soundReading.send({on:sound.on,status});'));
   assert.match(elm, /VirtualDom\.nodeNS "http:\/\/www\.w3\.org\/2000\/svg"/);
   assert.match(elm, /List\.map \(\\a -> attribute \("data-" \+\+ a\.name\) a\.value\) r\.audio/);
   assert.equal(JSON.parse(elmJson).dependencies.direct['elm/virtual-dom'], '1.0.2', 'already fetched as elm/html\'s dependency; now imported directly');

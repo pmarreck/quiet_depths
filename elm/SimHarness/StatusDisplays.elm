@@ -1,13 +1,15 @@
 module SimHarness.StatusDisplays exposing (function)
 
-{-| Calls the soundings, weather, resource and footer displays.
+{-| Calls the soundings, weather, resource, footer, log and sound displays.
 -}
 
+import CaptainsLog
 import FooterStatus
 import Json.Decode as D
 import Json.Encode as E
 import ResourcePanel
 import SimHarness.Codec exposing (call1)
+import SoundToggle
 import Soundings
 import StationStrip
 
@@ -90,6 +92,61 @@ encodeFooter r =
         ]
 
 
+logEntries : D.Decoder CaptainsLog.Reading
+logEntries =
+    D.list
+        (D.map4 CaptainsLog.Entry
+            (D.field "key" D.string)
+            (D.field "kind" D.string)
+            (D.field "seconds" D.float)
+            (D.field "text" D.string)
+        )
+
+
+encodeLog : CaptainsLog.Display -> E.Value
+encodeLog r =
+    E.object
+        [ ( "count", E.string r.count )
+        , ( "entries"
+          , E.list
+                (\row -> E.object [ ( "key", E.string row.key ), ( "kind", E.string row.kind ), ( "time", E.string row.time ), ( "text", E.string row.text ) ])
+                r.entries
+          )
+        ]
+
+
+sound : D.Decoder SoundToggle.Reading
+sound =
+    let
+        receipt : D.Decoder SoundToggle.Receipt
+        receipt =
+            D.map6 SoundToggle.Receipt
+                (D.field "kind" (D.nullable D.string))
+                (D.field "delay" D.float)
+                (D.field "gain" D.float)
+                (D.field "cutoff" D.float)
+                (D.field "currentGain" (D.nullable D.float))
+                (D.field "currentCutoff" (D.nullable D.float))
+
+        status : D.Decoder SoundToggle.Status
+        status =
+            D.map4 SoundToggle.Status
+                (D.field "context" D.string)
+                (D.field "engines" D.int)
+                (D.field "effects" D.int)
+                (D.field "last" (D.nullable receipt))
+    in
+    D.map2 SoundToggle.Reading (D.field "on" D.bool) (D.field "status" (D.nullable status))
+
+
+encodeSound : SoundToggle.Model -> E.Value
+encodeSound r =
+    E.object
+        [ ( "on", E.bool r.on )
+        , ( "audio", E.list (\a -> E.object [ ( "name", E.string a.name ), ( "value", E.string a.value ) ]) r.audio )
+        ]
+
+
 function : String -> Maybe (D.Decoder E.Value)
 function name =
     case name of
@@ -104,6 +161,12 @@ function name =
 
         "footerStatus.describe" ->
             Just (call1 footer encodeFooter FooterStatus.describe)
+
+        "captainsLog.describe" ->
+            Just (call1 logEntries encodeLog CaptainsLog.describe)
+
+        "soundToggle.describe" ->
+            Just (call1 sound encodeSound SoundToggle.describe)
 
         _ ->
             Nothing

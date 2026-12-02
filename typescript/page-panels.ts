@@ -1,10 +1,9 @@
 // The page's panel updates, with Elm-derived messages and live page inputs.
 import type {PagePatrol} from './page-patrol.ts';
 import type {World} from './patrol-world.ts';
-import type {ElmRegistry,StatusLines_Reading} from './elm-ports.ts';
+import type {ElmRegistry,HelmAxis_Reading,HelmReadout_Helm,StatusLines_Reading} from './elm-ports.ts';
 import type {shortcutSettings} from './page-keys.ts';
 import type {OceanScene} from './scene.ts';
-import type {Helm} from './panel-readings.ts';
 import type {Environment} from './environment-readings.ts';
 import type {ImagerPaper} from './sonar-imager.ts';
 import type {Profile} from './sonar-transmitters.ts';
@@ -26,16 +25,16 @@ import {copyPercent} from './signal-lamp.ts';
 import {wrapHeading,scopeBearing,canIssue,feedActive,helmFor} from './controls.ts';
 import {droneStatus} from './vehicle-status.ts';
 import {reconStatus} from './recon.ts';
-import {orderSheetReading,headingReading,depthReading,speedReading,boatReading,droneBayReading,logReading,missionReading,operationReading,torpedoReading} from './panel-readings.ts';
+import {boatReading,droneBayReading,missionReading,operationReading,torpedoReading} from './panel-readings.ts';
 import {patrolNotices,SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoInput} from './photos.ts';
 import {contactPanelInput} from './contact-readings.ts';
-import {suspicionLabel} from './suspicion.ts';
 import {lossPresentation} from './loss.ts';
 import {electricalStatus,readingsOf} from './worker-readings.ts';
 type PanelWorld=PagePatrol;
 type View<N extends keyof ElmRegistry>=ReturnType<ElmRegistry[N]['init']>;
 type Command={enabled():boolean};
+type AxisPort={send(reading:Omit<HelmAxis_Reading,'handled'>):void};
 type Instrument='bearings'|'scribbler'|'painter';
 export interface PanelPage {
  readonly state:PanelWorld;readonly patrolStarted:boolean;readonly replay:object|null;readonly view:string;readonly paused:boolean;
@@ -51,8 +50,8 @@ export interface PanelPage {
  sendFooter():void;sendStatus():void;readonly commandControls:{el:HTMLButtonElement|HTMLInputElement|HTMLSelectElement;enabled():boolean}[];sendTime():void;
  readonly compactLayout:{matches:boolean};readonly selectedProfiles:Partial<Record<Instrument,Profile>>;readonly sonarCommands:{transmit:{enabled():unknown};ping:Command};readonly sonarRange:number;
  currentPaper():Pick<ImagerPaper,'browsing'>;readonly rovOrders:Record<'deploy'|'recall'|'photo',Command>;
- readonly orderAxis:Parameters<typeof orderSheetReading>[0];readonly orderSheetHandled:number;readonly reconPlacement:boolean;readonly reconRequest:Command;galleryKey:string;readonly lossStartedAt:number;
- readonly headingAxis:{send(value:ReturnType<typeof headingReading>):void};readonly depthAxis:{send(value:ReturnType<typeof depthReading>):void};readonly speedAxis:{send(value:ReturnType<typeof speedReading>):void};
+ readonly orderAxis:'heading'|'depth'|'speed'|null;readonly orderSheetHandled:number;readonly reconPlacement:boolean;readonly reconRequest:Command;galleryKey:string;readonly lossStartedAt:number;
+ readonly headingAxis:AxisPort;readonly depthAxis:AxisPort;readonly speedAxis:AxisPort;
  readonly orbitViews:View<'OrbitTools'>[];readonly periscopeTools:View<'PeriscopeTools'>[];readonly rovTools:View<'RovTools'>[];
  readonly statusTicker:View<'StatusTicker'>;
  readonly captainsLog:View<'CaptainsLog'>;
@@ -100,7 +99,7 @@ function updatePatrolLog(events:World['events']){
  // A reader at the top stays there as entries arrive. Elm draws on the next
  // animation frame; this callback is queued after that draw, before paint.
  const atTop=$('log').scrollTop===0;
- page.captainsLog.ports.logReading.send(logReading(events,logKey));
+ page.captainsLog.ports.logReading.send(events.map(e=>({key:String(logKey(e)),kind:String(e.kind),seconds:e.t,text:String(e.text??'')})));
  if(atTop)requestAnimationFrame(()=>{$('log').scrollTop=0;});
 }
 function updateUI(){
@@ -123,7 +122,7 @@ function updateUI(){
  page.boatCondition.ports.boatReading.send(boatReading(s,limit,canIssue(s,page.context())));
  updatePatrolLog(s.events);
  page.droneBay.ports.droneBayReading.send(droneBayReading(s));
- const plant=propulsion(s),{plantDisplay,viewMessages}=readingsOf(s);
+ const plant=propulsion(s),{plantDisplay,viewMessages,watch}=readingsOf(s);
  const powerStatus=plantDisplay.status;page.status.engine=powerStatus;
  page.status.resources={fuel:s.fuel,fuelTank:s.systems.fuelTank,battery:s.battery,batteryBank:s.systems.batteryBank,oxygen:s.oxygen,ahead:plantDisplay.availableSpeed};
 
@@ -135,8 +134,8 @@ function updateUI(){
   for(const tools of page.orbitViews)tools.ports.orbitReading.send(reading);}
  page.compass.ports.compassReading.send({heading:v.heading,requested:v.targetHeading});
  page.helmCaption.ports.helmCaptionReading.send({drone,mode:drone?String(s.drone.mode):''});
- {const steer=canIssue(s,page.context())&&page.pilotEnabled();
-  page.headingAxis.send(headingReading(v,steer));page.depthAxis.send(depthReading(v,drone,steer));page.speedAxis.send(speedReading(v,drone,s.noise,steer));}
+ {const reading={helm:v,drone,noise:s.noise,enabled:canIssue(s,page.context())&&page.pilotEnabled()};
+  page.headingAxis.send(reading);page.depthAxis.send(reading);page.speedAxis.send(reading);}
  page.engineHint=drone?'Sub holds its own helm orders.':powerStatus+' · '+(s.silent?Math.min(3,plant.ahead):plant.ahead).toFixed(1)+' kn available'+(s.depth>14&&s.engine==='diesel'?' · Rise to 14 m or select electric.':'');
  {const able=(enabled:()=>boolean)=>canIssue(s,page.context())&&enabled();
   page.propulsionPanel.ports.propulsionReading.send({engine:s.engine,silent:s.silent,dieselMode:s.dieselMode,modes:page.dieselModeOptions,routing:s.engine==='diesel'&&!drone,hint:page.engineHint,
@@ -186,7 +185,7 @@ function updateUI(){
  page.sendFooter();
  page.resourcePanel.ports.resourceReading.send({battery:Number(s.battery),oxygen:Number(s.oxygen),fuel:Number(s.fuel),
   batteryBank:Number(s.systems.batteryBank),fuelTank:Number(s.systems.fuelTank)});
- page.footerStatus.ports.footerReading.send({show:!!s.difficulty.showSuspicion,alert:Number(s.alert),suspicion:suspicionLabel(s),noise:Number(s.noise),
+ page.footerStatus.ports.footerReading.send({show:!!s.difficulty.showSuspicion,alert:Number(s.alert),suspicion:watch.suspicion,noise:Number(s.noise),
   belowKeel:getSoundings(s).belowKeel});
  $('damage-flash').style.opacity=s.shock?String(s.shock*.2):'0';$('cracks').classList.toggle('hidden',!(drone?active&&s.drone.camera<65:page.view==='scope'&&active&&s.systems.periscope<=45));
  const viewContext={view:page.view,active,chartZoom:page.chart.zoom,archived:photoArchive(s).length};
@@ -208,7 +207,7 @@ function updateUI(){
  page.sendTime();
 }
 
-function updateExtras(s:PanelWorld,env:Environment,v:Helm){
+function updateExtras(s:PanelWorld,env:Environment,v:HelmReadout_Helm){
  document.body.dataset.station=page.view;
  const compact=page.compactLayout.matches,ds=droneStatus(s),rov=page.view==='drone',below=getSoundings(s,rov&&ds.deployed).belowKeel;
  const rovTouch=rov&&compact&&!!page.scene;
@@ -223,7 +222,7 @@ function updateExtras(s:PanelWorld,env:Environment,v:Helm){
   pingEnabled:canIssue(s,page.context())&&page.sonarCommands.ping.enabled(),browsing:page.instrument==='scribbler'&&imaging&&page.currentPaper().browsing,
   cooldown:s.pingCooldown,ranges:SONAR_RANGES,range:page.sonarRange});
  page.mobileVitals.ports.vitalsReading.send({rov,below,hull:s.hull,battery:s.battery,oxygen:s.oxygen,droneHull:s.drone.hull,droneBattery:s.drone.battery,
-  link:ds.distance,suspicion:s.difficulty.showSuspicion?{label:suspicionLabel(s),score:s.alert}:null});
+  link:ds.distance,suspicion:s.difficulty.showSuspicion?{label:readingsOf(s).watch.suspicion,score:s.alert}:null});
  {const able=(command:Command)=>canIssue(s,page.context())&&command.enabled();
   const reading={mission:s.mission,rov,compact,rovTouch,active:rov&&feedActive(s,'drone'),deployed:ds.deployed,outrunning:ds.outrunning,
    warning:ds.warning,distance:ds.distance,instrumentDistance:separation(s,s.drone),drone:s.drone,
@@ -231,7 +230,7 @@ function updateExtras(s:PanelWorld,env:Environment,v:Helm){
     photoKey:page.shortcuts.label('KeyF'),keyHint:rov?page.shortcuts.rovKeyHint():'',inverted:page.shortcuts.inverted()}};
   for(const tools of page.rovTools)tools.ports.rovReading.send(reading);}
  page.mobileHelm.ports.helmReading.send({vehicle:v,rov,rovTouch,engineHint:page.engineHint,enabled:canIssue(s,page.context())&&page.pilotEnabled(),held:[...page.keys]});
- page.orderSheet.ports.orderSheetReading.send({...orderSheetReading(page.orderAxis,v,rov,s.noise),enabled:canIssue(s,page.context())&&page.pilotEnabled(),handled:page.orderSheetHandled});
+ page.orderSheet.ports.orderSheetReading.send({axis:page.orderAxis,helm:v,drone:rov,enabled:canIssue(s,page.context())&&page.pilotEnabled(),handled:page.orderSheetHandled});
  page.reconView.ports.reconReading.send({satellite:!!s.difficulty.satellite,placing:page.reconPlacement,areaChosen:!!page.chart.reconArea,
   requestEnabled:canIssue(s,page.context())&&page.reconRequest.enabled(),status:reconStatus(s)});
  {const archive=photoArchive(s),key=archive.map(p=>p.id).join(',')+'|'+(page.view==='photos');if(key!==page.galleryKey){page.galleryKey=key;page.galleryView.ports.galleryReading.send({shown:page.view==='photos',photos:archive.map(photoInput)});}}

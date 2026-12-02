@@ -8,7 +8,6 @@ import type {surfaceCrossing} from './surface-wake.ts';
 import type {HunterPatrol, Hunter} from './hunter-types.ts';
 import type {CarrierVessel} from './carrier-types.ts';
 import type {TrafficPatrol, TrafficVessel} from './traffic-types.ts';
-import type {SuspicionPatrol, SuspicionWatch} from './suspicion.ts';
 import type {ConvoyWorld} from './convoy-watch-types.ts';
 import type {HullContactPatrol} from './hull-contact-types.ts';
 import type {ReconWorld} from './recon-types.ts';
@@ -25,6 +24,10 @@ import type {Transmitters} from './sonar-transmitters.ts';
 import type {Battle} from './fleet-action.ts';
 
 interface SearchArea {x: number; y: number; radius: number; targets: string[]; recognized: string[]; located: boolean; activeSeconds: number; protectedTime: number}
+type Point = {x: number; y: number};
+type SuspicionWatch = Point & {alert: number; heading: number; id: string; kind: string; depth?: number; clue?: Point & {time: number}; nextInquiry?: number};
+type SuspicionPatrol = Point & {time: number; heading: number; depth: number; patrol: {seed: number};
+  difficulty: {pingDetection: number; detection: number; pursuit: number}};
 interface PatrolLayout {
   x: number; y: number; mission: string; patrol: {seed: number}; time: number;
   ships: {x: number; y: number; id: string; kind: string; military: boolean; incidental?: boolean; side?: string}[];

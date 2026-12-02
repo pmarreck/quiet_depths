@@ -128,7 +128,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     for (const [, prefix] of readFileSync(new URL(file, harness), 'utf8').matchAll(/\n {8}"([a-zA-Z]+)\.\w+" ->/g)) prefixes.add(prefix);
   // Harness prefixes with no TypeScript module of their own, and those whose modules are named differently.
   const noModule = new Set(['text', 'ship', 'contact', 'sound', 'boat', 'world']), renamed = {math: ['sim-math', 'Math'], sim: ['sim', 'Patrol']};
-  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings']);
+  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion']);
   const retiredPage = new Map([
     ['orbitTools', ['OrbitTools', 'orbit-tools']],
     ['viewHeader', ['ViewHeader', 'view-readings']],
@@ -154,6 +154,10 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     ['stationStrip', ['StationStrip']],
     ['resourcePanel', ['ResourcePanel']],
     ['footerStatus', ['FooterStatus']],
+    ['captainsLog', ['CaptainsLog']],
+    ['soundToggle', ['SoundToggle']],
+    ['helmReadout', ['HelmReadout']],
+    ['orderSheet', ['OrderSheet']],
   ]);
   const missing = [];
   for (const prefix of [...prefixes].filter(p => !noModule.has(p))) {
@@ -173,9 +177,9 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
       continue;
     }
     const first = readFileSync(source, 'utf8').split('\n')[0];
-    if (!['equipment', 'messWatch', 'suspicion', 'torpedoWatch', 'earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp', 'patrolCalendar', 'powerPlant', 'trackEstimates'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
-    if (prefix === 'suspicion' || prefix === 'torpedoWatch') {
-      assert.equal(first, prefix === 'suspicion' ? '// Suspicion wording is computed in Elm and arrives with every worker world.' : '// Torpedo threat readings are computed in Elm and arrive with every worker world.');
+    if (!['equipment', 'messWatch', 'torpedoWatch', 'earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp', 'patrolCalendar', 'powerPlant', 'trackEstimates'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
+    if (prefix === 'torpedoWatch') {
+      assert.equal(first, '// Torpedo threat readings are computed in Elm and arrive with every worker world.');
       continue;
     }
     if (prefix === 'messWatch') {
@@ -283,9 +287,10 @@ test('Elm writes numbers exactly as JavaScript toFixed does, rounding the binary
     values.push(r < .3 ? Math.round((random() - .5) * 2e6) / [1, 10, 100, 1000, 2000, 8][i % 6] : r < .6 ? (random() - .5) * 10 ** Math.floor(random() * 10) : (Math.floor(random() * 2e5) + .5) / 10 ** (i % 4));
   }
   const cases = values.flatMap(v => [0, 1, 2, 3].map(d => [d, v]));
+  cases.push(...values.filter(v => !Number.isFinite(v) || Math.abs(v) <= 9e11).map(v => [4, v]));
   // The hardest inputs: within three units in the last place of a half-way point.
   const step = (x, ulps) => {const b = new Float64Array([x]), u = new BigInt64Array(b.buffer); u[0] += BigInt(ulps); return b[0];};
-  for (const d of [1, 2, 3]) for (let i = 0; i < 2000; i++) {
+  for (const d of [1, 2, 3, 4]) for (let i = 0; i < 2000; i++) {
     const mid = (Math.floor(random() * 2e5) + .5) / 10 ** d;
     for (let s = -3; s <= 3; s++) cases.push([d, step(mid, s)]);
   }

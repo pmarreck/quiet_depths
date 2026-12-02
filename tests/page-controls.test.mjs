@@ -36,7 +36,8 @@ test('station orders read the current patrol and retain command, name and sequen
  send('SonarTools.sonarToolsOrder',{kind:'profile',value:'unknown'});assert.equal(current.imagers.painter,'detail');
  send('HelmAxis.axisOrder.heading',{kind:'set',value:45,seq:7,detent:false});page.paused=true;
  send('HelmAxis.axisOrder.heading',{kind:'set',value:90,seq:8,detent:false});assert.deepEqual(orders.at(-1),['heading',45]);
- mounted.headingAxis.send({value:'45'});assert.deepEqual(sent.at(-1),['HelmAxis','axisReading',{value:'45',handled:8}],'a refused order is still acknowledged');
+ const reading={helm:{heading:0,targetHeading:45,depth:10,targetDepth:10,speed:2,targetSpeed:2},drone:false,noise:20,enabled:false};
+ mounted.headingAxis.send(reading);assert.deepEqual(sent.at(-1),['HelmAxis','axisReading',{...reading,handled:8}],'a refused order is still acknowledged');
  const switching=mounted.requestStation({action:'select',view:'chart'});
  const [module,port,request]=sent.at(-1);
  assert.deepEqual([module,port,request.view],['StationNav','stationRequested','chart']);

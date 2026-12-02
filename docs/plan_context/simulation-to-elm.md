@@ -4343,3 +4343,17 @@ readouts. The page supplies observations and remaining equipment capacity.
 The four displays matched 7,200 outputs from the previous compiled
 TypeScript, including negative-zero clearance text, unknown depth, full
 and damaged capacity, and hidden enemy suspicion.
+
+Elm formats elapsed time and entry counts in the captain's log, and formats
+the sound toggle's audio status attributes. Stable keys, scroll position,
+and Web Audio operations stay in the browser adapter. The log and toggle
+matched 3,600 outputs from the previous build, with 20,700 log rows. The
+page now reads the Elm worker's suspicion label directly and the TypeScript
+suspicion wrapper is retired.
+
+The helm sliders and exact order sheet share Elm limits and order figures.
+The browser sends current and requested vehicle values, and carries out
+the resulting orders. The views preserve local text while the player types
+and keep each slider's pending value until the page acknowledges the order.
+All 7,200 outputs matched the prior compiled TypeScript, including surface
+and depth bands, reverse orders, throttle detents and wraparound headings.

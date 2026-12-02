@@ -1,9 +1,9 @@
-port module OrderSheet exposing (Model, Msg, Order, Reading, main)
+port module OrderSheet exposing (Display, Model, Msg, Order, Reading, describe, main)
 
 {-| The exact helm order sheet the phone's helm opens: the requested value
 as a number to type and a slider, the actual figure, and, for speed, the
-presets the page places in it. JavaScript words it, and checks each order
-as a command when it arrives.
+presets the page places in it. The page checks each order as a command when
+it arrives.
 
 While the number field has focus, the view shows exactly what the field
 last reported, never the reading: Elm sets an input's value whenever it
@@ -17,14 +17,88 @@ value it set until a reading reports that order handled.
 -}
 
 import Browser
+import HelmReadout exposing (Axis(..))
 import Html exposing (Html, b, button, div, input, label, span, text)
 import Html.Attributes exposing (attribute, class, classList, disabled, hidden, id, step, type_, value)
 import Html.Events exposing (on, onBlur, onClick, onFocus, onInput)
 import Json.Decode as D
+import Sim.PowerPlant exposing (throttlePercent)
+import Sim.Text exposing (toFixed)
 
 
 type alias Reading =
+    { axis : Maybe String, helm : HelmReadout.Helm, drone : Bool, enabled : Bool, handled : Int }
+
+
+type alias Display =
     { open : Bool, axis : String, title : String, min : Float, max : Float, step : Float, requested : Float, actual : String, enabled : Bool, presets : Bool, handled : Int }
+
+
+closed : Bool -> Int -> Display
+closed enabled handled =
+    { open = False, axis = "", title = "HELM ORDER", min = 0, max = 0, step = 1, requested = 0, actual = "", enabled = enabled, presets = False, handled = handled }
+
+
+describe : Reading -> Display
+describe r =
+    case r.axis |> Maybe.andThen (\name -> Maybe.map (Tuple.pair name) (HelmReadout.axis name)) of
+        Nothing ->
+            closed r.enabled r.handled
+
+        Just ( name, which ) ->
+            let
+                ( actual, requested ) =
+                    HelmReadout.positions which r.helm
+
+                actualText : String
+                actualText =
+                    "ACTUAL " ++ toFixed 1 actual
+            in
+            if which == Speed && not r.drone then
+                let
+                    throttle : Int
+                    throttle =
+                        round (throttlePercent requested)
+                in
+                { open = True
+                , axis = name
+                , title = "SUB THROTTLE (%)"
+                , min = -100
+                , max = 100
+                , step = 1
+                , requested = toFloat throttle
+                , actual = actualText ++ " kn · THROTTLE " ++ String.fromInt throttle ++ "%"
+                , enabled = r.enabled
+                , presets = True
+                , handled = r.handled
+                }
+
+            else
+                let
+                    range : HelmReadout.Limits
+                    range =
+                        HelmReadout.limits which r.drone
+
+                    vehicle : String
+                    vehicle =
+                        if r.drone then
+                            "ROV "
+
+                        else
+                            "SUB "
+                in
+                { open = True
+                , axis = name
+                , title = vehicle ++ String.toUpper name ++ " ORDER"
+                , min = range.min
+                , max = range.max
+                , step = range.step
+                , requested = requested
+                , actual = actualText ++ " · REQUESTED " ++ toFixed 1 requested
+                , enabled = r.enabled
+                , presets = which == Speed
+                , handled = r.handled
+                }
 
 
 {-| set (from the field or the slider; a dragged slider snaps the sub's
@@ -41,7 +115,7 @@ port orderSheetOrder : Order -> Cmd msg
 
 
 type alias Model =
-    { reading : Reading, seq : Int, pending : Maybe Float, editing : Maybe String, detent : Bool }
+    { reading : Display, seq : Int, pending : Maybe Float, editing : Maybe String, detent : Bool }
 
 
 type Msg
@@ -69,7 +143,12 @@ set from amount model =
 update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
-        Read r ->
+        Read raw ->
+            let
+                r : Display
+                r =
+                    describe raw
+            in
             ( { model
                 | reading = r
                 , pending =
@@ -120,7 +199,7 @@ update msg model =
 view : Model -> Html Msg
 view model =
     let
-        r : Reading
+        r : Display
         r =
             model.reading
 
@@ -168,7 +247,7 @@ main =
     Browser.element
         { init =
             \_ ->
-                ( { reading = { open = False, axis = "", title = "HELM ORDER", min = 0, max = 0, step = 1, requested = 0, actual = "", enabled = False, presets = False, handled = 0 }
+                ( { reading = closed False 0
                   , seq = 0
                   , pending = Nothing
                   , editing = Nothing

@@ -1,4 +1,4 @@
-port module HelmAxis exposing (Flags, Model, Msg, Nudge, Preset, Reading, main)
+port module HelmAxis exposing (Flags, Model, Msg, Nudge, Reading, main)
 
 {-| One axis of the helm (heading, depth or speed): its readout, optional
 turn buttons beside it, a slider whose gold thumb is the requested value with
@@ -9,6 +9,7 @@ requested value by a relative amount.
 -}
 
 import Browser
+import HelmReadout
 import Html exposing (Html, b, button, div, i, input, span, text)
 import Html.Attributes exposing (attribute, class, disabled, id, step, style, type_, value)
 import Html.Events exposing (on, onClick)
@@ -25,28 +26,8 @@ type alias Nudge =
     { id : String, label : String, aria : String, by : Float, before : Bool }
 
 
-type alias Preset =
-    { label : String, value : Float }
-
-
 type alias Reading =
-    { value : String
-    , sublabel : String
-    , sublabelColor : String
-    , min : Float
-    , max : Float
-    , step : Float
-    , requested : Float
-    , actual : Float
-    , actualPercent : Float
-    , valueText : String
-    , ariaLabel : String
-    , act : String
-    , req : String
-    , enabled : Bool
-    , presets : List Preset
-    , handled : Int
-    }
+    HelmReadout.Reading
 
 
 type alias Order =
@@ -65,7 +46,7 @@ until a reading reports that order handled, the view keeps the value the
 player set instead of springing back to the older one.
 -}
 type alias Model =
-    { flags : Flags, reading : Maybe Reading, detent : Bool, seq : Int, pending : Maybe Float }
+    { flags : Flags, reading : Maybe HelmReadout.Display, detent : Bool, seq : Int, pending : Maybe Float }
 
 
 type Msg
@@ -79,17 +60,27 @@ type Msg
 update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
-        Read reading ->
-            case model.pending of
-                Just amount ->
-                    if reading.handled >= model.seq then
-                        ( { model | reading = Just reading, pending = Nothing }, Cmd.none )
-
-                    else
-                        ( { model | reading = Just { reading | requested = amount } }, Cmd.none )
-
+        Read raw ->
+            case HelmReadout.axis model.flags.axis of
                 Nothing ->
-                    ( { model | reading = Just reading }, Cmd.none )
+                    ( model, Cmd.none )
+
+                Just which ->
+                    let
+                        reading : HelmReadout.Display
+                        reading =
+                            HelmReadout.describe which raw
+                    in
+                    case model.pending of
+                        Just amount ->
+                            if reading.handled >= model.seq then
+                                ( { model | reading = Just reading, pending = Nothing }, Cmd.none )
+
+                            else
+                                ( { model | reading = Just { reading | requested = amount } }, Cmd.none )
+
+                        Nothing ->
+                            ( { model | reading = Just reading }, Cmd.none )
 
         Dragging pointer ->
             -- A pointer drag may snap to a detent; arrow keys step exactly.
@@ -138,7 +129,7 @@ view model =
                 axis =
                     model.flags.axis
 
-                nudgeButtons : Reading -> Bool -> List (Html Msg)
+                nudgeButtons : HelmReadout.Display -> Bool -> List (Html Msg)
                 nudgeButtons reading before =
                     model.flags.nudges
                         |> List.filter (\n -> n.before == before)

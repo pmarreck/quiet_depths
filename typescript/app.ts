@@ -48,7 +48,6 @@ import {HeldInput} from './input.ts';
 import {SoundSystem} from './audio.ts';
 import {canIssue,setHelmOrder,applyHelmKeys,initialOrbit} from './controls.ts';
 import {isSurfaced} from './vehicle-status.ts';
-import {soundToggleReading} from './panel-readings.ts';
 import {SONAR_RANGES} from './ui.ts';
 import {photoArchive,recordPhoto,restorePhotos,validPhoto} from './photos.ts';
 import {captureSlotPortrait} from './photo-capture.ts';
@@ -563,7 +562,11 @@ $('reload-patrol').addEventListener('click',()=>location.reload());
 
 function openDrawer(next:string){mobileFooter.ports.mobileDrawerRequest.send(next);}
 function renderSound(){
- soundToggle.ports.soundReading.send(soundToggleReading(sound.on,audioStatus));
+ const last=audioStatus?.last;
+ const status=audioStatus?{context:audioStatus.context,engines:audioStatus.engines,effects:audioStatus.effects,
+  last:last?{kind:last.type??null,delay:last.delay,gain:last.gain,cutoff:last.cutoff,
+   currentGain:last.currentGain??null,currentCutoff:last.currentCutoff??null}:null}:null;
+ soundToggle.ports.soundReading.send({on:sound.on,status});
 }
 
 function responsiveTools(){

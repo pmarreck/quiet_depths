@@ -114,8 +114,8 @@ twoProduct a scale =
     ( p, ah * scale - p + al * scale )
 
 
-{-| JavaScript's `x.toFixed(digits)` for 0 to 3 digits, exact for magnitudes
-below 2^53 / 10^digits (about 9 \* 10^12 at three digits), far beyond any
+{-| JavaScript's `x.toFixed(digits)` for 0 to 4 digits, exact for magnitudes
+below 2^53 / 10^digits (about 9 \* 10^11 at four digits), far beyond any
 patrol value.
 -}
 toFixed : Int -> Float -> String

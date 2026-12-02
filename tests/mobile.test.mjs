@@ -1,7 +1,7 @@
 import {pageSource} from './page-source.mjs';
 import {call,createGame} from './elm-sim.mjs';
 import {droneStatus} from '../src/vehicle-status.js';
-import {suspicionLabel} from '../src/suspicion.js';
+import {readingsOf} from '../src/worker-readings.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -20,7 +20,7 @@ test('the phone\'s Elm view formats the vital figures and their warning levels',
  const s=createGame('recon',31);Object.assign(s,{hull:44.5,battery:19.6,oxygen:19.6,alert:41});s.difficulty.showSuspicion=true;
  const vitalsReading=(rov,below,link)=>call('mobileVitals.describe',{
    rov,below,link,hull:s.hull,battery:s.battery,oxygen:s.oxygen,droneHull:s.drone.hull,droneBattery:s.drone.battery,
-   suspicion:s.difficulty.showSuspicion?{label:suspicionLabel(s),score:s.alert}:null,
+   suspicion:s.difficulty.showSuspicion?{label:readingsOf(s).watch.suspicion,score:s.alert}:null,
  });
  const readingVitals=vitalsReading(false,9.6,droneStatus(s).distance);
  assert.deepEqual(readingVitals.figures,[{label:'H',value:'45',danger:true},{label:'Bat',value:'20',danger:true},{label:'O₂',value:'20',danger:true}]);assert.deepEqual(readingVitals.sounding,{text:'Keel 10m',danger:true});

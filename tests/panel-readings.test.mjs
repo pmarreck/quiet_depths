@@ -3,39 +3,41 @@ import * as elmModules from './elm-modules.mjs';
 const {SURFACE_DEPTH}=elmModules.vehicleStatus;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {deg,headingReading,depthReading,speedReading,boatReading,depthPresets} from '../src/panel-readings.js';
+import {deg,boatReading} from '../src/panel-readings.js';
 import {depthLimit} from '../src/pressure.js';
 import {refreshEquipment} from './equipment-reading-fixture.mjs';
 import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 import {SYSTEM_NAMES} from '../src/equipment.js';
 
 const helm=(o={})=>({heading:49.4,targetHeading:359.7,depth:38.4,targetDepth:90,speed:2.84,targetSpeed:8.5,...o});
+const axisReading=(axis,values,drone,noise,enabled)=>call('helmReadout.describe',axis,{helm:values,drone,noise,enabled,handled:0});
 
 test('headings read as three whole degrees, wrapping past north',()=>{
  assert.deepEqual([deg(49.4),deg(359.6),deg(-0.4),deg(720.2),deg(0)],['049','000','000','000','000']);
- const r=headingReading(helm(),true);
+ const r=axisReading('heading',helm(),false,0,true);
  assert.deepEqual([r.value,r.act,r.req,r.valueText,r.min,r.max,r.step],['049','ACT 049°','REQ 000°','Actual 49.4; requested 359.7',0,359.9,.1]);
- assert.equal(r.actualPercent,49.4/359.9*100);assert.equal(r.enabled,true);assert.equal(headingReading(helm(),false).enabled,false);
+ assert.equal(r.actualPercent,49.4/359.9*100);assert.equal(r.enabled,true);assert.equal(axisReading('heading',helm(),false,0,false).enabled,false);
 });
 
 test('the depth sublabel names the band the vehicle is in',()=>{
- const label=(depth,drone=false)=>depthReading(helm({depth}),drone,true).sublabel;
+ const label=(depth,drone=false)=>axisReading('depth',helm({depth}),drone,0,true).sublabel;
  assert.equal(label(SURFACE_DEPTH),'SURFACED');assert.equal(label(SURFACE_DEPTH,true),'SURFACED','a surfaced drone reads surfaced');
  assert.equal(label(40,true),'ROV');assert.equal(label(15),'SCOPE');assert.equal(label(15.1),'SUBMERGED');
  assert.equal(label(220),'SUBMERGED');assert.equal(label(220.1),'STRAIN');
- const r=depthReading(helm(),false,true);
- assert.deepEqual([r.value,r.act,r.req,r.actualPercent,r.presets],['38','ACT 38 m','REQ 90 m',38.4/280*100,depthPresets]);
- assert.equal(depthReading(helm({depth:400}),false,true).actualPercent,100);
+ const r=axisReading('depth',helm(),false,0,true);
+ const presets=[{label:'SURFACE',value:0},{label:'SCOPE',value:12},{label:'DIVE',value:90}];
+ assert.deepEqual([r.value,r.act,r.req,r.actualPercent,r.presets],['38','ACT 38 m','REQ 90 m',38.4/280*100,presets]);
+ assert.equal(axisReading('depth',helm({depth:400}),false,0,true).actualPercent,100);
 });
 
 test('the boat’s speed axis is a throttle and the drone’s a requested speed',()=>{
- const boat=speedReading(helm(),false,30,true),rov=speedReading(helm({speed:-1.25,targetSpeed:-2}),true,80,true);
+ const boat=axisReading('speed',helm(),false,30,true),rov=axisReading('speed',helm({speed:-1.25,targetSpeed:-2}),true,80,true);
  assert.deepEqual([boat.min,boat.max,boat.ariaLabel,boat.req,boat.valueText],[-4,17,'Submarine throttle','THR 50%','50% throttle, actual 2.8 knots']);
  assert.equal(boat.actualPercent,(2.84*17/20.5+4)/21*100,'the boat tick reaches the top at full surface speed');
  assert.deepEqual([rov.min,rov.max,rov.ariaLabel,rov.req,rov.sublabel,rov.sublabelColor],[-3,10,'Requested ROV speed','REQ -2.0 kn','ASTERN','var(--green)']);
  assert.equal(rov.actualPercent,(-1.25+3)/13*100);
- assert.equal(speedReading(helm({speed:4}),true,0,true).actualPercent,(4+3)/13*100,'a drone tick is not scaled to surface speed');
- const noise=n=>{const r=speedReading(helm(),false,n,true);return r.sublabel+' '+r.sublabelColor;};
+ assert.equal(axisReading('speed',helm({speed:4}),true,0,true).actualPercent,(4+3)/13*100,'a drone tick is not scaled to surface speed');
+ const noise=n=>{const r=axisReading('speed',helm(),false,n,true);return r.sublabel+' '+r.sublabelColor;};
  assert.deepEqual([noise(27.9),noise(28),noise(55),noise(55.1)],['QUIET var(--green)','AUDIBLE var(--green)','LOUD var(--green)','LOUD var(--red)']);
 });
 
@@ -94,18 +96,18 @@ test('the Elm strip formats the weather and checks whether the boat is surfaced'
 });
 
 test('log entries keep their keys and read as the log always showed them',async()=>{
- const {logReading,logTime}=await import('../src/panel-readings.js');
  const {log}=await import('./elm-sim.mjs');
- assert.deepEqual([logTime(0),logTime(59.9),logTime(61.5),logTime(3725)],['00:00','00:59','01:01','62:05']);
  const keys=new WeakMap();let n=0;const keyOf=e=>{if(!keys.has(e))keys.set(e,++n);return keys.get(e);};
+ const readLog=(events,key)=>call('captainsLog.describe',events.map(e=>({key:String(key(e)),kind:String(e.kind),seconds:e.t,text:String(e.text??'')})));
+ assert.deepEqual(readLog([0,59.9,61.5,3725].map(t=>({t})),()=>0).entries.map(row=>row.time),['00:00','00:59','01:01','62:05']);
  const s={events:[],time:5};
  log(s,'Dived.');s.time=75;log(s,'Contact.','warning');
- const first=logReading(s.events,keyOf);
+ const first=readLog(s.events,keyOf);
  assert.deepEqual(first,{count:'02',entries:[{key:'1',kind:'warning',time:'01:15',text:'Contact.'},{key:'2',kind:'info',time:'00:05',text:'Dived.'}]});
  s.time=80;log(s,'Surfaced.','success');
- const next=logReading(s.events,keyOf);
+ const next=readLog(s.events,keyOf);
  assert.deepEqual(next.entries.map(e=>e.key),['3','1','2'],'existing rows keep their keys when an entry arrives');
- assert.deepEqual(logReading([{t:0}],keyOf).entries[0],{key:'4',kind:'undefined',time:'00:00',text:''});
+ assert.deepEqual(readLog([{t:0}],keyOf).entries[0],{key:'4',kind:'undefined',time:'00:00',text:''});
 });
 
 test('the mission reading knows which missions return home and when the fleet is awaited',async()=>{
