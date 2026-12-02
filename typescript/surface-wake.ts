@@ -1,7 +1,7 @@
 // Mirrored geometry in elm/Sim/SurfaceWake.elm: live crossing geometry stays paired; tests/sim-boat.test.mjs holds it equal.
 import {scopeEyeHeight,scopeExtension} from './periscope.ts';
 import {boatPoint,surfaceHeight,surfaceMotion} from './surface-motion.ts';
-import {SUB_DESIGN as D} from './hull-design.ts';
+import {SUB_DESIGN as D} from './page-catalog.js';
 
 type Sea = Parameters<typeof surfaceMotion>[1];
 export interface WakeSample {x:number;y:number;heading:number;time:number;width:number;strength:number}

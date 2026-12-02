@@ -1,14 +1,13 @@
 // Mirrored geometry in elm/Sim/BoatSensors.elm: change both; tests/sim-weather.test.mjs holds them equal.
 // Weather and periscope-wash rules arrive with every worker snapshot.
-import {weatherPresets, timePresets} from './environment-catalog.ts';
+import {SUB_DESIGN as D, weatherPresets, timePresets} from './page-catalog.js';
 import {environmentReading} from './environment-readings.ts';
 import type {Environment} from './environment-readings.ts';
 export type {Environment} from './environment-readings.ts';
 import {readingsOf} from './worker-readings.ts';
 import {scopeEyeHeight} from './periscope.ts';
 import {surfaceMotion, wavePhaseAt, surfaceHeight, WAVE_COMPONENTS, hash01, boatPoint} from './surface-motion.ts';
-import {SUB_DESIGN as D} from './hull-design.ts';
-export {daySeconds as DAY_SECONDS} from './environment-catalog.ts';
+export {daySeconds as DAY_SECONDS} from './page-catalog.js';
 export {wavePhaseAt, surfaceHeight, WAVE_COMPONENTS, hash01};
 export const WEATHER = Object.freeze(weatherPresets);
 export const TIMES = Object.freeze(timePresets);

@@ -89,37 +89,6 @@ encodeTubes t =
     E.object [ ( "port", maybe E.float t.port_ ), ( "starboard", maybe E.float t.starboard ), ( "next", maybe (tubeName >> E.string) t.next ) ]
 
 
-encodeDesign : E.Value
-encodeDesign =
-    let
-        d : { bridgeEye : Float, bridgeRailRadius : Float, bridgeRoof : Float, bridgeZ : Float, hullRadius : Float, propellerBlades : Int, propellerPitch : Float, propellerRadius : Float, propellerZ : Float, sailBarrel : Float, sailRadius : Float, sailStretch : Float, scopeEye : Float, scopeZ : Float, shaftRadius : Float, stations : List HullDesign.Station, tubeDown : Float, tubeForward : Float, tubeSide : Float, year : Int }
-        d =
-            HullDesign.design
-    in
-    E.object
-        [ ( "year", E.int d.year )
-        , ( "hullRadius", E.float d.hullRadius )
-        , ( "propellerRadius", E.float d.propellerRadius )
-        , ( "propellerPitch", E.float d.propellerPitch )
-        , ( "propellerZ", E.float d.propellerZ )
-        , ( "propellerBlades", E.int d.propellerBlades )
-        , ( "shaftRadius", E.float d.shaftRadius )
-        , ( "sailRadius", E.float d.sailRadius )
-        , ( "sailBarrel", E.float d.sailBarrel )
-        , ( "sailStretch", E.float d.sailStretch )
-        , ( "bridgeZ", E.float d.bridgeZ )
-        , ( "bridgeRoof", E.float d.bridgeRoof )
-        , ( "bridgeEye", E.float d.bridgeEye )
-        , ( "bridgeRailRadius", E.float d.bridgeRailRadius )
-        , ( "scopeZ", E.float d.scopeZ )
-        , ( "scopeEye", E.float d.scopeEye )
-        , ( "tubeSide", E.float d.tubeSide )
-        , ( "tubeDown", E.float d.tubeDown )
-        , ( "tubeForward", E.float d.tubeForward )
-        , ( "stations", E.list (\s -> E.object [ ( "z", E.float s.z ), ( "radius", E.float s.radius ) ]) d.stations )
-        ]
-
-
 part : D.Decoder Equipment.Part
 part =
     D.map2 Equipment.Part (D.field "condition" D.float) (D.field "limit" D.float)
@@ -337,7 +306,7 @@ function name =
             Just (call5 D.float D.float D.float D.float D.float E.float TorpedoTubes.exitPitch)
 
         "hullDesign.design" ->
-            Just (D.succeed encodeDesign)
+            Just (D.succeed HullDesign.encode)
 
         _ ->
             Nothing

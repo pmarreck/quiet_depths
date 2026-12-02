@@ -87,7 +87,7 @@ test('falling bombs cross the surface before sinking to the fuse depth',()=>{
  assert.equal(combat.chargeAltitude({depth:60,totalDelay:10,delay:5,exploded:false}),-30);
 });
 test('cavitation pressure uses the radius of the rendered propeller',async()=>{
- const {SUB_DESIGN:d}=await import('../src/hull-design.js'),p=propellerState(12,20);
+ const {SUB_DESIGN:d}=await import('../src/page-catalog.js'),p=propellerState(12,20);
  const expected=(101325+1025*9.81*(20-d.propellerRadius)-2300)/(.5*1025*((12*.514444)**2+(p.rpm*Math.PI/30*d.propellerRadius)**2));
  assert.ok(Math.abs(p.sigma-expected)<1e-10);
 });
@@ -212,7 +212,7 @@ test('public game copy uses 1972 and never prescribes a bedtime use',async()=>{
  const html=await readFile(new URL('../src/index.html',import.meta.url),'utf8');assert.ok(html.includes('1972'));assert.ok(!/1968|before bed|bedtime/i.test(html));
 });
 test('revised propeller is dark, compact, and derived from the hull design',async()=>{
- let module;try{module=await import('../src/hull-design.js');}catch{}
+ let module;try{module=await import('../src/page-catalog.js');}catch{}
  assert.ok(module,'shared researched hull design must exist');const d=module.SUB_DESIGN;assert.equal(d.year,1972);assert.equal(d.propellerColor,d.hullColor);assert.ok(d.propellerRadius*2<d.hullRadius*1.1);assert.ok(d.propellerRadius<2.5);assert.ok(d.stations.length>=8);assert.ok(d.stations.at(-1).radius<d.hullRadius*.2,'stern tapers into the shaft');
 });
 test('the actual rendered submarine has a tapered hull and a compact, matching propeller',async()=>{

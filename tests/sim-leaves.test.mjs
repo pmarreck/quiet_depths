@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {batteryCalls, bottomCall} from './watch-warning-messages.mjs';
-import {SUB_DESIGN} from '../src/hull-design.js';
+import {SUB_DESIGN} from '../src/page-catalog.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
 // The leaf checks use literal boundaries and recorded answers.
@@ -12,9 +12,8 @@ test('watch call text matches the canonical warning messages', async () => {
   sameResults(await elm('watchWarnings.bottomCall'), [bottomCall]);
 });
 
-test('the Elm hull design carries the TypeScript dimensions', async () => {
-  const {hullColor, propellerColor, ...dimensions} = SUB_DESIGN;
-  sameResults(await elm('hullDesign.design'), [dimensions]);
+test('the browser hull design carries the complete Elm dimensions and colors', async () => {
+  sameResults(await elm('hullDesign.design'), [SUB_DESIGN]);
 });
 
 test('Elm keeps the 390 recorded difficulty readings, including defaults, finite limits and signed zero', async () => {

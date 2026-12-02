@@ -1,4 +1,4 @@
-import {daySeconds as DAY_SECONDS} from './environment-catalog.ts';
+import {daySeconds as DAY_SECONDS} from './page-catalog.js';
 import {chartDepth,shelfOutcrops} from './coast.ts';
 import {hash01} from './surface-motion.ts';
 import {strips,printWreck,type WreckPlates,type WreckEcho} from './sonar-strip.ts';

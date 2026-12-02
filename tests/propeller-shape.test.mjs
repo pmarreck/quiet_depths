@@ -126,7 +126,7 @@ test('the deployed inspection vehicle has a camera, lights and a cable seated in
 test('the external scope travels into the sail, reverses in place and survives a mid-travel save',async()=>{
  const {applyScopePose}=await import('../src/periscope.js');
  const {step,save,restore,orderScope}=await import('./elm-sim.mjs');
- const {SUB_DESIGN}=await import('../src/hull-design.js');
+ const {SUB_DESIGN}=await import('../src/page-catalog.js');
  const sub=createGame('recon',24),model=createSubmarine(THREE);
  Object.assign(sub,{scope:true,depth:12,targetDepth:12,speed:0,targetSpeed:0});
  const {mast,fixedMasts}=model.userData;

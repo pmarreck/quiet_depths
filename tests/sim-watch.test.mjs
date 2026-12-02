@@ -35,7 +35,7 @@ test('Elm wreck visibility matches the TypeScript for charted, settled, collapse
 });
 
 test('the carrier model dimensions match the canonical simulation dimensions', async () => {
-  const {carrierSize} = await import('../src/carrier.js');
+  const {carrierSize} = await import('../src/page-catalog.js');
   assert.deepEqual((await elm('carrier.constants'))[0].carrierSize, carrierSize);
 });
 

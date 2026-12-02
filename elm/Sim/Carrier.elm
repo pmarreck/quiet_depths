@@ -1,10 +1,10 @@
-module Sim.Carrier exposing (Carrier, advanceCarrierFlood, advanceCarrierFloodWith, carrierDescentFactor, carrierDescentFactorWith, carrierDoomed, carrierDoomedWith, carrierGroup, carrierId, carrierSize, incidentalHull, incidentalHullWith, registerCarrierHit, registerCarrierHitWith, validCarrier, validCarrierWith)
+module Sim.Carrier exposing (Carrier, advanceCarrierFlood, advanceCarrierFloodWith, carrierDeck, carrierDescentFactor, carrierDescentFactorWith, carrierDoomed, carrierDoomedWith, carrierGroup, carrierId, carrierSize, incidentalHull, incidentalHullWith, registerCarrierHit, registerCarrierHitWith, validCarrier, validCarrierWith)
 
 {-| The fleet carrier of the carrier hunt: how direct hits doom her, how she
 floods and settles, and the floor other damage cannot push her below until
 she is doomed. Fictional patrol balance, in game units. The carrier group
-itself is built with the other ships; the flight deck outline is the
-renderer's.
+itself is built with the other ships. The flight deck outline is exported
+to the renderer.
 -}
 
 import PatrolMission
@@ -50,6 +50,24 @@ carrierGroup x y heading speed extraEscort fighterRoll =
 carrierSize : { halfLength : Float, halfBeam : Float, deckHeight : Float }
 carrierSize =
     { halfLength = 108, halfBeam = 16, deckHeight = 17 }
+
+
+{-| Flight deck outline in model coordinates, sideways and along the hull.
+-}
+carrierDeck : List ( Float, Float )
+carrierDeck =
+    [ ( -12, -108 )
+    , ( 13, -108 )
+    , ( 22, -84 )
+    , ( 22, 74 )
+    , ( 15, 102 )
+    , ( -16, 102 )
+    , ( -28, 77 )
+    , ( -33, 5 )
+    , ( -34, -42 )
+    , ( -25, -66 )
+    , ( -18, -67 )
+    ]
 
 
 {-| How many direct hits doom the carrier; the mission definition owns it.

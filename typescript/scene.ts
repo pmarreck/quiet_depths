@@ -17,7 +17,7 @@ import {Atmosphere} from './atmosphere.ts';
 import {UnderseaLife} from './undersea.ts';
 import {FLOOR_WIDTH,FLOOR_SEGMENTS} from './seafloor.ts';
 import {createSubmarine,renderedScrewAngle} from './submarine-model.ts';
-import {SUB_DESIGN as D} from './hull-design.ts';
+import {SUB_DESIGN as D} from './page-catalog.js';
 import {CombatScene} from './combat-scene.ts';
 import {tetherPoints} from './tether.ts';
 import {makeRov} from './rov-model.ts';

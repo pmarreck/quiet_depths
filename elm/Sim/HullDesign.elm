@@ -1,17 +1,21 @@
-module Sim.HullDesign exposing (Station, design)
+module Sim.HullDesign exposing (Design, Station, design, encode)
 
 {-| The fictional 1972 patrol boat's dimensions in meters. Form references:
 USS Barbel and Blueback (NHHC). The retained dual-purpose gun and compact ROV
 launch are game refits.
 -}
 
+import Json.Encode as E
+
 
 type alias Station =
     { z : Float, radius : Float }
 
 
-design :
+type alias Design =
     { year : Int
+    , hullColor : Int
+    , propellerColor : Int
     , hullRadius : Float
     , propellerRadius : Float
     , propellerPitch : Float
@@ -32,8 +36,18 @@ design :
     , tubeForward : Float
     , stations : List Station
     }
+
+
+design : Design
 design =
+    let
+        hullColor : Int
+        hullColor =
+            0x0024282B
+    in
     { year = 1972
+    , hullColor = hullColor
+    , propellerColor = hullColor
     , hullRadius = 5
     , propellerRadius = 1.9
     , propellerPitch = 2.4
@@ -66,3 +80,36 @@ design =
         , Station 32.5 0.36
         ]
     }
+
+
+encode : E.Value
+encode =
+    let
+        d : Design
+        d =
+            design
+    in
+    E.object
+        [ ( "year", E.int d.year )
+        , ( "hullColor", E.int d.hullColor )
+        , ( "propellerColor", E.int d.propellerColor )
+        , ( "hullRadius", E.float d.hullRadius )
+        , ( "propellerRadius", E.float d.propellerRadius )
+        , ( "propellerPitch", E.float d.propellerPitch )
+        , ( "propellerZ", E.float d.propellerZ )
+        , ( "propellerBlades", E.int d.propellerBlades )
+        , ( "shaftRadius", E.float d.shaftRadius )
+        , ( "sailRadius", E.float d.sailRadius )
+        , ( "sailBarrel", E.float d.sailBarrel )
+        , ( "sailStretch", E.float d.sailStretch )
+        , ( "bridgeZ", E.float d.bridgeZ )
+        , ( "bridgeRoof", E.float d.bridgeRoof )
+        , ( "bridgeEye", E.float d.bridgeEye )
+        , ( "bridgeRailRadius", E.float d.bridgeRailRadius )
+        , ( "scopeZ", E.float d.scopeZ )
+        , ( "scopeEye", E.float d.scopeEye )
+        , ( "tubeSide", E.float d.tubeSide )
+        , ( "tubeDown", E.float d.tubeDown )
+        , ( "tubeForward", E.float d.tubeForward )
+        , ( "stations", E.list (\station -> E.object [ ( "z", E.float station.z ), ( "radius", E.float station.radius ) ]) d.stations )
+        ]

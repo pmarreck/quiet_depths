@@ -1,6 +1,6 @@
 import type * as Three from './vendor/three.module.js';
 import {surfaceHull} from './surface-hull.ts';
-import {carrierSize,carrierDeck} from './carrier.ts';
+import {carrierSize,carrierDeck} from './page-catalog.js';
 
 // The renderer supplies its existing Three.js instance, including in offline builds.
 type Triple = [number, number, number];

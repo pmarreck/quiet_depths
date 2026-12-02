@@ -1,5 +1,5 @@
 // Mirrored geometry in elm/Sim/Periscope.elm: change both; tests/sim-objectives.test.mjs holds them equal.
-import {SUB_DESIGN as hull} from './hull-design.ts';
+import {SUB_DESIGN as hull} from './page-catalog.js';
 
 type Scope = {scope: boolean; scopeTravel?: number};
 type Mast = {visible: boolean; position: {y: number}};

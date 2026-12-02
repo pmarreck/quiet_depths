@@ -9,7 +9,7 @@ import {waterColumnLight} from '../src/sea-shading.js';
 import {perceivedSound,engineSound} from '../src/acoustics.js';
 import {collectInvalidNumbers} from '../src/invalid-numbers.js';
 import * as sea from '../src/environment.js';
-import {SUB_DESIGN as design} from '../src/hull-design.js';
+import {SUB_DESIGN as design} from '../src/page-catalog.js';
 import {SternSpray} from '../src/stern-spray.js';
 
 test('surface trim exposes one quarter of the hull diameter and wave pitch fades by periscope depth',()=>{

@@ -1,16 +1,18 @@
-port module ExportEnvironment exposing (main)
+port module ExportPageCatalog exposing (main)
 
-{-| The page's condition choices and archived-photo defaults come from the
-same definitions as the simulation.
+{-| The page's presets and model dimensions come from the same definitions
+as the simulation.
 -}
 
 import Json.Encode as E
+import Sim.Carrier as Carrier
 import Sim.Environment as Environment
+import Sim.HullDesign as HullDesign
 import Sim.PatrolCalendar as Calendar
 import Sim.PowerPlant as Plant
 
 
-port environmentCatalog : E.Value -> Cmd msg
+port pageCatalog : E.Value -> Cmd msg
 
 
 weather : Environment.Weather -> E.Value
@@ -42,13 +44,16 @@ main =
         { init =
             \() ->
                 ( ()
-                , environmentCatalog
+                , pageCatalog
                     (E.object
                         [ ( "weatherPresets", E.object (List.map (\id -> ( Environment.weatherIdName id, weather (Environment.weather id) )) Environment.weatherIds) )
                         , ( "timePresets", E.object (List.map time Environment.timeIds) )
                         , ( "daySeconds", E.float Calendar.daySeconds )
                         , ( "surfaceKnots", E.float Plant.surfaceKnots )
                         , ( "electricKnots", E.float Plant.electricKnots )
+                        , ( "subDesign", HullDesign.encode )
+                        , ( "carrierSize", E.object [ ( "halfLength", E.float Carrier.carrierSize.halfLength ), ( "halfBeam", E.float Carrier.carrierSize.halfBeam ), ( "deckHeight", E.float Carrier.carrierSize.deckHeight ) ] )
+                        , ( "carrierDeck", E.list (\( x, z ) -> E.list E.float [ x, z ]) Carrier.carrierDeck )
                         ]
                     )
                 )

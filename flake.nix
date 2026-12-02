@@ -93,14 +93,14 @@
         elm make elm/ExportPatrolMissions.elm --optimize --output=export-missions.js
         node ${./scripts/export-patrol-missions.mjs} export-missions.js > "$out"
       '';
-      environmentCatalog = pkgs.runCommand "quiet-depths-environment-catalog.ts" {
+      pageCatalog = pkgs.runCommand "quiet-depths-page-catalog.js" {
         nativeBuildInputs = [ elm pkgs.nodejs ];
       } ''
         ${elmInputs}
         cp ${./elm.json} elm.json
         cp -R ${./elm} elm
-        elm make elm/ExportEnvironment.elm --optimize --output=export-environment.js
-        node ${./scripts/export-environment.mjs} export-environment.js > "$out"
+        elm make elm/ExportPageCatalog.elm --optimize --output=export-page-catalog.js
+        node ${./scripts/export-page-catalog.mjs} export-page-catalog.js > "$out"
       '';
       profilingHarness = pkgs.runCommand "quiet-depths-profiling-harness" {
         nativeBuildInputs = [ elm ];
@@ -132,8 +132,8 @@
             echo "Refresh typescript/mission-catalog.ts from nix build .#patrol-catalog" >&2
             exit 1
           }
-          diff -u typescript/environment-catalog.ts ${environmentCatalog} || {
-            echo "Regenerate typescript/environment-catalog.ts with elm/ExportEnvironment.elm and scripts/export-environment.mjs" >&2
+          diff -u typescript/page-catalog.js ${pageCatalog} || {
+            echo "Refresh typescript/page-catalog.js from nix build .#page-catalog" >&2
             exit 1
           }
           node scripts/elm-port-types.mjs --check
@@ -199,7 +199,7 @@
     in {
       default = pkgs.lib.makeOverridable build { };
       patrol-catalog = patrolCatalog;
-      environment-catalog = environmentCatalog;
+      page-catalog = pageCatalog;
       profiling-harness = profilingHarness;
       three-types = threeTypes;
       elm-checks = elmChecks;

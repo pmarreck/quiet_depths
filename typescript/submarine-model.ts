@@ -1,5 +1,5 @@
 import type * as Three from './vendor/three.module.js';
-import {SUB_DESIGN as D} from './hull-design.ts';
+import {SUB_DESIGN as D} from './page-catalog.js';
 // Sample the screw below half a blade spacing per render to avoid apparent
 // reverse rotation when frames are slow or simulation time is compressed.
 export function renderedScrewAngle(angle: number, rpm: number, elapsed: number, blades: number = D.propellerBlades): number {

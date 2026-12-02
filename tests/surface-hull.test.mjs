@@ -8,7 +8,7 @@ import {surfaceShip,isShipClass} from '../src/surface-ship.js';
 import {damageWreck} from '../src/wrecks.js';
 import {makeCarrier} from '../src/carrier-model.js';
 import {createSubmarine} from '../src/submarine-model.js';
-import {SUB_DESIGN as d} from '../src/hull-design.js';
+import {SUB_DESIGN as d} from '../src/page-catalog.js';
 import {founderingPose,isSurfaceShip,wreckVisible} from '../src/foundering.js';
 
 function mesh(kind){return new T.Mesh(surfaceHull(T,kind),new T.MeshBasicMaterial());}
