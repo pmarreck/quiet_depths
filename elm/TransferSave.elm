@@ -1,4 +1,4 @@
-module TransferSave exposing (LabelFacts, Labels, captainPreference, labels, outcomePrefix, photoArchiveKey, problem)
+module TransferSave exposing (LabelFacts, Labels, autosaveKey, captainPreference, labels, outcomePrefix, ownsStorage, photoArchiveKey, problem, slotCount, version)
 
 {-| Metadata and storage checks for versioned patrol files and whole-game
 backups, plus the labels used when a patrol is saved or transferred.
@@ -17,6 +17,26 @@ import Sim.Difficulty as Difficulty
 import Sim.Environment as Environment
 import Sim.Math as Math
 import Sim.SaveCodec exposing (checked, object, require)
+
+
+version : Int
+version =
+    1
+
+
+slotCount : Int
+slotCount =
+    6
+
+
+autosaveKey : String
+autosaveKey =
+    "quiet-depths-v1"
+
+
+ownsStorage : String -> Bool
+ownsStorage =
+    String.startsWith "quiet-depths-"
 
 
 type alias LabelFacts =
@@ -63,7 +83,7 @@ oneOf choices =
 header : String -> D.Decoder String
 header kind =
     D.field "format" (oneOf [ "Quiet Depths " ++ kind ])
-        |> require (D.field "version" (checked ((==) 1) D.float))
+        |> require (D.field "version" (checked ((==) (toFloat version)) D.float))
         |> require object
 
 
@@ -96,14 +116,14 @@ setup =
 backup : D.Decoder Bool
 backup =
     D.field "started" D.bool
-        |> require (D.field "slots" (checked (\slots -> List.length slots <= 6) (D.list D.value)))
+        |> require (D.field "slots" (checked (\slots -> List.length slots <= slotCount) (D.list D.value)))
         |> require (D.field "localStorage" object)
         |> require object
 
 
 slot : D.Decoder Int
 slot =
-    D.field "id" (checked (\id -> 1 <= id && id <= 6) D.int)
+    D.field "id" (checked (\id -> 1 <= id && id <= slotCount) D.int)
         |> require object
 
 
@@ -176,7 +196,7 @@ captainPreference =
 
 storageEntry : String -> D.Value -> String -> Maybe String
 storageEntry key value canonical =
-    if not (String.startsWith "quiet-depths-" key) then
+    if not (ownsStorage key) then
         Just "Invalid storage key. No changes made."
 
     else if String.startsWith outcomePrefix key then

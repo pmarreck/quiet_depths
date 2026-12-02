@@ -14,7 +14,7 @@ import type {pagePointer} from './page-pointer.ts';
 import type {PointerChart} from './page-pointer.ts';
 import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_PatrolRequest,OrbitTools_FocusRequest,OrbitTools_FollowDecision,OrbitTools_Shot,SeedEntry_Parsed,StationNav_Change,TorpedoCamera_Focus,TransferSave_LabelFacts,TransferSave_Labels} from './elm-ports.ts';
 import type {Orbit} from './scene.ts';
-import type {TransferValidationStage} from './patrol-transfer.ts';
+import type {TransferValidationStage} from './patrol-transfer.js';
 type Actions=ReturnType<typeof pageActions>;
 export interface ControlsPage extends Pick<Actions,'reconState'|'doPing'|'assignDamageControl'|'beginReconArea'|'periscopeOrders'|'sonarCommands'|'rovOrders'|'chartOrders'|'boatOrders'|'propulsionOrders'|'gunToolOrders'|'gunOrders'|'torpedoOrders'|'operationOrders'|'reconRequest'> {
  openBriefing():void;openOrder(axis:string):void;timeHandled:number;sendTime():void;readonly chart:PointerChart;readonly state:PagePatrol;readonly view:string;context():Parameters<typeof canIssue>[1];instrument:'bearings'|Instrument;

@@ -1,1 +1,1 @@
-export * from '../typescript/patrol-transfer.ts';
+export * from '../typescript/patrol-transfer.js';

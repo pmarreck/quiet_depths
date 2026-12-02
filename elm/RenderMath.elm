@@ -27,6 +27,7 @@ import Sim.Vessel as Vessel exposing (Kind(..))
 import StationGeometry
 import StationGestures
 import StepNotices
+import TransferWorkflow
 
 
 port renderInput : (D.Value -> msg) -> Sub msg
@@ -179,6 +180,9 @@ operation =
 
                     "captainStorage" ->
                         CaptainStorage.decoder
+
+                    "transferWorkflow" ->
+                        TransferWorkflow.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

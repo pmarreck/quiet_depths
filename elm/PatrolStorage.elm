@@ -114,7 +114,7 @@ recordUpdate stored current =
 storageKeys : E.Value
 storageKeys =
     E.object
-        [ ( "autosave", E.string "quiet-depths-v1" )
+        [ ( "autosave", E.string TransferSave.autosaveKey )
         , ( "photos", E.string TransferSave.photoArchiveKey )
         , ( "service", E.string ServiceRecords.storagePrefix )
         ]

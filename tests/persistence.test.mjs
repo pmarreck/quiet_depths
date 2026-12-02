@@ -267,3 +267,76 @@ test('captain storage preserves name cleanup, legacy IDs, export names and outco
  assert.equal(trace.length,4800);
  assert.equal(createHash('sha256').update(JSON.stringify(trace)).digest('hex'),'f2853ba73922798397da63ef547f7ff7fb10293fc6eba9d627fbbb58c9de76a9');
 });
+
+async function transferTrace(api, random, checkRules) {
+ const pick=values=>values[Math.floor(random()*values.length)];
+ const output=[];
+ for(let i=0;i<1320;i++){
+  const seen=[];
+  const state=i%4!==0,started=state&&i%3===0;
+  const station={view:'scope',papers:[{mode:'scribbler',profile:'survey'}]};
+  const patrol={status:pick(['patrol','patrol','patrol','won','partial','lost']),mission:'recon',patrol:{seed:i},captain:'Nell'};
+  const entry=()=>({patrol:{...patrol,status:'patrol'},label:'Patrol '+i,image:'',station:pick([station,null])});
+  const setup={mission:'recon',seed:String(i),captain:'Nell',defaultCaptain:'Barnaby',conditions:{timeOfDay:'random',weather:'random',changing:false}};
+  const localStorage={'quiet-depths-v1':{...patrol,status:'patrol'},'quiet-depths-captain-v1':'Nell','quiet-depths-unknown-key':true};
+  const current=pick([entry(),entry(),null]);
+  const slots=[{...entry(),id:1},{...entry(),id:2}];
+  let document=state ? api.stateDocument({setup,started,current,slots,localStorage}) : api.saveDocument(entry());
+  switch(i%16){
+   case 1:document.version=2;break;
+   case 2:if(state)document.setup={...setup,defaultCaptain:'Captain Nell'};break;
+   case 3:if(state)document.slots=[...slots,{...entry(),id:2}];break;
+   case 4:if(state)document.localStorage['quiet-depths-v1']={...patrol,status:'lost'};break;
+   case 5:if(state)document.current={...entry(),patrol};break;
+   case 6:if(state)document.localStorage['not-owned']=false;break;
+   case 7:if(state)document.slots=[{...entry(),id:7}];break;
+   case 8:if(state)document.slots=[{...entry(),image:'invalid-image',id:1}];break;
+   case 9:document={...document,version:'1'};break;
+   case 10:if(!state)document.patrol=patrol;break;
+   case 11:if(state)document.localStorage['quiet-depths-captain-v1']='Captain Nell';break;
+   case 12:if(state){document.started=true;document.current=null;}break;
+  }
+  const validate=async(stage,value)=>{
+   seen.push(['validate',stage,value?.id??null]);
+   return checkRules(stage,value);
+  };
+  const restore=async json=>{
+   const value=JSON.parse(json);seen.push(['restore',value?.status??null]);
+   return i%19===0?null:value;
+  };
+  const checkStation=async value=>{seen.push(['station',value?.view??null]);if(i%23===0)throw new Error('station refused');};
+  let decoded=null,error=null;
+  try { decoded=await api.decodeFile(JSON.stringify(document),state?'state':'patrol',restore,checkStation,validate); }
+  catch(problem){ error=problem.message; }
+  const columns=pick([[{mode:'scribbler',profile:'survey'}],[{mode:'scribbler',profile:'survey'},{mode:'scribbler',profile:'survey'}],
+   [{mode:'scribbler',profile:'detail'},{mode:'painter',profile:'detail'}],[null],[42],[[]],[{},{}],[{profile:'detail'}]]);
+  let sheet,errorReading=null;
+  try {
+   sheet=await api.checkStation({papers:columns},item=>seen.push(['paper',item]),()=>i%17===0?'sonar profile':null);
+  }catch(problem){errorReading=problem.message;}
+  const entries=new Map([['unowned','42'],['quiet-depths-a','null'],['quiet-depths-b','{"k":1}'],['quiet-depths-c',i%27===0?'broken':'true']]);
+  const storage={
+   get length(){return entries.size;},key:index=>{seen.push(['key',index]);return [...entries.keys()][index]??null;},
+   getItem:key=>{seen.push(['read',key]);return entries.get(key)??null;},
+   setItem:(key,value)=>{seen.push(['set',key]);entries.set(key,value);},
+   removeItem:key=>{seen.push(['remove',key]);entries.delete(key);},
+  };
+  let localSnapshot,storageProblem=null;
+  try{
+   localSnapshot=api.readStorage(storage);
+   api.replaceStorage(storage,i%5===0?{'not-owned':1}:{'quiet-depths-d':{field:i}});
+  }catch(problem){storageProblem=problem.message;}
+  output.push({shape:[api.slotCount,api.transferVersion],document,decoded,error,sheet,errorReading,localSnapshot,storageProblem,final:[...entries],seen});
+ }
+ const proto=Object.fromEntries([['__proto__',{survives:true}],['patrol',{status:'patrol'}]]);
+ const doc=api.saveDocument(proto);
+ output.push({proto:Object.hasOwn(doc,'__proto__'),inherited:doc.survives,record:doc.__proto__});
+ return output;
+}
+
+test('versioned transfer workflows preserve boundary errors and effect ordering',async()=>{
+ const api=await import('../src/patrol-transfer.js');
+ const trace=await transferTrace(api,seeded(350),(stage,value)=>call('transferSave.problem',stage,value));
+ assert.equal(trace.length,1321);
+ assert.equal(createHash('sha256').update(JSON.stringify(trace)).digest('hex'),'dfca550ba43865361e28489587d5ec84a414199e6e8c974db8a40c1a5016621b');
+});

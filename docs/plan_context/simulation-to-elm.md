@@ -4609,6 +4609,13 @@ and a deliberately reversed resume preference failed its assertion.
 An independent fixture checks how the runner accounts for an empty
 selection and a test module that fails to load.
 
+Elm gives patrol and backup files the same format limits used by the
+import validator. It checks restored patrol eligibility, duplicate
+slots and sonar sheets, and the saved slot revision before an overwrite.
+The adapters keep the file and IndexedDB operations in their existing
+order. The prior implementation matched 1,321 transfer traces, and
+the slot tests exercise stale and malformed revisions before any write.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

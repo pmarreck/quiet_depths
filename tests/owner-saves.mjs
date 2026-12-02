@@ -1,5 +1,5 @@
 // Patrols the owner saved while playtesting the Elm simulation (2026-11-30),
-// resumed through the page's own import (typescript/patrol-transfer.ts) and
+// resumed through the page's own import (typescript/patrol-transfer.js) and
 // played on for two minutes with no orders. Each ten seconds of play is
 // pinned by a digest of the world. tests/playtest-saves/digests.json holds the
 // digests the TypeScript simulation produced, which the Elm simulation

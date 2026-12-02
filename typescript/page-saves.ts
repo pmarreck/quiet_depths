@@ -4,8 +4,8 @@
 // TypeScript, in stages", docs/plan_context/simulation-to-elm.md). The page hands in what these
 // read and do (SavesPage) rather than the module reaching for the page's globals; the station's
 // settings (the view, the zooms, the sonar papers) stay the page's and come in as functions.
-import {SLOT_COUNT, listSlots, writeSlot, readSlotEntry, allSlotEntries, unpackSlot, installBackup, importedSession} from './patrol-slots.ts';
-import {readStorage, saveDocument, stateDocument, decodeFile, downloadJson, type Backup, type PortablePatrol, type Setup, type TransferValidator} from './patrol-transfer.ts';
+import {SLOT_COUNT, listSlots, writeSlot, readSlotEntry, allSlotEntries, unpackSlot, installBackup, importedSession} from './patrol-slots.js';
+import {readStorage, saveDocument, stateDocument, decodeFile, downloadJson, type Backup, type PortablePatrol, type Setup, type TransferValidator} from './patrol-transfer.js';
 import {captainName, patrolCaptain, transferFilename} from './captain.js';
 import type {PageWorld} from './page-world.ts';
 import type {TransferSave_LabelFacts,TransferSave_Labels} from './elm-ports.ts';

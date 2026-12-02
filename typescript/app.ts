@@ -5,7 +5,7 @@ import {pageActions} from './page-actions.ts';
 setInvalidNumberReporter(warnOnInvalidNumber);
 
 function requiredQuery(selector:string){const el=document.querySelector<HTMLElement>(selector);if(!el)throw new Error('Missing page element: '+selector);return el;}
-import type {Station} from './patrol-transfer.ts';
+import type {Station} from './patrol-transfer.js';
 import type {AudioStatus} from './audio.ts';
 import type {PointerChart} from './page-pointer.ts';
 import type {PanelPage} from './page-panels.ts';
@@ -49,7 +49,7 @@ import {pageKeys,shortcutSettings} from './page-keys.js';
 
 import {persistPatrol,resumablePatrol} from './persistence.js';
 import {captainName,humorousName,patrolCaptain,legacyPatrolId,readCaptainOutcomes,captainPreference} from './captain.js';
-import {checkStation} from './patrol-transfer.ts';
+import {checkStation} from './patrol-transfer.js';
 import {serviceEntries} from './service-record.js';
 import {patrolReport,reconChart,reconFootprint,readingsOf} from './worker-readings.ts';
 const all=(q:string)=>[...document.querySelectorAll<HTMLElement>(q)];
