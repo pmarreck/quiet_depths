@@ -10,7 +10,7 @@ import {restore} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {operationConditions}=elmModules.missions;
 import {startRescue, endPatrolEarly} from './elm-sim.mjs';
-import {earlyEndOffered} from '../src/early-end.js';
+import {earlyEndOffered} from '../src/worker-readings.js';
 import {elmSimulation} from '../src/elm-simulation.js';
 import {transport, SOURCES, strict, pageless} from './elm-simulation-harness.mjs';
 

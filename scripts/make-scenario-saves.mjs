@@ -10,7 +10,7 @@ import {mkdirSync, writeFileSync} from 'node:fs';
 import {createGame, step, ping, save} from '../tests/elm-sim.mjs';
 import {missions} from '../tests/elm-modules.mjs';
 const {operationApproach, operationConditions} = missions;
-import {earlyEndOffered} from '../src/early-end.js';
+import {earlyEndOffered} from '../src/worker-readings.js';
 
 // Plays one second of patrol at 4x, as the page steps it with no feed open.
 const second = s => step(s, 1, {timeRate: 4, observation: null});

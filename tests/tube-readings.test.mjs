@@ -5,8 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createGame, heardContact, call} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
-import {torpedoTubes} from '../src/torpedo-tubes.js';
-import {rememberReadings} from '../src/worker-readings.js';
+import {torpedoTubes, rememberReadings} from '../src/worker-readings.js';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
 
 const fixture = JSON.parse(readFileSync(new URL('./tube-readings.json', import.meta.url), 'utf8'));

@@ -3,9 +3,8 @@ import * as elmModules from './elm-modules.mjs';
 const {SURFACE_DEPTH}=elmModules.vehicleStatus;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {depthLimit} from '../src/pressure.js';
+import {depthLimit, rememberReadings, readingsOf} from '../src/worker-readings.js';
 import {refreshEquipment} from './equipment-reading-fixture.mjs';
-import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 import {DRONE_PARTS, SYSTEM_KEYS, SYSTEM_NAMES, equipmentOutput} from '../src/equipment.js';
 import {bearing, distance, separation} from '../src/mechanics.js';
 
@@ -172,7 +171,7 @@ test('resource gauges show a damaged store’s remaining capacity',()=>{
 });
 
 test('the torpedo reading describes tubes, run, target and running torpedoes',async()=>{
- const {torpedoTubes}=await import('../src/torpedo-tubes.js');
+ const {torpedoTubes}=await import('../src/worker-readings.js');
  const {armingTime,firingBearing}=await import('../src/combat.js');
  const torpedoReading=(s,target)=>{
   const tubes=torpedoTubes(s);

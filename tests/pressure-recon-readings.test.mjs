@@ -6,9 +6,8 @@ import {readFileSync} from 'node:fs';
 import {createGame, call} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
-import {depthLimit, pressureLevel} from '../src/pressure.js';
+import {depthLimit, pressureLevel, rememberReadings, readingsOf} from '../src/worker-readings.js';
 import {reconStatus, reconFootprint, reconAreaForDisplay} from '../src/recon.js';
-import {rememberReadings, readingsOf} from '../src/worker-readings.js';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
 
 const fixture = name => JSON.parse(readFileSync(new URL('./' + name + '-readings.json', import.meta.url), 'utf8'));

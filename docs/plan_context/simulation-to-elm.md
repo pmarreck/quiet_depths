@@ -4451,6 +4451,11 @@ worker. The `mission-panel.ts` and `missions.ts` adapters and their development
 shims are retired. The checks cover all twelve catalog names, categories,
 short objectives, and the existing extraction and returns-home behavior.
 
+The browser and scenario tools consume pressure, operation, early-extraction,
+and torpedo-tube readings through the existing Elm worker adapter. The four
+former TypeScript entry points and their shims are retired. Shared adapters
+still return independent copies of readings that callers can modify.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

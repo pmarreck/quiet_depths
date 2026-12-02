@@ -56,3 +56,29 @@ export function objectiveState(world: object) {
   if (!objective) throw new Error('This rescue has no mission site or station conditions');
   return {...objective};
 }
+
+export const depthLimit = (world: object) => readingsOf(world).pressure.depthLimit;
+export const pressureLevel = (world: object) => readingsOf(world).pressure.level;
+export const torpedoTubes = (world: object) => ({...readingsOf(world).tubes});
+export const earlyEndOffered = (world: object) => readingsOf(world).extraction.offered;
+export const partialCredit = (world: object) => readingsOf(world).extraction.partialCredit;
+export const extractionPrompt = (armed: boolean, world: object) =>
+  ({...readingsOf(world).extraction[armed ? 'whenArmed' : 'whenDisarmed']});
+
+export function partialSummary(world: {mission: string}): string {
+  const summary = readingsOf(world).extraction.partialSummary;
+  if (summary === null) throw new Error('Mission ' + world.mission + ' has no partial credit');
+  return summary;
+}
+
+export function operationApproach(world: object) {
+  const approach = readingsOf(world).operation.approach;
+  return approach ? {...approach} : null;
+}
+
+export function operationConditions(world: object) {
+  const conditions = readingsOf(world).operation.conditions;
+  return conditions ? {...conditions} : null;
+}
+
+export const rescueCriteria = (world: object) => ({...readingsOf(world).operation.criteria});

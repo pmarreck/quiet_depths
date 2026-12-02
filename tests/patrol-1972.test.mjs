@@ -1,6 +1,6 @@
 import {pageSource} from './page-source.mjs';
 import {createGame,step,save,restore,contact,fire,call} from './elm-sim.mjs';
-import {rememberReadings,readingsOf} from '../src/worker-readings.js';
+import {rememberReadings, readingsOf, objectiveState} from '../src/worker-readings.js';
 import * as elmModules from './elm-modules.mjs';
 const {propellerState}=elmModules.mechanics;
 import {bottom} from '../src/mechanics.js';
@@ -8,7 +8,6 @@ import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {objectiveState} from '../src/worker-readings.js';
 import * as controls from '../src/controls.js';
 import * as THREE from '../vendor/three.module.js';
 import * as acoustics from '../src/acoustics.js';
@@ -121,7 +120,7 @@ test('each tube reloads on its own patrol clock and retains its deadline in a sa
  step(s,20);assert.equal(s.torps,0);assert.equal(fire(s,target.id),false);
 });
 test('loaded tubes, the last spare and legacy saves all respect the remaining ammunition',async()=>{
- const {torpedoTubes}=await import('../src/torpedo-tubes.js');
+ const {torpedoTubes}=await import('../src/worker-readings.js');
  const s=createGame('undersea-rescue',18);
  delete s.tubeReadyAt;
  for(const remaining of [0,1,3,6]){
