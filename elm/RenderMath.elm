@@ -38,6 +38,7 @@ import Sim.SurfaceMotion as Motion
 import Sim.SurfaceWake as Wake
 import Sim.Vessel as Vessel exposing (Kind(..))
 import SonarPlot
+import StationActions
 import StationGeometry
 import StationGestures
 import StationInput
@@ -293,6 +294,9 @@ operation =
 
                     "boatAction" ->
                         BoatActions.decoder
+
+                    "stationAction" ->
+                        StationActions.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

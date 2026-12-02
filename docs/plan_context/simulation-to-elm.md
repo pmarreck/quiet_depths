@@ -4688,6 +4688,11 @@ Elm selects the frame's observation, firing request, shock offsets and
 refresh times. It also decides when to play the loss cue and reveal the
 result. The browser owns animation requests and worker reply ordering.
 
+Elm decides the engine, silent running, repair and route orders and
+produces their ordered log and notice effects. The optics, sonar,
+reconnaissance and selected-contact actions also use Elm decisions.
+The live adapters matched 480 boat-action and 448 station-action traces.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

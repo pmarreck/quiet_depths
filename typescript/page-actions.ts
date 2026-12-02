@@ -2,7 +2,7 @@ import type {ImagerPaper,Instrument,Profile} from './sonar-imager.ts';
 // Commands and effects used by the browser's Elm views. Rules are read from worker snapshots.
 import {pageElement as $} from "./page-dom.js";
 import {dieselModes} from "./page-catalog.js";
-import {rad,clamp} from "./mechanics.js";
+import {rad} from "./mechanics.js";
 import {ping,photograph,fire,decoy,deployDrone,recallDrone,log,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph} from "./simulation.ts";
 import {maxRun} from "./combat.ts";
 import {scopeWashed} from "./environment.ts";
@@ -18,6 +18,7 @@ import type {OceanScene} from './scene.ts';
 import type {StepReadings} from './page-loop.js';
 import {stepEffects} from './step-notices.js';
 import {planBoatAction} from './boat-actions.js';
+import {stationAction} from './station-actions.js';
 import type {ElmRegistry} from './elm-ports.ts';
 
 export function isDieselMode(value: unknown): value is keyof typeof dieselModes {
@@ -92,23 +93,45 @@ const boatOrders={
  repair:{enabled:()=>true,run:()=>assignDamageControl()},
  dieselMode:{enabled:()=>page.state.engine==='diesel',run:(mode:string)=>routeDieselPower(mode)},
 };
-function scopeToggle(){if(!canIssue(page.state,page.context())||!equipmentOutput(page.state,'periscope'))return;if(page.state.depth>15){page.toast('Rise to 15 meters or less to raise the scope.');return;}orderScope(page.state,!page.state.scope).then(()=>{if(!page.state.scope)page.scene?.clear();page.updateUI();});}
+function scopeToggle(){
+ const patrol=page.state;
+ if(!canIssue(patrol,page.context())||!equipmentOutput(patrol,'periscope'))return;
+ const action=stationAction('mast',{depth:patrol.depth,raised:patrol.scope});
+ if(action.kind==='notice'){page.toast(action.text);return;}
+ orderScope(patrol,action.raised).then(()=>{if(!page.state.scope)page.scene?.clear();page.updateUI();});
+}
 function takePhoto(){
- if(!canIssue(page.state,page.context())||page.state.photoCooldown>0)return;
- if(page.view==='drone'&&feedActive(page.state,'drone')){if(page.state.mission==='survey')dronePhotograph(page.state).then(result=>page.toast(result.text));page.state.photoCooldown=4;expose({source:'drone',takenAt:page.state.time,bearing:page.state.drone.heading,depth:page.state.drone.depth,caption:page.state.mission==='survey'?'ROV survey exposure':'ROV camera exposure',seed:page.state.patrol.seed,mission:page.state.mission});page.sound.tone('photo');page.updateUI();return;}
- if(page.view!=='scope'||!feedActive(page.state,'scope'))return;
- if(scopeWashed(page.state)){page.toast('A wave washed over the lens. Wait for the trough.');return;}
- const patrol=page.state,look=scopeBearing(page.state);
+ const patrol=page.state,view=page.view;
+ if(!canIssue(patrol,page.context()))return;
+ const action=stationAction('photo',{view,feed:!!feedActive(patrol,view),washed:view==='scope'&&scopeWashed(patrol),cooldown:patrol.photoCooldown,mission:patrol.mission});
+ if(action.kind==='ignore')return;
+ if(action.kind==='notice'){page.toast(action.text);return;}
+ if(action.kind==='drone'){
+  if(action.survey)dronePhotograph(patrol).then(result=>page.toast(result.text));
+  patrol.photoCooldown=action.cooldown;
+  expose({source:'drone',takenAt:patrol.time,bearing:patrol.drone.heading,depth:patrol.drone.depth,caption:action.caption,seed:patrol.patrol.seed,mission:patrol.mission});
+  page.sound.tone('photo');page.updateUI();return;
+ }
+ const look=scopeBearing(patrol);
  const pending=photograph(patrol,look).then(async evidence=>{
   if(patrol!==page.state)return;
-  const exposure=expose({source:'scope',takenAt:page.state.time,bearing:look,depth:page.state.depth,caption:evidence?'Merchant silhouette · '+page.state.photos.length+'/'+page.state.patrol.photoGoal:'Periscope exposure',seed:page.state.patrol.seed,mission:page.state.mission});page.sound.tone('photo');page.updateUI();
+  const caption=stationAction('photoCaption',{evidence:!!evidence,captured:patrol.photos.length,goal:patrol.patrol.photoGoal});
+  const exposure=expose({source:'scope',takenAt:patrol.time,bearing:look,depth:patrol.depth,caption,seed:patrol.patrol.seed,mission:patrol.mission});page.sound.tone('photo');page.updateUI();
   await exposure;
  });
  scopeExposures.add(pending);
  void pending.then(()=>scopeExposures.delete(pending),error=>{scopeExposures.delete(pending);console.warn('Camera capture unavailable',error);});
- page.state.photoCooldown=4;
+ patrol.photoCooldown=action.cooldown;
 }
-function doPing(){if(!canIssue(page.state,page.context()))return;ping(page.state).then(pinged=>{if(pinged){page.sound.tone('ping');page.setRate(1);}else page.toast(equipmentOutput(page.state,'sonar')?'Sonar capacitors recharging.':'Sonar array offline.');page.updateUI();});}
+function doPing(){
+ if(!canIssue(page.state,page.context()))return;
+ ping(page.state).then(accepted=>{
+  const action=stationAction('ping',{accepted:!!accepted,sonar:equipmentOutput(page.state,'sonar')});
+  if(action.kind==='sound'){page.sound.tone(action.tone);page.setRate(action.rate);}
+  else page.toast(action.text);
+  page.updateUI();
+ });
+}
 function silent(forceBoat=false){if(canIssue(page.state,page.context()))applyBoatAction('silent',{forceBoat,view:page.view});}
 function routeDieselPower(mode:string){
  if(!isDieselMode(mode))return;
@@ -141,7 +164,7 @@ function askEndMission(){
 }
 const torpedoOrders={
  fire:{enabled:()=>!!page.state.contacts.find(c=>c.id===page.selected)&&equipmentOutput(page.state,'tubes')>0&&torpedoTubes(page.state).next!==null&&page.state.depth<=100,run:()=>launchSelected()},
- run:{enabled:()=>true,run:(value:number)=>{page.state.runSetting=clamp(value,100,maxRun(page.state));}},
+ run:{enabled:()=>true,run:(value:number)=>{page.state.runSetting=stationAction('run',{value,limit:maxRun(page.state)});}},
 };
 // The Elm operation card sends orders; each is checked against the moment it arrives.
 const operationOrders={
@@ -166,10 +189,11 @@ function stepNotices(prior:StepReadings){
 }
 function launchSelected(){
  const target=page.state.contacts.find(c=>c.id===page.selected);if(!target)return;
- if(page.state.depth>100){page.toast('Rise to 100 m or less to fire.');return;}if(target.side==='friendly'){page.toast('Friendly vessel identified. Hold fire.');return;}if(target.identified&&!target.military){page.toast('Identified neutral. Firing is withheld.');return;}
+ const notice=stationAction('launchNotice',{depth:page.state.depth,side:target.side,identified:!!target.identified,military:!!target.military});
+ if(notice){page.toast(notice);return;}
  fire(page.state,target.id).then(fired=>{if(fired){page.sound.tone('fire');page.setRate(1);page.toast('Torpedo running. Its own sonar will arm and acquire a return.');}});
 }
-function changeZoom(factor:number){if(!canIssue(page.state,page.context())||!feedActive(page.state,page.view))return;page.zoom=clamp(page.zoom*factor,1,opticalZoomLimit(page.view));page.zooms[page.view]=page.zoom;page.updateUI();}
+function changeZoom(factor:number){if(!canIssue(page.state,page.context())||!feedActive(page.state,page.view))return;page.zoom=stationAction('zoom',{value:page.zoom,factor,limit:opticalZoomLimit(page.view)});page.zooms[page.view]=page.zoom;page.updateUI();}
 function openOrder(axis:string|undefined){
  if(axis!=='heading'&&axis!=='depth'&&axis!=='speed')return;page.closeDrawer();page.orderAxis=axis;page.updateUI();
 }
@@ -179,8 +203,11 @@ async function beginReconArea(){
  if(!canIssue(patrol,page.context()))return;
  page.closeDrawer();await page.setView('chart');
  if(page.state!==patrol||page.view!=='chart'||!canIssue(patrol,page.context()))return;
- if(!reconSettled(page.state)){page.reconPlacement=false;page.openDrawer('recon');page.updateUI();return;}
- page.reconPlacement=true;page.chart.zoom=Math.min(page.chart.zoom,1);page.toast('Tap the chart to center a 10 km reconnaissance square. Drag still pans.');page.updateUI();
+ const plan=stationAction('reconPlacement',{settled:reconSettled(page.state),zoom:page.chart.zoom});
+ page.reconPlacement=plan.place;
+ if(plan.place){page.chart.zoom=plan.zoom;page.toast(plan.text);}
+ else page.openDrawer('recon');
+ page.updateUI();
 }
 const reconRequest={enabled:()=>!!page.chart.reconArea&&reconStatus(page.state).canRequest,run:()=>{const area=page.chart.reconArea;if(!area)return;return requestRecon(page.state,area).then(queued=>{if(queued){page.setRate(1);page.toast('Recon task queued. Radio uplink needs 15 m or less; reception holds below 30 m.');page.persist();}});}};
 async function expose(p:Record<string,unknown>&{source:'scope'|'drone'}){
