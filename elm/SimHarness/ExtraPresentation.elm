@@ -1,0 +1,234 @@
+module SimHarness.ExtraPresentation exposing (function)
+
+{-| Calls the production sonar, vehicle and phone display functions.
+-}
+
+import Json.Decode as D
+import Json.Encode as E
+import MobileHelm
+import MobileVitals
+import RovTools
+import SimHarness.Codec exposing (andMap, call1, maybe)
+import SonarTools
+
+
+sonar : D.Decoder SonarTools.Reading
+sonar =
+    D.succeed SonarTools.Reading
+        |> andMap (D.field "view" D.string)
+        |> andMap (D.field "instrument" D.string)
+        |> andMap (D.field "profile" D.string)
+        |> andMap (D.field "scans" (D.map2 SonarTools.Scans (D.field "scribbler" D.bool) (D.field "painter" D.bool)))
+        |> andMap (D.field "transmitEnabled" D.bool)
+        |> andMap (D.field "browsing" D.bool)
+        |> andMap (D.field "cooldown" D.float)
+        |> andMap (D.field "pingEnabled" D.bool)
+        |> andMap (D.field "ranges" (D.list D.int))
+        |> andMap (D.field "range" D.int)
+
+
+encodeSonar : SonarTools.Display -> E.Value
+encodeSonar r =
+    E.object
+        [ ( "shown", E.bool r.shown )
+        , ( "imaging", E.bool r.imaging )
+        , ( "imager"
+          , E.object
+                [ ( "profile", E.string r.imager.profile )
+                , ( "transmitting", E.bool r.imager.transmitting )
+                , ( "transmitEnabled", E.bool r.imager.transmitEnabled )
+                , ( "scribbler", E.bool r.imager.scribbler )
+                , ( "browsing", E.bool r.imager.browsing )
+                ]
+          )
+        , ( "ping", E.string r.ping )
+        , ( "pingEnabled", E.bool r.pingEnabled )
+        , ( "ranges", E.list (\n -> E.object [ ( "value", E.int n.value ), ( "label", E.string n.label ) ]) r.ranges )
+        , ( "range", E.int r.range )
+        ]
+
+
+vitals : D.Decoder MobileVitals.Reading
+vitals =
+    D.succeed MobileVitals.Reading
+        |> andMap (D.field "rov" D.bool)
+        |> andMap (D.field "below" D.float)
+        |> andMap (D.field "hull" D.float)
+        |> andMap (D.field "battery" D.float)
+        |> andMap (D.field "oxygen" D.float)
+        |> andMap (D.field "droneHull" D.float)
+        |> andMap (D.field "droneBattery" D.float)
+        |> andMap (D.field "link" D.float)
+        |> andMap (D.field "suspicion" (D.nullable (D.map2 MobileVitals.Alert (D.field "label" D.string) (D.field "score" D.float))))
+
+
+encodeVitals : MobileVitals.Display -> E.Value
+encodeVitals r =
+    let
+        figure : MobileVitals.Figure -> E.Value
+        figure f =
+            E.object [ ( "label", E.string f.label ), ( "value", E.string f.value ), ( "danger", E.bool f.danger ) ]
+
+        plain : MobileVitals.Plain -> E.Value
+        plain s =
+            E.object [ ( "text", E.string s.text ), ( "danger", E.bool s.danger ) ]
+    in
+    E.object
+        [ ( "figures", E.list figure r.figures )
+        , ( "sounding", plain r.sounding )
+        , ( "suspicion", maybe plain r.suspicion )
+        ]
+
+
+rov : D.Decoder RovTools.Reading
+rov =
+    let
+        drone : D.Decoder RovTools.Drone
+        drone =
+            D.map6 RovTools.Drone
+                (D.field "mode" D.string)
+                (D.field "nosePitch" (D.nullable D.float))
+                (D.field "battery" D.float)
+                (D.field "hull" D.float)
+                (D.field "mobility" D.float)
+                (D.field "buoyancy" D.float)
+
+        controls : D.Decoder RovTools.Controls
+        controls =
+            D.map6 RovTools.Controls
+                (D.field "deployEnabled" D.bool)
+                (D.field "recallEnabled" D.bool)
+                (D.field "photoEnabled" D.bool)
+                (D.field "photoKey" D.string)
+                (D.field "keyHint" D.string)
+                (D.field "inverted" D.bool)
+    in
+    D.succeed RovTools.Reading
+        |> andMap (D.field "mission" D.string)
+        |> andMap (D.field "rov" D.bool)
+        |> andMap (D.field "compact" D.bool)
+        |> andMap (D.field "rovTouch" D.bool)
+        |> andMap (D.field "active" D.bool)
+        |> andMap (D.field "deployed" D.bool)
+        |> andMap (D.field "outrunning" D.bool)
+        |> andMap (D.field "warning" D.string)
+        |> andMap (D.field "distance" D.float)
+        |> andMap (D.field "instrumentDistance" D.float)
+        |> andMap (D.field "drone" drone)
+        |> andMap (D.field "controls" controls)
+
+
+encodeRov : RovTools.Reading -> E.Value
+encodeRov r =
+    let
+        tools : RovTools.Tools
+        tools =
+            RovTools.tools r
+
+        monitor : RovTools.Monitor
+        monitor =
+            RovTools.monitor r
+
+        instruments : RovTools.Instruments
+        instruments =
+            RovTools.instruments r
+
+        steering : RovTools.Steering
+        steering =
+            RovTools.steering r
+    in
+    E.object
+        [ ( "tools"
+          , E.object
+                [ ( "shown", E.bool tools.shown )
+                , ( "deployEnabled", E.bool tools.deployEnabled )
+                , ( "recallEnabled", E.bool tools.recallEnabled )
+                , ( "photoLabel", E.string tools.photoLabel )
+                , ( "photoKey", E.string tools.photoKey )
+                , ( "photoEnabled", E.bool tools.photoEnabled )
+                , ( "keyHint", E.string tools.keyHint )
+                ]
+          )
+        , ( "monitor"
+          , E.object
+                [ ( "shown", E.bool monitor.shown )
+                , ( "danger", E.bool monitor.danger )
+                , ( "caution", E.bool monitor.caution )
+                , ( "text", E.string monitor.text )
+                , ( "recallEnabled", E.bool monitor.recallEnabled )
+                ]
+          )
+        , ( "instruments", E.object [ ( "shown", E.bool instruments.shown ), ( "mode", E.string instruments.mode ), ( "lines", E.list E.string instruments.lines ) ] )
+        , ( "steering", E.object [ ( "shown", E.bool steering.shown ), ( "text", E.string steering.text ) ] )
+        ]
+
+
+helm : D.Decoder MobileHelm.Reading
+helm =
+    let
+        vehicle : D.Decoder MobileHelm.Vehicle
+        vehicle =
+            D.map6 MobileHelm.Vehicle
+                (D.field "heading" D.float)
+                (D.field "targetHeading" D.float)
+                (D.field "depth" D.float)
+                (D.field "targetDepth" D.float)
+                (D.field "speed" D.float)
+                (D.field "targetSpeed" D.float)
+    in
+    D.map6 MobileHelm.Reading
+        (D.field "vehicle" vehicle)
+        (D.field "rov" D.bool)
+        (D.field "rovTouch" D.bool)
+        (D.field "engineHint" D.string)
+        (D.field "enabled" D.bool)
+        (D.field "held" (D.list D.string))
+
+
+encodeHelm : MobileHelm.Display -> E.Value
+encodeHelm r =
+    let
+        axis : MobileHelm.Axis -> E.Value
+        axis v =
+            E.object [ ( "actual", E.string v.actual ), ( "requested", E.string v.requested ) ]
+    in
+    E.object
+        [ ( "heading", axis r.heading )
+        , ( "depth", axis r.depth )
+        , ( "speed", axis r.speed )
+        , ( "speedOrderLabel", E.string r.speedOrderLabel )
+        , ( "slider"
+          , E.object
+                [ ( "min", E.float r.slider.min )
+                , ( "max", E.float r.slider.max )
+                , ( "value", E.float r.slider.value )
+                , ( "valueText", E.string r.slider.valueText )
+                , ( "label", E.string r.slider.label )
+                , ( "vertical", E.bool r.slider.vertical )
+                , ( "actual", E.float r.slider.actual )
+                , ( "title", E.string r.slider.title )
+                ]
+          )
+        , ( "stepsEnabled", E.bool r.stepsEnabled )
+        , ( "held", E.list E.string r.held )
+        , ( "rovStop", E.bool r.rovStop )
+        ]
+
+
+function : String -> Maybe (D.Decoder E.Value)
+function name =
+    case name of
+        "sonarTools.describe" ->
+            Just (call1 sonar encodeSonar SonarTools.describe)
+
+        "mobileVitals.describe" ->
+            Just (call1 vitals encodeVitals MobileVitals.describe)
+
+        "rovTools.describe" ->
+            Just (call1 rov identity encodeRov)
+
+        "mobileHelm.describe" ->
+            Just (call1 helm encodeHelm MobileHelm.describe)
+
+        _ ->
+            Nothing

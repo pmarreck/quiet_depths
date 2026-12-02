@@ -1,12 +1,10 @@
-port module MobileHelm exposing (Axis, Model, Msg, Order, Reading, Slider, main)
+port module MobileHelm exposing (Axis, Display, Model, Msg, Order, Reading, Slider, Vehicle, describe, main)
 
 {-| The phone's fixed helm: heading, depth and speed, each its actual and
 requested figure on a button that opens the order sheet; steps to port,
 starboard, up and down that act while held; the speed lever; and the
-ROV's all-stop. JavaScript words every figure, says which controls may be
-used and which steps are held, and checks each order as a command when it
-arrives. The page's own listeners work the held steps, which capture the
-pointer as a player's thumb slides off them.
+ROV's all-stop. Elm formats the figures. The page checks each order and
+handles pointer capture for held steps.
 -}
 
 import Browser
@@ -14,6 +12,9 @@ import Html exposing (Html, b, button, div, i, input, section, small, span, text
 import Html.Attributes exposing (attribute, class, classList, disabled, hidden, id, step, title, type_, value)
 import Html.Events exposing (on, onClick)
 import Json.Decode as D
+import Sim.PowerPlant exposing (surfaceKnots, throttlePercent)
+import Sim.Text exposing (toFixed)
+import UiText exposing (compass)
 
 
 type alias Axis =
@@ -25,6 +26,14 @@ type alias Slider =
 
 
 type alias Reading =
+    { vehicle : Vehicle, rov : Bool, rovTouch : Bool, engineHint : String, enabled : Bool, held : List String }
+
+
+type alias Vehicle =
+    { heading : Float, targetHeading : Float, depth : Float, targetDepth : Float, speed : Float, targetSpeed : Float }
+
+
+type alias Display =
     { heading : Axis
     , depth : Axis
     , speed : Axis
@@ -33,6 +42,92 @@ type alias Reading =
     , stepsEnabled : Bool
     , held : List String
     , rovStop : Bool
+    }
+
+
+describe : Reading -> Display
+describe r =
+    let
+        v : Vehicle
+        v =
+            r.vehicle
+
+        heading : Float -> String
+        heading n =
+            compass n ++ "°"
+
+        depth : Float -> String
+        depth n =
+            String.fromInt (round n) ++ " m"
+
+        speedText : String
+        speedText =
+            toFixed 1 v.speed
+
+        throttle : String
+        throttle =
+            String.fromInt (round (throttlePercent v.targetSpeed)) ++ "%"
+
+        ( low, high ) =
+            if r.rov then
+                ( -3, 10 )
+
+            else
+                ( -4, 17 )
+
+        actualLever : Float
+        actualLever =
+            if r.rov || v.speed <= 0 then
+                v.speed
+
+            else
+                v.speed * 17 / surfaceKnots
+    in
+    { heading = { actual = heading v.heading, requested = "REQ " ++ heading v.targetHeading }
+    , depth = { actual = depth v.depth, requested = "REQ " ++ depth v.targetDepth }
+    , speed =
+        { actual = speedText ++ " kn"
+        , requested =
+            if r.rov then
+                "REQ " ++ toFixed 1 v.targetSpeed ++ " kn"
+
+            else
+                "THR " ++ throttle
+        }
+    , speedOrderLabel =
+        if r.rov then
+            "Set ROV speed"
+
+        else
+            "Set submarine throttle"
+    , slider =
+        { min = low
+        , max = high
+        , value = v.targetSpeed
+        , valueText =
+            if r.rov then
+                "Actual " ++ speedText ++ "; requested " ++ toFixed 1 v.targetSpeed ++ " knots"
+
+            else
+                throttle ++ " throttle, actual " ++ speedText ++ " knots"
+        , label =
+            if r.rov then
+                "Requested ROV speed"
+
+            else
+                "Submarine throttle"
+        , vertical = not r.rovTouch
+        , actual = clamp 0 100 ((actualLever - low) / (high - low) * 100)
+        , title =
+            if r.rov then
+                "Requested ROV speed"
+
+            else
+                r.engineHint
+        }
+    , stepsEnabled = r.enabled
+    , held = r.held
+    , rovStop = r.rovTouch
     }
 
 
@@ -50,7 +145,7 @@ port helmOrder : Order -> Cmd msg
 
 
 type alias Model =
-    { reading : Reading, seq : Int, detent : Bool }
+    { reading : Display, seq : Int, detent : Bool }
 
 
 type Msg
@@ -75,7 +170,7 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         Read r ->
-            ( { model | reading = r }, Cmd.none )
+            ( { model | reading = describe r }, Cmd.none )
 
         OpenSheet axis ->
             order model { none | kind = "order", axis = axis }
@@ -92,7 +187,7 @@ update msg model =
 
 {-| A step that acts while held; the page's listeners work it.
 -}
-stepButton : Reading -> String -> String -> String -> Html Msg
+stepButton : Display -> String -> String -> String -> Html Msg
 stepButton r key label aria =
     button [ attribute "data-key" key, attribute "aria-label" aria, disabled (not r.stepsEnabled), classList [ ( "held", r.stepsEnabled && List.member key r.held ) ] ] [ text label ]
 

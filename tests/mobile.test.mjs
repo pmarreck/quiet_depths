@@ -1,28 +1,31 @@
 import {pageSource} from './page-source.mjs';
-import {mobileVitalsReading,mobileHelmReading} from '../src/extras-readings.js';
 import {call,createGame} from './elm-sim.mjs';
 import {droneStatus} from '../src/vehicle-status.js';
+import {suspicionLabel} from '../src/suspicion.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-// The phone's helm and drawers drawn by Elm views. The page decides and
-// words what they show; scripts/browser-panels-check.mjs works them in a
-// browser at a phone's size.
+// Elm draws the phone's helm and drawers. The browser panel check works
+// them at a phone's size.
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 const [page,app,flake,vitals,helm,footer,boat,pointer]=await Promise.all(['src/index.html','src/app.js','flake.nix','elm/MobileVitals.elm','elm/MobileHelm.elm','elm/MobileFooter.elm','elm/MobileBoatActions.elm','typescript/page-pointer.ts'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
-test('the phone\'s vital figures are drawn only by their Elm view, the page wording each',()=>{
+test('the phone\'s Elm view formats the vital figures and their warning levels',()=>{
  assert.match(page,/<div id="mobile-vitals-root"><\/div>/);
  assert.doesNotMatch(page,/id="mobile-vitals"/);
  assert.ok(!app.includes("$('mobile-vitals')")&&flake.includes('elm/MobileVitals.elm'));
  assert.match(vitals,/div \[ id "mobile-vitals", class "mobile-vitals", attribute "aria-label" "Essential vehicle status" \]/);
  assert.match(vitals,/span \[\] \[ text \(f\.label \+\+ " "\), b \[ classList \[ \( "danger", f\.danger \) \] \] \[ text f\.value \] \]/);
  const s=createGame('recon',31);Object.assign(s,{hull:44.5,battery:19.6,oxygen:19.6,alert:41});s.difficulty.showSuspicion=true;
- const readingVitals=mobileVitalsReading(s,false,9.6,droneStatus(s));
+ const vitalsReading=(rov,below,link)=>call('mobileVitals.describe',{
+   rov,below,link,hull:s.hull,battery:s.battery,oxygen:s.oxygen,droneHull:s.drone.hull,droneBattery:s.drone.battery,
+   suspicion:s.difficulty.showSuspicion?{label:suspicionLabel(s),score:s.alert}:null,
+ });
+ const readingVitals=vitalsReading(false,9.6,droneStatus(s).distance);
  assert.deepEqual(readingVitals.figures,[{label:'H',value:'45',danger:true},{label:'Bat',value:'20',danger:true},{label:'O₂',value:'20',danger:true}]);assert.deepEqual(readingVitals.sounding,{text:'Keel 10m',danger:true});
- assert.equal(readingVitals.suspicion.danger,true);assert.match(readingVitals.suspicion.text,/ 41%$/);s.difficulty.showSuspicion=false;assert.equal(mobileVitalsReading(s,false,20,droneStatus(s)).suspicion,null);
- s.drone.battery=14.6;const rov=mobileVitalsReading(s,true,9.6,{...droneStatus(s),distance:100.6});assert.deepEqual(rov.figures,[{label:'ROV',value:'15%',danger:true},{label:'Hull',value:String(Math.round(s.drone.hull)),danger:false},{label:'Link',value:'101/100m',danger:false}]);assert.deepEqual(rov.sounding,{text:'Bottom 10m',danger:true});assert.equal(rov.suspicion,null);
+ assert.equal(readingVitals.suspicion.danger,true);assert.match(readingVitals.suspicion.text,/ 41%$/);s.difficulty.showSuspicion=false;assert.equal(vitalsReading(false,20,droneStatus(s).distance).suspicion,null);
+ s.drone.battery=14.6;const rov=vitalsReading(true,9.6,100.6);assert.deepEqual(rov.figures,[{label:'ROV',value:'15%',danger:true},{label:'Hull',value:String(Math.round(s.drone.hull)),danger:false},{label:'Link',value:'101/100m',danger:false}]);assert.deepEqual(rov.sounding,{text:'Bottom 10m',danger:true});assert.equal(rov.suspicion,null);
  assert.ok(!/innerHTML=rov\?/.test(app),'no figure is written into the page as markup');
 });
 
@@ -45,11 +48,11 @@ test('the phone\'s fixed helm is drawn by its Elm view, its orders checked as co
  assert.doesNotMatch(page,/data-key=/,'no held control stays in the page');
  assert.ok(app.includes("if(o.kind==='speed'&&page.pilotEnabled())page.order('speed',o.detent?throttleDetent(o.value):o.value);"));
  assert.ok(app.includes("else if(o.kind==='rovStop'&&page.view==='drone'&&page.pilotEnabled())applyHelmKeys(page.state,page.context(),new Set(['rovStop']),0);"));
- assert.ok(app.includes("mobileHelmReading(v,{rov,rovTouch,engineHint:page.engineHint,enabled:canIssue(s,page.context())&&page.pilotEnabled(),held:page.keys})"));
+ assert.ok(app.includes("helmReading.send({vehicle:v,rov,rovTouch,engineHint:page.engineHint,enabled:canIssue(s,page.context())&&page.pilotEnabled(),held:[...page.keys]})"));
  const helmValue={heading:359.7,targetHeading:7,depth:12.4,targetDepth:90,speed:2.84,targetSpeed:3};
- const reading=mobileHelmReading(helmValue,{rov:false,rovTouch:false,engineHint:'Available',enabled:false,held:new Set(['KeyA'])});
+ const reading=call('mobileHelm.describe',{vehicle:helmValue,rov:false,rovTouch:false,engineHint:'Available',enabled:false,held:['KeyA']});
  assert.deepEqual(reading.heading,{actual:'000°',requested:'REQ 007°'});assert.deepEqual(reading.depth,{actual:'12 m',requested:'REQ 90 m'});assert.match(reading.speed.requested,/^THR .*%$/);assert.equal(reading.stepsEnabled,false);assert.deepEqual(reading.held,['KeyA']);
- const rov=mobileHelmReading(helmValue,{rov:true,rovTouch:true,engineHint:'Available',enabled:true,held:[]});assert.equal(rov.speed.requested,'REQ 3.0 kn');assert.equal(rov.slider.vertical,false);assert.equal(rov.rovStop,true);
+ const rov=call('mobileHelm.describe',{vehicle:helmValue,rov:true,rovTouch:true,engineHint:'Available',enabled:true,held:[]});assert.equal(rov.speed.requested,'REQ 3.0 kn');assert.equal(rov.slider.vertical,false);assert.equal(rov.rovStop,true);
 });
 
 test('the phone\'s drawer tabs, time rate and sub actions are drawn by Elm views, their orders checked when they arrive',()=>{

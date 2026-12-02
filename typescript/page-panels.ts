@@ -16,7 +16,7 @@ import {threats} from './torpedo-watch.ts';
 import {equipmentOutput} from './equipment.ts';
 import {lensFilter} from './instrument-damage.ts';
 import {depthLimit,pressureLevel} from './pressure.ts';
-import {distance} from './mechanics.ts';
+import {distance,separation} from './mechanics.ts';
 import {MISSIONS} from './missions.ts';
 import {getSoundings} from './soundings-reading.ts';
 import {objectiveState} from './mission-panel.ts';
@@ -27,10 +27,10 @@ import {wrapHeading,scopeBearing,canIssue,feedActive,helmFor} from './controls.t
 import {droneStatus} from './vehicle-status.ts';
 import {reconPanelReading,photoCards} from './evidence-readings.ts';
 import {orderSheetReading,headingReading,depthReading,speedReading,soundingsReading,boatReading,droneBayReading,stationReading,logReading,missionReading,operationReading,footerReading,resourceReading,torpedoReading} from './panel-readings.ts';
-import {patrolNotices} from './ui.ts';
+import {patrolNotices,SONAR_RANGES} from './ui.ts';
 import {photoArchive} from './photos.ts';
 import {contactsPanelReading} from './page-readings.ts';
-import {sonarToolsReading,mobileVitalsReading,rovReading,mobileHelmReading} from './extras-readings.ts';
+import {suspicionLabel} from './suspicion.ts';
 import {lossPresentation} from './loss.ts';
 import {electricalStatus,readingsOf} from './worker-readings.ts';
 type PanelWorld=PagePatrol;
@@ -215,12 +215,19 @@ function updateExtras(s:PanelWorld,env:Environment,v:Helm){
  if(imaging&&page.instrument==='scribbler')$('tactical').setAttribute('aria-describedby','scribbler-key');
  else $('tactical').removeAttribute('aria-describedby');
  $('viewport').dataset.imaging=String(imaging);
- page.sonarTools.ports.sonarToolsReading.send(sonarToolsReading(s,{view:page.view,instrument:page.instrument,profile:page.selectedProfiles[page.instrument]??'survey',transmitEnabled:canIssue(s,page.context())&&!!page.sonarCommands.transmit.enabled(),pingEnabled:canIssue(s,page.context())&&page.sonarCommands.ping.enabled(),browsing:page.instrument==='scribbler'&&imaging&&page.currentPaper().browsing,sonarRange:page.sonarRange}));
- page.mobileVitals.ports.vitalsReading.send(mobileVitalsReading(s,rov,below,ds));
+ page.sonarTools.ports.sonarToolsReading.send({view:page.view,instrument:page.instrument,profile:page.selectedProfiles[page.instrument]??'survey',
+  scans:{scribbler:!!s.imagers.scribbler,painter:!!s.imagers.painter},transmitEnabled:canIssue(s,page.context())&&!!page.sonarCommands.transmit.enabled(),
+  pingEnabled:canIssue(s,page.context())&&page.sonarCommands.ping.enabled(),browsing:page.instrument==='scribbler'&&imaging&&page.currentPaper().browsing,
+  cooldown:s.pingCooldown,ranges:SONAR_RANGES,range:page.sonarRange});
+ page.mobileVitals.ports.vitalsReading.send({rov,below,hull:s.hull,battery:s.battery,oxygen:s.oxygen,droneHull:s.drone.hull,droneBattery:s.drone.battery,
+  link:ds.distance,suspicion:s.difficulty.showSuspicion?{label:suspicionLabel(s),score:s.alert}:null});
  {const able=(command:Command)=>canIssue(s,page.context())&&command.enabled();
-  const reading=rovReading(s,ds,{rov,compact,rovTouch,deployEnabled:able(page.rovOrders.deploy),recallEnabled:able(page.rovOrders.recall),photoEnabled:able(page.rovOrders.photo),photoKey:page.shortcuts.label('KeyF'),keyHint:rov?page.shortcuts.rovKeyHint():'',inverted:page.shortcuts.inverted()});
+  const reading={mission:s.mission,rov,compact,rovTouch,active:rov&&feedActive(s,'drone'),deployed:ds.deployed,outrunning:ds.outrunning,
+   warning:ds.warning,distance:ds.distance,instrumentDistance:separation(s,s.drone),drone:s.drone,
+   controls:{deployEnabled:able(page.rovOrders.deploy),recallEnabled:able(page.rovOrders.recall),photoEnabled:able(page.rovOrders.photo),
+    photoKey:page.shortcuts.label('KeyF'),keyHint:rov?page.shortcuts.rovKeyHint():'',inverted:page.shortcuts.inverted()}};
   for(const tools of page.rovTools)tools.ports.rovReading.send(reading);}
- page.mobileHelm.ports.helmReading.send(mobileHelmReading(v,{rov,rovTouch,engineHint:page.engineHint,enabled:canIssue(s,page.context())&&page.pilotEnabled(),held:page.keys}));
+ page.mobileHelm.ports.helmReading.send({vehicle:v,rov,rovTouch,engineHint:page.engineHint,enabled:canIssue(s,page.context())&&page.pilotEnabled(),held:[...page.keys]});
  page.orderSheet.ports.orderSheetReading.send({...orderSheetReading(page.orderAxis,v,rov,s.noise),enabled:canIssue(s,page.context())&&page.pilotEnabled(),handled:page.orderSheetHandled});
  page.reconView.ports.reconReading.send(reconPanelReading(s,page.reconPlacement,!!page.chart.reconArea,canIssue(s,page.context())&&page.reconRequest.enabled()));
  {const archive=photoArchive(s),key=archive.map(p=>p.id).join(',')+'|'+(page.view==='photos');if(key!==page.galleryKey){page.galleryKey=key;page.galleryView.ports.galleryReading.send({shown:page.view==='photos',photos:photoCards(archive)});}}

@@ -4303,3 +4303,9 @@ from ordered replies. Patrol startup, saves, and recon actions wait for the
 station reply before acting on it. The previous TypeScript code and the Elm
 view agree on 12,000 transitions over 300 sequences, including lost scopes,
 disabled ROVs, no WebGL, and restored orbit stations.
+
+The mobile, sonar, and ROV increment retires `extras-readings.ts`
+and its development shim. Elm presents the sonar scan and range controls,
+the ROV monitor and instruments, and the phone's vitals and helm. It uses
+the simulation's existing throttle scale and the shared compass formatter.
+The four views matched 6,400 outputs from the preceding compiled TypeScript.

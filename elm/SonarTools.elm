@@ -1,10 +1,9 @@
-port module SonarTools exposing (Imager, Model, Msg, Order, Range, Reading, main)
+port module SonarTools exposing (Display, Imager, Model, Msg, Order, Range, Reading, Scans, describe, main)
 
 {-| The sonar station's tools: the active ping and the plot's ranges, or,
 while an imaging sonar is shown, its profile, its scan and, for the
-Scribbler, clearing the strip and returning to the live one. JavaScript
-words them, says which may be used, and checks each command when it
-arrives.
+Scribbler, clearing the strip and returning to the live one. Elm labels
+these controls. The page checks each command on arrival.
 -}
 
 import Browser
@@ -12,6 +11,7 @@ import Html exposing (Html, button, div, option, select, text)
 import Html.Attributes exposing (attribute, class, classList, disabled, hidden, id, selected, type_, value)
 import Html.Events exposing (on, onClick)
 import Json.Decode as D
+import UiStation
 
 
 type alias Range =
@@ -23,7 +23,73 @@ type alias Imager =
 
 
 type alias Reading =
+    { view : String
+    , instrument : String
+    , profile : String
+    , scans : Scans
+    , transmitEnabled : Bool
+    , browsing : Bool
+    , cooldown : Float
+    , pingEnabled : Bool
+    , ranges : List Int
+    , range : Int
+    }
+
+
+type alias Scans =
+    { scribbler : Bool, painter : Bool }
+
+
+type alias Display =
     { shown : Bool, imaging : Bool, imager : Imager, ping : String, pingEnabled : Bool, ranges : List Range, range : Int }
+
+
+describe : Reading -> Display
+describe r =
+    let
+        shown : Bool
+        shown =
+            UiStation.fromKey r.view == Just UiStation.Sonar
+
+        imaging : Bool
+        imaging =
+            shown && r.instrument /= "bearings"
+
+        scribbler : Bool
+        scribbler =
+            r.instrument == "scribbler"
+
+        transmitting : Bool
+        transmitting =
+            case r.instrument of
+                "scribbler" ->
+                    r.scans.scribbler
+
+                "painter" ->
+                    r.scans.painter
+
+                _ ->
+                    False
+    in
+    { shown = shown
+    , imaging = imaging
+    , imager =
+        { profile = r.profile
+        , transmitting = transmitting
+        , transmitEnabled = r.transmitEnabled
+        , scribbler = scribbler
+        , browsing = scribbler && imaging && r.browsing
+        }
+    , ping =
+        if r.cooldown > 0 then
+            "PING · " ++ String.fromInt (ceiling r.cooldown) ++ " s"
+
+        else
+            "ACTIVE PING"
+    , pingEnabled = r.pingEnabled
+    , ranges = List.map (\n -> { value = n, label = String.fromFloat (toFloat n / 1000) ++ " km" }) r.ranges
+    , range = r.range
+    }
 
 
 {-| profile (with its name), transmit, clear, live, ping or range (with
@@ -40,7 +106,7 @@ port sonarToolsOrder : Order -> Cmd msg
 
 
 type alias Model =
-    Reading
+    Display
 
 
 type Msg
@@ -52,7 +118,7 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         Read r ->
-            ( r, Cmd.none )
+            ( describe r, Cmd.none )
 
         Give kind v ->
             ( model, sonarToolsOrder { kind = kind, value = v } )
