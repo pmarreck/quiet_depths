@@ -7,7 +7,6 @@ import {wrapHeading} from './controls.ts';
 import {isSurfaced} from './vehicle-status.ts';
 import {equipmentOutput, SYSTEM_NAMES, SYSTEM_KEYS, DRONE_PARTS} from './equipment.ts';
 import {droneDeployReason} from './systems.ts';
-import {suspicionLabel} from './suspicion.ts';
 import {torpedoTubes} from './torpedo-tubes.ts';
 import {armingTime, firingBearing} from './combat.ts';
 import {readingsOf} from './worker-readings.ts';
@@ -56,13 +55,6 @@ export function speedReading(v: Helm, drone: boolean, noise: number, enabled: bo
     req: drone ? 'REQ ' + v.targetSpeed.toFixed(1) + ' kn' : 'THR ' + throttle + '%', enabled, presets: []};
 }
 
-export interface SoundingsReading {drone: boolean; belowKeel: number; belowKeelText: string; waterDepthText: string; windText: string}
-
-export function soundingsReading(seabed: {belowKeel: number; waterDepth: number}, drone: boolean, wind: number): SoundingsReading {
-  return {drone, belowKeel: seabed.belowKeel, belowKeelText: seabed.belowKeel.toFixed(0) + ' m',
-    waterDepthText: seabed.waterDepth > 0 ? seabed.waterDepth.toFixed(0) + ' m' : 'LAND', windText: Math.round(wind) + ' km/h WIND'};
-}
-
 export interface Subsystem {name: string; condition: number; label: string}
 export interface BoatReading {
   hull: number; hullText: string; hullLimits: string; outerHull: number; flood: number; floodText: string; waterText: string;
@@ -96,13 +88,6 @@ export function droneBayReading(s: World): DroneBayReading {
     parts: DRONE_PARTS.map(key => ({name: key.toUpperCase(), label: equipment.droneLabels[key]})),
     lostReason: d.mode === 'lost' ? String(d.lostReason ?? '') : '', deployReason: d.mode === 'stowed' ? droneDeployReason(s) : '',
     link: outside ? String(Math.round(separation(s, d))) : '', buoyancy: outside ? String(Math.round(d.buoyancy)) : ''};
-}
-
-export interface StationReading {bottomed: boolean; surfaced: boolean; depth: number; silent: boolean; weather: string; date: string; hour: number}
-
-export function stationReading(s: {bottomed?: unknown; depth: number; silent?: unknown}, env: {phase: string; weather: string; seaState: number; date: string; hour: number}): StationReading {
-  return {bottomed: !!s.bottomed, surfaced: isSurfaced(s), depth: Number(s.depth), silent: !!s.silent,
-    weather: env.phase + ' · ' + env.weather + ' · SEA ' + env.seaState, date: env.date, hour: env.hour};
 }
 
 export interface LogEntryReading {key: string; kind: string; time: string; text: string}
@@ -142,25 +127,6 @@ export function operationReading(s: {mission: string; x: number; y: number; oper
   const range = s.site ? (s.search && !s.search.located ? 'POSITION UNCONFIRMED' : Math.round(distance(s, s.site)) + ' M') : '';
   return {operation: !!s.operation, survey: s.mission === 'survey', completed: !!s.operation?.completed, underway: !!s.operation?.active,
     range: range + (s.site && (!s.search || s.search.located) ? ' · Hull ' + Math.ceil(s.site.hull) + '%' : ''), advice: String(advice)};
-}
-
-export interface FooterReading {show: boolean; alert: number; alertText: string; noiseText: string; clearanceText: string}
-
-export function footerReading(s: {difficulty: {showSuspicion?: unknown}; alert: number; ships: readonly {tracking?: string | null}[]; noise: number}, belowKeel: number): FooterReading {
-  return {show: !!s.difficulty.showSuspicion, alert: Number(s.alert), alertText: suspicionLabel(s).toUpperCase() + ' ' + Math.round(s.alert) + '%',
-    noiseText: 'SELF NOISE ' + Math.round(s.noise) + ' dB', clearanceText: 'KEEL CLEARANCE ' + Math.round(belowKeel) + ' m'};
-}
-
-export interface ResourceReading {gauges: {key: 'battery' | 'oxygen' | 'fuel'; level: number; text: string}[]}
-
-/** A damaged battery bank or fuel tank shows its remaining capacity after the level. */
-export function resourceReading(s: {battery: number; oxygen: number; fuel: number; systems: {batteryBank: number; fuelTank: number}}): ResourceReading {
-  const capacity = (condition: number) => condition < 100 ? ' / ' + Math.floor(condition) : '';
-  return {gauges: [
-    {key: 'battery', level: Number(s.battery), text: Math.round(s.battery) + capacity(s.systems.batteryBank) + '%'},
-    {key: 'oxygen', level: Number(s.oxygen), text: Math.round(s.oxygen) + '%'},
-    {key: 'fuel', level: Number(s.fuel), text: Math.round(s.fuel) + capacity(s.systems.fuelTank) + '%'},
-  ]};
 }
 
 type TorpedoTarget = Parameters<typeof firingBearing>[1] & {side?: unknown; probableSide?: unknown; identified?: unknown; military?: unknown};

@@ -4337,3 +4337,9 @@ Elm now formats the recon panel and photo details and orders the gallery
 newest first. The three displays matched 4,800 outputs from the previous
 compiled TypeScript. Satellite photographs without a recorded coverage
 value now display `COVERAGE UNKNOWN`.
+
+Elm now formats the soundings, weather, battery, oxygen, fuel, and footer
+readouts. The page supplies observations and remaining equipment capacity.
+The four displays matched 7,200 outputs from the previous compiled
+TypeScript, including negative-zero clearance text, unknown depth, full
+and damaged capacity, and hidden enemy suspicion.

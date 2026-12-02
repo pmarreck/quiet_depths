@@ -20,9 +20,9 @@ test('the soundings strip is drawn only by its Elm view',()=>{
  assert.match(elm,/span \[ id "seabed-advice", attribute "aria-live" "polite" \]/);
 });
 
-test('each frame sends the measured clearance with the figures formatted as before',()=>{
+test('each frame sends the measured clearance, depth and wind to Elm',()=>{
  assert.match(app,/const soundingsStrip=globalThis\.Elm\.Soundings\.init\(\{node:\$\('soundings-root'\)\}\);/);
- assert.ok(app.includes(" page.soundingsStrip.ports.soundingsReading.send(soundingsReading(seabed,droneSounding,env.wind));"));
+ assert.ok(app.includes(" page.soundingsStrip.ports.soundingsReading.send({drone:droneSounding,belowKeel:seabed.belowKeel,waterDepth:seabed.waterDepth,wind:env.wind});"));
 });
 
 test('clearance advice keeps its thresholds, wording and styling',()=>{

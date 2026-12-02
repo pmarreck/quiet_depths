@@ -16,7 +16,7 @@ test('the station strip and helm caption are drawn only by their Elm views',()=>
   assert.match(elm,new RegExp(`id "${id}"`),'the Elm view renders #'+id);
   assert.doesNotMatch(app,new RegExp(`\\$\\('${id}'\\)`),'app.js must not write #'+id+' directly');
  }
- assert.ok(app.includes(" page.stationStrip.ports.stationReading.send(stationReading(s,env));"));
+ assert.ok(app.includes(" page.stationStrip.ports.stationReading.send({bottomed:!!s.bottomed,depth:Number(s.depth),silent:!!s.silent,\n  phase:env.phase,weather:env.weather,seaState:env.seaState,date:env.date,hour:env.hour});"));
  assert.ok(app.includes(" page.helmCaption.ports.helmCaptionReading.send({drone,mode:drone?String(s.drone.mode):''});"));
 });
 

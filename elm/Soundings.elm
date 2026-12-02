@@ -1,22 +1,41 @@
-port module Soundings exposing (main)
+port module Soundings exposing (Display, Reading, describe, main)
 
 {-| The soundings strip above the helm: clearance below the keel (or below the
 drone while it is piloted), water depth, wind, and advice that turns gold when
-clearance is shallow and red near the bottom. JavaScript measures and formats
-the numbers each frame; this view decides what the clearance means.
+clearance is shallow and red near the bottom.
 -}
 
 import Browser
 import Html exposing (Html, div, section, small, span, strong, text)
 import Html.Attributes exposing (attribute, classList, id)
+import Sim.Text exposing (toFixed)
 
 
 type alias Reading =
+    { drone : Bool, belowKeel : Float, waterDepth : Float, wind : Float }
+
+
+type alias Display =
     { drone : Bool
     , belowKeel : Float
     , belowKeelText : String
     , waterDepthText : String
     , windText : String
+    }
+
+
+describe : Reading -> Display
+describe r =
+    { drone = r.drone
+    , belowKeel = r.belowKeel
+    , belowKeelText = toFixed 0 r.belowKeel ++ " m"
+    , waterDepthText =
+        if r.waterDepth > 0 then
+            toFixed 0 r.waterDepth ++ " m"
+
+        else
+            "LAND"
+    , windText = String.fromInt (round r.wind) ++ " km/h WIND"
     }
 
 
@@ -84,12 +103,16 @@ styling level =
 -}
 initial : Reading
 initial =
-    { drone = False, belowKeel = 213, belowKeelText = "213 m", waterDepthText = "230 m", windText = "9 km/h WIND" }
+    { drone = False, belowKeel = 213, waterDepth = 230, wind = 9 }
 
 
 view : Reading -> Html Reading
-view r =
+view reading =
     let
+        r : Display
+        r =
+            describe reading
+
         level : Clearance
         level =
             clearance r.belowKeel

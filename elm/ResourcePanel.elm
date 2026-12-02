@@ -1,8 +1,7 @@
-port module ResourcePanel exposing (main)
+port module ResourcePanel exposing (Gauge, Reading, gauges, main)
 
-{-| The battery, oxygen and diesel fuel gauges. JavaScript measures each level
-and words it, including a damaged store's reduced capacity; this view draws
-the bars and decides when a level reads as low.
+{-| The battery, oxygen and diesel fuel gauges, including a damaged store's
+reduced capacity.
 -}
 
 import Browser
@@ -15,7 +14,31 @@ type alias Gauge =
 
 
 type alias Reading =
-    { gauges : List Gauge }
+    { battery : Float, oxygen : Float, fuel : Float, batteryBank : Float, fuelTank : Float }
+
+
+gauges : Reading -> List Gauge
+gauges r =
+    let
+        describe : String -> Float -> Float -> Gauge
+        describe key level condition =
+            { key = key
+            , level = level
+            , text =
+                String.fromInt (round level)
+                    ++ (if condition < 100 then
+                            " / " ++ String.fromInt (floor condition)
+
+                        else
+                            ""
+                       )
+                    ++ "%"
+            }
+    in
+    [ describe "battery" r.battery r.batteryBank
+    , describe "oxygen" r.oxygen 100
+    , describe "fuel" r.fuel r.fuelTank
+    ]
 
 
 port resourceReading : (Reading -> msg) -> Sub msg
@@ -74,7 +97,7 @@ view reading =
                 original
 
             Just r ->
-                List.map gauge r.gauges
+                List.map gauge (gauges r)
         )
 
 

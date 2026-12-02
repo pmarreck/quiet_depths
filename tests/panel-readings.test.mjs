@@ -1,11 +1,10 @@
-import {createGame, heardContact, refreshReadings} from './elm-sim.mjs';
+import {call, createGame, heardContact, refreshReadings} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {SURFACE_DEPTH}=elmModules.vehicleStatus;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {deg,headingReading,depthReading,speedReading,soundingsReading,boatReading,depthPresets} from '../src/panel-readings.js';
+import {deg,headingReading,depthReading,speedReading,boatReading,depthPresets} from '../src/panel-readings.js';
 import {depthLimit} from '../src/pressure.js';
-import {fixtureReadings} from './reading-fixture.mjs';
 import {refreshEquipment} from './equipment-reading-fixture.mjs';
 import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 import {SYSTEM_NAMES} from '../src/equipment.js';
@@ -41,8 +40,8 @@ test('the boat’s speed axis is a throttle and the drone’s a requested speed'
 });
 
 test('soundings keep their established figures, including a negative zero at contact',()=>{
- assert.deepEqual(soundingsReading({belowKeel:-0.3,waterDepth:0},false,9.5),{drone:false,belowKeel:-0.3,belowKeelText:'-0 m',waterDepthText:'LAND',windText:'10 km/h WIND'});
- assert.deepEqual(soundingsReading({belowKeel:213.4,waterDepth:230.6},true,9.4),{drone:true,belowKeel:213.4,belowKeelText:'213 m',waterDepthText:'231 m',windText:'9 km/h WIND'});
+ assert.deepEqual(call('soundings.describe',{drone:false,belowKeel:-0.3,waterDepth:0,wind:9.5}),{drone:false,belowKeel:-0.3,belowKeelText:'-0 m',waterDepthText:'LAND',windText:'10 km/h WIND'});
+ assert.deepEqual(call('soundings.describe',{drone:true,belowKeel:213.4,waterDepth:230.6,wind:9.4}),{drone:true,belowKeel:213.4,belowKeelText:'213 m',waterDepthText:'231 m',windText:'9 km/h WIND'});
 });
 
 test('the boat reading covers every subsystem and formats flooding only while flooding',()=>{
@@ -84,14 +83,14 @@ test('the drone bay reading works out only the advice its mode needs',async()=>{
  delete s.drone.lostReason;assert.equal(droneBayReading(s).lostReason,'','a missing reason reads blank, as textContent showed it');
 });
 
-test('the station reading supplies weather and raw clock data to the Elm strip',async()=>{
- const {stationReading}=await import('../src/panel-readings.js');
+test('the Elm strip formats the weather and checks whether the boat is surfaced',()=>{
  const env={phase:'DUSK',weather:'RAIN',seaState:4,date:'05 MAR 1972',hour:18.04};
- assert.deepEqual(stationReading({depth:12.4,silent:0,bottomed:undefined},env),
+ const station=reading=>call('stationStrip.describe',{bottomed:false,silent:false,...env,...reading});
+ assert.deepEqual(station({depth:12.4}),
   {bottomed:false,surfaced:false,depth:12.4,silent:false,weather:'DUSK · RAIN · SEA 4',date:'05 MAR 1972',hour:18.04});
- const r=stationReading({depth:0,silent:true,bottomed:1},env);
+ const r=station({depth:0,silent:true,bottomed:true});
  assert.deepEqual([r.bottomed,r.surfaced,r.silent],[true,true,true]);
- assert.equal(stationReading({depth:NaN},env).surfaced,false,'an unknown depth is not surfaced');
+ assert.equal(station({depth:NaN}).surfaced,false,'an unknown depth is not surfaced');
 });
 
 test('log entries keep their keys and read as the log always showed them',async()=>{
@@ -134,20 +133,16 @@ test('the operation range reads unconfirmed until the site is located, then adds
  assert.deepEqual([r.operation,r.survey,r.completed,r.underway,r.advice],[true,true,true,true,'Advice.']);
 });
 
-test('the footer reading words suspicion, noise and clearance as the bar showed them',async()=>{
- const {footerReading}=await import('../src/panel-readings.js');
- const s={difficulty:{showSuspicion:true},alert:30.4,ships:[],noise:68.5};
- rememberReadings(s,fixtureReadings({watch:{suspicion:'Searching',threats:[]}}));
- assert.deepEqual(footerReading(s,213.6),{show:true,alert:30.4,alertText:'SEARCHING 30%',noiseText:'SELF NOISE 69 dB',clearanceText:'KEEL CLEARANCE 214 m'});
- const hidden={...s,difficulty:{}};rememberReadings(hidden,readingsOf(s));assert.equal(footerReading(hidden,0).show,false);
+test('the footer reading words suspicion, noise and clearance as the bar showed them',()=>{
+ const s={show:true,alert:30.4,suspicion:'Searching',noise:68.5,belowKeel:213.6};
+ assert.deepEqual(call('footerStatus.describe',s),{show:true,alert:30.4,alertText:'SEARCHING 30%',noiseText:'SELF NOISE 69 dB',clearanceText:'KEEL CLEARANCE 214 m'});
+ assert.equal(call('footerStatus.describe',{...s,show:false}).show,false);
 });
 
-test('resource gauges show a damaged store’s remaining capacity',async()=>{
- const {resourceReading}=await import('../src/panel-readings.js');
- const s={battery:91.6,oxygen:19.5,fuel:0,systems:{batteryBank:100,fuelTank:100}};
- assert.deepEqual(resourceReading(s).gauges,[{key:'battery',level:91.6,text:'92%'},{key:'oxygen',level:19.5,text:'20%'},{key:'fuel',level:0,text:'0%'}]);
- s.systems={batteryBank:79.8,fuelTank:99.99};
- assert.deepEqual(resourceReading(s).gauges.map(g=>g.text),['92 / 79%','20%','0 / 99%']);
+test('resource gauges show a damaged store’s remaining capacity',()=>{
+ const s={battery:91.6,oxygen:19.5,fuel:0,batteryBank:100,fuelTank:100};
+ assert.deepEqual(call('resourcePanel.gauges',s),[{key:'battery',level:91.6,text:'92%'},{key:'oxygen',level:19.5,text:'20%'},{key:'fuel',level:0,text:'0%'}]);
+ assert.deepEqual(call('resourcePanel.gauges',{...s,batteryBank:79.8,fuelTank:99.99}).map(g=>g.text),['92 / 79%','20%','0 / 99%']);
 });
 
 test('the torpedo reading describes tubes, run, target and running torpedoes',async()=>{

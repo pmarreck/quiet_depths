@@ -13,7 +13,7 @@ test('the resource gauges are drawn only by their Elm view',()=>{
  assert.match(elm,/b \[ id \(g\.key \+\+ "-value"\), style "color" \(levelColor g\.level\) \]/);
  assert.match(elm,/i \[ id \(g\.key \+\+ "-bar"\), style "width" \(String\.fromFloat g\.level \+\+ "%"\) \]/);
  assert.doesNotMatch(app,/\$\(id\+'-(value|bar)'\)/);
- assert.ok(app.includes(" page.resourcePanel.ports.resourceReading.send(resourceReading(s));"));
+ assert.ok(app.includes(" page.resourcePanel.ports.resourceReading.send({battery:Number(s.battery),oxygen:Number(s.oxygen),fuel:Number(s.fuel),\n  batteryBank:Number(s.systems.batteryBank),fuelTank:Number(s.systems.fuelTank)});"));
 });
 
 test('a store below 20% reads red, and each gauge keeps its label',()=>{
