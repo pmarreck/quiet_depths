@@ -1,1 +1,1 @@
-export * from '../typescript/station-audio.ts';
+export * from '../typescript/station-audio.js';

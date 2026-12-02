@@ -22,6 +22,7 @@ const scalar = {
   lensFilter: '$author$project$InstrumentDamage$lensFilter',
   tetherDeployed: '$author$project$TetherMesh$deployed',
   rad: '$author$project$Sim$Mechanics$rad',
+  interiorStation: '$author$project$StationSound$interior',
 };
 const opacity = '$author$project$InstrumentDamage$signalOpacity';
 const sonarRange = '$author$project$SonarPlot$rangeFraction';
@@ -43,6 +44,7 @@ const chartPixel = '$author$project$ChartTiles$pixel';
 const frameElapsed = '$author$project$FramePlan$elapsed';
 const reconEligible = '$author$project$ReconEvidence$eligible';
 const replayWheelScale = '$author$project$ReplayGestures$wheelScale';
+const stationWeather = '$author$project$StationSound$weatherMix';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -67,6 +69,7 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + frameElapsed + ' = F2(') ||
   !source.includes('var ' + reconEligible + ' = F4(') ||
   !source.includes('var ' + replayWheelScale + ' = F2(') ||
+  !source.includes('var ' + stationWeather + ' = F7(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -107,6 +110,8 @@ scope.chartPixel = (get, x, y) => A3(${chartPixel}, get, x, y);
 scope.frameElapsed = (now, previous) => A2(${frameElapsed}, now, previous);
 scope.reconEligible = (phase, packet, sequence, archived) => A4(${reconEligible}, phase, packet, sequence, archived);
 scope.replayWheelScale = delta => A2(${replayWheelScale}, Math.exp, delta);
+scope.stationWeather = (depth, view, camera, drone) =>
+  _Json_unwrap(A7(${stationWeather}, Math.exp, depth, view, camera != null, camera ?? 0, drone != null, drone ?? 0));
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
@@ -117,6 +122,7 @@ export const {chartGrid, chartPixel} = render;
 export const {frameElapsed} = render;
 export const {reconEligible} = render;
 export const {replayWheelScale} = render;
+export const {interiorStation, stationWeather} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

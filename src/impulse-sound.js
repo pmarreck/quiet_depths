@@ -1,1 +1,1 @@
-export * from '../typescript/impulse-sound.ts';
+export * from '../typescript/impulse-sound.js';

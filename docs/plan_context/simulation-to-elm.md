@@ -4715,6 +4715,10 @@ The browser entry point is JavaScript. Its worker bootstrap, responsive
 layout and replay overlay use the browser APIs. Elm provides the replay
 wheel scale while pointer capture stays with the overlay.
 
+Elm chooses the mix for the listener's view and schedules the impulse's
+noise, pitch and gain envelope. The browser applies those ordered events
+to Web Audio, preserving its native exponential for the weather mix.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

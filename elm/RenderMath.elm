@@ -41,11 +41,13 @@ import Sim.SurfaceMotion as Motion
 import Sim.SurfaceWake as Wake
 import Sim.Vessel as Vessel exposing (Kind(..))
 import SonarPlot
+import SoundPrograms
 import StationActions
 import StationControl
 import StationGeometry
 import StationGestures
 import StationInput
+import StationSound
 import StepNotices
 import SurfaceHull
 import TetherMesh
@@ -316,6 +318,12 @@ operation =
 
                     "patrolLaunch" ->
                         PatrolLaunch.decoder
+
+                    "stationSound" ->
+                        StationSound.decoder
+
+                    "shapeImpulse" ->
+                        SoundPrograms.impulse
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)
