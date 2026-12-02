@@ -3,11 +3,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createGame, call} from './elm-sim.mjs';
+import {createGame, call, refreshReadings} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
-import {depthLimit, pressureLevel, rememberReadings, readingsOf} from '../src/worker-readings.js';
-import {reconStatus, reconFootprint, reconAreaForDisplay} from '../src/recon.js';
+import {depthLimit, pressureLevel, rememberReadings, readingsOf, reconStatus, reconFootprint, reconChart} from '../src/worker-readings.js';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
 
 const fixture = name => JSON.parse(readFileSync(new URL('./' + name + '-readings.json', import.meta.url), 'utf8'));
@@ -20,7 +19,7 @@ test('page pressure and recon readers use worker answers without rule inputs', (
   const page = {};
   const panel = {phase: 'tasking', title: 'Worker title', detail: 'Worker detail', progress: .37,
     canRequest: true, cooldownRemaining: 12.25, linkLabel: 'Worker link'};
-  rememberReadings(page, fixtureReadings({pressure: {depthLimit: 123, level: 2}, recon: {panel, footprint: 8000}}));
+  rememberReadings(page, fixtureReadings({pressure: {depthLimit: 123, level: 2}, recon: {panel, footprint: 8000, settled: false}}));
   assert.equal(depthLimit(page), 123);
   assert.equal(pressureLevel(page), 2);
   assert.equal(reconFootprint(page), 8000);
@@ -32,9 +31,16 @@ test('page pressure and recon readers use worker answers without rule inputs', (
 
 test('only settled recon tasks display a prepared next square, including absent selections', () => {
   const area = {x: 1000, y: 2000, size: 10000}, next = {x: -3000, y: 100, size: 10000};
-  for (const phase of Object.keys(recon.states)) for (const held of [area, null]) for (const selected of [next, null]) {
-    const expected = ['idle', 'complete', 'failed'].includes(phase) ? selected || held : held;
-    assert.equal(reconAreaForDisplay({phase, area: held}, selected), expected);
+  const world = createGame('recon', 7);
+  for (const [phase, state] of Object.entries(recon.states)) {
+    world.recon = structuredClone(state);
+    refreshReadings(world);
+    const settled = ['idle', 'complete', 'failed'].includes(phase);
+    for (const held of [area, null]) for (const selected of [next, null]) {
+      const chart = reconChart(world, held, selected);
+      assert.equal(chart.area, settled ? selected || held : held);
+      assert.equal(chart.active, !settled);
+    }
   }
 });
 
@@ -61,7 +67,9 @@ for (const [how, via] of SOURCES) test('worker recon readings preserve all nine 
   for (const f of recon.cases) {
     const reply = await new Promise(resolve => {answer = resolve; tr.send({kind: 'load', world: reconWorld(f)});});
     assert.ok(!reply.error, reply.error);
-    assert.deepEqual(reply.readings.recon, f.expected, [f.phase, f.options.weather, f.depth, f.remaining].join(':'));
+    const {settled, ...observed} = reply.readings.recon;
+    assert.equal(settled, ['idle', 'complete', 'failed'].includes(f.phase));
+    assert.deepEqual(observed, f.expected, [f.phase, f.options.weather, f.depth, f.remaining].join(':'));
   }
 });
 

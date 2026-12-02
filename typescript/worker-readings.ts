@@ -32,7 +32,7 @@ export const workerReadingsShape = record({contactDisplay: record({affiliations:
   criteria: record({closestRange: num, farthestRange: num, depthTolerance: num, fastestKnots: num, transferSeconds: num}),
 }), objective: nullable(record({label: str, text: str, progress: str, advice: str})), pressure: record({depthLimit: num, level: num}),
 soundings: record({boat: sounding, drone: sounding}), recon: record({
-  footprint: num, panel: record({phase: str, title: str, detail: str, progress: num,
+  footprint: num, settled: bool, panel: record({phase: str, title: str, detail: str, progress: num,
     canRequest: bool, cooldownRemaining: num, linkLabel: str}),
 })});
 export type WorkerReadings = TypeOf<typeof workerReadingsShape>;
@@ -79,6 +79,13 @@ export const equipmentOutput = (world: object, key: keyof WorkerReadings['equipm
   readingsOf(world).equipment.outputs[key];
 export const opticCondition = (world: object, station: 'scope' | 'drone') => ({...readingsOf(world).equipment.optics[station]});
 export const droneDeployReason = (world: object) => readingsOf(world).drone.deployReason;
+export const reconStatus = (world: object) => ({...readingsOf(world).recon.panel});
+export const reconFootprint = (world: object) => readingsOf(world).recon.footprint;
+export const reconSettled = (world: object) => readingsOf(world).recon.settled;
+export function reconChart<T>(world: object, current: T | null, selected: T | null) {
+  const {settled, panel} = readingsOf(world).recon;
+  return {area: settled ? selected ?? current : current, active: !settled, phase: panel.phase, progress: panel.progress};
+}
 export const torpedoTubes = (world: object) => ({...readingsOf(world).tubes});
 export const earlyEndOffered = (world: object) => readingsOf(world).extraction.offered;
 export const partialCredit = (world: object) => readingsOf(world).extraction.partialCredit;

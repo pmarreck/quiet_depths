@@ -1,17 +1,17 @@
-import {createGame,requestRecon} from './elm-sim.mjs';
+import {call,createGame,requestRecon} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {freshRecon,updateRecon,reconLink,validateReconState,reconStatus}=elmModules.recon;
 const {designation,fixContact,applyReconPacket}=elmModules.trackEstimates;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {estimateAt} from '../src/track-estimates.js';
-import * as reconDisplay from '../src/recon.js';
 
 test('a prepared next search square cannot relocate an in-flight reconnaissance task on the chart',()=>{
- assert.equal(typeof reconDisplay.reconAreaForDisplay,'function');const tasked={x:1000,y:2000,size:10000},next={x:-3000,y:100,size:10000};
- for(const phase of ['queued','uplinking','tasking','imaging','processing','receiving'])assert.deepEqual(reconDisplay.reconAreaForDisplay({phase,area:tasked},next),tasked);
- for(const phase of ['idle','complete','failed'])assert.deepEqual(reconDisplay.reconAreaForDisplay({phase,area:tasked},next),next);
- assert.deepEqual(reconDisplay.reconAreaForDisplay({phase:'complete',area:tasked},null),tasked);
+ const tasked={x:1000,y:2000,size:10000},next={x:-3000,y:100,size:10000};
+ const displayed=(phase,selected)=>call('recon.reconAreaForDisplay',{phase,area:tasked},selected);
+ for(const phase of ['queued','uplinking','tasking','imaging','processing','receiving'])assert.deepEqual(displayed(phase,next),tasked);
+ for(const phase of ['idle','complete','failed'])assert.deepEqual(displayed(phase,next),next);
+ assert.deepEqual(displayed('complete',null),tasked);
 });
 
 function ocean(options={}){

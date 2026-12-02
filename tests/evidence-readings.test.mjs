@@ -6,7 +6,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {photoInput} from '../src/photos.js';
-import {reconStatus} from '../src/recon.js';
+import {reconStatus} from '../src/worker-readings.js';
 
 const reconPanelReading = (world, placing, areaChosen, requestEnabled) =>
   call('reconPanel.describe', {satellite: !!world.difficulty.satellite, placing, areaChosen, requestEnabled, status: reconStatus(world)});

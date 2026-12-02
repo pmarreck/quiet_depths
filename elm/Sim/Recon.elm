@@ -22,6 +22,7 @@ module Sim.Recon exposing
     , reconLink
     , reconStatus
     , requestRecon
+    , settled
     )
 
 {-| Orbital reconnaissance: the boat radios a request for a 10 km square, the

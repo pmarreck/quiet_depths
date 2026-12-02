@@ -10,9 +10,8 @@ import {scopeWashed} from "./environment.ts";
 import {scopeBearing,alignScope,canIssue,feedActive,setHelmOrder,opticalZoomLimit} from "./controls.ts";
 import {photoArchive,type photoArchiveWriter} from "./photos.ts";
 import {captureOptics,captureSatellite} from "./photo-capture.ts";
-import {reconStatus} from "./recon.ts";
 import {estimateAt} from "./track-estimates.ts";
-import {droneDeployReason,electricalStatus,equipmentOutput,extractionPrompt,operationApproach,operationConditions,opticCondition,partialCredit,readingsOf,torpedoTubes} from "./worker-readings.ts";
+import {droneDeployReason,electricalStatus,equipmentOutput,extractionPrompt,operationApproach,operationConditions,opticCondition,partialCredit,readingsOf,reconSettled,reconStatus,torpedoTubes} from "./worker-readings.ts";
 import type {PagePatrol} from './page-patrol.ts';
 import type {PointerChart} from './page-pointer.ts';
 import type {SoundSystem} from './audio.ts';
@@ -180,7 +179,7 @@ async function beginReconArea(){
  if(!canIssue(patrol,page.context()))return;
  page.closeDrawer();await page.setView('chart');
  if(page.state!==patrol||page.view!=='chart'||!canIssue(patrol,page.context()))return;
- if(!['idle','complete','failed'].includes(reconState().phase)){page.reconPlacement=false;page.openDrawer('recon');page.updateUI();return;}
+ if(!reconSettled(page.state)){page.reconPlacement=false;page.openDrawer('recon');page.updateUI();return;}
  page.reconPlacement=true;page.chart.zoom=Math.min(page.chart.zoom,1);page.toast('Tap the chart to center a 10 km reconnaissance square. Drag still pans.');page.updateUI();
 }
 const reconRequest={enabled:()=>!!page.chart.reconArea&&reconStatus(page.state).canRequest,run:()=>{const area=page.chart.reconArea;if(!area)return;return requestRecon(page.state,area).then(queued=>{if(queued){page.setRate(1);page.toast('Recon task queued. Radio uplink needs 15 m or less; reception holds below 30 m.');page.persist();}});}};

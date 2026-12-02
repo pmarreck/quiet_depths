@@ -46,7 +46,6 @@ import {isSurfaced} from './vehicle-status.ts';
 import {SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoArchiveWriter,restorePhotoLibrary} from './photos.ts';
 import {captureSlotPortrait} from './photo-capture.ts';
-import {reconStatus,reconAreaForDisplay,reconFootprint} from './recon.ts';
 import {pageSaves} from './page-saves.ts';
 import {pagePointer} from './page-pointer.ts';
 import {pageKeys,shortcutSettings} from './page-keys.ts';
@@ -55,7 +54,7 @@ import {persistPatrol,resumablePatrol} from './persistence.ts';
 import {captainName,humorousName,patrolCaptain,legacyPatrolId,readCaptainOutcomes,captainPreference} from './captain.ts';
 import {checkStation} from './patrol-transfer.ts';
 import {serviceEntries} from './service-record.ts';
-import {patrolReport} from './worker-readings.ts';
+import {patrolReport,reconChart,reconFootprint} from './worker-readings.ts';
 const all=(q:string)=>[...document.querySelectorAll<HTMLElement>(q)];
 const launchQuery=new URLSearchParams(location.search);
 // The brief message at the foot of the screen, an Elm view that hides it after 4.5 seconds
@@ -525,7 +524,7 @@ function updateUI(){
 // What the canvases read of the page, once a frame (typescript/page-canvas.ts); the recon's
 // status only when the chart asks, as it does for a recon square.
 function canvasScene(){return{state,chart,zoom,selected,instrument,sonarRange,presentationSeconds:loop.presentationSeconds,reducedMotion:reducedMotion.matches,imagerDisplay,paper:currentPaper,reconPlacement,
- get recon(){const rs=reconStatus(state);return{area:reconAreaForDisplay(reconState(),chart.reconArea),phase:rs.phase,progress:rs.progress};}};}
+ get recon(){return reconChart(state,reconState().area,chart.reconArea);}};}
 function showResult(){
  if(resultShown)return;
  resultShown=true;

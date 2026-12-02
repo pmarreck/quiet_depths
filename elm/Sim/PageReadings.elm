@@ -179,6 +179,7 @@ recon environment s =
     in
     E.object
         [ ( "footprint", E.float Recon.footprint )
+        , ( "settled", E.bool (Recon.settled panel.phase) )
         , ( "panel"
           , E.object
                 [ ( "phase", E.string (Recon.phaseName panel.phase) )

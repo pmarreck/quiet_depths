@@ -27,9 +27,9 @@ const velocity=(fix?: {vx?: number; vy?: number})=>fix&&fix.vx!==undefined&&fix.
 export interface CanvasScene {
   state: PageWorld;
   // The reconnaissance square as the chart shows it (the one being placed, else the patrol's),
-  // the recon's phase and progress (typescript/recon.ts `reconStatus`), and whether the player
+  // the recon's activity, phase and progress, and whether the player
   // is placing it.
-  recon: {area: {x: number; y: number; size: number} | null | undefined; phase: string; progress: number};
+  recon: {area: {x: number; y: number; size: number} | null; active: boolean; phase: string; progress: number};
   reconPlacement: boolean;
   chart: Parameters<typeof chartTransform>[0];
   zoom: number;
@@ -212,7 +212,7 @@ export function drawChart(canvas: HTMLCanvasElement, scene: CanvasScene){
 
 function drawReconArea(c: CanvasRenderingContext2D,sx: (x: number)=>number,sy: (y: number)=>number,k: number,scene: CanvasScene){
  const {state,recon:rs,reconPlacement}=scene,area=rs.area;if(!area){if(reconPlacement){c.fillStyle='#e4cd9c';c.font='13px IBM Plex Mono,monospace';c.textAlign='left';c.fillText('TAP TO PLACE 10 KM RECON SQUARE',12,78);}return;}
- const active=!['idle','complete','failed'].includes(rs.phase);c.save();c.setLineDash(active?[9,5]:[5,7]);c.strokeStyle=rs.phase==='complete'?'#9ccea2':'#e2be7e';c.lineWidth=1.5;c.strokeRect(sx(area.x-area.size/2),sy(area.y+area.size/2),area.size*k,area.size*k);c.setLineDash([]);c.fillStyle='#d4cb9d';c.font='12px IBM Plex Mono,monospace';c.textAlign='left';c.fillText('RECON · '+(reconPlacement?'TAP TO MOVE':rs.phase.toUpperCase())+(active?' '+Math.round(rs.progress*100)+'%':''),12,78);if(active){c.beginPath();c.arc(20,96,5,state.time*3,state.time*3+Math.PI*1.4);c.stroke();}c.restore();
+ const {active}=rs;c.save();c.setLineDash(active?[9,5]:[5,7]);c.strokeStyle=rs.phase==='complete'?'#9ccea2':'#e2be7e';c.lineWidth=1.5;c.strokeRect(sx(area.x-area.size/2),sy(area.y+area.size/2),area.size*k,area.size*k);c.setLineDash([]);c.fillStyle='#d4cb9d';c.font='12px IBM Plex Mono,monospace';c.textAlign='left';c.fillText('RECON · '+(reconPlacement?'TAP TO MOVE':rs.phase.toUpperCase())+(active?' '+Math.round(rs.progress*100)+'%':''),12,78);if(active){c.beginPath();c.arc(20,96,5,state.time*3,state.time*3+Math.PI*1.4);c.stroke();}c.restore();
 }
 export function drawScope(canvas: HTMLCanvasElement, scene: CanvasScene){
  const {state,zoom}=scene;
