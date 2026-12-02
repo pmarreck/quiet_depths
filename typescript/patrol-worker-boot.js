@@ -1,7 +1,7 @@
 import {elmSimulation,workerTransport} from './elm-simulation.ts';
 
 /**
- * @param {ReturnType<typeof import('./play-recording.ts').playRecorder>|null} playRecording
+ * @param {ReturnType<typeof import('./play-recording.js').playRecorder>|null} playRecording
  * @param {(text: string) => void} toast
  */
 export async function startPatrolWorker(playRecording,toast) {

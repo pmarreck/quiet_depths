@@ -4780,6 +4780,11 @@ The renderer reads its scope position, soundings and charge altitude
 from the same Elm geometry as the worker. The page's environment and
 combat adapters deliver those values and the worker's contact bearings.
 
+Elm defines the recording's exact-number tags, digest and sampling
+schedule. The recorder escapes literal tagged text and records failures
+that occur before a call returns a promise. Historical numeric tags
+and unambiguous recording bytes retain their original meaning.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

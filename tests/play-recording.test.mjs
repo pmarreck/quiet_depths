@@ -1,4 +1,4 @@
-// The play recorder (typescript/play-recording.ts) through the page's own
+// The play recorder (typescript/play-recording.js) through the page's own
 // simulation module: a session recorded in Node replays to the recorded
 // worlds through the Elm worker, both ways,
 // orders removed and set included; a restore's save is kept without the
@@ -115,4 +115,31 @@ test('a recording keeps every number exactly', () => {
   assert.equal(back.length, values.length);
   values.forEach((v, i) => assert.ok(Object.is(back[i], v) || JSON.stringify(back[i]) === JSON.stringify(v), String(v)));
   assert.ok(Object.is(back[9][0], -0) && back[9][1].deep === -Infinity);
+});
+
+test('recordings preserve literal number tags and still read legacy numeric tags', () => {
+  const numeric = [-0, NaN, Infinity, -Infinity];
+  const tags = ['\u0000-0', '\u0000NaN', '\u0000Infinity', '\u0000-Infinity'];
+  assert.deepEqual(fromExactJson(JSON.stringify(tags)), numeric);
+  const values = [...tags, '\u0000ordinary text', '\u0000\u0000text', '', ...numeric];
+  assert.deepEqual(fromExactJson(exactJson(values)), values);
+  assert.equal(fromExactJson(JSON.stringify('\u0000an old log line')), '\u0000an old log line');
+});
+
+test('a synchronously failed call is recorded and releases the next reply for its patrol', async () => {
+  const recorder = playRecorder('synchronous failure');
+  const patrol = await recorder.callAsync('createGame', null, [], async () => ({time: 0}));
+  await assert.rejects(recorder.callAsync('scope', patrol, [], () => {
+    recorder.sent(new Map());
+    throw new Error('adapter failed before returning');
+  }), {message: 'adapter failed before returning'});
+  await recorder.callAsync('scope', patrol, [], () => {
+    recorder.sent(new Map());
+    recorder.landed(patrol, {...patrol, time: 1});
+    return Promise.resolve('delivered');
+  });
+  const oracle = Object.values(recorder.recording().oracles)[0];
+  assert.equal(oracle.threw[1], 'adapter failed before returning');
+  assert.equal(oracle.results[2], 'delivered');
+  assert.equal(typeof oracle.digests[2], 'string');
 });

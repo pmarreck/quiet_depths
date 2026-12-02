@@ -1,4 +1,4 @@
-T="tests/play-recording.test.mjs tests/play-replay.test.mjs"; PR=typescript/play-recording.ts; SM=typescript/simulation.ts
+T="tests/play-recording.test.mjs tests/play-replay.test.mjs"; PR=typescript/play-recording.js; SM=typescript/simulation.ts
 m $PR 's/typeof x === .number. && \(Object.is\(x, -0\) \|\| !Number.isFinite\(x\)\) \? TAG/typeof x === "number" \&\& !Number.isFinite(x) ? TAG/' pr-negzero "$T"
 m $PR 's/typeof x === .string. && x.startsWith\(TAG\) \? Number/false ? Number/' pr-revive "$T"
 m $PR 's/    else if \(unset.includes\(name\)\) delete target\[f\];\n//' pr-unset-apply "$T"

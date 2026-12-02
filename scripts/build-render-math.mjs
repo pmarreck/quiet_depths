@@ -62,6 +62,8 @@ const photoRows = '$author$project$PhotoCapture$flipRows';
 const filmExposure = '$author$project$PhotoCapture$expose';
 const cloudPixels = '$author$project$WeatherGeometry$cloudPixels';
 const weatherEffects = '$author$project$WeatherEffects$calculate';
+const replayDigest = '$author$project$ReplayCodec$digest';
+const replaySampled = '$author$project$ReplayCodec$sampled';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -104,6 +106,8 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + filmExposure + ' = F7(') ||
   !source.includes('var ' + cloudPixels + ' = F2(') ||
   !source.includes('var ' + weatherEffects + ' = F3(') ||
+  !source.includes('var ' + replayDigest + ' = F3(') ||
+  !source.includes('var ' + replaySampled + ' = F2(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -241,9 +245,9 @@ const writeFilm = F5((index, r, g, b, pixels) => {
   pixels[index + 3] = 255;
   return pixels;
 });
-const multiplyFilm = F2(Math.imul);
+const integerMultiply = F2(Math.imul);
 scope.exposePhoto = (pixels, seed, gray) =>
-  A7(${filmExposure}, multiplyFilm, readFilm, writeFilm, seed, gray, pixels.length, pixels);
+  A7(${filmExposure}, integerMultiply, readFilm, writeFilm, seed, gray, pixels.length, pixels);
 const writeCloud = F3((index, shade, pixels) => {
   pixels[index] = shade;
   pixels[index + 1] = shade;
@@ -253,6 +257,8 @@ const writeCloud = F3((index, shade, pixels) => {
 });
 scope.fillSkyClouds = pixels => A2(${cloudPixels}, writeCloud, pixels);
 scope.weatherEffects = input => _Json_unwrap(A3(${weatherEffects}, Math.exp, nativeHypot, _Json_wrap(input)));
+scope.replayDigest = text => A3(${replayDigest}, integerMultiply, index => text.charCodeAt(index), text.length);
+scope.replaySampled = (call, steps) => A2(${replaySampled}, call, steps);
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
@@ -274,6 +280,7 @@ export const {scanSonarLine, sonarRocks} = render;
 export const {validateSonarPaper} = render;
 export const {flipPhotoRows, exposePhoto} = render;
 export const {fillSkyClouds, weatherEffects} = render;
+export const {replayDigest, replaySampled} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

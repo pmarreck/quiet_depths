@@ -22,7 +22,7 @@ import {ReplayRecorder} from './instant-replay.js';
 import {distance,clamp} from './mechanics.js';
 
 import {createGame,restore,ping,useElmSimulation,recordPlay} from './simulation.ts';
-import {playRecorder} from './play-recording.ts';
+import {playRecorder} from './play-recording.js';
 import {startPatrolWorker} from './patrol-worker-boot.js';
 import {OceanScene} from './scene.ts';
 import {HeldInput} from './input.js';
@@ -62,7 +62,7 @@ function readLossStatus(status){
  lastLossStatus=status;lossLayer.ports.lossStatus.send(status);
 }
 // `?record` records every simulation call for the replay tests, under
-// whichever simulation runs the patrol (see play-recording.ts); in the
+// whichever simulation runs the patrol (see play-recording.js); in the
 // console, quietDepthsRecording.save() downloads the recording.
 const playRecording=launchQuery.has('record')?playRecorder(navigator.userAgent.match(/(Firefox|Chrome|Safari)\/\d+/)?.[0]??'a browser'):null;
 if(playRecording){recordPlay(playRecording);window.quietDepthsRecording=playRecording;console.info('Recording play for the replay tests: quietDepthsRecording.save() downloads it.');}

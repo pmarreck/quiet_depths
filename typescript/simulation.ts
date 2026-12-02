@@ -2,7 +2,7 @@ import type {PagePatrol} from './page-patrol.js';
 // The page's asynchronous entry to the Elm simulation. The adapter must be
 // installed before play; a missing worker is an error, never a second engine.
 import type {ElmSimulation, FrameInput} from './elm-simulation.ts';
-import type {PlayRecorder} from './play-recording.ts';
+import type {PlayRecorder} from './play-recording.js';
 import type {World} from './patrol-world.ts';
 
 export type {FrameInput};
@@ -18,7 +18,7 @@ export const elmSimulationActive = (): boolean => elm !== null;
 let recorder: PlayRecorder | null = null;
 
 // Records every call the page makes, for the replay tests, or stops with
-// null (see play-recording.ts).
+// null (see play-recording.js).
 export function recordPlay(r: PlayRecorder | null): void {
   recorder?.setReporting(false);
   recorder = r;

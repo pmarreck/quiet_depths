@@ -1,4 +1,4 @@
-module Sim.PatrolOrders exposing (Orders, apply, decoder, encodeFields)
+module Sim.PatrolOrders exposing (Orders, apply, decoder, encodeFields, fields)
 
 {-| The patrol fields the page writes itself between commands: the helm and
 the drone's, silent running, the engine and its diesel routing, the route,

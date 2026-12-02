@@ -31,6 +31,7 @@ import RenderMechanics
 import RenderSurface
 import RenderTerrain
 import ReplayCamera
+import ReplayCodec
 import ReplayEnvironment
 import ReplayGestures
 import ReplayInterpolation
@@ -401,6 +402,9 @@ operation =
 
                     "weatherEffects" ->
                         D.value |> D.map (WeatherEffects.calculate M.exp M.hypot3)
+
+                    "replayCodec" ->
+                        ReplayCodec.decoder
 
                     "soundingsGeometry" ->
                         D.map3

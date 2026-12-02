@@ -1,21 +1,12 @@
 // Apply the worker's snapshots without losing the native objects held by the
 // renderer, recorder and user interface.
 
+import {exactJson as key} from './exact-json.js';
+
 /** @typedef {Record<string, unknown>} Fields */
 
 /** @param {unknown} value @returns {value is Fields} */
 const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
-
-const tag = '\u0000';
-/** @param {unknown} value */
-function key(value) {
-  return JSON.stringify(value, (_key, next) => {
-    if (typeof next === 'string' && next.startsWith(tag)) return tag + next;
-    if (typeof next === 'number' && (Object.is(next, -0) || !Number.isFinite(next)))
-      return tag + (Object.is(next, -0) ? '-0' : String(next));
-    return next;
-  });
-}
 
 /** @param {Fields} old @param {Fields} next @param {readonly string[]} keep */
 function mergeRecord(old, next, keep = []) {
