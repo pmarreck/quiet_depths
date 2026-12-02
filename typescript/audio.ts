@@ -4,7 +4,6 @@ import {engineSound, aircraftSound, perceivedSound} from './acoustics.ts';
 import {CrewAmbience} from './crew-ambience.ts';
 import {shapeImpulse} from './impulse-sound.ts';
 import {interiorStation, stationMix, weatherMix} from './station-audio.ts';
-import {slice} from './world-slice.ts';
 import type {World} from './patrol-world.ts';
 import {electricalStatus,propulsion,readingsOf} from './worker-readings.ts';
 export {weatherMix};
@@ -139,7 +138,7 @@ export class SoundSystem {
     noise.start(t); noise.stop(t + duration); rumble.start(t); rumble.stop(t + duration);
     this.tailUntil = Math.max(this.tailUntil, t + duration);
     this.lastReceipt = {id: source.id, type: source.type, delay: p.delay, distance: p.distance, gain: p.gain, cutoff: p.cutoff};
-    if (interiorStation(view) && !electricalStatus(s).blackout) this.crew.distantSound(s, slice(source));
+    if (interiorStation(view) && !electricalStatus(s).blackout) this.crew.distantSound(s, source as Parameters<CrewAmbience['distantSound']>[1]);
   }
 
   replayTailActive(event: {time: number; point: {x: number; y: number}}): boolean {

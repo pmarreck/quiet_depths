@@ -1,6 +1,6 @@
 import {renderMath} from './render-math-elm.js';
 
-/** @typedef {import('./replay-events.ts').ReplayEvent['kind']} Kind */
+/** @typedef {import('./replay-events.js').ReplayEvent['kind']} Kind */
 /** @typedef {{x: number, y: number, depth: number}} Point */
 /** @typedef {{yaw: number, pitch: number, zoom: number}} Rotation */
 /** @typedef {{focus: Point, yaw: number, pitch: number, distance: number}} Camera */
@@ -18,7 +18,7 @@ export const replayCamera = (frame, event, rotation) => renderMath({operation: '
 export const replayPasses = (patrol, passes) =>
   renderMath({operation: 'replayPasses', patrol, passes: Array.from(passes, ([id, pass]) => ({id, ...pass}))});
 
-/** @typedef {import('./replay-events.ts').ReplayEvent} Event */
+/** @typedef {import('./replay-events.js').ReplayEvent} Event */
 /** @typedef {{time: number, event: Event}} Marked */
 /** @typedef {{instantReplay?: boolean, enemyReplay?: boolean}} Choices */
 /** @typedef {{clearPass: number | null, pendingOrder: number[] | null, evict: number | null, frames: number[] | null}} MarkPlan */

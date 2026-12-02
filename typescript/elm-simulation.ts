@@ -1,4 +1,4 @@
-import {PAGE_FIELDS, type PagePatrol} from './page-patrol.ts';
+import {PAGE_FIELDS, type PagePatrol} from './page-patrol.js';
 // Runs the patrol simulation in the Elm worker (elm/SimWorker.elm) while the
 // page keeps reading and writing its patrol object as it did with the
 // TypeScript simulation. The worker holds the world. Each command sends the
@@ -24,8 +24,8 @@ import {PAGE_FIELDS, type PagePatrol} from './page-patrol.ts';
 // reply. `onStray`, when given, hears the names of such fields before each
 // command.
 import {rememberReadings, type WorkerReadings} from './worker-readings.ts';
-import {refreshMirror, refreshChanged} from './world-mirror.ts';
-import {markReplay, type ReplayEvent} from './replay-events.ts';
+import {refreshMirror, refreshChanged} from './world-mirror.js';
+import {markReplay, type ReplayEvent} from './replay-events.js';
 import {reportInvalidNumber, type InvalidNumber} from './invalid-numbers.js';
 import {validSavedCaptain} from './captain.js';
 import type {Instrument, Profile} from './sonar-imager.ts';

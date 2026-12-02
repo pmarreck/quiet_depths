@@ -1,5 +1,5 @@
 // The page's panel updates, with Elm-derived messages and live page inputs.
-import type {PagePatrol} from './page-patrol.ts';
+import type {PagePatrol} from './page-patrol.js';
 import type {World} from './patrol-world.ts';
 import type {ContactsPanel_Reading,ElmRegistry,HelmAxis_Reading,HelmReadout_Helm,StatusLines_Reading} from './elm-ports.ts';
 import type {PageWorld} from './page-world.ts';

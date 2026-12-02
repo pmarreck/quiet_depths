@@ -111,6 +111,18 @@ test('a refreshed mirror keeps the sign of a zero', () => {
   assert.ok(Object.is(mirror.wake[0].x, 0));
 });
 
+test('literal strings that look like numeric tags keep their own identity', () => {
+  const tags = [-0, NaN, Infinity, -Infinity];
+  const literal = value => '\u0000' + (Object.is(value, -0) ? '-0' : String(value));
+  const numeric = tags.map(value => ({value}));
+  const strings = tags.map(value => ({value: literal(value)}));
+  const mirror = {readings: [...numeric, ...strings]};
+  refreshMirror(mirror, {readings: [...strings, ...numeric].map(value => ({...value}))});
+  assert.deepEqual(mirror.readings, [...strings, ...numeric]);
+  for (const [index, record] of [...strings, ...numeric].entries())
+    assert.equal(mirror.readings[index], record);
+});
+
 // Every mission, short and long, played continuously both ways: the
 // synchronous Elm core's patrol, and the page's mirror of the Elm worker's. The
 // same orders are written on both, the same actions taken, the same frames

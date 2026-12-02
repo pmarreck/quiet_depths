@@ -4,7 +4,7 @@
 // world, calls a function and reads the world, as it did: each call sends
 // the world as it stands to the Elm harness (elm/SimHarness.elm) and merges
 // the reply back into the same object with the page's own merge
-// (typescript/world-mirror.ts), so records and lists keep their identity.
+// (typescript/world-mirror.js), so records and lists keep their identity.
 // Replay events and invalid numbers are passed on as the page's adapter
 // passes them (typescript/elm-simulation.ts), so a test that meets an
 // invalid number still fails where it happened.

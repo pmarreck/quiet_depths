@@ -76,7 +76,7 @@ test('the simulation reaches no Three.js, DOM, canvas, browser storage, class or
   const modules = simulationModules();
   for (const display of ['sonar-imager', 'stern-spray', 'wake-ribbons', 'instant-replay', 'sea-shading'])
     assert.ok(!modules.has(display), display + ' stays outside the simulation');
-  for (const shared of ['mechanics', 'surface-motion', 'replay-events'])
+  for (const shared of ['mechanics', 'surface-motion'])
     assert.ok(modules.has(shared), shared + ' remains under the source guard');
   const display = [...modules].flatMap(([name, code]) =>
     [...code.matchAll(/vendor\/three|\bdocument\.|\bwindow\.|CanvasRenderingContext2D|getContext\(|requestAnimationFrame|localStorage|\bnavigator\.|^\s*(?:export\s+)?class\s|\b(?:Float32|Float64|Int8|Uint8|Uint8Clamped|Int16|Uint16|Int32|Uint32)Array\b/gm)].map(m => name + ': ' + m[0].trim()));
@@ -242,8 +242,10 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     const runtime=await import(new URL(`../src/${file}.js`,import.meta.url));
     assert.equal(Object.hasOwn(runtime,name),false,file+': the retired simulation export stays absent');
   }
-  assert.ok(simulationModules().has('replay-events'),'the worker protocol remains under the source guard');
-  assert.equal(readFileSync(new URL('../typescript/replay-events.ts',import.meta.url),'utf8').split('\n')[0],'// Mirrored protocol in elm/Sim/ReplayEvents.elm: event records and worker delivery stay paired.');
+  assert.equal(existsSync(new URL('../typescript/replay-events.ts',import.meta.url)),false,'the TypeScript replay protocol stays retired');
+  const delivery = readFileSync(new URL('../typescript/replay-events.js',import.meta.url),'utf8');
+  assert.match(delivery,/elm\/Sim\/ReplayEvents\.elm/);
+  assert.match(delivery,/listeners\.get\(world\)\?\.mark\(time, event\)/);
   assert.ok(prefixes.size > 20, 'the harness mirrors the ported modules');
   assert.deepEqual(missing, []);
 });

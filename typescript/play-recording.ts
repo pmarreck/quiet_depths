@@ -16,7 +16,7 @@
 //
 // The page records Elm under `?record`. Historical TypeScript-verified
 // oracles stay unchanged; new recordings and additional oracles use Elm.
-import {PAGE_FIELDS} from './page-patrol.ts';
+import {PAGE_FIELDS} from './page-patrol.js';
 import {ORDER_FIELDS} from './page-catalog.js';
 import type {World} from './patrol-world.ts';
 

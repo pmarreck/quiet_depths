@@ -4653,6 +4653,10 @@ batch per canvas. The linker passes the native exponential into that
 batch to preserve the previous peak strength. Elm also assembles the
 ticker's context and facts from the current station and worker readings.
 
+The browser mirror and replay listener use native reference identity.
+The mirror escapes strings that begin with the number tag so a saved
+string can never be mistaken for a signed zero or a nonfinite number.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

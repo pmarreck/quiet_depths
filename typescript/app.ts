@@ -13,7 +13,7 @@ import type {CaptainService_Outcome,CurrentPatrol_Setup,MissionPicker_PatrolRequ
 import type {Clip} from './instant-replay.js';
 import {maybeElement} from './page-dom.js';
 import type {World} from './patrol-world.ts';
-import type {PagePatrol} from './page-patrol.ts';
+import type {PagePatrol} from './page-patrol.js';
 import type {Orbit} from './scene.ts';
 import type {Photo} from './photos.ts';
 type ViewInstrument=Instrument|'bearings';

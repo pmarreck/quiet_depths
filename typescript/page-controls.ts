@@ -8,7 +8,7 @@ import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,applyHelmKeys,zoom
 import {electricalStatus,equipmentOutput} from './worker-readings.ts';
 import {SONAR_RANGES} from "./ui.js";
 import {photoArchive,photoInput} from "./photos.ts";
-import type {PagePatrol} from './page-patrol.ts';
+import type {PagePatrol} from './page-patrol.js';
 import type {pageActions} from './page-actions.ts';
 import type {pagePointer} from './page-pointer.js';
 import type {PointerChart} from './page-pointer.js';

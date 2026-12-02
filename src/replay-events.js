@@ -1,1 +1,1 @@
-export * from '../typescript/replay-events.ts';
+export * from '../typescript/replay-events.js';

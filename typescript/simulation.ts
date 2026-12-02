@@ -1,4 +1,4 @@
-import type {PagePatrol} from './page-patrol.ts';
+import type {PagePatrol} from './page-patrol.js';
 // The page's asynchronous entry to the Elm simulation. The adapter must be
 // installed before play; a missing worker is an error, never a second engine.
 import type {ElmSimulation, FrameInput} from './elm-simulation.ts';
