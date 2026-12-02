@@ -213,12 +213,16 @@ function openBriefing(){
  refreshSlots();sound.update();
 }
 let starting=false;
+type LoadedStation={data:Station;papers:ImagerPaper[]};
 async function start(setup:MissionPicker_Setup|null=null,snapshot:PagePatrol|null=null,station:unknown=null){
  if(!$('briefing').open||starting)return;
  starting=true;
- try{await beginPatrol(setup,snapshot,station);}finally{starting=false;}
+ try{
+  const checked=station===null?null:await validateStation(station);
+  if($('briefing').open)await beginPatrol(setup,snapshot,checked);
+ }finally{starting=false;}
 }
-async function beginPatrol(setup:MissionPicker_Setup|null,snapshot:PagePatrol|null,station:unknown){
+async function beginPatrol(setup:MissionPicker_Setup|null,snapshot:PagePatrol|null,station:LoadedStation|null){
  const previousPatrol=state;
  if(setup===null){
   const resumed=snapshot||resumablePatrol(saved,patrolStarted?state:null);
@@ -319,7 +323,7 @@ const {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,
  get orderAxis(){return orderAxis;},set orderAxis(value){orderAxis=value;}
 });
 
-const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis}=pageControls({
+const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis}=pageControls({
  openBriefing,
  openOrder,
  get timeHandled(){return timeHandled;},set timeHandled(value){timeHandled=value;},
@@ -417,11 +421,14 @@ function stationSnapshot(){
  return {view,previousView,zooms:{...zooms,[view]:zoom},rate,paused,sound:sound.on,selected,chart:{...chart},orbit:stationOrbit(orbit),
   instrument,sonarRange,profiles:{...selectedProfiles},papers:paperPatrol===state?Array.from(imagerPapers.values(),p=>p.snapshot()):[]};
 }
-function validateStation(data:unknown):asserts data is Station {checkStation(data,sheet=>ImagerPaper.fromSnapshot(sheet,wreckPlates));}
-async function applyStation(data:unknown){
- validateStation(data);
+async function validateStation(snapshot:unknown):Promise<LoadedStation>{
+ const papers:ImagerPaper[]=[];
+ const data=await checkStation(snapshot,sheet=>papers.push(ImagerPaper.fromSnapshot(sheet,wreckPlates)),validateStationSettings);
+ return {data,papers};
+}
+async function applyStation({data,papers}:LoadedStation){
  paperPatrol=state;imagerPapers.clear();
- for(const sheet of data.papers){const paper=ImagerPaper.fromSnapshot(sheet,wreckPlates);imagerPapers.set(paper.mode+'-'+paper.profile,paper);}
+ for(const paper of papers)imagerPapers.set(paper.mode+'-'+paper.profile,paper);
  Object.assign(selectedProfiles,data.profiles);instrument=data.instrument;sonarPanel.ports.restoreSonarTab.send(instrument);
  sonarRange=data.sonarRange;chart=data.chart;orbit=stationOrbit(data.orbit);selected=data.selected;
  await requestStation({action:'restore',view:data.view,previous:data.previousView});

@@ -37,19 +37,24 @@ type StationIntent =
  | {action:'pause';paused:boolean}
  | {action:'orbit'|'scope-lost'|'toggle-pause'};
 function ownKey<O extends object>(object:O,key:PropertyKey):key is keyof O{return Object.hasOwn(object,key);}
-export function seedParser(ports:ReturnType<ElmRegistry['SeedEntry']['init']>['ports']){
+function portRead<Input,Output>(send:(id:number,input:Input)=>void,subscribe:(read:(id:number,output:Output)=>void)=>void){
  let nextId=0;
- const waiting=new Map<number,(seed:SeedEntry_Parsed)=>void>();
- ports.parsedSeed.subscribe(({id,parsed})=>{
+ const waiting=new Map<number,(output:Output)=>void>();
+ subscribe((id,output)=>{
   const resolve=waiting.get(id);
   if(!resolve)return;
-  waiting.delete(id);resolve(parsed);
+  waiting.delete(id);resolve(output);
  });
- return (text:string)=>new Promise<SeedEntry_Parsed>(resolve=>{
+ return (input:Input)=>new Promise<Output>((resolve,reject)=>{
   const id=++nextId;
   waiting.set(id,resolve);
-  ports.parseSeed.send({id,text});
+  try{send(id,input);}catch(error){waiting.delete(id);reject(error);}
  });
+}
+export function seedParser(ports:ReturnType<ElmRegistry['SeedEntry']['init']>['ports']){
+ return portRead<string,SeedEntry_Parsed>(
+  (id,text)=>ports.parseSeed.send({id,text}),
+  read=>ports.parsedSeed.subscribe(({id,parsed})=>read(id,parsed)));
 }
 export function pageControls(page:ControlsPage){
 const telegraph=globalThis.Elm.EngineTelegraph.init({node:$('telegraph-root')});
@@ -59,6 +64,9 @@ const boatCondition=globalThis.Elm.BoatCondition.init({node:$('boat-condition-ro
 const droneBay=globalThis.Elm.DroneBay.init({node:$('drone-bay-root')});
 const stationNav=globalThis.Elm.StationNav.init({node:$('station-nav-root'),flags:page.hasScene()});
 stationNav.ports.stationChosen.subscribe(view=>page.setView(view));
+const validateStationSettings=portRead<unknown,string|null>(
+ (id,snapshot)=>stationNav.ports.validateStation.send({id,snapshot}),
+ read=>stationNav.ports.stationValidated.subscribe(({id,problem})=>read(id,problem)));
 let stationRequestId=0;
 const stationRequests=new Map<number,{resolve():void;reject(error:unknown):void}>();
 function requestStation(intent:StationIntent){
@@ -267,5 +275,5 @@ galleryView.ports.galleryOpen.subscribe(id=>{
  requestAnimationFrame(()=>{$('photo-dialog').showModal();page.updateUI();page.sound.update();});
 });
 photoView.ports.photoClose.subscribe(()=>$('photo-dialog').close());
-return {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis};
+return {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis};
 }

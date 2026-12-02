@@ -4375,3 +4375,11 @@ Elm parses the briefing's seed for launch, copying, and renewal. The
 browser handles entropy, clipboard access, and native field validation.
 The parser matched 4,108 inputs from the previous compiled TypeScript,
 including blank input, Unicode whitespace, and the unsigned 32-bit limit.
+
+Elm validates saved station, chart, camera, and sonar settings before the
+browser replaces the live patrol. The browser still decodes individual
+sonar papers and applies the validated effects. The validator matched
+1,130 accepted and 1,470 rejected cases from the preceding build.
+A malformed camera previously replaced and autosaved the patrol before
+the error. The regression now checks that the active patrol, camera,
+and autosave stay intact.

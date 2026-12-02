@@ -11,8 +11,9 @@ import MobileBoatActions
 import OrbitTools
 import PeriscopeTools
 import PingButton
-import SimHarness.Codec exposing (andMap, call1, call2, wholeNumber)
+import SimHarness.Codec exposing (andMap, call1, call2, maybe, wholeNumber)
 import StationNav
+import StationSave
 import StatusLines
 import UiNavigation
 import UiText
@@ -372,6 +373,9 @@ function name =
 
         "stationNav.sequence" ->
             Just (call2 D.bool (D.list stationRequest) (E.list encodeStationChange) stationSequence)
+
+        "stationSave.problem" ->
+            Just (call1 D.value (maybe E.string) StationSave.problem)
 
         "uiText.clock" ->
             Just (call1 D.float E.string UiText.clock)

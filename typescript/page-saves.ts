@@ -44,7 +44,7 @@ export interface SavesPage<P extends SavesPatrol = SavesPatrol, R extends Restor
   library(): unknown[];
   // The station's settings now, and their check on a file's.
   station(): unknown;
-  validateStation(data: unknown): void;
+  validateStation(data: unknown): Promise<unknown>;
   // A slot's picture of the patrol, which may throw when the camera is unavailable.
   portrait(patrol: P): string;
   restore(raw: string): Promise<R | null>;

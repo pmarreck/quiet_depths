@@ -1,4 +1,3 @@
-import {orbitLimits} from './orbit-settings.ts';
 import {serializeSaved} from './serialize-saved.ts';
 // Versioned plain JSON. The patrol decoder is shared with the normal Continue path.
 import {missions} from './mission-catalog.ts';
@@ -15,7 +14,7 @@ type Json=unknown;
 type Patrol={status:string;mission:string;patrol:{seed:number};captain?:string};
 // The simulation's restore, which answers asynchronously.
 type Decoder=(raw:string)=>Promise<Patrol|null>;
-type SessionDecoder=(session:unknown)=>void;
+type SessionDecoder=(session:unknown)=>void|Promise<unknown>;
 export interface PortablePatrol {patrol:Patrol;station:unknown;image:string;label:string}
 export interface SlotFile extends PortablePatrol {id:number}
 export interface Setup {mission:string;conditions:{timeOfDay:string;weather:string;changing:boolean};seed:string;captain:string;defaultCaptain:string}
@@ -27,7 +26,7 @@ export async function readPatrol(value:unknown,restore:Decoder,checkStation:Sess
   if(!object(value)||!object(value.patrol)||!validImage(value.image)||typeof value.label!=='string'||value.label.length>500)return bad('patrol file');
   const patrol=await restore(JSON.stringify(value.patrol));
   if(!patrol||active&&patrol.status!=='patrol')return bad('patrol snapshot');
-  if(value.station!==null)checkStation(value.station);
+  if(value.station!==null)await checkStation(value.station);
   return {patrol,station:value.station,image:value.image as string,label:value.label};
 }
 const safeCount=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
@@ -85,32 +84,24 @@ export async function decodeFile(text:string,kind:'patrol'|'state',restore:Decod
   return {started:v.started,current,slots,setup:s as unknown as Setup,localStorage:v.localStorage} satisfies Backup;
 }
 
-const views=['scope','tower','gun','drone','chart','sonar','photos','orbit'];
-const within=(v:unknown,lo:number,hi:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
 export interface Station {
  view:string;previousView:string;zooms:Partial<Record<string,number>>;rate:number;paused:boolean;sound:boolean;selected:string|null;
  chart:{x:number;y:number;zoom:number;follow:boolean;reconArea:{x:number;y:number;size:number}|null};
  orbit:{yaw:number;pitch:number;distance:number}|null;
  instrument:'bearings'|'scribbler'|'painter';sonarRange:number;profiles:{scribbler:'survey'|'detail';painter:'survey'|'detail'};papers:unknown[];
 }
-export function checkStation(v:unknown,readPaper:(sheet:unknown)=>unknown):asserts v is Station {
-  if(!object(v)||typeof v.view!=='string'||!views.includes(v.view)||typeof v.previousView!=='string'||!views.slice(0,-1).includes(v.previousView)||
-    ![1,5,20].includes(Number(v.rate))||typeof v.rate!=='number'||typeof v.paused!=='boolean'||typeof v.sound!=='boolean'||
-    !(v.selected===null||typeof v.selected==='string')||!object(v.chart)||![v.chart.x,v.chart.y].every(Number.isFinite)||
-    !within(v.chart.zoom,.25,128)||typeof v.chart.follow!=='boolean'||!object(v.zooms)||
-    !Object.entries(v.zooms).every(([k,z])=>views.includes(k)&&within(z,1,k==='tower'?48:k==='scope'?4:k==='gun'?5:1))||
-    typeof v.instrument!=='string'||!['bearings','scribbler','painter'].includes(v.instrument)||![1500,3000,6000].includes(Number(v.sonarRange))||typeof v.sonarRange!=='number'||
-    !object(v.profiles)||typeof v.profiles.scribbler!=='string'||!['survey','detail'].includes(v.profiles.scribbler)||typeof v.profiles.painter!=='string'||!['survey','detail'].includes(v.profiles.painter)||
-    !Array.isArray(v.papers)||v.papers.length>4)return bad('station settings');
-  const orbit=v.orbit;
-  if(v.view==='orbit'&&!orbit||orbit!==null&&(!object(orbit)||!Number.isFinite(orbit.yaw)||!within(orbit.pitch,-orbitLimits.pitch,orbitLimits.pitch)||!within(orbit.distance,orbitLimits.followingMinimum,orbitLimits.maximum)))bad('orbit camera');
-  const area=v.chart.reconArea;
-  if(area!==null&&(!object(area)||![area.x,area.y,area.size].every(Number.isFinite)))bad('chart area');
+export async function checkStation(v:unknown,readPaper:(sheet:unknown)=>unknown,validate:(snapshot:unknown)=>Promise<string|null>|string|null):Promise<Station> {
+  const problem=await validate(v);
+  if(problem!==null)return bad(problem);
+  const station=v as Station;
   const keys=new Set();
-  for(const sheet of v.papers){
-    if(!object(sheet)||keys.has(String(sheet.mode)+'-'+String(sheet.profile)))bad('sonar sheets');
-    readPaper(sheet);keys.add(String(sheet.mode)+'-'+String(sheet.profile));
+  for(const sheet of station.papers){
+    if(!object(sheet))return bad('sonar sheets');
+    const key=String(sheet.mode)+'-'+String(sheet.profile);
+    if(keys.has(key))return bad('sonar sheets');
+    readPaper(sheet);keys.add(key);
   }
+  return station;
 }
 
 export function downloadJson(name:string,payload:unknown){

@@ -8,6 +8,8 @@ import Browser
 import Html exposing (Html, button, nav, span, text)
 import Html.Attributes exposing (attribute, class, classList)
 import Html.Events exposing (onClick)
+import Json.Decode as D
+import StationSave
 import UiNavigation as Navigation
 import UiStation exposing (Station(..))
 
@@ -31,6 +33,14 @@ type alias Change =
     { id : Int, view : String, previous : String, paused : Bool, effect : String, zoom : Maybe String }
 
 
+type alias ValidationRequest =
+    { id : Int, snapshot : D.Value }
+
+
+type alias Validation =
+    { id : Int, problem : Maybe String }
+
+
 type alias Model =
     { reading : Reading, navigation : Navigation.State }
 
@@ -47,10 +57,17 @@ port stationRequested : (Request -> msg) -> Sub msg
 port stationChanged : Change -> Cmd msg
 
 
+port validateStation : (ValidationRequest -> msg) -> Sub msg
+
+
+port stationValidated : Validation -> Cmd msg
+
+
 type Msg
     = Read Reading
     | Choose Station
     | Navigate Request
+    | Validate ValidationRequest
 
 
 type alias Tab =
@@ -164,6 +181,9 @@ update msg model =
         Choose station ->
             ( model, stationChosen (UiStation.key station) )
 
+        Validate request ->
+            ( model, stationValidated { id = request.id, problem = StationSave.problem request.snapshot } )
+
         Navigate request ->
             let
                 ( next, change ) =
@@ -244,5 +264,5 @@ main =
                 )
         , update = update
         , view = view
-        , subscriptions = \_ -> Sub.batch [ stationNavReading Read, stationRequested Navigate ]
+        , subscriptions = \_ -> Sub.batch [ stationNavReading Read, stationRequested Navigate, validateStation Validate ]
         }
