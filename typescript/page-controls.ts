@@ -19,6 +19,7 @@ import type {PointerChart} from './page-pointer.ts';
 import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_Setup,SeedEntry_Parsed,StationNav_Change} from './elm-ports.ts';
 import type {Instrument,Profile} from './sonar-transmitters.ts';
 import type {Orbit} from './scene.ts';
+import type {TransferValidationStage} from './patrol-transfer.ts';
 type Actions=ReturnType<typeof pageActions>;
 export interface ControlsPage extends Pick<Actions,'reconState'|'doPing'|'assignDamageControl'|'beginReconArea'|'periscopeOrders'|'sonarCommands'|'rovOrders'|'chartOrders'|'boatOrders'|'propulsionOrders'|'gunToolOrders'|'gunOrders'|'torpedoOrders'|'operationOrders'|'reconRequest'> {
  openBriefing():void;openOrder(axis:string):void;timeHandled:number;sendTime():void;readonly chart:PointerChart;readonly state:PagePatrol;readonly view:string;context():Parameters<typeof canIssue>[1];instrument:'bearings'|Instrument;
@@ -55,6 +56,12 @@ export function seedParser(ports:ReturnType<ElmRegistry['SeedEntry']['init']>['p
  return portRead<string,SeedEntry_Parsed>(
   (id,text)=>ports.parseSeed.send({id,text}),
   read=>ports.parsedSeed.subscribe(({id,parsed})=>read(id,parsed)));
+}
+export function transferValidator(ports:ReturnType<ElmRegistry['TransferPrompt']['init']>['ports']){
+ const check=portRead<{stage:TransferValidationStage;value:unknown},string|null>(
+  (id,input)=>ports.checkTransfer.send({id,...input}),
+  read=>ports.transferChecked.subscribe(({id,problem})=>read(id,problem)));
+ return (stage:TransferValidationStage,value:unknown)=>check({stage,value});
 }
 export function pageControls(page:ControlsPage){
 const telegraph=globalThis.Elm.EngineTelegraph.init({node:$('telegraph-root')});

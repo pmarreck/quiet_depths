@@ -6,7 +6,7 @@
 // settings (the view, the zooms, the sonar papers) stay the page's and come in as functions.
 import {missions} from './mission-catalog.ts';
 import {SLOT_COUNT, listSlots, writeSlot, readSlotEntry, allSlotEntries, unpackSlot, installBackup, importedSession} from './patrol-slots.ts';
-import {readStorage, saveDocument, stateDocument, decodeFile, downloadJson, type Backup, type PortablePatrol, type Setup} from './patrol-transfer.ts';
+import {readStorage, saveDocument, stateDocument, decodeFile, downloadJson, type Backup, type PortablePatrol, type Setup, type TransferValidator} from './patrol-transfer.ts';
 import {captainName, patrolCaptain, transferFilename} from './captain.ts';
 import type {PageWorld} from './page-world.ts';
 
@@ -45,6 +45,7 @@ export interface SavesPage<P extends SavesPatrol = SavesPatrol, R extends Restor
   // The station's settings now, and their check on a file's.
   station(): unknown;
   validateStation(data: unknown): Promise<unknown>;
+  validateTransfer: TransferValidator;
   // A slot's picture of the patrol, which may throw when the camera is unavailable.
   portrait(patrol: P): string;
   restore(raw: string): Promise<R | null>;
@@ -127,7 +128,7 @@ export function pageSaves<P extends SavesPatrol, R extends Restored>(page: Saves
   function describePatrol(p: {mission: string; captain?: string; patrol: {seed: number}}) { return 'Captain ' + patrolCaptain(p) + ' · ' + missionName(p.mission); }
   async function importSelection(file: File, command: TransferCommand, request: number) {
     const full = command.action === 'import-state';
-    const data = await decodeFile(await file.text(), full ? 'state' : 'patrol', page.restore, page.validateStation, page.validPhoto);
+    const data = await decodeFile(await file.text(), full ? 'state' : 'patrol', page.restore, page.validateStation, page.validPhoto, page.validateTransfer);
     if (request !== transferRequest || !page.briefingOpen()) return;
     if (!full && !command.revision && !isBackup(data)) {
       await writeSlot(command.id, '', data.patrol, data.image, data.label, data.station);

@@ -5,36 +5,14 @@ original snapshot after validation so its file format stays stable.
 -}
 
 import Json.Decode as D
+import Sim.SaveCodec exposing (checked, object, require)
 import UiNavigation exposing (View(..))
 import UiStation exposing (Station(..))
-
-
-require : D.Decoder b -> D.Decoder a -> D.Decoder a
-require field decoder =
-    D.map2 always decoder field
-
-
-checked : (a -> Bool) -> D.Decoder a -> D.Decoder a
-checked predicate decoder =
-    D.andThen
-        (\value ->
-            if predicate value then
-                D.succeed value
-
-            else
-                D.fail "Value outside the saved station contract"
-        )
-        decoder
 
 
 finite : D.Decoder Float
 finite =
     checked (\n -> not (isNaN n || isInfinite n)) D.float
-
-
-object : D.Decoder (List ( String, D.Value ))
-object =
-    D.keyValuePairs D.value
 
 
 within : Float -> Float -> D.Decoder Float

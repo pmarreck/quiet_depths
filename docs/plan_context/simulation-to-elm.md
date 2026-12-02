@@ -4383,3 +4383,9 @@ sonar papers and applies the validated effects. The validator matched
 A malformed camera previously replaced and autosaved the patrol before
 the error. The regression now checks that the active patrol, camera,
 and autosave stay intact.
+
+Elm validates transfer-file versions, patrol labels and images, backup
+setup, and slot numbers before the browser prepares a restore. The import
+preserves the accepted return values and validation order across 2,600
+documents. It also rejects two malformed backup settings that the prior
+build coerced from arrays into weather or time-of-day names.

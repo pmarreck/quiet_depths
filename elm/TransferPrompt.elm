@@ -10,10 +10,20 @@ import Browser
 import Html exposing (Html, button, div, p, span, text)
 import Html.Attributes exposing (attribute, class, hidden, id, style, type_)
 import Html.Events exposing (onClick)
+import Json.Decode as D
+import TransferSave
 
 
 type alias Reading =
     { notice : String, question : String, asking : Bool }
+
+
+type alias Check =
+    { id : Int, stage : String, value : D.Value }
+
+
+type alias CheckResult =
+    { id : Int, problem : Maybe String }
 
 
 port transferReading : (Reading -> msg) -> Sub msg
@@ -24,6 +34,12 @@ port transferReading : (Reading -> msg) -> Sub msg
 port transferOrder : String -> Cmd msg
 
 
+port checkTransfer : (Check -> msg) -> Sub msg
+
+
+port transferChecked : CheckResult -> Cmd msg
+
+
 type alias Model =
     Reading
 
@@ -31,6 +47,7 @@ type alias Model =
 type Msg
     = Read Reading
     | Give String
+    | Inspect Check
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -41,6 +58,9 @@ update msg model =
 
         Give kind ->
             ( model, transferOrder kind )
+
+        Inspect request ->
+            ( model, transferChecked { id = request.id, problem = TransferSave.problem request.stage request.value } )
 
 
 view : Model -> Html Msg
@@ -61,5 +81,5 @@ main =
         { init = \_ -> ( { notice = "", question = "", asking = False }, Cmd.none )
         , update = update
         , view = view
-        , subscriptions = \_ -> transferReading Read
+        , subscriptions = \_ -> Sub.batch [ transferReading Read, checkTransfer Inspect ]
         }

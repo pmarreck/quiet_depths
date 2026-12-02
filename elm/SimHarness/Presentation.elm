@@ -15,6 +15,7 @@ import SimHarness.Codec exposing (andMap, call1, call2, maybe, wholeNumber)
 import StationNav
 import StationSave
 import StatusLines
+import TransferSave
 import UiNavigation
 import UiText
 import ViewHeader
@@ -376,6 +377,9 @@ function name =
 
         "stationSave.problem" ->
             Just (call1 D.value (maybe E.string) StationSave.problem)
+
+        "transferSave.problem" ->
+            Just (call2 D.string D.value (maybe E.string) TransferSave.problem)
 
         "uiText.clock" ->
             Just (call1 D.float E.string UiText.clock)

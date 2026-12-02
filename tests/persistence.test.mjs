@@ -1,4 +1,4 @@
-import {createGame,restore} from './elm-sim.mjs';
+import {call,createGame,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as persistence from '../src/persistence.js';
@@ -102,7 +102,8 @@ test('plain JSON transfers preserve the seeded simulation and reject invalid bac
  const {validPhoto}=await import('../src/photos.js');
  const {step,save}=await import('./elm-sim.mjs');
  const s=createGame('survey',1729);s.captain='Rita Bilge';s.patrolId='a'.repeat(32);step(s,7.25);
- const entry={patrol:s,label:'Survey',image:'',station:null},decode=(file,type)=>decodeFile(JSON.stringify(file),type,async raw=>restore(raw),()=>assert.fail('unexpected station'),validPhoto);
+ const entry={patrol:s,label:'Survey',image:'',station:null},decode=(file,type)=>decodeFile(JSON.stringify(file),type,async raw=>restore(raw),
+  ()=>assert.fail('unexpected station'),validPhoto,(stage,value)=>call('transferSave.problem',stage,value));
  const imported=(await decode(saveDocument(entry),'patrol')).patrol;
  // Compared parsed: a restored patrol lists its fields in the Elm encoder's
  // order, a created one with the page's fields last, and JSON already keeps
@@ -111,6 +112,9 @@ test('plain JSON transfers preserve the seeded simulation and reject invalid bac
  const slot={...entry,id:2},setup={mission:'survey',seed:'0',captain:'Rita Bilge',defaultCaptain:'Nell Haddock',conditions:{weather:'rain',timeOfDay:'dusk',changing:true}};
  const file=stateDocument({current:entry,started:true,slots:[slot],setup,localStorage:{'quiet-depths-v1':{...s}}});
  assert.deepEqual((await decode(file,'state')).setup,setup);
+ for(const patch of [{timeOfDay:['dusk']},{weather:['rain']}]){
+  await assert.rejects(()=>decode({...file,setup:{...setup,conditions:{...setup.conditions,...patch}}},'state'),/Invalid mission setup/);
+ }
  for(const patch of [{version:2},{format:'Quiet Depths patrol'},{slots:[slot,slot]},{slots:[{...slot,id:7}]},{started:true,current:null},{localStorage:{unrelated:true}},{localStorage:{'quiet-depths-v1':{version:1}}},{slots:[{...slot,image:'https://example.invalid/image'}]}]){
   await assert.rejects(()=>decode({...file,...patch},'state'));
  }

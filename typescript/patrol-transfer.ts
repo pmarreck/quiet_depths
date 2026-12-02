@@ -1,6 +1,5 @@
 import {serializeSaved} from './serialize-saved.ts';
 // Versioned plain JSON. The patrol decoder is shared with the normal Continue path.
-import {missions} from './mission-catalog.ts';
 import {captainName,captainPreference,outcomePrefix,validOutcome} from './captain.ts';
 import {shortcutActions,allowedShortcut} from './shortcuts.ts';
 import {difficultyControls} from './difficulty.ts';
@@ -8,13 +7,13 @@ import {difficultyControls} from './difficulty.ts';
 export const slotCount=6;
 export const transferVersion=1;
 export const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
-const validImage=(v:unknown)=>v===''||typeof v==='string'&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
-const missionId=(v:unknown)=>missions.some(m=>m.id===v);
 type Json=unknown;
 type Patrol={status:string;mission:string;patrol:{seed:number};captain?:string};
 // The simulation's restore, which answers asynchronously.
 type Decoder=(raw:string)=>Promise<Patrol|null>;
 type SessionDecoder=(session:unknown)=>void|Promise<unknown>;
+export type TransferValidationStage='patrol'|'state'|'entry'|'setup'|'backup'|'slot';
+export type TransferValidator=(stage:TransferValidationStage,value:unknown)=>Promise<string|null>|string|null;
 export interface PortablePatrol {patrol:Patrol;station:unknown;image:string;label:string}
 export interface SlotFile extends PortablePatrol {id:number}
 export interface Setup {mission:string;conditions:{timeOfDay:string;weather:string;changing:boolean};seed:string;captain:string;defaultCaptain:string}
@@ -22,12 +21,17 @@ export interface Backup {localStorage:Record<string,Json>;slots:SlotFile[];curre
 export const saveDocument=(save:PortablePatrol)=>({format:'Quiet Depths patrol',version:transferVersion,...save});
 export const stateDocument=(state:Backup)=>({format:'Quiet Depths state',version:transferVersion,...state});
 const bad=(what:string):never=>{throw new Error('Invalid '+what+'. No changes made.');};
-export async function readPatrol(value:unknown,restore:Decoder,checkStation:SessionDecoder,active:boolean):Promise<PortablePatrol>{
-  if(!object(value)||!object(value.patrol)||!validImage(value.image)||typeof value.label!=='string'||value.label.length>500)return bad('patrol file');
-  const patrol=await restore(JSON.stringify(value.patrol));
+async function accept(validate:TransferValidator,stage:TransferValidationStage,value:unknown){
+  const problem=await validate(stage,value);
+  if(problem!==null)throw new Error(problem);
+}
+async function readPatrol(value:unknown,restore:Decoder,checkStation:SessionDecoder,active:boolean,validate:TransferValidator):Promise<PortablePatrol>{
+  await accept(validate,'entry',value);
+  const entry=value as PortablePatrol;
+  const patrol=await restore(JSON.stringify(entry.patrol));
   if(!patrol||active&&patrol.status!=='patrol')return bad('patrol snapshot');
-  if(value.station!==null)await checkStation(value.station);
-  return {patrol,station:value.station,image:value.image as string,label:value.label};
+  if(entry.station!==null)await checkStation(entry.station);
+  return {patrol,station:entry.station,image:entry.image,label:entry.label};
 }
 const safeCount=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const owned=(key:string)=>key.startsWith('quiet-depths-');
@@ -62,26 +66,24 @@ async function checkStorage(entries:Record<string,unknown>,restore:Decoder,photo
     if(k==='quiet-depths-radio-history-v1'&&(!Array.isArray(v)||v.length>2||!v.every(n=>Number.isInteger(n)&&n>=1&&n<=8)))bad('radio history');
   }
 }
-export async function decodeFile(text:string,kind:'patrol'|'state',restore:Decoder,checkStation:SessionDecoder,photo:(p:unknown)=>boolean){
+export async function decodeFile(text:string,kind:'patrol'|'state',restore:Decoder,checkStation:SessionDecoder,photo:(p:unknown)=>boolean,validate:TransferValidator){
   const v:unknown=JSON.parse(text);
-  if(!object(v)||v.format!=='Quiet Depths '+kind||v.version!==transferVersion)throw new Error('Choose a supported Quiet Depths '+kind+' JSON file (version 1).');
-  if(kind==='patrol')return readPatrol(v,restore,checkStation,true);
-  const s=v.setup;
-  if(!object(s)||!missionId(s.mission)||typeof s.seed!=='string'||typeof s.captain!=='string'||s.captain.length>100||
-    typeof s.defaultCaptain!=='string'||!s.defaultCaptain||captainName(s.defaultCaptain)!==s.defaultCaptain||
-    !object(s.conditions)||typeof s.conditions.changing!=='boolean'||
-    !['random','dawn','day','dusk','night'].includes(String(s.conditions.timeOfDay))||
-    !['random','clear','cloudy','rain','storm'].includes(String(s.conditions.weather)))return bad('mission setup');
-  if(typeof v.started!=='boolean'||!Array.isArray(v.slots)||v.slots.length>slotCount||!object(v.localStorage))return bad('app backup');
-  await checkStorage(v.localStorage,restore,photo);
+  await accept(validate,kind,v);
+  if(kind==='patrol')return readPatrol(v,restore,checkStation,true,validate);
+  const backup=v as Backup;
+  await accept(validate,'setup',backup.setup);
+  if(captainName(backup.setup.defaultCaptain)!==backup.setup.defaultCaptain)return bad('mission setup');
+  await accept(validate,'backup',backup);
+  await checkStorage(backup.localStorage,restore,photo);
   const ids=new Set<number>(),slots=[];
-  for(const row of v.slots){
-    if(!object(row)||typeof row.id!=='number'||!Number.isInteger(row.id)||row.id<1||row.id>slotCount||ids.has(row.id))return bad('save slot');
-    ids.add(row.id);slots.push({...await readPatrol(row,restore,checkStation,true),id:row.id});
+  for(const row of backup.slots){
+    await accept(validate,'slot',row);
+    if(ids.has(row.id))return bad('save slot');
+    ids.add(row.id);slots.push({...await readPatrol(row,restore,checkStation,true,validate),id:row.id});
   }
-  const current=v.current===null?null:await readPatrol(v.current,restore,checkStation,false);
-  if(v.started&&!current)return bad('live patrol');
-  return {started:v.started,current,slots,setup:s as unknown as Setup,localStorage:v.localStorage} satisfies Backup;
+  const current=backup.current===null?null:await readPatrol(backup.current,restore,checkStation,false,validate);
+  if(backup.started&&!current)return bad('live patrol');
+  return {started:backup.started,current,slots,setup:backup.setup,localStorage:backup.localStorage} satisfies Backup;
 }
 
 export interface Station {
