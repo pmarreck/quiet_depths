@@ -4,7 +4,7 @@ const {batteryWarning}=elmModules.watchWarnings;
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {patrolNotices} from './notice-reading-fixture.mjs';
-import {bottomCall,batteryCall} from '../src/watch-warnings.js';
+import {bottomCall,batteryCalls} from './watch-warning-messages.mjs';
 
 const ids=s=>patrolNotices(s,false,false,'drone').map(n=>n.id);
 const entries=(s,text)=>s.events.filter(e=>e.text===text).length;
@@ -27,14 +27,14 @@ test('the bottom watch measures space under the sub, follows station changes and
 test('battery warnings escalate once, survive restore and rearm on recharge, independently of bottom clearance',()=>{
  assert.equal(batteryWarning(20),0);assert.equal(batteryWarning(10),1);assert.equal(batteryWarning(10,2),2);assert.equal(batteryWarning(10.001,2),1);
  const s=patrol();s.battery=20.0005;
- step(s,.25);assert.equal(s.watchWarnings.battery,1);assert.equal(entries(s,batteryCall(1)),1);assert.ok(ids(s).includes('battery-reserve'));
- s.battery=10.0005;setClearance(s,16);step(s,.25);assert.equal(s.watchWarnings.battery,2);assert.equal(entries(s,batteryCall(2)),1);
+ step(s,.25);assert.equal(s.watchWarnings.battery,1);assert.equal(entries(s,batteryCalls[1]),1);assert.ok(ids(s).includes('battery-reserve'));
+ s.battery=10.0005;setClearance(s,16);step(s,.25);assert.equal(s.watchWarnings.battery,2);assert.equal(entries(s,batteryCalls[2]),1);
  const notes=patrolNotices(s,false,false,'chart');assert.ok(notes.find(n=>n.id==='battery-reserve').critical);assert.ok(notes.some(n=>n.id==='bottom-clearance'));
  s.battery=10;const r=restore(save(s));assert.equal(r.watchWarnings.battery,2);
- step(r,2);assert.equal(entries(r,batteryCall(2)),1);assert.equal(entries(r,batteryCall(1)),1);
- r.depth=r.targetDepth=0;r.engine='diesel';step(r,2);assert.equal(r.watchWarnings.battery,1);assert.equal(entries(r,batteryCall(1)),1);
+ step(r,2);assert.equal(entries(r,batteryCalls[2]),1);assert.equal(entries(r,batteryCalls[1]),1);
+ r.depth=r.targetDepth=0;r.engine='diesel';step(r,2);assert.equal(r.watchWarnings.battery,1);assert.equal(entries(r,batteryCalls[1]),1);
  r.battery=19.99;step(r,1);assert.equal(r.watchWarnings.battery,0);assert.ok(!ids(r).includes('battery-reserve'));
- r.engine='electric';r.battery=19.8;step(r,1);assert.equal(entries(r,batteryCall(1)),2);
+ r.engine='electric';r.battery=19.8;step(r,1);assert.equal(entries(r,batteryCalls[1]),2);
 });
 
 test('older saves show existing hazards immediately, while malformed watch state is rejected',()=>{

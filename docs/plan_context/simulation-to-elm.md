@@ -4315,3 +4315,8 @@ save restoration send pause inputs through the same ordered replies used
 for navigation. The browser applies the confirmed state to its loop,
 audio, inputs, CSS, and save effects. The port matched 4,096 pause
 transitions against the preceding TypeScript implementation.
+
+The watch warning and disciplinary-finding TypeScript wrappers are retired.
+Elm supplies both readings. Tests retain the recorded warning wording, the
+120 captured finding cases, and the report stamp isolation check through the
+report adapter used by the page.

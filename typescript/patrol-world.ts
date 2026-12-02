@@ -22,7 +22,6 @@ import type {photoArchive} from './photos.ts';
 import type {scopeWashed} from './environment.ts';
 import type {WreckListener} from './patrol-report-types.ts';
 import type {Transmitters} from './sonar-transmitters.ts';
-import type {WatchWarnings} from './watch-warnings.ts';
 import type {Battle} from './fleet-action.ts';
 
 interface SearchArea {x: number; y: number; radius: number; targets: string[]; recognized: string[]; located: boolean; activeSeconds: number; protectedTime: number}
@@ -38,7 +37,8 @@ type Strike = {id: number; time: number; x: number; y: number; height: number; s
 interface SimFields {
   version: number; phase: string; pingAge: number; pingCooldown: number; photoCooldown: number; decoys: number; alert: number;
   scopeAngle: number; scopeSteerBearing: number | null; towerAngle: number; towerPitch: number; lightning: Strike[]; nextLightningAt: number; nextId: number;
-  imagers: Transmitters; soundBearings: {x: number; y: number; bearing: number; time: number; kind: string}[]; watchWarnings?: WatchWarnings;
+  imagers: Transmitters; soundBearings: {x: number; y: number; bearing: number; time: number; kind: string}[];
+  watchWarnings?: {bottom: boolean; battery: 0 | 1 | 2};
   imagingTime?: number; shock: number; reconArchivedSequence: number; photoSequence: number; battle?: Battle;
   newYearWatch?: number; captain?: string; patrolId?: string; route: ({x: number; y: number; radius?: number}) | null;
   electricalFault?: number; blackoutFix?: {x: number; y: number; time: number};

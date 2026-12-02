@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import * as watch from '../src/watch-warnings.js';
+import {batteryCalls, bottomCall} from './watch-warning-messages.mjs';
 import {SUB_DESIGN} from '../src/hull-design.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
@@ -8,8 +8,8 @@ import {elm, sameResults, seeded} from './sim-harness.mjs';
 // boundary values and on seeded inputs between them.
 
 test('watch call text matches the canonical warning messages', async () => {
-  sameResults(await elm('watchWarnings.batteryCall', [[1], [2], [0]]), [watch.batteryCall(1), watch.batteryCall(2), null], 'a charged battery calls nothing');
-  sameResults(await elm('watchWarnings.bottomCall'), [watch.bottomCall]);
+  sameResults(await elm('watchWarnings.batteryCall', [[1], [2], [0]]), [batteryCalls[1], batteryCalls[2], batteryCalls[0]], 'a charged battery calls nothing');
+  sameResults(await elm('watchWarnings.bottomCall'), [bottomCall]);
 });
 
 test('the Elm hull design carries the TypeScript dimensions', async () => {

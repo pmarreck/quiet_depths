@@ -128,7 +128,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     for (const [, prefix] of readFileSync(new URL(file, harness), 'utf8').matchAll(/\n {8}"([a-zA-Z]+)\.\w+" ->/g)) prefixes.add(prefix);
   // Harness prefixes with no TypeScript module of their own, and those whose modules are named differently.
   const noModule = new Set(['text', 'ship', 'contact', 'sound', 'boat', 'world']), renamed = {math: ['sim-math', 'Math'], sim: ['sim', 'Patrol']};
-  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief']);
+  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings']);
   const retiredPage = new Map([
     ['orbitTools', ['OrbitTools', 'orbit-tools']],
     ['viewHeader', ['ViewHeader', 'view-readings']],
@@ -165,7 +165,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
       continue;
     }
     const first = readFileSync(source, 'utf8').split('\n')[0];
-    if (!['equipment', 'messWatch', 'suspicion', 'torpedoWatch', 'earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp', 'patrolCalendar', 'watchWarnings', 'patrolReports', 'powerPlant', 'trackEstimates'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
+    if (!['equipment', 'messWatch', 'suspicion', 'torpedoWatch', 'earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp', 'patrolCalendar', 'powerPlant', 'trackEstimates'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
     if (prefix === 'suspicion' || prefix === 'torpedoWatch') {
       assert.equal(first, prefix === 'suspicion' ? '// Suspicion wording is computed in Elm and arrives with every worker world.' : '// Torpedo threat readings are computed in Elm and arrive with every worker world.');
       continue;
@@ -207,12 +207,8 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
       assert.ok(readFileSync(new URL('../typescript/throttle.ts', import.meta.url), 'utf8').startsWith('// Mirrored geometry in elm/Sim/PowerPlant.elm:'));
       continue;
     }
-    if (prefix === 'patrolReports') {
-      assert.equal(first, '// Disciplinary findings are computed in Elm and arrive with every worker world.');
-      continue;
-    }
-    if (prefix === 'patrolCalendar' || prefix === 'watchWarnings') {
-      assert.equal(first, prefix === 'patrolCalendar' ? '// The canonical clock period is shared with the page; date and moon rules live in Elm.' : '// Watch warning rules live in Elm; the page supplies call text and the saved shape.');
+    if (prefix === 'patrolCalendar') {
+      assert.equal(first, '// The canonical clock period is shared with the page; date and moon rules live in Elm.');
       continue;
     }
     if (prefix === 'vehicleStatus') {
