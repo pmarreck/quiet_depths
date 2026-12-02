@@ -2,8 +2,8 @@ import {orbitLimits} from './orbit-settings.ts';
 import {electricalStatus,readingsOf} from './worker-readings.ts';
 import {clamp, rad} from './mechanics.ts';
 import type {World} from './patrol-world.ts';
-import {changeNosePitch} from './rov-flight.ts';
-export {droneCameraPitch} from './rov-flight.ts';
+import {changeNosePitch} from './rov-flight.js';
+export {droneCameraPitch} from './rov-flight.js';
 
 type Context = {paused?: boolean; modal?: boolean; view?: string; invertRovPitch?: boolean};
 type Chart = {zoom: number; follow: boolean; x: number; y: number};

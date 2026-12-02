@@ -8,7 +8,7 @@ import {schoolFishShape} from './school-fish.ts';
 import {bottom,rad,clamp,capsuleContact} from './mechanics.ts';
 import {hash01,surfaceHeight} from './environment.ts';
 import {floorSurface} from './seafloor.ts';
-import {founderingPose} from './foundering.ts';
+import {founderingPose} from './foundering.js';
 import type {Environment} from './environment.ts';
 import type {World} from './patrol-world.ts';
 

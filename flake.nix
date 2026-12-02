@@ -143,6 +143,7 @@
           elm make elm/MissionPicker.elm elm/SonarTabs.elm elm/EngineTelegraph.elm elm/HelmCompass.elm elm/HelmPropulsion.elm elm/HelmAxis.elm elm/Soundings.elm elm/BoatCondition.elm elm/DroneBay.elm elm/StationNav.elm elm/StationStrip.elm elm/HelmCaption.elm elm/CaptainsLog.elm elm/MissionBlock.elm elm/OperationCard.elm elm/FooterStatus.elm elm/ResourcePanel.elm elm/TorpedoControl.elm elm/GunControl.elm elm/ContactsPanel.elm elm/ViewHeader.elm elm/ViewHints.elm elm/TimeControls.elm elm/RedBeacon.elm elm/StatusTicker.elm elm/PressureWarning.elm elm/Toast.elm elm/LossLayer.elm elm/MobileVitals.elm elm/MobileHelm.elm elm/MobileFooter.elm elm/MobileBoatActions.elm elm/PatrolReport.elm elm/WatchStrip.elm elm/PeriscopeTools.elm elm/SonarTools.elm elm/RovTools.elm elm/GunTools.elm elm/ChartTools.elm elm/OrderSheet.elm elm/SettingsPanel.elm elm/SoundToggle.elm elm/SeedEntry.elm elm/CaptainEntry.elm elm/CurrentPatrol.elm elm/TransferPrompt.elm elm/OrbitTools.elm elm/ReconPanel.elm elm/PhotoGallery.elm elm/PhotoDialog.elm elm/StatusLines.elm elm/PingButton.elm elm/EndMission.elm elm/DeviceProfile.elm --optimize --output=mission-picker.js
           node scripts/check-elm-port-surface.mjs mission-picker.js
           node scripts/build-sim-worker.mjs sim-worker.js
+          node scripts/build-render-math.mjs src/render-math-elm.js "$TMPDIR/render-math.stock.js"
           runHook postBuild
         '';
         doCheck = true;

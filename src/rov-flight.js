@@ -1,1 +1,1 @@
-export * from '../typescript/rov-flight.ts';
+export * from '../typescript/rov-flight.js';

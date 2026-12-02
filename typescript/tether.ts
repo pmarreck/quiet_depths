@@ -1,5 +1,5 @@
 import {boatPoint} from './surface-motion.ts';
-import {droneTetherAttachment} from './rov-flight.ts';
+import {droneTetherAttachment} from './rov-flight.js';
 import {tetherOffset} from './page-catalog.js';
 import {boatSurfacePose, environmentAt, type EnvironmentConfig} from './environment.ts';
 

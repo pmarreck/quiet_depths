@@ -1,5 +1,5 @@
 import type * as Three from './vendor/three.module.js';
-import {cableGland} from './rov-flight.ts';
+import {cableGland} from './rov-flight.js';
 
 type Triple = [number,number,number];
 

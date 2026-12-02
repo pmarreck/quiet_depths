@@ -13,19 +13,7 @@ import Sim.Foundering as Foundering
 import Sim.SaveParts exposing (encodeTrack, track)
 import Sim.TorpedoWatch as TorpedoWatch
 import Sim.Vessel as Vessel
-import SimHarness.Codec exposing (andMap, arg, call1, call2, call3, flag, point, position3, safeInt, surfaceShip, vesselKind, wholeNumber)
-
-
-vessel : D.Decoder (Foundering.Vessel {})
-vessel =
-    D.succeed (\vesselType hull sinkDepth sunkAt settled collapsed observed -> { kind = vesselType, hull = hull, sinkDepth = sinkDepth, sunkAt = sunkAt, settled = settled, collapsed = collapsed, wreckObserved = observed })
-        |> andMap (D.field "kind" vesselKind)
-        |> andMap (D.field "hull" D.float)
-        |> andMap (D.maybe (D.field "sinkDepth" D.float))
-        |> andMap (D.maybe (D.field "sunkAt" D.float))
-        |> andMap (flag "settled")
-        |> andMap (flag "collapsed")
-        |> andMap (D.maybe (D.at [ "wreckMark", "observed" ] D.bool) |> D.map (Maybe.withDefault False))
+import SimHarness.Codec exposing (andMap, arg, call1, call2, call3, point, position3, safeInt, surfaceShip, vesselKind, wholeNumber)
 
 
 carrier : D.Decoder (Carrier.Carrier {})
@@ -184,7 +172,7 @@ function name =
             Just (call1 D.float E.float Foundering.descentSpeed)
 
         "foundering.wreckVisible" ->
-            Just (call2 vessel D.float E.bool Foundering.wreckVisible)
+            Just (call2 Foundering.vesselDecoder D.float E.bool Foundering.wreckVisible)
 
         "carrier.constants" ->
             Just

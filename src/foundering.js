@@ -1,1 +1,1 @@
-export * from '../typescript/foundering.ts';
+export * from '../typescript/foundering.js';

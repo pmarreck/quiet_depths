@@ -1,0 +1,145 @@
+port module RenderMath exposing (main)
+
+{-| Pure geometry requested while drawing a frame. The build exposes the same
+calculation to the scene within its current frame, including replay and photo
+captures.
+-}
+
+import Json.Decode as D
+import Json.Encode as E
+import Sim.Foundering as Foundering
+import Sim.RovFlight as Rov
+import Sim.SurfaceMotion as Motion
+import Sim.Vessel as Vessel exposing (Kind(..))
+
+
+port renderInput : (D.Value -> msg) -> Sub msg
+
+
+port renderOutput : E.Value -> Cmd msg
+
+
+calculate : D.Value -> E.Value
+calculate input =
+    case D.decodeValue operation input of
+        Ok answer ->
+            E.object [ ( "answer", answer ) ]
+
+        Err problem ->
+            E.object [ ( "problem", E.string (D.errorToString problem) ) ]
+
+
+operation : D.Decoder E.Value
+operation =
+    D.field "operation" D.string
+        |> D.andThen
+            (\name ->
+                case name of
+                    "foundering" ->
+                        D.map2
+                            (\kind drop ->
+                                let
+                                    pose : { roll : Float, pitch : Float, wave : Float }
+                                    pose =
+                                        Foundering.founderingPose kind drop
+                                in
+                                E.object [ ( "roll", E.float pose.roll ), ( "pitch", E.float pose.pitch ), ( "wave", E.float pose.wave ) ]
+                            )
+                            (D.field "kind" surfaceKind)
+                            (D.field "drop" D.float)
+
+                    "submergedDepth" ->
+                        D.map (E.float << Foundering.submergedDepth) (D.field "kind" surfaceKind)
+
+                    "surfaceKind" ->
+                        D.map (\kind -> E.bool (kind /= Nothing)) (D.maybe (D.field "kind" surfaceKind))
+
+                    "wreck" ->
+                        D.map2 (\vessel time -> E.bool (Foundering.wreckVisible vessel time))
+                            (D.field "vessel" Foundering.vesselDecoder)
+                            (D.field "time" D.float)
+
+                    "rovModel" ->
+                        D.succeed
+                            (E.object
+                                [ ( "maxNosePitch", E.float Rov.maxNosePitch )
+                                , ( "cableGland", E.object [ ( "side", E.float Rov.cableGland.side ), ( "forward", E.float Rov.cableGland.forward ), ( "down", E.float Rov.cableGland.down ) ] )
+                                ]
+                            )
+
+                    "rovPitch" ->
+                        D.map2 (\speed pitch -> E.float (Rov.droneCameraPitch speed pitch)) verticalSpeed nosePitch
+
+                    "rovAttachment" ->
+                        D.field "drone" dronePose
+                            |> D.map (Rov.droneTetherAttachment >> encodePoint)
+
+                    "rovOrderPitch" ->
+                        D.map3
+                            (\drone degrees inverted ->
+                                let
+                                    changed : { nosePitch : Maybe Float, verticalSpeed : Float, depth : Float, targetDepth : Float }
+                                    changed =
+                                        Rov.changeNosePitch degrees inverted drone
+                                in
+                                E.object
+                                    [ ( "nosePitch", Maybe.map E.float changed.nosePitch |> Maybe.withDefault E.null )
+                                    , ( "targetDepth", E.float changed.targetDepth )
+                                    ]
+                            )
+                            (D.field "drone" (D.map4 (\nose speed depth target -> { nosePitch = nose, verticalSpeed = speed, depth = depth, targetDepth = target }) nosePitch verticalSpeed (D.field "depth" D.float) (D.field "targetDepth" D.float)))
+                            (D.field "degrees" D.float)
+                            (D.field "inverted" D.bool)
+
+                    _ ->
+                        D.fail ("Unknown render operation " ++ name)
+            )
+
+
+nosePitch : D.Decoder (Maybe Float)
+nosePitch =
+    D.maybe (D.field "nosePitch" D.float)
+
+
+verticalSpeed : D.Decoder Float
+verticalSpeed =
+    D.field "verticalSpeed" D.float
+
+
+dronePose : D.Decoder { x : Float, y : Float, depth : Float, heading : Float, verticalSpeed : Float, nosePitch : Maybe Float }
+dronePose =
+    D.map6 (\x y depth heading speed nose -> { x = x, y = y, depth = depth, heading = heading, verticalSpeed = speed, nosePitch = nose })
+        (D.field "x" D.float)
+        (D.field "y" D.float)
+        (D.field "depth" D.float)
+        (D.field "heading" D.float)
+        verticalSpeed
+        nosePitch
+
+
+encodePoint : Motion.Point -> E.Value
+encodePoint point =
+    E.object [ ( "x", E.float point.x ), ( "y", E.float point.y ), ( "depth", E.float point.depth ) ]
+
+
+surfaceKind : D.Decoder Vessel.SurfaceShip
+surfaceKind =
+    Vessel.kindDecoder
+        |> D.andThen
+            (\kind ->
+                case kind of
+                    Surface ship ->
+                        D.succeed ship
+
+                    Submarine ->
+                        D.fail "Expected a surface ship"
+            )
+
+
+main : Program () () D.Value
+main =
+    Platform.worker
+        { init = \_ -> ( (), Cmd.none )
+        , update = \input () -> ( (), renderOutput (calculate input) )
+        , subscriptions = \_ -> renderInput identity
+        }

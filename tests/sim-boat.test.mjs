@@ -1,7 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {dieselModes,surfaceKnots,electricKnots} from '../src/page-catalog.js';
 import {isDieselMode} from '../src/page-actions.js';
+import {exactJson} from '../src/play-recording.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
 test('the page plant constants and diesel-mode guard match the canonical definitions', async () => {
@@ -61,21 +63,29 @@ function same(actual, expected) {
   assert.equal(differ.length, 0, `${differ.length} hash results differ, first at ${differ[0]}: ${actual[differ[0]]} vs ${expected[differ[0]]}`);
 }
 
-test('the Elm ROV nose, camera pitch and tether point match the TypeScript', async () => {
+test('the Elm ROV nose, camera pitch and tether point preserve the recorded TypeScript answers', async () => {
   const rov = await import('../src/rov-flight.js'), random = seeded(64);
+  const recorded = (answers, count, hash) => {
+    assert.equal(answers.length, count);
+    assert.equal(createHash('sha256').update(exactJson(answers)).digest('hex'), hash);
+    return answers;
+  };
   assert.deepEqual((await elm('rovFlight.constants'))[0], {maxNosePitch: rov.maxNosePitch, cableGland: {...rov.cableGland}});
   const pitches = [];
   for (const vs of [-3, -1, -.5, -0, 0, .5, 1, 3]) for (const nose of [null, 0, -60, 60, 15]) pitches.push([vs, nose]);
   for (let i = 0; i < 300; i++) pitches.push([(random() - .5) * 4, random() < .5 ? null : (random() - .5) * 120]);
-  sameResults(await elm('rovFlight.droneCameraPitch', pitches), pitches.map(([vs, nose]) => rov.droneCameraPitch(vs, nose)));
+  const pitchAnswers = pitches.map(([vs, nose]) => rov.droneCameraPitch(vs, nose));
+  sameResults(await elm('rovFlight.droneCameraPitch', pitches), recorded(pitchAnswers, 340, '08d967f1964e1a6736b58075239d860be34f6ace10b3ffc9ff10c22a254e9f87'));
   const poses = Array.from({length: 1000}, () => [{x: (random() - .5) * 2000, y: (random() - .5) * 2000, depth: random() * 300, heading: random() * 360,
     verticalSpeed: (random() - .5) * 4, nosePitch: random() < .4 ? null : (random() - .5) * 120}]);
-  sameResults(await elm('rovFlight.droneTetherAttachment', poses), poses.map(([d]) => rov.droneTetherAttachment(d)));
+  const attachments = poses.map(([d]) => rov.droneTetherAttachment(d));
+  sameResults(await elm('rovFlight.droneTetherAttachment', poses), recorded(attachments, 1000, '4f0c25c375c1307e4563af817cf64427863f9dff108926849f75eb9c2976880a'));
   const changes = [];
   for (const nose of [null, 55, -55, 0]) for (const degrees of [-10, 0, 4, 10]) for (const inverted of [false, true])
     changes.push([{nosePitch: nose, verticalSpeed: .7, targetDepth: 40, depth: 33}, degrees, inverted]);
   for (let i = 0; i < 300; i++) changes.push([{nosePitch: random() < .3 ? null : (random() - .5) * 120, verticalSpeed: (random() - .5) * 3, targetDepth: random() * 100, depth: random() * 100}, (random() - .5) * 40, random() < .5]);
-  sameResults(await elm('rovFlight.changeNosePitch', changes), changes.map(([d, degrees, inverted]) => {const c = {...d}; rov.changeNosePitch(c, degrees, inverted); return c;}));
+  const orders = changes.map(([d, degrees, inverted]) => {const c = {...d}; rov.changeNosePitch(c, degrees, inverted); return c;});
+  sameResults(await elm('rovFlight.changeNosePitch', changes), recorded(orders, 332, 'd4a40552a5edd1b327bee97bf6f7824fb7e5da8d43694e56702b216fa507912a'));
 });
 
 test('the Elm wake matches crossing geometry and keeps a growing, aging trail', async () => {

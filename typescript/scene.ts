@@ -4,7 +4,7 @@ import {lampLit,lampRange,stationLamp} from './worker-readings.ts';
 import {surfaceShip,isShipClass} from './surface-ship.ts';
 import {makeCarrier} from './carrier-model.ts';
 import {damageWreck} from './wrecks.ts';
-import {founderingPose,isSurfaceShip,wreckVisible} from './foundering.ts';
+import {founderingPose,wreckVisible} from './foundering.js';
 import * as T from './vendor/three.module.js';
 import {bottom,rad} from './mechanics.ts';
 import {feedActive,cameraEuler,droneCameraPitch,orbitVerticalFov} from './controls.ts';
@@ -397,7 +397,6 @@ export class OceanScene{
     mesh.rotation.z=sunk?Math.min(1.38,.18+drop*.018):swellRoll+Math.min(.35,(ship.flood||0)*.012);
     mesh.rotation.x=sunk?.06:swellPitch;
    }else{
-    if(!isSurfaceShip(ship.kind))throw unknownVessel(ship.kind);
     const {roll,pitch,wave}=founderingPose(ship.kind,drop);
     mesh.position.set(ship.x,wave*surfaceHeight(ship.x,ship.y,time,e)*.65-drop,-ship.y);
     mesh.rotation.z=roll+wave*swellRoll;mesh.rotation.x=pitch+wave*swellPitch;

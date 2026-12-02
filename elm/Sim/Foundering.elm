@@ -1,11 +1,13 @@
-module Sim.Foundering exposing (Vessel, descentSpeed, founderingPose, submergedDepth, surfaceCollapseAge, wreckVisible)
+module Sim.Foundering exposing (Vessel, descentSpeed, founderingPose, submergedDepth, surfaceCollapseAge, vesselDecoder, wreckVisible)
 
 {-| How a sinking surface ship lists, trims and settles as it passes beneath
 the surface, and when its wreck can be seen. The bow is local -Z.
 -}
 
+import Json.Decode as D
 import Sim.Math as M
-import Sim.Vessel exposing (Kind(..), SurfaceShip(..))
+import Sim.SaveCodec exposing (andMap)
+import Sim.Vessel as Vessel exposing (Kind(..), SurfaceShip(..))
 
 
 type alias Profile =
@@ -93,6 +95,23 @@ type alias Vessel a =
         , collapsed : Bool
         , wreckObserved : Bool
     }
+
+
+vesselDecoder : D.Decoder (Vessel {})
+vesselDecoder =
+    let
+        flag : String -> D.Decoder Bool
+        flag key =
+            D.maybe (D.field key D.bool) |> D.map (Maybe.withDefault False)
+    in
+    D.succeed (\kind hull sinkDepth sunkAt settled collapsed wreckObserved -> { kind = kind, hull = hull, sinkDepth = sinkDepth, sunkAt = sunkAt, settled = settled, collapsed = collapsed, wreckObserved = wreckObserved })
+        |> andMap (D.field "kind" Vessel.kindDecoder)
+        |> andMap (D.field "hull" D.float)
+        |> andMap (D.maybe (D.field "sinkDepth" D.float))
+        |> andMap (D.maybe (D.field "sunkAt" D.float))
+        |> andMap (flag "settled")
+        |> andMap (flag "collapsed")
+        |> andMap (D.maybe (D.at [ "wreckMark", "observed" ] D.bool) |> D.map (Maybe.withDefault False))
 
 
 {-| A wreck shows once it has settled. Charted casualties and older saves

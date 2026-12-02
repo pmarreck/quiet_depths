@@ -10,17 +10,23 @@ import {elm, sameResults, seeded} from './sim-harness.mjs';
 const contactAnswers=JSON.parse(gunzipSync(readFileSync(new URL('./contact-display-readings.json.gz',import.meta.url))));
 const surface = ['merchant', 'escort', 'fishing', 'carrier'];
 
-test('Elm sinking poses, depths and descent match the TypeScript for every surface ship', async () => {
+test('the renderer preserves the recorded sinking poses and submerged depths for every surface ship', async () => {
   const random = seeded(41), poses = [];
   for (const kind of surface) {
     for (const drop of [-1, 0, 0.76, 2, 5, 16, 30, 39.86, 42.86, 60, 120, 400]) poses.push([kind, drop]);
     for (let i = 0; i < 300; i++) poses.push([kind, random() * 140]);
   }
-  sameResults(await elm('foundering.founderingPose', poses), poses.map(([k, d]) => foundering.founderingPose(k, d)));
-  sameResults(await elm('foundering.submergedDepth', surface.map(k => [k])), surface.map(foundering.submergedDepth));
+  const drawn = poses.map(([k, d]) => foundering.founderingPose(k, d));
+  const depths = surface.map(foundering.submergedDepth);
+  assert.equal(drawn.length, 1248);
+  assert.equal(depths.length, 4);
+  assert.equal(createHash('sha256').update(exactJson(drawn)).digest('hex'), 'a009632153ce41a16c44e5c90fb27fc767d87eb6eee0084bbd62335c9e03bd5a');
+  assert.equal(createHash('sha256').update(exactJson(depths)).digest('hex'), '25eefed0772f54751446e2303e187edd43dd178d65bad8854f4a9172501baf60');
+  sameResults(await elm('foundering.founderingPose', poses), drawn);
+  sameResults(await elm('foundering.submergedDepth', surface.map(k => [k])), depths);
 });
 
-test('Elm wreck visibility matches the TypeScript for charted, settled, collapsed and sinking vessels', async () => {
+test('the renderer preserves recorded visibility for charted, settled, collapsed and sinking wrecks', async () => {
   const random = seeded(42), cases = [];
   for (const kind of [...surface, 'sub']) for (const hull of [0, 10]) for (const settled of [undefined, false, true]) for (const collapsed of [undefined, true])
     for (const sunkAt of [undefined, 0, 30, NaN]) for (const observed of [undefined, true]) for (const sinkDepth of [undefined, 10, 60, NaN]) for (const now of [40, 110, 200]) {
@@ -33,7 +39,10 @@ test('Elm wreck visibility matches the TypeScript for charted, settled, collapse
       cases.push([v, now]);
     }
   for (let i = 0; i < 300; i++) cases.push([{kind: [...surface, 'sub'][i % 5], hull: 0, settled: random() < .5, sunkAt: random() * 100, sinkDepth: random() * 80}, random() * 300]);
-  sameResults(await elm('foundering.wreckVisible', cases), cases.map(([v, now]) => foundering.wreckVisible(v, now)));
+  const visible = cases.map(([v, now]) => foundering.wreckVisible(v, now));
+  assert.equal(visible.length, 6060);
+  assert.equal(createHash('sha256').update(exactJson(visible)).digest('hex'), '3a22e71d23cd05a15e21e320f22db1f3023cd4b955bd0f16584a445468feae83');
+  sameResults(await elm('foundering.wreckVisible', cases), visible);
 });
 
 test('the carrier model dimensions match the canonical simulation dimensions', async () => {
