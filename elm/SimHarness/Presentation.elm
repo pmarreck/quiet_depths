@@ -7,10 +7,12 @@ import ChartTools
 import GunTools
 import Json.Decode as D
 import Json.Encode as E
+import LossLayer
 import MobileBoatActions
 import OrbitTools
 import PeriscopeTools
 import PingButton
+import ServiceRecords
 import SimHarness.Codec exposing (andMap, call1, call2, call3, maybe, position3, wholeNumber)
 import StationNav
 import StationSave
@@ -186,9 +188,9 @@ resourcesReading =
     D.map6 StatusLines.ResourcesReading (D.field "fuel" D.float) (D.field "fuelTank" D.float) (D.field "battery" D.float) (D.field "batteryBank" D.float) (D.field "oxygen" D.float) (D.field "ahead" D.float)
 
 
-serviceReading : D.Decoder StatusLines.ServiceReading
+serviceReading : D.Decoder ServiceRecords.Totals
 serviceReading =
-    D.map3 StatusLines.ServiceReading (D.field "ships" wholeNumber) (D.field "submarines" wholeNumber) (D.field "doubleHunts" wholeNumber)
+    D.map3 ServiceRecords.Totals (D.field "ships" wholeNumber) (D.field "submarines" wholeNumber) (D.field "doubleHunts" wholeNumber)
 
 
 messageReading : D.Decoder StatusLines.MessageReading
@@ -405,8 +407,38 @@ function name =
         "statusLines.serviceText" ->
             Just (call1 serviceReading E.string StatusLines.serviceText)
 
+        "serviceRecords.totals" ->
+            Just
+                (call1 (D.list D.string)
+                    (\totals ->
+                        E.object
+                            [ ( "ships", E.int totals.ships )
+                            , ( "submarines", E.int totals.submarines )
+                            , ( "doubleHunts", E.int totals.doubleHunts )
+                            ]
+                    )
+                    ServiceRecords.totals
+                )
+
         "statusLines.stationMessage" ->
             Just (call1 messageReading encodeMessage StatusLines.stationMessage)
+
+        "lossLayer.visible" ->
+            Just (call1 D.string E.bool LossLayer.visible)
+
+        "lossLayer.bubble" ->
+            Just
+                (call1 D.int
+                    (\bubble ->
+                        E.object
+                            [ ( "x", E.float bubble.x )
+                            , ( "size", E.int bubble.size )
+                            , ( "duration", E.float bubble.duration )
+                            , ( "delay", E.float bubble.delay )
+                            ]
+                    )
+                    LossLayer.bubble
+                )
 
         "pingButton.describe" ->
             Just (call1 pingReading (\r -> E.object [ ( "face", E.string r.face ), ( "key", E.string r.key ), ( "enabled", E.bool r.enabled ) ]) PingButton.describe)

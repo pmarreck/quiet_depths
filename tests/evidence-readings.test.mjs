@@ -59,7 +59,8 @@ test('a recon request is checked as the command it was, and the gallery is sent 
   assert.ok(app.includes("if(kind==='request'&&page.view!=='orbit'&&canIssue(page.state,page.context())&&page.reconRequest.enabled())page.reconRequest.run();"));
   assert.ok(app.includes("page.reconView.ports.reconReading.send({satellite:!!s.difficulty.satellite,placing:page.reconPlacement,areaChosen:!!page.chart.reconArea,\n  requestEnabled:canIssue(s,page.context())&&page.reconRequest.enabled(),status:reconStatus(s)});"));
   assert.ok(app.includes("key=archive.map(p=>p.id).join(',')+'|'+(page.view==='photos');if(key!==page.galleryKey){page.galleryKey=key;page.galleryView.ports.galleryReading.send({shown:page.view==='photos',photos:archive.map(photoInput)});}"));
-  assert.equal([...app.matchAll(/galleryKey='';/g)].length, 3, 'a new patrol and each new photograph refresh the gallery');
+  const galleryResets = app.matchAll(/(?:^|[;\n])\s*(?:page\.)?galleryKey='';/g);
+  assert.equal([...galleryResets].length, 3, 'a new patrol and each new photograph refresh the gallery');
   assert.doesNotMatch(app, /\bphotoKey\s*=/, 'the old key is gone everywhere');
   assert.ok(app.includes("requestAnimationFrame(()=>{$('photo-dialog').showModal();page.updateUI();page.sound.update();});"));
 });

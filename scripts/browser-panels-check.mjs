@@ -36,34 +36,11 @@ await page.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900,
 
 // The deck gun and noisemaker, surfaced in the convoy defense.
 await beginPatrol(page, url, 'wolf-in-the-henhouse');
-const saveStatus = () => page.evaluate("document.getElementById('save-status').textContent");
-const chooseWithStorageFailure = key => page.evaluate(`(() => {
-  const original = Storage.prototype.setItem;
-  Storage.prototype.setItem = function (name, value) {
-    if (name === ${JSON.stringify(key)}) throw new DOMException('Simulated quota error', 'QuotaExceededError');
-    original.call(this, name, value);
-  };
-  try { document.getElementById('choose-mission').click(); }
-  finally { Storage.prototype.setItem = original; }
-})()`);
-const closeBriefing = async () => {
-  await click('#close-briefing');
-  await page.until("!document.getElementById('briefing').open");
-};
-await chooseWithStorageFailure('quiet-depths-photos-v1');
-show('photo quota feedback', await eventually(saveStatus, status => assert.equal(status, 'Photos could not be saved.')));
-await closeBriefing();
-await chooseWithStorageFailure('quiet-depths-v1');
-show('patrol quota feedback', await eventually(saveStatus, status => assert.equal(status, 'Patrol progress could not be saved.')));
-assert.equal(await eventually(() => page.evaluate("document.getElementById('toast').textContent"), text => assert.equal(text, 'Patrol progress could not be saved.')), 'Patrol progress could not be saved.');
-await closeBriefing();
-await click('#choose-mission');
-show('autosave recovered', await eventually(saveStatus, status => assert.equal(status, 'LOCAL AUTOSAVE')));
-await closeBriefing();
 const gun = () => page.evaluate(`({ammo: document.getElementById('gun-ammo').textContent, decoys: document.getElementById('decoy-count').textContent,
   targets: [...document.querySelectorAll('#gun-target option')].map(o => o.textContent), station: document.body.dataset.station,
   toast: document.getElementById('toast').textContent, toastShown: document.getElementById('toast').classList.contains('show')})`);
 show('deck gun panel', await eventually(gun, g => assert.deepEqual([g.ammo, g.decoys, g.targets[0]], ['240', '3 LEFT', 'MANUAL AIM'])));
+await page.until("!document.getElementById('decoy').disabled && !document.querySelector('dialog[open]')");
 // The toast shows up. At its real display time (4.5 s) a frame always falls while it is up, even
 // on a busy machine, where the checks' browser draws a frame only every 130 to 470 ms (measured
 // with scripts/frame-gap-probe.mjs, 2026-11-29); a toast shorter than a frame could come and go
@@ -76,7 +53,9 @@ const noisemakerToast = show('noisemaker toast', await page.evaluate(`new Promis
     if (toast.classList.contains('show') && toast.textContent === words) { watch.disconnect(); done({shown: true, afterMs: Math.round(performance.now() - since)}); }
   }).observe(toast, {attributes: true, childList: true, characterData: true, subtree: true});
   setTimeout(() => done({shown: false}), 15000);
-  document.getElementById('decoy').click();
+  const decoy = document.getElementById('decoy');
+  if (decoy.disabled || document.querySelector('dialog[open]')) { done({shown: false, blocked: true}); return; }
+  decoy.click();
 })`));
 assert.equal(noisemakerToast.shown, true, 'the noisemaker\'s toast showed');
 show('after a noisemaker', await eventually(gun, g => assert.equal(g.decoys, '2 LEFT')));
@@ -120,6 +99,33 @@ await withClockHeld(async () => {
 await click('#pause');
 show('paused', await eventually(time, t => assert.deepEqual(t.disabled, [true, true, true])));
 await click('#pause');
+
+// Exercise storage error paths after the independent gun, toast and time controls.
+const saveStatus = () => page.evaluate("document.getElementById('save-status').textContent");
+const chooseWithStorageFailure = key => page.evaluate(`(() => {
+  const original = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (name, value) {
+    if (name === ${JSON.stringify(key)}) throw new DOMException('Simulated quota error', 'QuotaExceededError');
+    original.call(this, name, value);
+  };
+  try { document.getElementById('choose-mission').click(); }
+  finally { Storage.prototype.setItem = original; }
+})()`);
+const closeBriefing = () => page.evaluate(`new Promise(resolve => {
+  const briefing = document.getElementById('briefing');
+  briefing.addEventListener('close', () => resolve(true), {once:true});
+  document.getElementById('close-briefing').click();
+})`);
+await chooseWithStorageFailure('quiet-depths-photos-v1');
+show('photo quota feedback', await eventually(saveStatus, status => assert.equal(status, 'Photos could not be saved.')));
+await closeBriefing();
+await chooseWithStorageFailure('quiet-depths-v1');
+show('patrol quota feedback', await eventually(saveStatus, status => assert.equal(status, 'Patrol progress could not be saved.')));
+assert.equal(await eventually(() => page.evaluate("document.getElementById('toast').textContent"), text => assert.equal(text, 'Patrol progress could not be saved.')), 'Patrol progress could not be saved.');
+await closeBriefing();
+await click('#choose-mission');
+show('autosave recovered', await eventually(saveStatus, status => assert.equal(status, 'LOCAL AUTOSAVE')));
+await closeBriefing();
 
 // The survey patrol's page shows its toasts for QUICK_TOAST_MS.
 await beginPatrol(page, quickToasts, 'survey');

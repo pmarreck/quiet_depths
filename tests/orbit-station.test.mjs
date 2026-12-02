@@ -22,6 +22,7 @@ function patrolPage(state){
   patrolCaptain:()=> 'Captain',legacyPatrolId:()=> 'legacy-id',library:[],photoArchive:s=>s.photoArchive??[],settlePhotos:async()=>{},galleryKey:'old',reconPlacement:true,
   chart:{},zoom:1,resultShown:true,lastToast:'old',toastSeq:0,toastView:{ports:{toastReading:{send(){}}}},view:'orbit',paused:true,
   reconState:()=>page.state.recon,setRate(){},isSurfaced:()=>false,setPaused(){},persist(){},updateUI(){},sound:{update(){}},
+  readLossStatus(status){assert.equal(status,'patrol');},
   async requestStation({action}){assert.equal(action,'begin');assert.equal(node.open,true);}};
  return {page,node};
 }

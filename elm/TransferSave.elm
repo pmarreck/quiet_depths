@@ -10,12 +10,12 @@ import ImageData
 import Json.Decode as D
 import PatrolMission
 import PhotoArchive
+import ServiceRecords
 import Shortcuts
 import Sim.Difficulty as Difficulty
 import Sim.Environment as Environment
 import Sim.Math as Math
 import Sim.SaveCodec exposing (checked, object, optional, require)
-import Sim.SaveFields as SaveFields
 
 
 type alias LabelFacts =
@@ -131,18 +131,6 @@ captainOutcome canonical =
         |> require object
 
 
-savedCount : D.Decoder Float
-savedCount =
-    checked (\n -> n >= 0 && SaveFields.safeInteger n) D.float
-
-
-serviceRecord : D.Decoder Float
-serviceRecord =
-    D.field "ships" savedCount
-        |> require (D.field "submarines" savedCount)
-        |> require object
-
-
 savedDifficulty : D.Value -> Bool
 savedDifficulty value =
     let
@@ -194,7 +182,7 @@ storageEntry key value canonical =
         invalid "captain record" (captainOutcome canonical |> checked (\_ -> outcomeKey key)) value
 
     else if String.startsWith "quiet-depths-service-record-v1:" key then
-        invalid "service record" serviceRecord value
+        invalid "service record" ServiceRecords.decoder value
 
     else
         case key of

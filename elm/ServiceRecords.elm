@@ -1,0 +1,52 @@
+module ServiceRecords exposing (Counts, Totals, decoder, totals)
+
+{-| One stored service result per patrol. The display counts each qualifying
+entry once and leaves unusable storage entries out of the totals.
+-}
+
+import Json.Decode as Decode
+import Sim.SaveCodec exposing (checked, object, require)
+import Sim.SaveFields as SaveFields
+
+
+type alias Counts =
+    { ships : Int, submarines : Int }
+
+
+type alias Totals =
+    { ships : Int, submarines : Int, doubleHunts : Int }
+
+
+count : Decode.Decoder Int
+count =
+    checked (\n -> n >= 0 && SaveFields.safeInteger n) Decode.float
+        |> Decode.map floor
+
+
+decoder : Decode.Decoder Counts
+decoder =
+    Decode.map2 Counts (Decode.field "ships" count) (Decode.field "submarines" count)
+        |> require object
+
+
+add : String -> Totals -> Totals
+add raw current =
+    case Decode.decodeString decoder raw of
+        Ok patrol ->
+            { ships = current.ships + patrol.ships
+            , submarines = current.submarines + patrol.submarines
+            , doubleHunts =
+                if patrol.submarines >= 2 then
+                    current.doubleHunts + 1
+
+                else
+                    current.doubleHunts
+            }
+
+        Err _ ->
+            current
+
+
+totals : List String -> Totals
+totals =
+    List.foldl add (Totals 0 0 0)

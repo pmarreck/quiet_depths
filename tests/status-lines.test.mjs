@@ -26,6 +26,22 @@ test('the power status, the phone\'s resources and the service record read as be
   assert.equal(call('statusLines.serviceText', {ships: 4, submarines: 1, doubleHunts: 0}), '4 ships sunk · 1 submarines sunk · 0 two-submarine patrols');
 });
 
+test('Elm counts each saved result once and skips malformed and unsafe counts', () => {
+  const entries = [
+    '{"ships":4,"submarines":1}',
+    '{"ships":5,"submarines":2}',
+    '{"ships":4294967295,"submarines":3}',
+    '{"ships":2,"submarines":-1}',
+    '{"ships":0,"submarines":"4"}',
+    '{"ships":1.5,"submarines":2}',
+    '{"ships":1,"submarines":9007199254740992}',
+    '{"ships":1}',
+    'null',
+    'invalid',
+  ];
+  assert.deepEqual(call('serviceRecords.totals', entries), {ships:4294967304, submarines:6, doubleHunts:2});
+});
+
 test('an offline view says why, and a lowered periscope names the key that raises it, even rebound', () => {
   const s = createGame('recon', 1972);
   assert.deepEqual(stationMessage(refreshReadings({...s, depth: 12, systems: {...s.systems, periscope: 100}}), 'scope', true, 'Y'),
@@ -55,13 +71,19 @@ test('the page sends the lines once a frame, and at once when the service record
   assert.ok(app.includes(" page.status.message={view:page.view,shown:optical&&!active,mastKey:page.shortcuts.label('KeyP'),messages:viewMessages};"));
   assert.ok(app.includes(" page.status.resources={fuel:s.fuel,fuelTank:s.systems.fuelTank,battery:s.battery,batteryBank:s.systems.batteryBank,oxygen:s.oxygen,ahead:plantDisplay.availableSpeed};"));
   assert.match(elm, /Maybe.map \(resourcesText reading.engine\) reading.resources/);
-  assert.ok(app.includes(' try{status.service=serviceRecord(localStorage);sendStatus();}catch{}'));
+  assert.ok(app.includes(" try{statusViews.get('service')?.ports.serviceHistory.send(serviceEntries(localStorage));}catch{}"));
   assert.ok(app.includes('status.replay=replayLabels[clip.event.kind];sendStatus();'));
-  assert.ok(app.includes('for(const line of statusViews)line.ports.statusPause.subscribe(togglePause);'));
+  assert.ok(app.includes('for(const line of statusViews.values())line.ports.statusPause.subscribe(togglePause);'));
 });
 
-test('the loss layer\'s bubbles are made once', () => {
-  assert.equal([...app.matchAll(/\$\('loss-bubbles'\)\.appendChild\(bubble\)/g)].length, 1, 'a page patch once duplicated the loop (2026-11-29)');
+test('the loss layer owns one set of bubbles and receives the patrol status', async () => {
+  const loss = await read('elm/LossLayer.elm');
+  assert.match(page, /<div id="loss-layer-root"><\/div>/);
+  assert.doesNotMatch(page, /id="loss-bubbles"/);
+  assert.ok(app.includes("globalThis.Elm.LossLayer.init({node:$('loss-layer-root')})"));
+  assert.ok(app.includes('lastLossStatus=status;lossLayer.ports.lossStatus.send(status);'));
+  assert.match(loss, /List\.map bubbleView \(List\.range 0 \(bubbleCount - 1\)\)/);
+  assert.match(loss, /bubbleCount =\n\s+36/);
 });
 
 test('the ping button is ready with its key, or recharging with the seconds left, and a ping is checked when it arrives', async () => {

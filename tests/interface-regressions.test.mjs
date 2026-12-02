@@ -193,10 +193,16 @@ test('an exposure freezes pixels synchronously before a station switch can repla
  assert.equal(reads,1);const photograph=await pending;assert.equal(photograph.image,'data:image/jpeg;base64,QUJD');assert.equal(photograph.takenAt,12);assert.equal(photos.photoArchive(s).length,1);
  assert.equal(await writer.expose(s,{source:'scope',takenAt:13},()=>null),null);assert.equal(photos.photoArchive(s).length,1);
 });
-test('loss effects cover every station and remain absent for a successful extraction',async()=>{
- let loss;try{loss=await import('../src/loss.js');}catch{}assert.ok(loss,'terminal presentation model must exist');
- for(const station of ['scope','sonar','chart','drone','tower','gun','photos']){const e=loss.lossPresentation({status:'lost',depth:100},2,station);assert.equal(e.active,true);assert.ok(e.red>0);assert.equal(e.cracks,true);assert.ok(e.bubbles>0);}
- for(const status of ['patrol','won','expired','compromised'])assert.equal(loss.lossPresentation({status},2,'scope').active,false);
+test('the loss overlay follows hull failure regardless of station and preserves its bubble layout',async()=>{
+ assert.equal(call('lossLayer.visible','lost'),true);
+ for(const status of ['patrol','won','expired','compromised'])assert.equal(call('lossLayer.visible',status),false);
+ for(let i=0;i<36;i++){
+  const bubble=call('lossLayer.bubble',i);
+  assert.deepEqual(bubble,{x:(i*61.803)%100,size:7+i%8*4,duration:5+i%7*.7,delay:-i%13*.47});
+ }
+ const css=await readFile(new URL('../src/interface.css',import.meta.url),'utf8');
+ assert.match(css,/\.loss-layer\{[^}]*background:radial-gradient\(ellipse at 50% 35%,#8e16161a,#b0252459\);animation:loss-red/);
+ assert.match(css,/\.loss-cracks\{[^}]*conic-gradient/);
 });
 
 test('the desktop helm can grow to its orders and keeps station navigation pinned',async()=>{

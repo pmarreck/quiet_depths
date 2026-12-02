@@ -28,13 +28,15 @@ export function saveServiceRecord(storage: RecordStore, state: {patrolId?: strin
   storage.setItem(key, JSON.stringify({ships, submarines}));
 }
 
-export function serviceRecord(storage: RecordStore) {
-  const record = {ships: 0, submarines: 0, doubleHunts: 0};
+export function serviceEntries(storage: Pick<RecordStore, 'key' | 'length' | 'getItem'>): string[] {
+  const entries: string[] = [];
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i);
     if (!key?.startsWith(storagePrefix)) continue;
-    const entry = readEntry(storage, key);
-    record.ships += entry.ships; record.submarines += entry.submarines; record.doubleHunts += Number(entry.submarines >= 2);
+    try {
+      const raw = storage.getItem(key);
+      if (raw !== null) entries.push(raw);
+    } catch {}
   }
-  return record;
+  return entries;
 }

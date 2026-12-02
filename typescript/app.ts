@@ -54,13 +54,19 @@ import {pageKeys,shortcutSettings} from './page-keys.ts';
 import {persistPatrol,resumablePatrol} from './persistence.ts';
 import {captainName,humorousName,patrolCaptain,legacyPatrolId,readCaptainOutcomes,captainPreference} from './captain.ts';
 import {checkStation} from './patrol-transfer.ts';
-import {serviceRecord} from './service-record.ts';
+import {serviceEntries} from './service-record.ts';
 import {patrolReport} from './patrol-report.ts';
 const all=(q:string)=>[...document.querySelectorAll<HTMLElement>(q)];
 const launchQuery=new URLSearchParams(location.search);
 // The brief message at the foot of the screen, an Elm view that hides it after 4.5 seconds
 // (a check shortens that with ?toast-ms=); started first, since the page may need it at once.
 const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:launchQuery.get('toast-ms')});let toastSeq=0;
+const lossLayer=globalThis.Elm.LossLayer.init({node:$('loss-layer-root')});
+let lastLossStatus='patrol';
+function readLossStatus(status:string){
+ if(status===lastLossStatus)return;
+ lastLossStatus=status;lossLayer.ports.lossStatus.send(status);
+}
 // `?record` records every simulation call for the replay tests, under
 // whichever simulation runs the patrol (see play-recording.ts); in the
 // console, quietDepthsRecording.save() downloads the recording.
@@ -82,7 +88,7 @@ const photoWrites=photoArchiveWriter(patrolWorker.photoInsertion);
 let chart:PointerChart={x:0,y:0,zoom:1,follow:true,reconArea:null},saved:PagePatrol|null=null,patrolStarted=false;
 // The save slots and transfers (typescript/page-saves.ts), made where the briefing's views exist.
 let saves:ReturnType<typeof pageSaves>|null=null;
-let orderAxis:'heading'|'depth'|'speed'|null=null,reconPlacement=false,galleryKey='',lossStartedAt=0;const zooms:Partial<Record<string,number>>={scope:1,tower:1,gun:1};let library:Photo[]=[];
+let orderAxis:'heading'|'depth'|'speed'|null=null,reconPlacement=false,galleryKey='';const zooms:Partial<Record<string,number>>={scope:1,tower:1,gun:1};let library:Photo[]=[];
 let previousView='scope';
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let instrument:ViewInstrument='bearings',paperPatrol:World|null=null;
@@ -119,11 +125,11 @@ const sound=new SoundSystem(()=>state,context,status=>{audioStatus=status;render
 function toast(text:string){toastView.ports.toastReading.send({text,seq:++toastSeq,show:true});}
 // The status lines are an Elm view started per group; the page keeps their latest words here and
 // sends them once a frame, or at once when the service record or the replay's event changes.
-const statusViews=[['pause','status-pause-root'],['engine','status-engine-root'],['helm','status-helm-root'],['resources','status-resources-root'],
- ['service','status-service-root'],['replay','status-replay-root'],['message','status-message-root']].map(([group,node])=>globalThis.Elm.StatusLines.init({node:$(node),flags:group}));
-const status:StatusLines_Reading={pause:{paused:false,key:'Esc'},engine:'RUNNING ON BATTERIES',helm:null,resources:null,service:null,replay:'',message:null};
-function sendStatus(){for(const line of statusViews)line.ports.statusReading.send(status);}
-for(const line of statusViews)line.ports.statusPause.subscribe(togglePause);
+const statusViews=new Map([['pause','status-pause-root'],['engine','status-engine-root'],['helm','status-helm-root'],['resources','status-resources-root'],
+ ['service','status-service-root'],['replay','status-replay-root'],['message','status-message-root']].map(([group,node])=>[group,globalThis.Elm.StatusLines.init({node:$(node),flags:group})] as const));
+const status:StatusLines_Reading={pause:{paused:false,key:'Esc'},engine:'RUNNING ON BATTERIES',helm:null,resources:null,replay:'',message:null};
+function sendStatus(){for(const line of statusViews.values())line.ports.statusReading.send(status);}
+for(const line of statusViews.values())line.ports.statusPause.subscribe(togglePause);
 let timeHandled=0;
 function persist(){
  if(!patrolStarted||saves?.installing())return;
@@ -156,7 +162,7 @@ async function followDigit(digit:number){
 const orbitMinimum=()=>follow.follow===null?orbitLimits.minimum:orbitLimits.followingMinimum;
 function zoomOrbit(factor:number){if(!orbit)return;orbit.distance=clamp(orbit.distance*factor,orbitMinimum(),orbitLimits.maximum);}
 function renderServiceRecord(){
- try{status.service=serviceRecord(localStorage);sendStatus();}catch{}
+ try{statusViews.get('service')?.ports.serviceHistory.send(serviceEntries(localStorage));}catch{}
  renderCaptainRecords();
 }
 // The briefing asks Elm to read the captain's service record from stored outcomes.
@@ -244,7 +250,7 @@ async function beginPatrol(request:MissionPicker_PatrolRequest|null,snapshot:Pag
   const images=new Set(library.map(p=>p.image)),addition=photoArchive(state).filter(p=>!images.has(p.image));
   if(addition.length){const combined={photoArchive:library};for(const p of addition)await photoWrites.record(combined,p);}
  }
- state.photoArchive=library.length?library:photoArchive(state);galleryKey='';reconPlacement=false;document.body.classList.remove('loss');$('loss-layer').classList.add('hidden');
+ state.photoArchive=library.length?library:photoArchive(state);galleryKey='';reconPlacement=false;document.body.classList.remove('loss');readLossStatus('patrol');
  chart={x:state.x,y:state.y,zoom:state.search&&!state.search.located?.4:1,follow:true,reconArea:reconState().area};saved=null;resultShown=false;lastToast='';toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});setRate(1);
  await requestStation({action:'begin',surfaced:isSurfaced(state)});await setPaused(false);persist();
  if(station)await applyStation(station);
@@ -523,7 +529,7 @@ function canvasScene(){return{state,chart,zoom,selected,instrument,sonarRange,pr
 function showResult(){
  if(resultShown)return;
  resultShown=true;
- if(state.status==='lost'){lossStartedAt=performance.now();document.body.classList.add('loss');$('loss-layer').classList.remove('hidden');if(!lossSoundPlayed)sound.loss(state);}
+ if(state.status==='lost'){document.body.classList.add('loss');readLossStatus(state.status);if(!lossSoundPlayed)sound.loss(state);}
  persist();
  renderCaptainRecords();
  patrolReportView.ports.reportReading.send({...patrolReport(state,patrolCaptain(state)),captainOutcomes});
@@ -572,7 +578,6 @@ function responsiveTools(){
 function initializeExtras(){
  renderSound();responsiveTools();window.addEventListener('resize',()=>{held.clear();pointer.cancelDrag();responsiveTools();updateUI();});
  all('[data-close-drawer]').forEach(b=>b.onclick=closeDrawer);all('[data-order]').forEach(b=>b.onclick=()=>openOrder(b.dataset.order));
- for(let i=0;i<36;i++){const bubble=document.createElement('i');bubble.style.setProperty('--x',((i*61.803)%100)+'%');bubble.style.setProperty('--size',(7+i%8*4)+'px');bubble.style.setProperty('--duration',(5+i%7*.7)+'s');bubble.style.setProperty('--delay',(-i%13*.47)+'s');$('loss-bubbles').appendChild(bubble);}
 }
 
 // Panel updates read the current page; command handlers stay with their views.
@@ -593,7 +598,7 @@ const panels=pagePanels({
  selectedProfiles,sonarCommands,get sonarRange(){return sonarRange;},
  currentPaper,rovOrders,get orderAxis(){return orderAxis;},
  get orderSheetHandled(){return orderSheetHandled;},get reconPlacement(){return reconPlacement;},reconRequest,
- get galleryKey(){return galleryKey;},set galleryKey(next){galleryKey=next;},get lossStartedAt(){return lossStartedAt;},headingAxis,
+ get galleryKey(){return galleryKey;},set galleryKey(next){galleryKey=next;},readLossStatus,headingAxis,
  depthAxis,speedAxis,orbitViews,
  periscopeTools,rovTools,
  statusTicker,captainsLog,missionBlock,

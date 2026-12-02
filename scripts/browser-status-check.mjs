@@ -38,6 +38,39 @@ show('on patrol', await eventually(status, s => {
   assert.equal(s.engine, 'BATTERY POWER');
   assert.ok(s.helm.length > 0, 'the helm status says something');
 }));
+show('hull loss overlay', await page.evaluate(`(async () => {
+  const fixture = document.createElement('div'), root = document.createElement('div');
+  fixture.hidden = true;
+  document.body.append(fixture);
+  fixture.append(root);
+  try {
+    const overlay = Elm.LossLayer.init({node: root});
+    const layer = fixture.querySelector('.loss-layer');
+    const bubbles = [...layer.querySelectorAll('.loss-bubbles i')];
+    const frames = async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); };
+    const initial = layer.classList.contains('hidden');
+    overlay.ports.lossStatus.send('lost');
+    await frames();
+    const visible = !layer.classList.contains('hidden') && !!layer.querySelector('.loss-cracks');
+    overlay.ports.lossStatus.send('won');
+    await frames();
+    return {initial, visible, hidden: layer.classList.contains('hidden'),
+      count: bubbles.length, retained: [...layer.querySelectorAll('.loss-bubbles i')].every((bubble, index) => bubble === bubbles[index])};
+  } finally { fixture.remove(); }
+})()`).then(value => {
+  assert.deepEqual(value, {initial:true, visible:true, hidden:true, count:36, retained:true});
+  return value;
+}));
+await page.evaluate(`(() => {
+  const prefix = 'quiet-depths-service-record-v1:';
+  localStorage.setItem(prefix + 'a'.repeat(32), '{"ships":2,"submarines":1}');
+  localStorage.setItem(prefix + 'b'.repeat(32), '{"ships":3,"submarines":2}');
+  localStorage.setItem(prefix + 'c'.repeat(32), '{"ships":1,"submarines":"4"}');
+})()`);
+await click('#choose-mission');
+show('stored service record', await eventually(status, s => assert.equal(s.service, '5 ships sunk · 3 submarines sunk · 1 two-submarine patrols')));
+await click('#close-briefing');
+await page.until("!document.getElementById('briefing').open");
 await click('#pause');
 show('paused', await eventually(status, s => assert.deepEqual([s.pause, s.pauseLabel, s.pauseShort, s.paused], ['RESUME · ESC', 'Resume patrol', 'Resume', true])));
 await click('#pause');

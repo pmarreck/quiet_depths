@@ -1,5 +1,5 @@
-import {serviceRecord} from '../src/service-record.js';
-import {createGame,step,contact,fire,save,restore,ping,deployDrone,fireDeckGun,requestRecon,heardContact} from './elm-sim.mjs';
+import {serviceEntries} from '../src/service-record.js';
+import {call,createGame,step,contact,fire,save,restore,ping,deployDrone,fireDeckGun,requestRecon,heardContact} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {updateCombat}=elmModules.combat;
 const {hurt}=elmModules.systems;
@@ -13,6 +13,7 @@ import {patrolKills,saveServiceRecord} from './report-reading-fixture.mjs';
 // bearings directly, independently of the production bearing/collision helpers.
 const radians=degrees=>degrees*Math.PI/180;
 const separation=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const serviceRecord=storage=>call('serviceRecords.totals',serviceEntries(storage));
 
 function ocean(mission='recon',seed=31){
  const s=createGame(mission,seed);

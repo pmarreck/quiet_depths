@@ -1,4 +1,4 @@
-port module StatusLines exposing (Group, HelmReading, Message, MessageReading, Model, Msg, Pause, PauseReading, Reading, ResourcesReading, ServiceReading, StationMessage, StationMessages, helmText, main, pauseText, resourcesText, serviceText, stationMessage)
+port module StatusLines exposing (Group, HelmReading, Message, MessageReading, Model, Msg, Pause, PauseReading, Reading, ResourcesReading, StationMessage, StationMessages, helmText, main, pauseText, resourcesText, serviceText, stationMessage)
 
 {-| The status lines around the patrol. JavaScript starts this view once
 per group, naming it in its flags: the pause button, the power status,
@@ -11,6 +11,7 @@ import Browser
 import Html exposing (Html, br, button, div, p, small, span, text)
 import Html.Attributes exposing (attribute, class, classList, id, title)
 import Html.Events exposing (onClick)
+import ServiceRecords
 import Sim.Text exposing (toFixed)
 import UiStation exposing (Station(..))
 import UiText exposing (compass)
@@ -43,7 +44,6 @@ type alias Reading =
     , engine : String
     , helm : Maybe HelmReading
     , resources : Maybe ResourcesReading
-    , service : Maybe ServiceReading
     , replay : String
     , message : Maybe MessageReading
     }
@@ -51,10 +51,6 @@ type alias Reading =
 
 type alias ResourcesReading =
     { fuel : Float, fuelTank : Float, battery : Float, batteryBank : Float, oxygen : Float, ahead : Float }
-
-
-type alias ServiceReading =
-    { ships : Int, submarines : Int, doubleHunts : Int }
 
 
 type alias StationMessage =
@@ -110,7 +106,7 @@ resourcesText engine r =
         ++ " kn available"
 
 
-serviceText : ServiceReading -> String
+serviceText : ServiceRecords.Totals -> String
 serviceText r =
     String.fromInt r.ships
         ++ " ships sunk · "
@@ -174,13 +170,17 @@ port statusReading : (Reading -> msg) -> Sub msg
 port statusPause : () -> Cmd msg
 
 
+port serviceHistory : (List String -> msg) -> Sub msg
+
+
 type alias Model =
-    { group : Result String Group, reading : Reading }
+    { group : Result String Group, reading : Reading, service : Maybe ServiceRecords.Totals }
 
 
 type Msg
     = Read Reading
     | TogglePause
+    | ReadServiceHistory (List String)
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -191,6 +191,9 @@ update msg model =
 
         TogglePause ->
             ( model, statusPause () )
+
+        ReadServiceHistory entries ->
+            ( { model | service = Just (ServiceRecords.totals entries) }, Cmd.none )
 
 
 groupNamed : String -> Result String Group
@@ -231,7 +234,7 @@ hints m =
 
 
 view : Model -> Html Msg
-view { group, reading } =
+view { group, reading, service } =
     case group of
         Err name ->
             div [ class "status-lines-error" ] [ text ("No status line is named " ++ name) ]
@@ -263,7 +266,7 @@ view { group, reading } =
                 [ text (Maybe.withDefault "" (Maybe.map (resourcesText reading.engine) reading.resources)) ]
 
         Ok Service ->
-            p [ id "service-record" ] [ text (Maybe.withDefault "" (Maybe.map serviceText reading.service)) ]
+            p [ id "service-record" ] [ text (Maybe.withDefault "" (Maybe.map serviceText service)) ]
 
         Ok Replay ->
             span [ id "replay-event" ] [ text reading.replay ]
@@ -290,14 +293,14 @@ main =
                         , engine = "RUNNING ON BATTERIES"
                         , helm = Nothing
                         , resources = Nothing
-                        , service = Nothing
                         , replay = ""
                         , message = Nothing
                         }
+                  , service = Nothing
                   }
                 , Cmd.none
                 )
         , update = update
         , view = view
-        , subscriptions = \_ -> statusReading Read
+        , subscriptions = \_ -> Sub.batch [ statusReading Read, serviceHistory ReadServiceHistory ]
         }

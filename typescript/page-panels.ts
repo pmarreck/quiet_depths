@@ -24,7 +24,6 @@ import {firingBearing} from './combat.ts';
 import {noticeInput,SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoInput} from './photos.ts';
 import {contactPanelInput} from './contact-readings.ts';
-import {lossPresentation} from './loss.ts';
 import {depthLimit,electricalStatus,objectiveState,pressureLevel,readingsOf} from './worker-readings.ts';
 type PanelWorld=PagePatrol;
 type View<N extends keyof ElmRegistry>=ReturnType<ElmRegistry[N]['init']>;
@@ -45,7 +44,7 @@ export interface PanelPage {
  sendFooter():void;sendStatus():void;readonly commandControls:{el:HTMLButtonElement|HTMLInputElement|HTMLSelectElement;enabled():boolean}[];sendTime():void;
  readonly compactLayout:{matches:boolean};readonly selectedProfiles:Partial<Record<Instrument,Profile>>;readonly sonarCommands:{transmit:{enabled():unknown};ping:Command};readonly sonarRange:number;
  currentPaper():Pick<ImagerPaper,'browsing'>;readonly rovOrders:Record<'deploy'|'recall'|'photo',Command>;
- readonly orderAxis:'heading'|'depth'|'speed'|null;readonly orderSheetHandled:number;readonly reconPlacement:boolean;readonly reconRequest:Command;galleryKey:string;readonly lossStartedAt:number;
+ readonly orderAxis:'heading'|'depth'|'speed'|null;readonly orderSheetHandled:number;readonly reconPlacement:boolean;readonly reconRequest:Command;galleryKey:string;readLossStatus(status:string):void;
  readonly headingAxis:AxisPort;readonly depthAxis:AxisPort;readonly speedAxis:AxisPort;
  readonly orbitViews:View<'OrbitTools'>[];readonly periscopeTools:View<'PeriscopeTools'>[];readonly rovTools:View<'RovTools'>[];
  readonly statusTicker:View<'StatusTicker'>;
@@ -244,7 +243,7 @@ function updateExtras(s:PanelWorld,env:Environment,v:HelmReadout_Helm,droneDista
   requestEnabled:canIssue(s,page.context())&&page.reconRequest.enabled(),status:reconStatus(s)});
  {const archive=photoArchive(s),key=archive.map(p=>p.id).join(',')+'|'+(page.view==='photos');if(key!==page.galleryKey){page.galleryKey=key;page.galleryView.ports.galleryReading.send({shown:page.view==='photos',photos:archive.map(photoInput)});}}
  if(page.view==='photos')$('scope-overlay').style.display='none';
- if(s.status==='lost'){const e=lossPresentation(s,(performance.now()-page.lossStartedAt)/1000,page.view);$('loss-layer').classList.toggle('hidden',!e.active);}
+ page.readLossStatus(s.status);
 }
  return {update:updateUI};
 }
