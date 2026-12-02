@@ -1,11 +1,11 @@
-port module OrbitTools exposing (Follow, Group, Model, Msg, Order, Reading, main)
+port module OrbitTools exposing (Display, Follow, Group, Model, Msg, Order, Reading, Shot, describe, main)
 
 {-| The orbit camera's controls. JavaScript starts this view once per group,
 naming it in its flags: the top bar's ORBIT toggle (Open), and the tools
 shown in orbit (Tools): the transmission readout while an imaging sonar
 transmits, TorpedoCam's follow buttons (the sub, then each torpedo in the
-water, the one followed pressed), leaving, pausing and zooming. The page
-words them and acts on each order.
+water, the one followed pressed), leaving, pausing and zooming. Elm derives
+the controls from patrol and browser facts. The host applies camera effects.
 -}
 
 import Browser
@@ -23,7 +23,24 @@ type alias Follow =
     { digit : Int, label : String, pressed : Bool }
 
 
+type alias Shot =
+    { id : Int, owner : String }
+
+
 type alias Reading =
+    { orbitAllowed : Bool
+    , torpedoCamAllowed : Bool
+    , sceneAvailable : Bool
+    , inOrbit : Bool
+    , paused : Bool
+    , follow : Maybe Int
+    , shots : List Shot
+    , toggleKey : String
+    , transmission : String
+    }
+
+
+type alias Display =
     { available : Bool, openTitle : String, shown : Bool, paused : Bool, transmission : String, followShown : Bool, follows : List Follow }
 
 
@@ -40,7 +57,7 @@ port orbitOrder : Order -> Cmd msg
 
 
 type alias Model =
-    { group : Result String Group, reading : Reading }
+    { group : Result String Group, reading : Display }
 
 
 type Msg
@@ -52,10 +69,35 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         Read r ->
-            ( { model | reading = r }, Cmd.none )
+            ( { model | reading = describe r }, Cmd.none )
 
         Give kind digit ->
             ( model, orbitOrder { kind = kind, digit = digit } )
+
+
+describe : Reading -> Display
+describe r =
+    let
+        shots : List Shot
+        shots =
+            if r.inOrbit && r.orbitAllowed && r.torpedoCamAllowed then
+                r.shots |> List.filter (\shot -> shot.owner == "player") |> List.sortBy .id
+
+            else
+                []
+
+        buttonForShot : Int -> Shot -> Follow
+        buttonForShot index shot =
+            { digit = index + 1, label = "T" ++ String.fromInt (index + 1), pressed = r.follow == Just shot.id }
+    in
+    { available = r.orbitAllowed && r.sceneAvailable
+    , openTitle = "Toggle external camera [" ++ r.toggleKey ++ "]"
+    , shown = r.inOrbit
+    , paused = r.paused
+    , transmission = r.transmission
+    , followShown = not (List.isEmpty shots) || r.follow /= Nothing
+    , follows = { digit = 0, label = "SUB", pressed = r.follow == Nothing } :: List.indexedMap buttonForShot (List.take 9 shots)
+    }
 
 
 groupNamed : String -> Result String Group

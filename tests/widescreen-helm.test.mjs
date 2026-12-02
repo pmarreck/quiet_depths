@@ -2,7 +2,7 @@ import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {helmStatusText} from '../src/helm-status.js';
+import {call} from './elm-sim.mjs';
 
 const read=name=>readFile(new URL('../src/'+name,import.meta.url),'utf8');
 const [page,app,helmCss]=await Promise.all([read('index.html'),pageSource(),read('helm.css')]);
@@ -10,21 +10,21 @@ const statusLines=await readFile(new URL('../elm/StatusLines.elm',import.meta.ur
 const stationNav=await readFile(new URL('../elm/StationNav.elm',import.meta.url),'utf8');
 
 test('the one-line helm status reports actual and ordered heading, depth and speed',()=>{
- assert.equal(helmStatusText({heading:49.4,targetHeading:359.7,depth:38.4,targetDepth:90,speed:2.84},18.2),
+ assert.equal(call('statusLines.helmText',{heading:49.4,targetHeading:359.7,depth:38.4,targetDepth:90,speed:2.84,throttle:18.2}),
   'HDG 049° → 000° · DEPTH 38 → 90 m · SPEED 2.8 kn · THR 18%');
- assert.equal(helmStatusText({heading:-0.4,targetHeading:7,depth:0,targetDepth:0,speed:-1.25},-30),
+ assert.equal(call('statusLines.helmText',{heading:-0.4,targetHeading:7,depth:0,targetDepth:0,speed:-1.25,throttle:-30}),
   'HDG 000° → 007° · DEPTH 0 → 0 m · SPEED -1.3 kn · THR -30%');
 });
 
 test('widescreen keeps the helm on Periscope & Controls and the ROV, with a status line elsewhere',()=>{
  assert.match(page,/<link rel="stylesheet" href="mobile\.css">\n<link rel="stylesheet" href="helm\.css">/,'helm.css loads last so its widescreen rules apply');
  assert.match(page,/<nav id="station-nav-root" class="stations" aria-label="Stations"><\/nav>/);
- assert.match(stationNav,/\{ key = "scope", short = "Scope", label = "PERISCOPE" \}/);
+ assert.match(stationNav,/\{ short = "Scope", label = "PERISCOPE" \}/);
  assert.match(stationNav,/\[ span \[ class "wide-label" \] \[ text " & CONTROLS" \] \]/);
  // The status line is drawn by elm/StatusLines.elm where the page had it.
  assert.match(page,/<div id="status-helm-root"><\/div>/);
- assert.match(statusLines,/div \[ id "helm-status", class "helm-status" \] \[ text reading\.helm \]/);
- assert.ok(app.includes(" page.status.helm=helmStatusText(s,throttlePercent(s.targetSpeed));"));
+ assert.match(statusLines,/div \[ id "helm-status", class "helm-status" \] \[ text \(Maybe.withDefault "" \(Maybe.map helmText reading\.helm\)\) \]/);
+ assert.ok(app.includes("page.status.helm={heading:s.heading,"));
  const wide=helmCss.slice(helmCss.indexOf('@media (min-width:1101px)'));
  assert.ok(wide.length<helmCss.length,'widescreen rules sit in a min-width query above the compact layout');
  const hidden='body:not(.orbiting):is([data-station=sonar],[data-station=chart],[data-station=tower],[data-station=gun],[data-station=photos])';

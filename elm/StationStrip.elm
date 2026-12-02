@@ -1,17 +1,18 @@
 port module StationStrip exposing (main)
 
 {-| The strip under the main view: what the boat is doing at a glance, the
-weather and sea, and the date and time. JavaScript measures and formats the
-figures each frame; this view decides which station status applies.
+weather and sea, and the date and time. Elm selects the station status and
+formats the ship's clock from the host's readings.
 -}
 
 import Browser
 import Html exposing (Html, b, div, i, span, text)
 import Html.Attributes exposing (class, id)
+import UiText
 
 
 type alias Reading =
-    { bottomed : Bool, surfaced : Bool, depth : Float, silent : Bool, weather : String, time : String }
+    { bottomed : Bool, surfaced : Bool, depth : Float, silent : Bool, weather : String, date : String, hour : Float }
 
 
 port stationReading : (Reading -> msg) -> Sub msg
@@ -79,7 +80,7 @@ view reading =
             Just r ->
                 [ span [] [ i [ class "status-light" ] [], text " ", b [ id "station-status" ] [ text (stationText (station r)) ] ]
                 , span [ id "weather" ] [ text r.weather ]
-                , span [ id "sim-time" ] [ text r.time ]
+                , span [ id "sim-time" ] [ text (r.date ++ " · " ++ UiText.clock r.hour ++ "Z") ]
                 ]
         )
 

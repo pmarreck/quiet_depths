@@ -10,7 +10,7 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 
 ## Elm migration
 
-- [ ] Move shared patrol UI state into Elm for a future Roc + Joy port. Elm owns station tab rendering and mobile drawer selection. Next move the active station, pause, selected contact and dialog transitions behind typed browser effects (context: docs/plan_context/simulation-to-elm.md, "Shared patrol UI").
+- [ ] Port all first-party TypeScript to Elm and remove the TypeScript toolchain. Preserve gameplay, saves, replay, rendering, audio and offline behavior through platform adapters (context: docs/plan_context/simulation-to-elm.md, "Complete TypeScript retirement").
 
 
 
@@ -26,7 +26,7 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 		- [ ] Once the number rules make NaN and negative zero impossible, remove the simulation's emulations of JavaScript's NaN and signed-zero handling (Sim.Math's notLess, isZero, max, min, abs, truthy and their uses), returning to Elm's operators (owner 2026-11-29: "remove our workarounds"; the fork's fixes cover none of them; context: docs/plan_context/numerics.md, "Pinning the fork's 0.19.4 beta").
 	- [ ] The cutover (owner 2026-11-30 13:04 EST: "Let's do the cutover"; tests ported too), in five stages (context: docs/plan_context/simulation-to-elm.md, "The cutover"):
 		- [x] Delete unused TypeScript simulation rules and their original comparisons, retire the engine/fallback mode and blanket dual-change rule, and retain paired frontend geometry, settings and protocol contracts plus the allowed page-order boundary (context: docs/plan_context/simulation-to-elm.md, "Final unused rule retirement and engine boundary audit"; done 2026-12-01 07:05 EST; commit 8f31b1e).
-		- [ ] Prepare the pinned CORE-MATH rollout with a selective binary64 package and the tested worker guard, preserve historical replay oracles and record the provider on new patrols, and verify Safari and offline startup; the 47 KB compressed prototype matches 25,080 calls across all 17 recordings in Node, Chromium and Firefox (context: docs/plan_context/core-math-wasm.md).
+		- [ ] Requalify the portable upstream CORE-MATH binary64 package at 8596a7c, preserve historical replay oracles, record the provider on new patrols, install the tested worker guard, and verify Safari and packaged offline startup (context: docs/plan_context/core-math-wasm.md).
 		- [x] Measure shared library performance and reusable multi-output programs. Scalar trig added about 2–7% to three single-core worker replays; dedicated sincos helped paired projection, while the tested movement loops cost more. A 64-result program reached scalar parity and cr_hypot needs separate replay qualification (context: docs/plan_context/core-math-wasm.md; done 2026-12-01 13:54 EST).
 
 - [x] Did the enhanced core_math_wasm help? Answer: yes for determinism: shared binary64 trig now matches all 1,962 current recon replay calls between Node and Chromium, with a diverging native control; production integration is next, and no whole-game speedup is claimed (context: docs/plan_context/core-math-wasm.md, "Current-worker proof repeated here"; done 2026-12-01 09:01 EST).

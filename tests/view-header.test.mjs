@@ -2,9 +2,9 @@ import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {viewHeaderReading,viewHintsReading} from '../src/view-readings.js';
-import {createGame} from './elm-sim.mjs';
-import {stationHint} from '../src/panel-readings.js';
+import {call,createGame} from './elm-sim.mjs';
+import {scopeBearing} from '../src/controls.js';
+import {scopeWashed} from '../src/environment.js';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 const [page,app,header,hints]=await Promise.all([read('src/index.html'),pageSource(),read('elm/ViewHeader.elm'),read('elm/ViewHints.elm')]);
@@ -27,7 +27,12 @@ test('the view header and the line under the view are drawn only by their Elm vi
  assert.match(hints,/div \[ class "view-bottom" \] \[ span \[ id "view-hint" \] \[ text r\.hint \], span \[ id "view-range" \] \[ text r\.range \] \]/);
 });
 
-const context=(view,extra={})=>({view,active:true,optical:['scope','tower','gun','drone'].includes(view),paused:false,zoom:2,look:90,chart:{zoom:3,follow:true},archived:3,instrument:'bearings',...extra});
+const context=(view,extra={})=>({view,active:true,paused:false,zoom:2,look:90,chartZoom:3,chartFollow:true,archived:3,instrument:'bearings',...extra});
+const viewHeaderReading=(s,c)=>call('viewHeader.describe',{...c,gunAmmo:s.gun.ammo,gunElevation:s.gun.elevation,droneMode:s.drone.mode,
+  droneBattery:s.drone.battery,lensAwash:scopeWashed(s),scopeAngle:s.scopeAngle,scopeBearing:scopeBearing(s),
+  scopeTurning:s.scopeSteerBearing!==null,heading:s.heading,telegram:c.telegram??null});
+const viewHintsReading=(s,env,c)=>call('viewHints.describe',{...c,opticalRange:env.opticalRange,
+  droneHeading:s.drone.heading,droneSpeed:s.drone.speed,droneDepth:s.drone.depth});
 test('view readings preserve station wording, live tags, bearings and sonar imager hints',()=>{
  const world=createGame('recon',31),env={opticalRange:4500};
  assert.equal(viewHeaderReading(world,context('tower')).subtitle,'BINOCULARS · 2.0× · DRAG TO LOOK AROUND');
@@ -40,20 +45,26 @@ test('view readings preserve station wording, live tags, bearings and sonar imag
  assert.equal(viewHintsReading(world,env,context('sonar')).range,'VISIBILITY 4.5 KM');
  assert.equal(viewHintsReading(world,env,context('chart')).range,'ZOOM 3.0×');
  assert.equal(viewHintsReading(world,env,context('drone',{active:false})).range,'');
- assert.ok(app.includes("page.viewHeader.ports.headerReading.send(viewHeaderReading(s,viewContext));"));
- assert.ok(app.includes("page.viewHints.ports.hintsReading.send(viewHintsReading(s,env,viewContext));"));
- assert.ok(app.includes("archived:photoArchive(s).length,instrument:page.instrument}"));
+ const telegram={sender:'Wren',number:2,copied:45};
+ const tower=viewHeaderReading(world,context('tower',{telegram}));
+ assert.deepEqual([tower.lamp,tower.lampShown],['WREN · TELEGRAM 2 · 45% COPIED',true]);
+ assert.equal(viewHeaderReading(world,context('scope',{telegram,active:false})).lampShown,false);
+ assert.equal(viewHeaderReading(world,context('chart',{telegram})).lampShown,false);
+ assert.ok(app.includes("page.viewHeader.ports.headerReading.send({...viewContext,"));
+ assert.ok(app.includes("page.viewHints.ports.hintsReading.send({...viewContext,"));
+ assert.ok(app.includes("archived:photoArchive(s).length"));
 });
 
 // Each station's line under the view names what that station does; the
 // photos station once fell through to the drone's NO DRONE SIGNAL.
 test('the line under the view is worded for each station',()=>{
+ const world=createGame('recon',31);
+ const stationHint=(view,active,archived)=>viewHintsReading(world,{opticalRange:4000},context(view,{active,archived})).hint;
  assert.equal(stationHint('photos',false,0),'NO PHOTOGRAPHS ARCHIVED');
  assert.equal(stationHint('photos',false,3),'SELECT A PHOTOGRAPH TO ENLARGE · NEWEST FIRST');
  assert.deepEqual(['scope','drone'].map(v=>[stationHint(v,true,0),stationHint(v,false,0)]),[['DRAG TO ROTATE SCOPE · WHEEL TO ZOOM','NO OPTICAL SIGNAL'],['CAMERA FIXED TO ROV NOSE','NO DRONE SIGNAL']]);
  assert.deepEqual(['sonar','chart','tower','gun'].map(v=>stationHint(v,false,0)),['BOW AT TOP · CONTACT BEARINGS RELATIVE TO HULL','DRAG TO PAN · WHEEL TO ZOOM · CLICK TO PLOT','DRAG TO LOOK AROUND / DOWN · WHEEL FOR BINOCULARS','DRAG TO AIM · HOLD FIRE / J · WATERLINE HITS CAUSE FLOODING']);
  assert.equal(stationHint('orbit',true,0),'','the orbit camera hides the line');
  assert.equal(stationHint('constructor',true,0),'','only a station has a hint');
- const world=createGame('recon',31);
- for(const view of ['photos','scope','drone','sonar','chart','tower','gun','orbit','constructor'])assert.equal(viewHintsReading(world,{opticalRange:4000},context(view,{active:false})).hint,stationHint(view,false,3));
+ assert.deepEqual(viewHintsReading(world,{opticalRange:4000},context('constructor')),{hint:'',range:'VISIBILITY 4.0 KM'});
 });

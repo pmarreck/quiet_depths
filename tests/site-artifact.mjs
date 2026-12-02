@@ -74,8 +74,10 @@ for(const name of ['mission-picker.js','app.js','wreck-plates.js','manifest.webm
 for(const entry of await readdir(new URL('../typescript/',import.meta.url))){
  // Declarations describe generated runtime modules and emit no JavaScript.
  if(!entry.endsWith('.ts')||entry.endsWith('.d.ts'))continue;
- const js=await read(entry.replace(/\.ts$/,'.js'));
- assert.doesNotMatch(js,/\bfrom\s*['"][^'"]*\.ts['"]/,'Pages must serve compiled JavaScript for '+entry);
+ assert.ok(files.includes(entry.replace(/\.ts$/,'.js')),'Pages must serve compiled JavaScript for '+entry);
+}
+for(const file of files.filter(file=>!file.includes('/')&&file.endsWith('.js'))){
+ assert.doesNotMatch(await read(file),/\bfrom\s*['"][^'"]*\.ts['"]/,'Pages must serve browser JavaScript for '+file);
 }
 
 const about=execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/serve.mjs',import.meta.url)),root,'--about'],{

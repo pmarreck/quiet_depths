@@ -530,3 +530,18 @@ independently of the page's native math fingerprint. Verify the production
 asset works after an offline installation and in Safari before enabling it by
 default.
 The original recordings and their oracles were left intact.
+
+### Portable upstream scalar package (2026-12-01)
+
+CORE-MATH ships a supported `lib.mkScalar { inherit system; symbols = ...; }`
+builder at `8596a7c5045116020b74f021dec6140bc4adee6c`. The library agent
+reported the same Wasm SHA-256 on x86-64 Linux, Arm64 macOS, and Arm64
+Linux under QEMU for the 11 selected symbols:
+`27708011ad93b7b86ee7018796f966325a557588ca1b6296c7dc6cb2cf9ab908`.
+The module is 101,899 bytes raw and 46,507 bytes compressed on Linux.
+The agent reported all 2,200,585 comparisons matching the full upstream
+module, including on Arm64 Linux Node. The package includes the compiled
+module, selected export and source provenance, and the license notices.
+
+This provides a package for all three game build targets. Requalify
+the new pinned bytes in Quiet Depths before deployment.

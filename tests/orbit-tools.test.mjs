@@ -1,14 +1,13 @@
 import {pageSource} from './page-source.mjs';
-// The orbit camera's controls: worded by orbitToolsReading
-// (typescript/orbit-tools.ts), drawn by elm/OrbitTools.elm, the page acting
-// on each order. scripts/browser-orbit-check.mjs works them in a real browser.
+// Run the actual Elm presentation rules. The browser check exercises the
+// complete controller, renderer and ports.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {call} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {rememberReadings} from '../src/worker-readings.js';
-import {followButtons, orbitToolsReading} from '../src/orbit-tools.js';
+import {transmissionNotice} from '../src/sonar-transmitters.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/OrbitTools.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));
@@ -19,11 +18,16 @@ function withEquipment(s){
  rememberReadings(s,readings);return s;
 }
 const patrol = (over = {}) => withEquipment({difficulty: {orbitCamera: true, torpedoCam: true}, projectiles: [], imagers: {scribbler: false, painter: false}, systems: {sonar: 100}, ...over});
+const orbitToolsReading = (s, view, paused, follow, sceneAvailable, toggleKey) => call('orbitTools.describe', {
+  orbitAllowed: s.difficulty.orbitCamera, torpedoCamAllowed: s.difficulty.torpedoCam, sceneAvailable,
+  inOrbit: view === 'orbit', paused, follow, shots: s.projectiles, toggleKey, transmission: transmissionNotice(s)
+});
+const followButtons = (projectiles, follow) => orbitToolsReading(patrol({projectiles}), 'orbit', false, follow, true, 'V').follows;
 
 test('the follow buttons are the sub, then the player\'s torpedoes in launch order, up to nine, the one followed pressed', () => {
   assert.deepEqual(followButtons([], null), [{digit: 0, label: 'SUB', pressed: true}]);
-  assert.deepEqual(followButtons([{id: 7}, {id: 9}], 9), [{digit: 0, label: 'SUB', pressed: false}, {digit: 1, label: 'T1', pressed: false}, {digit: 2, label: 'T2', pressed: true}]);
-  assert.equal(followButtons(Array.from({length: 12}, (_, i) => ({id: i})), null).length, 10);
+  assert.deepEqual(followButtons([shot(9), shot(4, 'enemy'), shot(7)], 9), [{digit: 0, label: 'SUB', pressed: false}, {digit: 1, label: 'T1', pressed: false}, {digit: 2, label: 'T2', pressed: true}]);
+  assert.equal(followButtons(Array.from({length: 12}, (_, i) => shot(i)), null).length, 10);
 });
 
 test('in orbit with TorpedoCam on, the player\'s own running torpedoes can be followed; out of orbit, none', () => {
@@ -62,5 +66,6 @@ test('the controls are drawn by their Elm view, started per group where the page
 test('each order does what its button did, and Pause takes focus once the tools are drawn', () => {
   assert.ok(app.includes(" if(kind==='toggle')page.changeOrbit();\n else if(kind==='pause')page.setPaused(!page.paused);\n else if(kind==='zoomIn'&&page.orbit)page.zoomOrbit(1/1.2);\n else if(kind==='zoomOut'&&page.orbit)page.zoomOrbit(1.2);\n else if(kind==='follow')page.followDigit(digit);"));
   assert.ok(app.includes("requestAnimationFrame(()=>document.getElementById('orbit-pause')?.focus({preventScroll:true}));"));
-  assert.ok(app.includes(" {const reading=orbitToolsReading(s,page.view,page.paused,page.follow.follow,!!page.scene,page.shortcuts.label('KeyV'));for(const tools of page.orbitViews)tools.ports.orbitReading.send(reading);}"));
+  assert.ok(app.includes("for(const tools of page.orbitViews)tools.ports.orbitReading.send(reading);"));
+  assert.doesNotMatch(app, /orbitToolsReading|followButtons/);
 });

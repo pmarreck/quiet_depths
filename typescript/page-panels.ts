@@ -9,9 +9,8 @@ import type {Environment} from './environment-readings.ts';
 import type {ImagerPaper} from './sonar-imager.ts';
 import type {Profile} from './sonar-transmitters.ts';
 import type {SoundSystem} from './audio.ts';
-import {orbitToolsReading} from './orbit-tools.ts';
+import {transmissionNotice} from './sonar-transmitters.ts';
 import {propulsion,throttlePercent} from './power-plant.ts';
-import {helmStatusText} from './helm-status.ts';
 import {seriousRepairs} from './red-alert.ts';
 import {threats} from './torpedo-watch.ts';
 import {equipmentOutput} from './equipment.ts';
@@ -21,7 +20,9 @@ import {distance} from './mechanics.ts';
 import {MISSIONS} from './missions.ts';
 import {getSoundings} from './soundings-reading.ts';
 import {objectiveState} from './mission-panel.ts';
-import {environmentAt} from './environment.ts';
+import {environmentAt,scopeWashed} from './environment.ts';
+import {stationLamp} from './convoy-watch.ts';
+import {copyPercent} from './signal-lamp.ts';
 import {wrapHeading,scopeBearing,canIssue,feedActive,helmFor} from './controls.ts';
 import {droneStatus} from './vehicle-status.ts';
 import {reconPanelReading,photoCards} from './evidence-readings.ts';
@@ -32,7 +33,6 @@ import {photoArchive} from './photos.ts';
 import {contactsPanelReading} from './page-readings.ts';
 import {sonarToolsReading,mobileVitalsReading,rovReading,mobileHelmReading} from './extras-readings.ts';
 import {periscopeReading,chartToolsReading,subActionsReading,gunToolsReading} from './station-tools-readings.ts';
-import {viewHeaderReading,viewHintsReading,shipClock,watchReading} from './view-readings.ts';
 import {lossPresentation} from './loss.ts';
 import {electricalStatus} from './worker-readings.ts';
 type PanelWorld=PagePatrol;
@@ -130,8 +130,11 @@ function updateUI(){
  const powerStatus=powerLine(s,plant);page.status.engine=powerStatus;
 
  const drone=page.view==='drone',v=helmFor(s,page.view);
- page.status.helm=helmStatusText(s,throttlePercent(s.targetSpeed));
- {const reading=orbitToolsReading(s,page.view,page.paused,page.follow.follow,!!page.scene,page.shortcuts.label('KeyV'));for(const tools of page.orbitViews)tools.ports.orbitReading.send(reading);}
+ page.status.helm={heading:s.heading,targetHeading:s.targetHeading,depth:s.depth,targetDepth:s.targetDepth,speed:s.speed,throttle:throttlePercent(s.targetSpeed)};
+ {const reading={orbitAllowed:s.difficulty.orbitCamera,torpedoCamAllowed:s.difficulty.torpedoCam,sceneAvailable:!!page.scene,
+    inOrbit:page.view==='orbit',paused:page.paused,follow:page.follow.follow,shots:s.projectiles,
+    toggleKey:page.shortcuts.label('KeyV'),transmission:transmissionNotice(s)};
+  for(const tools of page.orbitViews)tools.ports.orbitReading.send(reading);}
  page.compass.ports.compassReading.send({heading:v.heading,requested:v.targetHeading});
  page.helmCaption.ports.helmCaptionReading.send({drone,mode:drone?String(s.drone.mode):''});
  {const steer=canIssue(s,page.context())&&page.pilotEnabled();
@@ -158,9 +161,8 @@ function updateUI(){
  $('hydrophones').hidden=blackout||page.view!=='sonar'||page.instrument!=='bearings'||!equipmentOutput(s,'sonar');
  {const able=(command:Command)=>canIssue(s,page.context())&&command.enabled();
   page.chartTools.ports.chartToolsReading.send(chartToolsReading(s,{view:page.view,extract,clearEnabled:able(page.chartOrders.clear),homeEnabled:able(page.chartOrders.home),reconEnabled:able(page.chartOrders.recon)}));}
- const clock=shipClock(env.hour);
- page.watchStrip.ports.watchReading.send(watchReading(s,env,clock,limit));
- page.stationStrip.ports.stationReading.send(stationReading(s,env,clock));
+ page.watchStrip.ports.watchReading.send({date:env.date,hour:env.hour,patrolSeconds:s.time,depthLimit:limit});
+ page.stationStrip.ports.stationReading.send(stationReading(s,env));
  $('viewport').dataset.weather=env.weatherId;$('viewport').dataset.dayPhase=env.phase;$('viewport').dataset.lightningActive=String(env.flash>.1);$('viewport').dataset.simSeconds=s.time.toFixed(2);
  $('viewport').dataset.lastLightning=String(s.lightning.at(-1)?.id||'');$('viewport').dataset.heardThunder=String(s.acoustics.filter(a=>a.type==='thunder'&&a.heard).length);
  $('viewport').dataset.visibleBolt=String(!!page.scene?.boltVisible);
@@ -180,10 +182,19 @@ function updateUI(){
  page.resourcePanel.ports.resourceReading.send(resourceReading(s));
  page.footerStatus.ports.footerReading.send(footerReading(s,getSoundings(s).belowKeel));
  $('damage-flash').style.opacity=s.shock?String(s.shock*.2):'0';$('cracks').classList.toggle('hidden',!(drone?active&&s.drone.camera<65:page.view==='scope'&&active&&s.systems.periscope<=45));
- // The header over the view and the line under it, each worded once.
- const viewContext={view:page.view,active,optical,paused:page.paused,zoom:page.zoom,look:absLook,chart:page.chart,archived:photoArchive(s).length,instrument:page.instrument};
- page.viewHeader.ports.headerReading.send(viewHeaderReading(s,viewContext));
- page.viewHints.ports.hintsReading.send(viewHintsReading(s,env,viewContext));
+ const viewContext={view:page.view,active,chartZoom:page.chart.zoom,archived:photoArchive(s).length};
+ const message=active&&(page.view==='scope'||tower)?stationLamp(s):null;
+ let telegram=null;
+ if(message){
+  const sender=s.ships.find(ship=>ship.id===message.estimate.sender);
+  if(!sender)throw new Error('The selected lamp sender is absent');
+  telegram={sender:sender.name,number:message.estimate.number,copied:copyPercent(s)};
+ }
+ page.viewHeader.ports.headerReading.send({...viewContext,paused:page.paused,zoom:page.zoom,look:absLook,chartFollow:page.chart.follow,
+  gunAmmo:s.gun.ammo,gunElevation:s.gun.elevation,droneMode:s.drone.mode,droneBattery:s.drone.battery,lensAwash:scopeWashed(s),
+  scopeAngle:s.scopeAngle,scopeBearing:scopeBearing(s),scopeTurning:s.scopeSteerBearing!==null,heading:s.heading,telegram});
+ page.viewHints.ports.hintsReading.send({...viewContext,instrument:page.instrument,opticalRange:env.opticalRange,
+  droneHeading:s.drone.heading,droneSpeed:s.drone.speed,droneDepth:s.drone.depth});
  updateExtras(s,env,v);page.sendStatus();
  $('viewport').dataset.paused=String(page.paused);$('viewport').dataset.station=page.view;
  for(const {el,enabled} of page.commandControls)el.disabled=!canIssue(s,page.context())||!enabled();

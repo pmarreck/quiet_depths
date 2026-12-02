@@ -129,8 +129,22 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
   // Harness prefixes with no TypeScript module of their own, and those whose modules are named differently.
   const noModule = new Set(['text', 'ship', 'contact', 'sound', 'boat', 'world']), renamed = {math: ['sim-math', 'Math'], sim: ['sim', 'Patrol']};
   const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief']);
+  const retiredPage = new Map([
+    ['orbitTools', ['OrbitTools', 'orbit-tools']],
+    ['viewHeader', ['ViewHeader', 'view-readings']],
+    ['viewHints', ['ViewHints', 'view-readings']],
+    ['watchStrip', ['WatchStrip', 'view-readings']],
+    ['uiText', ['UiText', 'view-readings']],
+    ['statusLines', ['StatusLines', 'helm-status']],
+  ]);
   const missing = [];
   for (const prefix of [...prefixes].filter(p => !noModule.has(p))) {
+    if (retiredPage.has(prefix)) {
+      const [elm, old] = retiredPage.get(prefix);
+      readFileSync(new URL(`../elm/${elm}.elm`, import.meta.url));
+      assert.equal(existsSync(new URL(`../typescript/${old}.ts`, import.meta.url)), false, old + ': the retired page module must stay absent');
+      continue;
+    }
     const [file, elm] = renamed[prefix] ?? [prefix.replace(/[A-Z]/g, c => '-' + c.toLowerCase()), prefix[0].toUpperCase() + prefix.slice(1)];
     const source = new URL(`../typescript/${file}.ts`, import.meta.url);
     readFileSync(new URL(`../elm/Sim/${elm}.elm`, import.meta.url));

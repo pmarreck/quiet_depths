@@ -1,17 +1,19 @@
-port module StatusLines exposing (Group, Message, Model, Msg, Pause, Reading, main)
+port module StatusLines exposing (Group, HelmReading, Message, Model, Msg, Pause, Reading, helmText, main)
 
 {-| The status lines around the patrol. JavaScript starts this view once
 per group, naming it in its flags: the pause button, the power status,
 the helm status, the phone's boat resources, the service record, the
 instant replay's event, and the message an optical station shows when its
 view is offline (with a keyboard hint and a touch hint where it has
-them). The page words them all and acts on the pause button's order.
+them). Elm formats the helm figures. The page acts on the pause order.
 -}
 
 import Browser
 import Html exposing (Html, br, button, div, p, small, span, text)
 import Html.Attributes exposing (attribute, class, classList, id, title)
 import Html.Events exposing (onClick)
+import Sim.Text exposing (toFixed)
+import UiText exposing (compass)
 
 
 type Group
@@ -33,7 +35,28 @@ type alias Message =
 
 
 type alias Reading =
-    { pause : Pause, engine : String, helm : String, resources : String, service : String, replay : String, message : Message }
+    { pause : Pause, engine : String, helm : Maybe HelmReading, resources : String, service : String, replay : String, message : Message }
+
+
+type alias HelmReading =
+    { heading : Float, targetHeading : Float, depth : Float, targetDepth : Float, speed : Float, throttle : Float }
+
+
+helmText : HelmReading -> String
+helmText r =
+    "HDG "
+        ++ compass r.heading
+        ++ "° → "
+        ++ compass r.targetHeading
+        ++ "° · DEPTH "
+        ++ String.fromInt (round r.depth)
+        ++ " → "
+        ++ String.fromInt (round r.targetDepth)
+        ++ " m · SPEED "
+        ++ toFixed 1 r.speed
+        ++ " kn · THR "
+        ++ String.fromInt (round r.throttle)
+        ++ "%"
 
 
 port statusReading : (Reading -> msg) -> Sub msg
@@ -119,7 +142,7 @@ view { group, reading } =
             span [ id "engine-status" ] [ text reading.engine ]
 
         Ok Helm ->
-            div [ id "helm-status", class "helm-status" ] [ text reading.helm ]
+            div [ id "helm-status", class "helm-status" ] [ text (Maybe.withDefault "" (Maybe.map helmText reading.helm)) ]
 
         Ok Resources ->
             div [ id "mobile-boat-resources", class "mobile-boat-resources" ] [ text reading.resources ]
@@ -144,7 +167,7 @@ main =
                   , reading =
                         { pause = { text = "PAUSE · ESC", title = "Pause or resume [Esc]", label = "Pause patrol", short = "Pause" }
                         , engine = "RUNNING ON BATTERIES"
-                        , helm = ""
+                        , helm = Nothing
                         , resources = ""
                         , service = ""
                         , replay = ""

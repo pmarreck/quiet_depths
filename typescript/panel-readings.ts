@@ -98,12 +98,11 @@ export function droneBayReading(s: World): DroneBayReading {
     link: outside ? String(Math.round(separation(s, d))) : '', buoyancy: outside ? String(Math.round(d.buoyancy)) : ''};
 }
 
-export interface StationReading {bottomed: boolean; surfaced: boolean; depth: number; silent: boolean; weather: string; time: string}
+export interface StationReading {bottomed: boolean; surfaced: boolean; depth: number; silent: boolean; weather: string; date: string; hour: number}
 
-/** `clock` is the simulated time of day as HHMM. */
-export function stationReading(s: {bottomed?: unknown; depth: number; silent?: unknown}, env: {phase: string; weather: string; seaState: number; date: string}, clock: string): StationReading {
+export function stationReading(s: {bottomed?: unknown; depth: number; silent?: unknown}, env: {phase: string; weather: string; seaState: number; date: string; hour: number}): StationReading {
   return {bottomed: !!s.bottomed, surfaced: isSurfaced(s), depth: Number(s.depth), silent: !!s.silent,
-    weather: env.phase + ' · ' + env.weather + ' · SEA ' + env.seaState, time: env.date + ' · ' + clock + 'Z'};
+    weather: env.phase + ' · ' + env.weather + ' · SEA ' + env.seaState, date: env.date, hour: env.hour};
 }
 
 export interface LogEntryReading {key: string; kind: string; time: string; text: string}
@@ -177,24 +176,6 @@ export function torpedoReading(s: Parameters<typeof torpedoTubes>[0] & {systems:
     runSetting: Number(s.runSetting), runText: (s.runSetting / 1000).toFixed(2) + ' km',
     target: target ? {side: String(target.side ?? ''), probableSide: String(target.probableSide ?? ''), identified: !!target.identified, military: !!target.military, bearing: deg(firingBearing(s, target))} : null,
     running: s.projectiles.filter(p => p.owner === 'player').map((p, i) => `TORP ${i + 1} · ${p.age < armingTime(s) ? 'ARMING' : p.lock ? 'SONAR TRACK' : 'SEARCHING'} · ${deg(p.heading)}°`).join(' / ')};
-}
-
-// The line under the view at each station, worded for that station: a
-// station left out of STATION_HINTS fails to type-check. `active` is
-// whether the station's feed works; `archived`, how many photographs the
-// archive holds. The orbit camera hides the line.
-export type Station = 'scope' | 'sonar' | 'chart' | 'drone' | 'tower' | 'gun' | 'photos';
-const STATION_HINTS: Record<Station, (active: boolean, archived: number) => string> = {
-  scope: active => active ? 'DRAG TO ROTATE SCOPE · WHEEL TO ZOOM' : 'NO OPTICAL SIGNAL',
-  sonar: () => 'BOW AT TOP · CONTACT BEARINGS RELATIVE TO HULL',
-  chart: () => 'DRAG TO PAN · WHEEL TO ZOOM · CLICK TO PLOT',
-  drone: active => active ? 'CAMERA FIXED TO ROV NOSE' : 'NO DRONE SIGNAL',
-  tower: () => 'DRAG TO LOOK AROUND / DOWN · WHEEL FOR BINOCULARS',
-  gun: () => 'DRAG TO AIM · HOLD FIRE / J · WATERLINE HITS CAUSE FLOODING',
-  photos: (_, archived) => archived ? 'SELECT A PHOTOGRAPH TO ENLARGE · NEWEST FIRST' : 'NO PHOTOGRAPHS ARCHIVED',
-};
-export function stationHint(view: string, active: boolean, archived: number): string {
-  return Object.hasOwn(STATION_HINTS, view) ? STATION_HINTS[view as Station](active, archived) : '';
 }
 
 export type OrderAxis = 'heading' | 'depth' | 'speed';

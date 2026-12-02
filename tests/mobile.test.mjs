@@ -1,11 +1,10 @@
 import {pageSource} from './page-source.mjs';
 import {mobileVitalsReading,mobileHelmReading} from '../src/extras-readings.js';
 import {subActionsReading} from '../src/station-tools-readings.js';
-import {createGame} from './elm-sim.mjs';
+import {call,createGame} from './elm-sim.mjs';
 import {droneStatus} from '../src/vehicle-status.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {shipClock,watchReading} from '../src/view-readings.js';
 import {readFile} from 'node:fs/promises';
 
 // The phone's helm and drawers drawn by Elm views. The page decides and
@@ -74,15 +73,18 @@ test('the phone\'s drawer tabs, time rate and sub actions are drawn by Elm views
  assert.ok(app.includes("function openDrawer(next:string){mobileFooter.ports.mobileDrawerRequest.send(next);}"));
 });
 
-test('the phone\'s watch strip is drawn by its Elm view from the page\'s wording',async()=>{
+test('the phone\'s watch strip formats and renders its clock and depth limit in Elm',async()=>{
  const strip=await read('elm/WatchStrip.elm');
  assert.match(page,/<div id="watch-strip-root"><\/div>/);
  assert.doesNotMatch(page,/id="watch-(time|elapsed|limit)"|class="watch-strip"/);
  assert.ok(!/\$\('watch-(time|elapsed|limit)'\)/.test(app),'the page no longer writes the strip');
  assert.ok(flake.includes('elm/WatchStrip.elm'));
- assert.ok(app.includes("page.watchStrip.ports.watchReading.send(watchReading(s,env,clock,limit));"));
- assert.equal(shipClock(13.9999),'1359');
- assert.deepEqual(watchReading({time:125.9},{date:'1972-03-04'},shipClock(13.9999),300),{time:'1972-03-04 1359Z',elapsed:'02:05',limit:'300 m'});
+ assert.ok(app.includes("page.watchStrip.ports.watchReading.send({date:env.date,hour:env.hour,patrolSeconds:s.time,depthLimit:limit});"));
+ assert.deepEqual([0,13.9999,23.9999,24].map(hour=>call('uiText.clock',hour)),['0000','1359','2359','0000']);
+ assert.deepEqual(call('watchStrip.describe',{date:'1972-03-04',hour:13.9999,patrolSeconds:125.9,depthLimit:300}),
+  {time:'1972-03-04 1359Z',elapsed:'02:05',limit:'300 m'});
+ assert.deepEqual(call('watchStrip.describe',{date:'1972-03-04',hour:0,patrolSeconds:3725,depthLimit:298.75}),
+  {time:'1972-03-04 0000Z',elapsed:'62:05',limit:'298.75 m'});
  assert.match(strip,/div \[ class "watch-strip" \]/);
  assert.match(strip,/node "time" \[ id "watch-time", attribute "aria-label" "Ship date and time in UTC" \] \[ text r\.time \]/);
  assert.match(strip,/\[ text "Patrol ", node "time" \[ id "watch-elapsed" \] \[ text r\.elapsed \] \]/);

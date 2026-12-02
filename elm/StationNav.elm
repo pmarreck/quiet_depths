@@ -8,6 +8,7 @@ import Browser
 import Html exposing (Html, button, nav, span, text)
 import Html.Attributes exposing (attribute, class, classList)
 import Html.Events exposing (onClick)
+import UiStation exposing (Station(..))
 
 
 type alias Reading =
@@ -20,53 +21,38 @@ port stationNavReading : (Reading -> msg) -> Sub msg
 port stationChosen : String -> Cmd msg
 
 
-type Station
-    = Scope
-    | Sonar
-    | Chart
-    | Rov
-    | Tower
-    | Gun
-    | Photos
-
-
 type Msg
     = Read Reading
     | Choose Station
 
 
-stations : List Station
-stations =
-    [ Scope, Sonar, Chart, Rov, Tower, Gun, Photos ]
-
-
 type alias Tab =
-    { key : String, short : String, label : String }
+    { short : String, label : String }
 
 
 tab : Station -> Tab
 tab station =
     case station of
         Scope ->
-            { key = "scope", short = "Scope", label = "PERISCOPE" }
+            { short = "Scope", label = "PERISCOPE" }
 
         Sonar ->
-            { key = "sonar", short = "Sonar", label = "SONAR" }
+            { short = "Sonar", label = "SONAR" }
 
         Chart ->
-            { key = "chart", short = "Chart", label = "CHART" }
+            { short = "Chart", label = "CHART" }
 
         Rov ->
-            { key = "drone", short = "ROV", label = "DRONE" }
+            { short = "ROV", label = "DRONE" }
 
         Tower ->
-            { key = "tower", short = "Tower", label = "CONNING TOWER" }
+            { short = "Tower", label = "CONNING TOWER" }
 
         Gun ->
-            { key = "gun", short = "Gun", label = "DECK GUN" }
+            { short = "Gun", label = "DECK GUN" }
 
         Photos ->
-            { key = "photos", short = "Photos", label = "PHOTOS" }
+            { short = "Photos", label = "PHOTOS" }
 
 
 update : Msg -> Reading -> ( Reading, Cmd Msg )
@@ -76,7 +62,7 @@ update msg reading =
             ( next, Cmd.none )
 
         Choose station ->
-            ( reading, stationChosen (tab station).key )
+            ( reading, stationChosen (UiStation.key station) )
 
 
 stationButton : Reading -> Int -> Station -> Html Msg
@@ -86,9 +72,13 @@ stationButton reading index station =
         spec =
             tab station
 
+        key : String
+        key =
+            UiStation.key station
+
         active : Bool
         active =
-            reading.active == spec.key
+            reading.active == key
 
         unavailable : Bool
         unavailable =
@@ -99,7 +89,7 @@ stationButton reading index station =
             station == Rov && reading.rovLost
     in
     button
-        [ attribute "data-view" spec.key
+        [ attribute "data-view" key
         , attribute "data-short" spec.short
         , attribute "aria-pressed"
             (if active then
@@ -132,7 +122,7 @@ stationButton reading index station =
 view : Reading -> Html Msg
 view reading =
     nav [ class "stations", attribute "aria-label" "Stations" ]
-        (List.indexedMap (stationButton reading) stations)
+        (List.indexedMap (stationButton reading) UiStation.all)
 
 
 main : Program () Reading Msg

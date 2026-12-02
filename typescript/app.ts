@@ -9,7 +9,7 @@ import type {Station} from './patrol-transfer.ts';
 import type {AudioStatus} from './audio.ts';
 import type {PointerChart} from './page-pointer.ts';
 import type {PanelPage} from './page-panels.ts';
-import type {MissionPicker_Setup} from './elm-ports.ts';
+import type {MissionPicker_Setup,StatusLines_Reading} from './elm-ports.ts';
 import type {Clip} from './instant-replay.ts';
 import {maybeElement} from './page-dom.ts';
 import type {World} from './patrol-world.ts';
@@ -128,7 +128,7 @@ function toast(text:string){toastView.ports.toastReading.send({text,seq:++toastS
 // sends them once a frame, or at once when the service record or the replay's event changes.
 const statusViews=[['pause','status-pause-root'],['engine','status-engine-root'],['helm','status-helm-root'],['resources','status-resources-root'],
  ['service','status-service-root'],['replay','status-replay-root'],['message','status-message-root']].map(([group,node])=>globalThis.Elm.StatusLines.init({node:$(node),flags:group}));
-const status={pause:pauseReading(false,'Esc'),engine:'RUNNING ON BATTERIES',helm:'',resources:'',service:'',replay:'',message:{shown:false,headline:'',detail:'',keyHint:'',touchHint:''}};
+const status:StatusLines_Reading={pause:pauseReading(false,'Esc'),engine:'RUNNING ON BATTERIES',helm:null,resources:'',service:'',replay:'',message:{shown:false,headline:'',detail:'',keyHint:'',touchHint:''}};
 function sendStatus(){for(const line of statusViews)line.ports.statusReading.send(status);}
 for(const line of statusViews)line.ports.statusPause.subscribe(()=>setPaused(!paused));
 let saveStatusTimer:ReturnType<typeof setTimeout>|undefined,saveWarning='',saveStatus='LOCAL AUTOSAVE',timeHandled=0;

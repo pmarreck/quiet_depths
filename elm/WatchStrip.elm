@@ -1,16 +1,20 @@
-port module WatchStrip exposing (Model, Reading, main)
+port module WatchStrip exposing (Display, Model, Reading, describe, main)
 
 {-| The strip under the top bar: the ship's date and time in UTC, how long
-the patrol has run, and the depth the hull may not pass. JavaScript words
-each; this view shows them.
+the patrol has run, and the depth the hull may not pass.
 -}
 
 import Browser
 import Html exposing (Html, b, div, node, span, text)
 import Html.Attributes exposing (attribute, class, id)
+import UiText
 
 
 type alias Reading =
+    { date : String, hour : Float, patrolSeconds : Float, depthLimit : Float }
+
+
+type alias Display =
     { time : String, elapsed : String, limit : String }
 
 
@@ -18,7 +22,15 @@ port watchReading : (Reading -> msg) -> Sub msg
 
 
 type alias Model =
-    Reading
+    Display
+
+
+describe : Reading -> Display
+describe r =
+    { time = r.date ++ " " ++ UiText.clock r.hour ++ "Z"
+    , elapsed = UiText.elapsed r.patrolSeconds
+    , limit = String.fromFloat r.depthLimit ++ " m"
+    }
 
 
 view : Model -> Html Reading
@@ -34,7 +46,7 @@ main : Program () Model Reading
 main =
     Browser.element
         { init = \_ -> ( { time = "", elapsed = "", limit = "" }, Cmd.none )
-        , update = \reading _ -> ( reading, Cmd.none )
+        , update = \reading _ -> ( describe reading, Cmd.none )
         , view = view
         , subscriptions = \_ -> watchReading identity
         }

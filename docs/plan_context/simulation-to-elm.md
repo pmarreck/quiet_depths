@@ -4244,3 +4244,40 @@ Continue with shared station selection, pause, contact selection and
 dialog transitions. Treat save and replay restoration as navigation
 inputs so they share the same rules as buttons and keys. Keep rendering,
 audio, browser storage, and input adapters at the effect boundary.
+
+## Complete TypeScript retirement
+
+The owner asked to port all TypeScript to Elm on 2026-12-01. The starting
+point, `9d29ca1`, has 151 tracked TypeScript files. Both `tsconfig.json`
+and `tsconfig.worker.json` feed the shipped Nix build. Consider both
+entry points and every imported first-party module part of the port.
+
+Move browser UI state, commands, and presentation to Elm, followed by
+page and worker protocols, saves, replay, and input policy. Move renderer
+and audio state, geometry, camera behavior, and effect decisions to Elm
+as well. Retain narrow JavaScript adapters for browser APIs such as
+WebGL, canvas, Web Audio, storage, and the service-worker event
+lifecycle. Keep those adapters free of duplicated game decisions.
+Generated TypeScript catalogs and port declarations retire with their
+consumers. Vendored libraries and authored assets keep their licenses
+and remain available to the adapters.
+
+Completion requires zero tracked first-party TypeScript files, a Nix
+build without a TypeScript compiler or configuration, and a source
+audit of the remaining JavaScript boundary. Preserve the current play
+recordings, saved patrols, WebGL views, audio, keyboard and touch
+controls, and offline restart. Qualify the final site with the full
+suite and browser checks. Each intermediate port should replace a real
+caller and delete the TypeScript it supersedes.
+
+The first increment replaces `orbit-tools.ts`, `view-readings.ts`, and
+`helm-status.ts`. Elm now computes the orbit button and follow list,
+station headings and hints, UTC and elapsed watch clocks, and the
+widescreen helm text. Station navigation, headings, and hints share
+one Elm station type. Separate browser ports carry raw facts. A
+differential run against the site built from `9d29ca1` compared 1,600
+cases for each of six presentations and matched all 9,600 results.
+
+During high development the owner expects each completed increment to ship
+through the normal site build and Pages release. Verify the production
+entry points and the published revision before calling an increment delivered.
