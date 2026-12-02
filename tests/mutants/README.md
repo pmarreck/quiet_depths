@@ -9,6 +9,12 @@ Run one or more with `scripts/mutate.sh LIST...` (each mutant against the
 committed HEAD, in a disposable worktree), or check that every mutant still
 applies exactly once with `scripts/mutate.sh --dry LIST...`.
 
+The runner uses the site's Nix build to compile the Elm worker, linked
+browser rules, and page adapters. Each test selection must pass against the
+unmodified commit before the runner applies its first mutation. A build
+failure, test module load failure, cancellation, or empty selection cannot
+count as a kill. Logs and the exact commit are saved in `logs/mutation-runs/`.
+
 A name with a number after it (`tick2`, `tick3`) is a rerun of the first
 list's survivors after new tests, sometimes with patterns updated for code
 that had changed. The results and the commits each list was written against

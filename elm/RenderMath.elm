@@ -5,9 +5,11 @@ calculation to the scene within its current frame, including replay and photo
 captures.
 -}
 
+import CaptainStorage
 import HelmOrders
 import Json.Decode as D
 import Json.Encode as E
+import PatrolStorage
 import ReplayCamera
 import ReplayEnvironment
 import ReplayGestures
@@ -171,6 +173,12 @@ operation =
 
                     "shortcutInput" ->
                         ShortcutInput.decoder
+
+                    "patrolStorage" ->
+                        PatrolStorage.decoder
+
+                    "captainStorage" ->
+                        CaptainStorage.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

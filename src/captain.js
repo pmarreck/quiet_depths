@@ -1,1 +1,1 @@
-export * from '../typescript/captain.ts';
+export * from '../typescript/captain.js';

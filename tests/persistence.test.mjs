@@ -1,6 +1,10 @@
 import {call,createGame,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {seeded} from './sim-harness.mjs';
+import {rememberReadings} from '../src/worker-readings.js';
+import {serviceEntries,saveServiceRecord} from '../src/service-record.js';
 import * as persistence from '../src/persistence.js';
 import {refreshReport} from './report-reading-fixture.mjs';
 
@@ -169,4 +173,97 @@ test('sonar paper transfer preserves historical rows, the browsed position and a
   s.time+=.14;paper.advance(s,.14,1);copy.advance(s,.14,1);assert.deepEqual(copy.snapshot(),paper.snapshot());
   assert.throws(()=>ImagerPaper.fromSnapshot({...paper.snapshot(),x:-1},plates));
  }
+});
+
+const auto='quiet-depths-v1',photos='quiet-depths-photos-v1',service='quiet-depths-service-record-v1:';
+const allStatuses=['patrol','won','lost','withdrew','partial','expired','compromised','convoy-lost','withdrawn'];
+const records=[null,'malformed','{}','null','{"ships":1,"submarines":0,"extra":true}','{"ships":-1,"submarines":2}','{"ships":-0,"submarines":0}','{"ships":9007199254740991,"submarines":2}','{"ships":9007199254740992,"submarines":2}','{"ships":5.5,"submarines":1}','{"ships":"1","submarines":0}'];
+function storageWith(start,failure,readFailure){
+ const entries=new Map(start),ops=[];
+ const storage={
+  get length(){return entries.size;},
+  key:i=>[...entries.keys()][i]??null,
+  getItem:key=>{ops.push(['read',key]);if(key===readFailure)throw new Error('read denied');return entries.get(key)??null;},
+  setItem:(key,value)=>{ops.push(['write',key,value]);if(key===failure)throw new Error('quota reached');entries.set(key,value);},
+  removeItem:key=>{ops.push(['remove',key]);if(key===failure)throw new Error('storage disabled');entries.delete(key);},
+ };
+ return {ops,entries,storage};
+}
+function storageTrace(api,readings){
+ const random=seeded(527);
+ const choose=values=>values[Math.floor(random()*values.length)];
+ return Array.from({length:2400},(_,i)=>{
+  const first=choose([null,undefined,...allStatuses.map(status=>({status}))]),second=choose([null,undefined,...allStatuses.map(status=>({status}))]);
+  const chosen=api.resumablePatrol(first,second);
+  const source=chosen===null?'none':chosen===first?'saved':chosen===second?'current':'unknown';
+  const id=i.toString(16).padStart(32,'0');
+  const patrolId=choose([undefined,'',id,id,id,id]);
+  const state={patrolId,status:choose(allStatuses),patrol:{seed:i},ships:[],photoArchive:choose([[],null,[{id:i,image:'data:image/jpeg;base64,QUJD'}]]),captain:choose(['Rita Bilge',' Captain Nell','Émerick',''])};
+  const kills={ships:choose([0,0,1,2,13]),submarines:choose([0,0,1,4])};
+  api.rememberReadings(state,{...readings,report:{...readings.report,kills}});
+  const outcomes='quiet-depths-patrol-outcome-v1:'+id;
+  const fail=choose([null,null,auto,photos,service+id,outcomes]);
+  const readFail=choose([null,null,service+id,outcomes]);
+  const initial=[[auto,'old'],[photos,'[]'],['other','untouched'],[service+'other','{"ships":1,"submarines":0}']];
+  const record=choose(records);
+  if(record!==null)initial.push([service+id,record]);
+  if(i%3===0)initial.push([outcomes,'{"captain":"Nell","won":false}']);
+  const {storage,entries,ops}=storageWith(initial,fail,readFail);
+  const started=i%7!==0;
+  let result,error=null;
+  try{
+    result=api.persistPatrol(storage,state,started);
+    if(i%5===0)api.saveServiceRecord(storage,state);
+  }catch(problem){error=problem.message;}
+  return {source,result,error,ops,entries:[...entries],notes:api.serviceEntries(storage)};
+ });
+}
+
+test('autosave and service record writes preserve choice, failure and recovery behavior',()=>{
+ const trace=storageTrace({...persistence,rememberReadings,serviceEntries,saveServiceRecord},call('sim.readings', createGame()));
+ assert.equal(trace.length,2400);
+ assert.equal(createHash('sha256').update(JSON.stringify(trace)).digest('hex'),'882d6848a8c77909d4c48251c8da43cbf1dcfbca9f6dc3f8559797d4d20e6fd2');
+});
+
+const statuses=['patrol','won','partial','lost','withdrawn','expired','compromised','convoy-lost'];
+const special=[0,-0,1.5,-1.5,4294967295,4294967296,-4294967295,1e15,Number.MAX_SAFE_INTEGER,NaN,Infinity,-Infinity];
+function captainTrace(api, random) {
+ const choose=values=>values[Math.floor(random()*values.length)];
+ const words=['A','Nell','Hāddock','Marré','कैप्टन','Петров','英','𝄞','🐋','🌧️','a\u0301','\uD800','\uDC01','\u200b','Captain','a_B','a.B','7','Captain6','Captainé','CAPTAİN','captAIN',''];
+ const separators=[' ','\n','\u0000\u007f','\u00A0\uFEFF','\u202f\u2003','\t\v','-','.','\u2028','\u0085','/','!',''];
+ const prefixes=['Captain','Captain. Captain\t','captain..CAPTAIN.','CAPTAINÉ','Captain_','Captain__','CAPTain🦀','', 'Captain'];
+ const suffix=['','   ','\r\n','...','\u0000','\u0085','\uFEFF','🐚'];
+ return Array.from({length:4800},(_,i)=>{
+  const count=1+i%26;
+  const parts=Array.from({length:count},()=>choose(words)+choose(separators));
+  const asName=choose(prefixes)+parts.join('')+choose(suffix);
+  const mixed=choose([null,undefined,34,{},false,asName,asName,asName,asName]);
+  const seed=i%5===0?choose(special):Math.floor((random()-.5)*5e10)+random();
+  const mission=i%2?'recon':choose(words)+i.toString(21)+choose(words);
+  const state={captain:mixed,patrol:{seed},mission,status:choose(statuses),patrolId:i%7===0?undefined:i.toString(16).padStart(32,'0')};
+  const outcome={captain:choose([mixed,'Nell','Barnaby','CAPTAIN Nell','Émerick','']),won:choose([true,false,null,undefined,1,'yes']),partial:choose([true,false,null,undefined,'yes',0])};
+  const entries=new Map([[api.outcomePrefix+'seed',JSON.stringify(outcome)],[api.captainPreference,'saved']]);
+  const log=[];
+  const storage={
+   get length(){return entries.size;},
+   key:index=>[...entries.keys()][index]??null,
+   getItem:key=>{log.push(['read',key]);return entries.get(key)??null;},
+   setItem:(key,value)=>{log.push(['write',key,value]);entries.set(key,value);},
+  };
+  api.recordOutcome(storage,state);
+  api.recordOutcome(storage,{...state,status:'won',captain:'late'});
+  return {
+   keys:[api.captainPreference,api.outcomePrefix],name:api.captainName(mixed),valid:api.validSavedCaptain(mixed),
+   suggested:api.humorousName(seed),captain:api.patrolCaptain(state),id:api.legacyPatrolId(state),
+   transfer:api.transferFilename(asName,i%3===0?undefined:mission),validOutcome:api.validOutcome(outcome),
+   records:api.readCaptainOutcomes(storage),log,
+  };
+ });
+}
+
+test('captain storage preserves name cleanup, legacy IDs, export names and outcomes',async()=>{
+ const api=await import('../src/captain.js');
+ const trace=captainTrace(api,seeded(912));
+ assert.equal(trace.length,4800);
+ assert.equal(createHash('sha256').update(JSON.stringify(trace)).digest('hex'),'f2853ba73922798397da63ef547f7ff7fb10293fc6eba9d627fbbb58c9de76a9');
 });

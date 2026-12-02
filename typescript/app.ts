@@ -47,10 +47,10 @@ import {pageSaves} from './page-saves.ts';
 import {pagePointer} from './page-pointer.ts';
 import {pageKeys,shortcutSettings} from './page-keys.js';
 
-import {persistPatrol,resumablePatrol} from './persistence.ts';
-import {captainName,humorousName,patrolCaptain,legacyPatrolId,readCaptainOutcomes,captainPreference} from './captain.ts';
+import {persistPatrol,resumablePatrol} from './persistence.js';
+import {captainName,humorousName,patrolCaptain,legacyPatrolId,readCaptainOutcomes,captainPreference} from './captain.js';
 import {checkStation} from './patrol-transfer.ts';
-import {serviceEntries} from './service-record.ts';
+import {serviceEntries} from './service-record.js';
 import {patrolReport,reconChart,reconFootprint,readingsOf} from './worker-readings.ts';
 const all=(q:string)=>[...document.querySelectorAll<HTMLElement>(q)];
 const launchQuery=new URLSearchParams(location.search);

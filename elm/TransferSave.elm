@@ -1,10 +1,11 @@
-module TransferSave exposing (LabelFacts, Labels, labels, problem)
+module TransferSave exposing (LabelFacts, Labels, captainPreference, labels, outcomePrefix, photoArchiveKey, problem)
 
 {-| Metadata and storage checks for versioned patrol files and whole-game
 backups, plus the labels used when a patrol is saved or transferred.
 The browser handles file and storage effects.
 -}
 
+import CaptainService
 import Dict
 import ImageData
 import Json.Decode as D
@@ -15,7 +16,7 @@ import Shortcuts
 import Sim.Difficulty as Difficulty
 import Sim.Environment as Environment
 import Sim.Math as Math
-import Sim.SaveCodec exposing (checked, object, optional, require)
+import Sim.SaveCodec exposing (checked, object, require)
 
 
 type alias LabelFacts =
@@ -121,16 +122,6 @@ invalid part =
     failure ("Invalid " ++ part ++ ". No changes made.")
 
 
-captainOutcome : String -> D.Decoder Bool
-captainOutcome canonical =
-    D.map2 (\won partial -> not (won && partial == Just True))
-        (D.field "won" D.bool)
-        (optional "partial" D.bool)
-        |> checked identity
-        |> require (D.field "captain" (checked (\name -> name /= "" && name == canonical) D.string))
-        |> require object
-
-
 savedDifficulty : D.Value -> Bool
 savedDifficulty value =
     let
@@ -173,25 +164,35 @@ outcomeKey key =
     String.length id == 32 && String.all (\c -> Char.isDigit c || ('a' <= c && c <= 'f')) id
 
 
+photoArchiveKey : String
+photoArchiveKey =
+    "quiet-depths-photos-v1"
+
+
+captainPreference : String
+captainPreference =
+    "quiet-depths-captain-v1"
+
+
 storageEntry : String -> D.Value -> String -> Maybe String
 storageEntry key value canonical =
     if not (String.startsWith "quiet-depths-" key) then
         Just "Invalid storage key. No changes made."
 
     else if String.startsWith outcomePrefix key then
-        invalid "captain record" (captainOutcome canonical |> checked (\_ -> outcomeKey key)) value
+        invalid "captain record" (CaptainService.outcomeDecoder canonical |> checked (\_ -> outcomeKey key)) value
 
-    else if String.startsWith "quiet-depths-service-record-v1:" key then
+    else if key == captainPreference then
+        invalid "captain name" (oneOf [ canonical ]) value
+
+    else if key == photoArchiveKey then
+        invalid "photo archive" (checked PhotoArchive.validLibrary D.value) value
+
+    else if String.startsWith ServiceRecords.storagePrefix key then
         invalid "service record" ServiceRecords.decoder value
 
     else
         case key of
-            "quiet-depths-photos-v1" ->
-                invalid "photo archive" (checked PhotoArchive.validLibrary D.value) value
-
-            "quiet-depths-captain-v1" ->
-                invalid "captain name" (oneOf [ canonical ]) value
-
             "quiet-depths-invert-rov-pitch" ->
                 invalid "ROV settings" D.bool value
 

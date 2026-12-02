@@ -6,7 +6,7 @@
 # Each list is a shell fragment: variable settings, then one line per mutant,
 #   m FILE PERL-SUBSTITUTION LABEL "TEST FILES"
 # For each mutant this applies the substitution once to FILE in a disposable
-# git worktree of HEAD, runs the named tests there through `nix develop`, and
+# git worktree of HEAD, builds the compiled site with the selected Node tests,
 # restores FILE from git. It prints one line per mutant:
 #   killed    the tests failed;
 #   SURVIVED  they passed, with no test canceled;
@@ -63,28 +63,84 @@ if [ $dry = 1 ]; then
   exit 0
 fi
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/quiet-depths-mutants.XXXXXX") || exit 2
+umask 077
+mkdir -p "$root/logs/mutation-runs" || exit 2
+work=$(mktemp -d "$root/logs/mutation-runs/run.XXXXXX") || exit 2
 tree="$work/tree"
 git -C "$root" worktree add -q --detach "$tree" HEAD || exit 2
-# The worktree is this run's own; it goes when the run ends.
-trap 'cd "$root" && git worktree remove --force "$tree"; rmdir "$work"' EXIT
+git -C "$tree" rev-parse HEAD > "$work/source"
+cleanup() {
+  cd "$root" || return
+  git -C "$tree" status --porcelain > "$work/final-status"
+  if [ ! -s "$work/final-status" ]; then
+    printf 'Removing clean mutation worktree %s at %s\n' "$tree" "$(cat "$work/source")" > "$work/cleanup"
+    git worktree remove "$tree"
+  else
+    git -C "$tree" diff --binary HEAD > "$work/interrupted.patch"
+    printf 'Retained mutation worktree and log at %s\n' "$work" >&2
+  fi
+}
+trap cleanup EXIT
 cd "$tree" || exit 2
+
+build_selection() {
+  local logfile=$1 status=0 artifact
+  shift
+  QUIET_DEPTHS_MUTATION_REPO="$tree" QUIET_DEPTHS_MUTATION_TESTS="$*" \
+    timeout "$limit" nix build --impure --no-link --no-update-lock-file --no-write-lock-file --print-build-logs --print-out-paths --expr '
+      let
+        project = builtins.getFlake ("git+file://" + builtins.getEnv "QUIET_DEPTHS_MUTATION_REPO");
+        args = builtins.filter (arg: builtins.isString arg && arg != "")
+          (builtins.split " " (builtins.getEnv "QUIET_DEPTHS_MUTATION_TESTS"));
+      in project.packages.${builtins.currentSystem}.default.override { mutationTests = args; }
+    ' > "$logfile" 2>&1 || status=$?
+  if [ "$status" -eq 0 ] && ! grep -q 'mutation-check ' "$logfile"; then
+    artifact=$(tail -n1 "$logfile")
+    nix log "$artifact" >> "$logfile" 2>&1 || return 2
+  fi
+  return "$status"
+}
+
+test_counts() {
+  sed -n 's/^.*mutation-check \([0-9][0-9]* [0-9][0-9]* [0-9][0-9]* [0-9][0-9]* [01]\)$/\1/p' "$1" | tail -n1
+}
+
+sequence=0
 m() {
-  local file=$1 pattern=$2 label=$3 tests=$4 t0 out counts verdict
+  local file=$1 pattern=$2 label=$3 tests=$4 t0 counts verdict base logfile status total passed failed cancelled invalid
   local -a test_args
   read -r -a test_args <<< "$tests"
   validate_test_targets "${test_args[@]}" || exit 2
   [ -f "$file" ] || { echo "Invalid mutation source: $file" >&2; exit 2; }
+  base="$work/base-$(printf '%s\n' "${test_args[@]}" | git hash-object --stdin)"
+  if [ ! -f "$base.valid" ]; then
+    status=0
+    build_selection "$base.log" "${test_args[@]}" || status=$?
+    read -r total passed failed cancelled invalid <<< "$(test_counts "$base.log")"
+    if [ "$status" -ne 0 ] || [ "${passed:-0}" -le 0 ] || [ "$failed $cancelled $invalid" != '0 0 0' ]; then
+      printf 'Unmodified test selection failed. See %s\n' "$base.log" >&2
+      exit 2
+    fi
+    touch "$base.valid"
+  fi
   perl -0pi -e "$pattern" "$file"
   if git diff --quiet -- "$file"; then echo "$label: DID NOT APPLY"; return; fi
   t0=$(date +%s)
-  out=$(timeout "$limit" nix develop -c node --experimental-transform-types --no-warnings --test "${test_args[@]}" 2>&1 | sed 's/\x1b\[[0-9;]*m//g')
-  counts=$(echo "$out" | grep -E "^ℹ (pass|fail|cancelled)" | tr '\n' ' ')
-  if echo "$out" | grep -qE "^ℹ fail [1-9]"; then verdict=killed
-  elif echo "$out" | grep -qE "^ℹ fail 0" && echo "$out" | grep -qE "^ℹ cancelled 0"; then verdict=SURVIVED
-  else verdict=UNKNOWN; fi
-  echo "$label: $verdict ($counts$(( $(date +%s) - t0 ))s)"
-  git checkout -q -- "$file"
+  sequence=$((sequence + 1))
+  logfile="$work/$sequence-$label.log"
+  status=0
+  build_selection "$logfile" "${test_args[@]}" || status=$?
+  read -r total passed failed cancelled invalid <<< "$(test_counts "$logfile")"
+  counts="pass ${passed:-?}, fail ${failed:-?}, cancelled ${cancelled:-?}"
+  verdict=UNKNOWN
+  if [ "$cancelled $invalid" = '0 0' ]; then
+    if [ "$status" -eq 1 ] && [ "${failed:-0}" -gt 0 ]; then verdict=killed
+    elif [ "$status" -eq 0 ] && [ "$failed" = 0 ] && [ "${passed:-0}" -gt 0 ]; then verdict=SURVIVED
+    fi
+  fi
+  echo "$label: $verdict ($counts, $(( $(date +%s) - t0 ))s). See $logfile"
+  printf '%s\t%s\t%s\n' "$label" "$(git hash-object "$file")" "$file" >> "$work/restored"
+  git restore --worktree -- "$file"
   git diff --quiet -- "$file" || { echo "could not restore $file" >&2; exit 1; }
 }
 for list in "${lists[@]}"; do . "$list"; done

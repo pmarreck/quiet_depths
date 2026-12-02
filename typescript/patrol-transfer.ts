@@ -1,6 +1,6 @@
 import {serializeSaved} from './serialize-saved.ts';
 // Versioned plain JSON. The patrol decoder is shared with the normal Continue path.
-import {captainName,captainPreference,outcomePrefix} from './captain.ts';
+import {captainName,captainPreference,outcomePrefix} from './captain.js';
 
 export const slotCount=6;
 export const transferVersion=1;

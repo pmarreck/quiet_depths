@@ -4592,6 +4592,23 @@ classification and coordinates in 10,240 samples, including exact pinch
 factors. Scroll factors now use the shared Elm exponential and were
 within one floating-point step of the old result in 4,253 comparisons.
 
+Elm dispatches keyboard controls for stations, replay, orbit, and the
+pilot. It also derives the ordered set of actions held by multiple input
+sources. The actual adapters matched 38,400 events in 3,200 scenarios.
+
+Elm chooses which patrol to resume and which autosave and service-record
+writes to request. It also cleans captain names, creates stable patrol IDs
+and chooses their recorded outcomes. The browser performs NFC
+normalization, serializes the chosen records, and handles storage and
+quota errors. The port matched 2,400 storage traces and 4,800 captain
+and outcome cases from the previous build.
+
+The mutation runner now builds the same compiler inputs and site modules
+used by the full gate. A clean build passed the selected storage test,
+and a deliberately reversed resume preference failed its assertion.
+An independent fixture checks how the runner accounts for an empty
+selection and a test module that fails to load.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

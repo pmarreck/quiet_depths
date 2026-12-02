@@ -1,14 +1,26 @@
-module CaptainService exposing (Display, Outcome, Records, Totals, caption, describe, fromOutcomes)
+module CaptainService exposing (Display, Outcome, Records, Totals, caption, describe, fromOutcomes, outcomeDecoder)
 
 {-| Count each stored patrol once. Preserve the first recorded spelling and
 the order in which the captains appear in the browser's service records.
 -}
 
 import Dict exposing (Dict)
+import Json.Decode as D
+import Sim.SaveCodec exposing (checked, object, optional, require)
 
 
 type alias Outcome =
     { captain : String, won : Bool, partial : Bool }
+
+
+outcomeDecoder : String -> D.Decoder Outcome
+outcomeDecoder canonical =
+    D.map3 (\name won partial -> Outcome name won (partial == Just True))
+        (D.field "captain" (checked (\name -> name /= "" && name == canonical) D.string))
+        (D.field "won" D.bool)
+        (optional "partial" D.bool)
+        |> checked (\outcome -> not (outcome.won && outcome.partial))
+        |> require object
 
 
 type alias Totals =

@@ -1,4 +1,4 @@
-module ServiceRecords exposing (Counts, Totals, decoder, totals)
+module ServiceRecords exposing (Counts, Totals, decoder, storagePrefix, totals)
 
 {-| One stored service result per patrol. The display counts each qualifying
 entry once and leaves unusable storage entries out of the totals.
@@ -7,6 +7,11 @@ entry once and leaves unusable storage entries out of the totals.
 import Json.Decode as Decode
 import Sim.SaveCodec exposing (checked, object, require)
 import Sim.SaveFields as SaveFields
+
+
+storagePrefix : String
+storagePrefix =
+    "quiet-depths-service-record-v1:"
 
 
 type alias Counts =

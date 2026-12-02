@@ -111,7 +111,7 @@
         mkdir -p "$out"
         elm make elm/SimHarness.elm --optimize --output="$out/SimHarness.js"
       '';
-      build = { firstParentBase ? null, baseCommitCount ? null }: let
+      build = { firstParentBase ? null, baseCommitCount ? null, mutationTests ? null }: let
         hasRevision = self ? rev && firstParentBase != null && baseCommitCount != null;
         buildProvenance = {
           inherit releaseVersion firstParentBase baseCommitCount;
@@ -119,8 +119,8 @@
           commit = self.rev or null;
           revision = if hasRevision then "r${toString baseCommitCount}-${builtins.substring 0 6 self.rev}" else null;
         };
-      in pkgs.stdenvNoCC.mkDerivation {
-        pname = "quiet-depths";
+      in assert mutationTests == null || mutationTests != [ ]; pkgs.stdenvNoCC.mkDerivation {
+        pname = if mutationTests == null then "quiet-depths" else "quiet-depths-mutation";
         version = releaseVersion;
         src = self;
         strictDeps = true;
@@ -165,7 +165,13 @@
             cp sim-worker.stock.js "$TMPDIR/test-elm/SimWorker.js"
             export QUIET_DEPTHS_COMPILED_ELM="$TMPDIR/test-elm"
             node scripts/check-number-types.mjs "$TMPDIR"
-            node --test tests/*.test.mjs
+            ${if mutationTests == null then ''
+              node --test tests/*.test.mjs
+            '' else ''
+              node --test --test-reporter=spec --test-reporter-destination=stdout \
+                --test-reporter=./scripts/mutation-reporter.mjs --test-reporter-destination=stdout \
+                ${pkgs.lib.escapeShellArgs mutationTests}
+            ''}
           )
           runHook postCheck
         '';
@@ -179,7 +185,7 @@
           node scripts/build-offline.mjs "$out" worker/service-worker.js
           runHook postInstall
         '';
-        doInstallCheck = true;
+        doInstallCheck = mutationTests == null;
         # The browser checks play the built site in headless Chromium (scripts/browser-checks.mjs).
         # nixpkgs has Chromium only for Linux; elsewhere the build says they did not run.
         installCheckPhase = ''
