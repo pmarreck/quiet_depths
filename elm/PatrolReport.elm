@@ -2,12 +2,13 @@ port module PatrolReport exposing (Model, Msg, Reading, Stamp, Stat, main)
 
 {-| The report shown when a patrol ends: its title, the captain's line,
 what happened, a commendation, a disciplinary stamp, the debrief and the
-figures. The page words it (typescript/patrol-report.ts); this view shows
-it inside the result dialog, which the page opens, with the button for
+figures. Elm supplies the patrol and captain's report. This view shows it
+inside the result dialog, which the page opens, with the button for
 another patrol.
 -}
 
 import Browser
+import CaptainService
 import Html exposing (Html, br, button, div, h2, h3, li, ol, p, section, span, strong, text)
 import Html.Attributes exposing (attribute, autofocus, class, hidden, id, tabindex)
 import Html.Events exposing (onClick)
@@ -22,7 +23,7 @@ type alias Stat =
 
 
 type alias Reading =
-    { title : String, captain : String, body : String, medal : Maybe String, stamp : Maybe Stamp, debrief : List String, stats : List Stat }
+    { title : String, captain : String, captainOutcomes : List CaptainService.Outcome, body : String, medal : Maybe String, stamp : Maybe Stamp, debrief : List String, stats : List Stat }
 
 
 port reportReading : (Reading -> msg) -> Sub msg
@@ -70,7 +71,7 @@ view r =
     div [ class "patrol-report" ]
         [ div [ class "report-heading", tabindex -1, autofocus True ]
             [ span [ class "eyebrow", id "result-type" ] [ text "PATROL REPORT" ], h2 [ id "result-title" ] [ text r.title ], stamp r.stamp ]
-        , p [ id "result-captain" ] [ text r.captain ]
+        , p [ id "result-captain" ] [ text (CaptainService.caption r.captain r.captainOutcomes) ]
         , p [ id "result-body" ] [ text r.body ]
         , section [ id "patrol-medals", hidden (r.medal == Nothing), attribute "aria-label" "Commendations" ] [ text (Maybe.withDefault "" r.medal) ]
         , section [ id "patrol-debrief", hidden (List.isEmpty r.debrief) ]
@@ -83,7 +84,7 @@ view r =
 main : Program () Model Msg
 main =
     Browser.element
-        { init = \_ -> ( { title = "", captain = "", body = "", medal = Nothing, stamp = Nothing, debrief = [], stats = [] }, Cmd.none )
+        { init = \_ -> ( { title = "", captain = "", captainOutcomes = [], body = "", medal = Nothing, stamp = Nothing, debrief = [], stats = [] }, Cmd.none )
         , update = update
         , view = view
         , subscriptions = \_ -> reportReading Read

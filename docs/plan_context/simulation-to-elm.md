@@ -4431,3 +4431,16 @@ results matched the preceding TypeScript. The animation loop samples only
 changed patrol times or targets and discards superseded camera replies. The
 browser's underwater hull pixel checks now take their camera focus from the
 live Elm port. The TypeScript `torpedo-cam.ts` module and shim are retired.
+
+Elm counts stored captain outcomes and formats service stars in the briefing
+and patrol report. The browser reads eligible outcomes in storage order and
+handles Unicode name normalization. The first recorded spelling remains in
+the roster, and a partial success counts half toward the next star. The new
+fold and views matched 1,200 sets of tallies, 2,400 briefing displays and
+2,400 patrol captions from the previous build.
+
+Elm formats the briefing's current patrol, determines whether Continue is
+available, and recovers the original time, weather and seed for Use this
+setup. The browser uses the active patrol's saved difficulty and handles
+clipboard access. The new view and commands matched 3,901 displays and
+3,900 recovered setups, including unknown mission IDs and unsigned seeds.

@@ -3,7 +3,10 @@ module SimHarness.ExtraPresentation exposing (function)
 {-| Calls the production sonar, vehicle and phone display functions.
 -}
 
+import CaptainService
 import ContactsPanel
+import CurrentPatrol
+import Dict
 import Json.Decode as D
 import Json.Encode as E
 import MobileHelm
@@ -13,7 +16,7 @@ import PhotoGallery
 import ReconPanel
 import RovTools
 import SeedEntry
-import SimHarness.Codec exposing (andMap, call1, maybe)
+import SimHarness.Codec exposing (andMap, call1, call2, maybe)
 import SonarTools
 
 
@@ -339,6 +342,84 @@ encodeRecon r =
         ]
 
 
+captainOutcomes : D.Decoder (List CaptainService.Outcome)
+captainOutcomes =
+    D.list (D.map3 CaptainService.Outcome (D.field "captain" D.string) (D.field "won" D.bool) (D.field "partial" D.bool))
+
+
+encodeCaptainDisplay : CaptainService.Display -> E.Value
+encodeCaptainDisplay r =
+    E.object
+        [ ( "record", E.string r.record )
+        , ( "stars", E.string r.stars )
+        , ( "fleet", E.string r.fleet )
+        , ( "roster", E.list E.string r.roster )
+        ]
+
+
+encodeCaptainRecords : CaptainService.Records -> E.Value
+encodeCaptainRecords records =
+    let
+        tally : CaptainService.Totals -> E.Value
+        tally r =
+            E.object
+                [ ( "completed", E.int r.completed )
+                , ( "succeeded", E.int r.succeeded )
+                , ( "partial", E.int r.partial )
+                , ( "failed", E.int r.failed )
+                ]
+    in
+    E.object
+        [ ( "fleet", tally records.fleet )
+        , ( "captains", E.list (\( key, stats ) -> E.list identity [ E.string key, tally stats ]) (Dict.toList records.captains) )
+        ]
+
+
+setupFacts : D.Decoder CurrentPatrol.SetupFacts
+setupFacts =
+    D.map5 CurrentPatrol.SetupFacts
+        (D.field "mission" D.string)
+        (D.field "seed" D.int)
+        (D.field "startHour" D.float)
+        (D.field "startWeather" D.string)
+        (D.field "changing" D.bool)
+
+
+currentReading : D.Decoder CurrentPatrol.Reading
+currentReading =
+    let
+        entry : D.Decoder CurrentPatrol.Entry
+        entry =
+            D.map3 CurrentPatrol.Entry (D.field "captain" D.string) (D.field "status" D.string) (D.field "facts" setupFacts)
+    in
+    D.map2 CurrentPatrol.Reading (D.field "patrol" (D.nullable entry)) (D.field "status" D.string)
+
+
+encodeCurrent : CurrentPatrol.Display -> E.Value
+encodeCurrent r =
+    E.object
+        [ ( "shown", E.bool r.shown )
+        , ( "mission", E.string r.mission )
+        , ( "seed", E.string r.seed )
+        , ( "status", E.string r.status )
+        , ( "resumable", E.bool r.resumable )
+        ]
+
+
+encodeSetup : CurrentPatrol.Setup -> E.Value
+encodeSetup reuse =
+    let
+        conditions : CurrentPatrol.Conditions
+        conditions =
+            reuse.conditions
+    in
+    E.object
+        [ ( "mission", E.string reuse.mission )
+        , ( "seed", E.int reuse.seed )
+        , ( "conditions", E.object [ ( "timeOfDay", E.string conditions.timeOfDay ), ( "weather", E.string conditions.weather ), ( "changing", E.bool conditions.changing ) ] )
+        ]
+
+
 function : String -> Maybe (D.Decoder E.Value)
 function name =
     case name of
@@ -368,6 +449,21 @@ function name =
 
         "seedEntry.parse" ->
             Just (call1 D.string (\seed -> E.object [ ( "valid", E.bool seed.valid ), ( "value", maybe E.int seed.value ) ]) SeedEntry.parse)
+
+        "captainService.records" ->
+            Just (call1 captainOutcomes encodeCaptainRecords CaptainService.fromOutcomes)
+
+        "captainService.describe" ->
+            Just (call2 D.string captainOutcomes encodeCaptainDisplay (\captain rows -> CaptainService.describe captain (CaptainService.fromOutcomes rows)))
+
+        "captainService.caption" ->
+            Just (call2 D.string captainOutcomes E.string CaptainService.caption)
+
+        "currentPatrol.describe" ->
+            Just (call1 currentReading encodeCurrent CurrentPatrol.describe)
+
+        "currentPatrol.setup" ->
+            Just (call1 setupFacts encodeSetup CurrentPatrol.setup)
 
         _ ->
             Nothing

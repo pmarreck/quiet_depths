@@ -73,7 +73,8 @@ test('the report is drawn by its Elm view inside the dialog the page opens after
   assert.doesNotMatch(page, /id="(result-title|result-body|result-stats|result-captain|patrol-medals|discipline-stamp|debrief-entries)"/);
   assert.ok(!/\$\('(result-title|result-body|result-stats|result-captain|patrol-medals|discipline-stamp|debrief-entries|patrol-debrief)'\)/.test(app) && !app.includes('function patrolVictory'));
   assert.ok(flake.includes('elm/PatrolReport.elm'));
-  assert.ok(app.includes("patrolReportView.ports.reportReading.send(patrolReport(state,['Captain '+captain,stars].filter(Boolean).join(' · ')));\n // Elm draws on the next animation frame; this opens the dialog after that draw, on this report.\n requestAnimationFrame(()=>$('result-dialog').showModal());"));
+  assert.ok(app.includes("patrolReportView.ports.reportReading.send({...patrolReport(state,patrolCaptain(state)),captainOutcomes});\n // Elm draws on the next animation frame; this opens the dialog after that draw, on this report.\n requestAnimationFrame(()=>$('result-dialog').showModal());"));
+  assert.match(elm, /text \(CaptainService.caption r.captain r.captainOutcomes\)/);
   assert.match(elm, /div \[ class "report-heading", tabindex -1, autofocus True \]/);
   assert.match(elm, /strong \[ id "discipline-stamp", attribute "style" \("--stamp-angle:" \+\+ String\.fromFloat s\.angle \+\+ "deg"\) \]/);
   assert.match(elm, /strong \[ id "discipline-stamp", hidden True \] \[\]/, 'the stamp is there, hidden, without a finding');

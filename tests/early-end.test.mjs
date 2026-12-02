@@ -1,12 +1,12 @@
 import {pageSource} from './page-source.mjs';
-import {createGame,restore,save,endPatrolEarly} from './elm-sim.mjs';
+import {call,createGame,restore,save,endPatrolEarly} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {earlyEndOffered,earlyEndRule,pickupRadius}=elmModules.earlyEnd;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const {extractionPrompt,partialCredit,partialSummary}=elmModules.earlyEnd;
-import {captainRecords,recordOutcome,serviceCredit,starLabel,validOutcome} from '../src/captain.js';
+import {readCaptainOutcomes,recordOutcome,validOutcome} from '../src/captain.js';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 // A fresh patrol, surfaced just inside the pickup circle.
@@ -133,12 +133,11 @@ test('partial successes are their own tally and count half toward service stars'
  end(4,'partial');end(5,'withdrawn');end(6,'partial');end(6,'won');
  assert.deepEqual(JSON.parse(values.get('quiet-depths-patrol-outcome-v1:'+(4).toString(16).padStart(32,'0'))),{captain:'Rita Bilge',won:false,partial:true});
  assert.deepEqual(JSON.parse(values.get('quiet-depths-patrol-outcome-v1:'+(5).toString(16).padStart(32,'0'))),{captain:'Rita Bilge',won:false});
- const rita=captainRecords(store).captains.get('rita bilge');
- assert.deepEqual(rita,{name:'Rita Bilge',completed:7,succeeded:4,partial:2,failed:1},'a recorded outcome is never rewritten');
- assert.equal(serviceCredit(rita),5);
- assert.equal(starLabel(serviceCredit(rita)),'★ 1 service star');
- assert.equal(starLabel(serviceCredit({succeeded:4,partial:1})),'','4.5 successes earn no star yet');
- assert.equal(serviceCredit(undefined),0);
+ const outcomes=readCaptainOutcomes(store),rita=new Map(call('captainService.records',outcomes).captains).get('rita bilge');
+ assert.deepEqual(rita,{completed:7,succeeded:4,partial:2,failed:1},'a recorded outcome is never rewritten');
+ assert.equal(call('captainService.describe','Rita Bilge',outcomes).stars,'★ 1 service star');
+ assert.equal(call('captainService.caption','Rita Bilge',outcomes.slice(0,-1)),'Captain Rita Bilge','4.5 successes earn no star yet');
+ assert.equal(call('captainService.describe','Other Captain',outcomes).record,'Captain Other Captain · 0 completed · 0 succeeded · 0 failed');
  assert.equal(validOutcome({captain:'Rita Bilge',won:true,partial:true}),false,'a won patrol is not partial');
  assert.equal(validOutcome({captain:'Rita Bilge',won:false,partial:'yes'}),false);
  assert.equal(validOutcome({captain:'Rita Bilge',won:false,partial:false}),true);

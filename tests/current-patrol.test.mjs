@@ -1,11 +1,10 @@
 import {pageSource} from './page-source.mjs';
-// The current patrol in the briefing: drawn by elm/CurrentPatrol.elm, worded
-// by the page, which acts on its orders: copying the seed, reusing the
-// setup, and continuing the patrol, the only way to continue one from the
-// briefing. scripts/browser-briefing-check.mjs works it in a real browser.
+// Elm draws and words the current patrol in the briefing and chooses the
+// saved conditions when the player asks to reuse its setup.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {call} from './elm-sim.mjs';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const [page, app, elm, flake, navigation] = await Promise.all(['src/index.html', 'src/app.js', 'elm/CurrentPatrol.elm', 'flake.nix', 'typescript/briefing-navigation.ts'].map(path=>path==="src/app.js"?pageSource():read(path)));
@@ -20,13 +19,20 @@ test('the current patrol is drawn by its Elm view where the page drew it', () =>
   assert.match(elm, /button \[ id "resume", class "resume-button", classList \[ \( "hidden", not r\.resumable \) \], onClick \(Give "resume"\) \] \[ text "CONTINUE SAVED PATROL" \]/);
 });
 
-test('the page words it from the patrol the briefing shows, each time the briefing opens', () => {
-  assert.ok(app.includes("currentPatrolView.ports.currentPatrolReading.send({shown:!!current,mission:current?'Captain '+patrolCaptain(current)+' · '+(MISSIONS.find(m=>m.id===current.mission)?.name??'Unknown mission'):'',\n  seed:current?String(current.patrol.seed):'',status:currentStatus,resumable:!!resumablePatrol(current,undefined)});"));
+test('Elm words the current patrol and leaves Continue available only during a live patrol', () => {
+  assert.ok(app.includes('currentPatrolView.ports.currentPatrolReading.send({patrol,status:currentStatus});'));
   assert.ok(app.includes(" seedStatus='';showSeed();currentStatus='';showCurrentPatrol();\n $('briefing').showModal();"));
+  const facts={mission:'recon',seed:4294967295,startHour:18,startWeather:'rain',changing:false};
+  const describe=(status,extra={})=>call('currentPatrol.describe',{patrol:{captain:'Nell',status,facts:{...facts,...extra}},status:'copied'});
+  assert.deepEqual(describe('patrol'),{shown:true,mission:'Captain Nell · A quiet observation',seed:'4294967295',status:'copied',resumable:true});
+  assert.equal(describe('won').resumable,false);
+  assert.equal(describe('patrol',{mission:'legacy'}).mission,'Captain Nell · Unknown mission');
+  assert.deepEqual(call('currentPatrol.describe',{patrol:null,status:''}),{shown:false,mission:'',seed:'',status:'',resumable:false});
 });
 
 test('its orders copy the seed, reuse the setup, and continue the patrol, the briefing\'s only way to', () => {
-  assert.ok(app.includes(" if(kind==='copy'&&current)copySeed(current.patrol.seed,reportCurrent);\n else if(kind==='reuse'&&current)reusePatrol();\n else if(kind==='resume')start();"));
+  assert.ok(app.includes(" if(kind==='copy'&&current)copySeed(current.patrol.seed,reportCurrent);\n else if(kind==='resume')start();"));
+  assert.ok(app.includes('currentPatrolView.ports.currentPatrolReuse.subscribe(reusePatrol);'));
   assert.ok(app.includes(" reportCurrent('Original setup selected. Choose Begin Mission to replay.');"));
   assert.doesNotMatch(navigation, /resume/, 'the briefing\'s keyboard and buttons no longer bind it');
   assert.equal([...app.matchAll(/\bstart\(\)/g)].length, 1, 'nothing else continues a patrol from the briefing');

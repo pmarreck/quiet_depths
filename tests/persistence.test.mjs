@@ -79,7 +79,7 @@ test('only explicit briefing commands begin a patrol',async()=>{
 });
 
 test('each ended patrol counts once for its captain, including losses with no sinkings',async()=>{
- const {captainRecords,recordOutcome,starLabel,humorousName,captainName,transferFilename}=await import('../src/captain.js');
+ const {readCaptainOutcomes,recordOutcome,humorousName,captainName,transferFilename}=await import('../src/captain.js');
  const values=new Map(),store={get length(){return values.size;},key:i=>[...values.keys()][i],getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
  const patrol={patrol:{seed:42},captain:'Rita Bilge',status:'patrol'};
  for(let i=0;i<11;i++){
@@ -88,9 +88,11 @@ test('each ended patrol counts once for its captain, including losses with no si
   s.status=won?'won':['lost','expired','compromised','convoy-lost'][i%4];recordOutcome(store,s);
   recordOutcome(store,s);recordOutcome(store,{...s,status:won?'lost':'won'});
  }
- const {fleet,captains}=captainRecords(store);assert.deepEqual(fleet,{completed:11,succeeded:5,partial:0,failed:6});
- assert.deepEqual(captains.get('rita bilge'),{name:'Rita Bilge',completed:10,succeeded:5,partial:0,failed:5});
- assert.deepEqual([0,4,5,9,10].map(starLabel),['','','★ 1 service star','★ 1 service star','★ 2 service stars']);
+ const outcomes=readCaptainOutcomes(store),{fleet,captains}=call('captainService.records',outcomes);assert.deepEqual(fleet,{completed:11,succeeded:5,partial:0,failed:6});
+ assert.deepEqual(new Map(captains).get('rita bilge'),{completed:10,succeeded:5,partial:0,failed:5});
+ assert.deepEqual(call('captainService.describe','Rita Bilge',outcomes).roster,['Rita Bilge','Nell Haddock']);
+ const labels=[0,4,5,9,10].map(n=>call('captainService.caption','Rita',Array(n).fill({captain:'RITA',won:true,partial:false})));
+ assert.deepEqual(labels,['Captain Rita','Captain Rita','Captain Rita · ★ 1 service star','Captain Rita · ★ 1 service star','Captain Rita · ★ 2 service stars']);
  assert.equal(captainName('  Captain   Captain Rita   Bilge  '),'Rita Bilge');
  assert.equal(transferFilename('Nell / Hāddock','What the sea remembers'),'Captain_Nell_Hāddock-What_the_sea_remembers.qdsave.json');
  assert.equal(transferFilename('Nell Haddock'),'Captain_Nell_Haddock.qdstate.json');

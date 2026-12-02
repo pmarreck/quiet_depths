@@ -1,27 +1,53 @@
-port module CurrentPatrol exposing (Model, Msg, Reading, main)
+port module CurrentPatrol exposing (Conditions, Display, Entry, Model, Msg, Reading, Setup, SetupFacts, describe, main, setup)
 
 {-| The current patrol in the briefing, shown when there is one: its
 captain and mission, its seed (pressing it copies the seed), reusing its
 setup for a new patrol, continuing it when it can be resumed, and the
-status of the last of those. The page words it and acts on each order.
+status of the last of those. The browser supplies saved patrol facts and
+carries out clipboard and storage effects.
 -}
 
 import Browser
 import Html exposing (Html, b, button, div, section, small, span, text)
 import Html.Attributes exposing (attribute, class, classList, hidden, id, title, type_)
 import Html.Events exposing (onClick)
+import PatrolMission
+import Sim.Environment as Environment
+
+
+type alias SetupFacts =
+    { mission : String, seed : Int, startHour : Float, startWeather : String, changing : Bool }
+
+
+type alias Entry =
+    { captain : String, status : String, facts : SetupFacts }
 
 
 type alias Reading =
+    { patrol : Maybe Entry, status : String }
+
+
+type alias Display =
     { shown : Bool, mission : String, seed : String, status : String, resumable : Bool }
+
+
+type alias Conditions =
+    { timeOfDay : String, weather : String, changing : Bool }
+
+
+type alias Setup =
+    { mission : String, seed : Int, conditions : Conditions }
 
 
 port currentPatrolReading : (Reading -> msg) -> Sub msg
 
 
-{-| copy (the seed), reuse (the setup) or resume.
+{-| Copy the seed or resume the current patrol.
 -}
 port currentPatrolOrder : String -> Cmd msg
+
+
+port currentPatrolReuse : Setup -> Cmd msg
 
 
 type alias Model =
@@ -39,12 +65,51 @@ update msg model =
         Read r ->
             ( r, Cmd.none )
 
+        Give "reuse" ->
+            ( model, Maybe.map (.facts >> setup >> currentPatrolReuse) model.patrol |> Maybe.withDefault Cmd.none )
+
         Give kind ->
             ( model, currentPatrolOrder kind )
 
 
+describe : Reading -> Display
+describe reading =
+    case reading.patrol of
+        Nothing ->
+            Display False "" "" reading.status False
+
+        Just patrol ->
+            let
+                name : String
+                name =
+                    PatrolMission.fromId patrol.facts.mission
+                        |> Maybe.map (PatrolMission.briefing >> .name)
+                        |> Maybe.withDefault "Unknown mission"
+            in
+            Display True ("Captain " ++ patrol.captain ++ " · " ++ name) (String.fromInt patrol.facts.seed) reading.status (patrol.status == "patrol")
+
+
+setup : SetupFacts -> Setup
+setup facts =
+    let
+        startsAt : String -> Bool
+        startsAt id =
+            Environment.timeHours id |> Maybe.map (\entry -> entry.hour == facts.startHour) |> Maybe.withDefault False
+
+        timeOfDay : String
+        timeOfDay =
+            Environment.timeIds |> List.filter startsAt |> List.head |> Maybe.withDefault "random"
+    in
+    Setup facts.mission facts.seed (Conditions timeOfDay facts.startWeather facts.changing)
+
+
 view : Model -> Html Msg
-view r =
+view model =
+    let
+        r : Display
+        r =
+            describe model
+    in
     section [ id "current-patrol", hidden (not r.shown), attribute "aria-label" "Current patrol" ]
         [ span [ class "eyebrow" ] [ text "CURRENT PATROL" ]
         , b [ id "current-mission" ] [ text r.mission ]
@@ -60,7 +125,7 @@ view r =
 main : Program () Model Msg
 main =
     Browser.element
-        { init = \_ -> ( { shown = False, mission = "", seed = "", status = "", resumable = False }, Cmd.none )
+        { init = \_ -> ( { patrol = Nothing, status = "" }, Cmd.none )
         , update = update
         , view = view
         , subscriptions = \_ -> currentPatrolReading Read

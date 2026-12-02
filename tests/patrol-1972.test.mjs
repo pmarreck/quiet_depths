@@ -8,12 +8,18 @@ import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {objectiveState,patrolSetup} from '../src/mission-panel.js';
+import {objectiveState} from '../src/mission-panel.js';
 import * as controls from '../src/controls.js';
 import * as THREE from '../vendor/three.module.js';
 import * as acoustics from '../src/acoustics.js';
 import * as combat from '../src/combat.js';
 const live={view:'scope',paused:false,modal:false};
+
+function patrolSetup(state){
+ const {startHour,startWeather,changing}=state.environment;
+ const {mission,seed,conditions}=call('currentPatrol.setup',{mission:state.mission,seed:state.patrol.seed,startHour,startWeather,changing});
+ return {mission,seed,options:{...conditions,difficulty:state.difficulty}};
+}
 
 test('the setup recovered from a played and restored patrol reproduces its entire initial state',()=>{
  for(const {id} of MISSIONS)for(const seed of [0,1983,4294967295]){

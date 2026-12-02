@@ -2,12 +2,13 @@ port module CaptainEntry exposing (Model, Msg, Reading, main)
 
 {-| The commanding officer in the briefing: the captain's name, offering the
 captains who have served, and the service records of the captain named
-and of all captains. The page holds the name and a suggested one, and
-words the records; the field keeps the player's typing until the page has
-it (`TypedField`).
+and of all captains. The browser supplies stored patrol outcomes and
+normalizes the name. The field keeps the player's typing until the page
+has it (`TypedField`).
 -}
 
 import Browser
+import CaptainService
 import Html exposing (Html, b, div, input, label, node, option, section, small, text)
 import Html.Attributes exposing (attribute, class, for, id, maxlength, placeholder, spellcheck, value)
 import Html.Events exposing (onBlur, onFocus, onInput)
@@ -15,10 +16,13 @@ import TypedField exposing (Field)
 
 
 type alias Reading =
-    { text : String, placeholder : String, roster : List String, record : String, stars : String, fleet : String, handled : Int }
+    { text : String, placeholder : String, name : String, handled : Int }
 
 
 port captainReading : (Reading -> msg) -> Sub msg
+
+
+port captainOutcomes : (List CaptainService.Outcome -> msg) -> Sub msg
 
 
 {-| Each edit of the name, with its sequence number.
@@ -27,11 +31,12 @@ port captainTyped : { text : String, seq : Int } -> Cmd msg
 
 
 type alias Model =
-    { reading : Reading, field : Field }
+    { reading : Reading, field : Field, records : CaptainService.Records }
 
 
 type Msg
     = Read Reading
+    | Outcomes (List CaptainService.Outcome)
     | Focused
     | Blurred
     | Typed String
@@ -42,6 +47,9 @@ update msg model =
     case msg of
         Read r ->
             ( { model | reading = r, field = TypedField.read r.handled model.field }, Cmd.none )
+
+        Outcomes rows ->
+            ( { model | records = CaptainService.fromOutcomes rows }, Cmd.none )
 
         Focused ->
             ( { model | field = TypedField.focus model.field }, Cmd.none )
@@ -64,6 +72,14 @@ view model =
         r : Reading
         r =
             model.reading
+
+        display : CaptainService.Display
+        display =
+            if String.isEmpty r.name then
+                CaptainService.Display "" "" "" []
+
+            else
+                CaptainService.describe r.name model.records
     in
     section [ class "captain-entry" ]
         [ label [ for "captain-name" ] [ text "Commanding officer" ]
@@ -82,19 +98,19 @@ view model =
                 , onInput Typed
                 ]
                 []
-            , node "datalist" [ id "captain-roster" ] (List.map (\name -> option [ value name ] [ text name ]) r.roster)
+            , node "datalist" [ id "captain-roster" ] (List.map (\name -> option [ value name ] [ text name ]) display.roster)
             ]
-        , small [ id "captain-record" ] [ text r.record ]
-        , small [ id "captain-stars" ] [ text r.stars ]
-        , small [ id "fleet-record" ] [ text r.fleet ]
+        , small [ id "captain-record" ] [ text display.record ]
+        , small [ id "captain-stars" ] [ text display.stars ]
+        , small [ id "fleet-record" ] [ text display.fleet ]
         ]
 
 
 main : Program () Model Msg
 main =
     Browser.element
-        { init = \_ -> ( { reading = { text = "", placeholder = "", roster = [], record = "", stars = "", fleet = "", handled = 0 }, field = TypedField.init }, Cmd.none )
+        { init = \_ -> ( { reading = { text = "", placeholder = "", name = "", handled = 0 }, field = TypedField.init, records = CaptainService.fromOutcomes [] }, Cmd.none )
         , update = update
         , view = view
-        , subscriptions = \_ -> captainReading Read
+        , subscriptions = \_ -> Sub.batch [ captainReading Read, captainOutcomes Outcomes ]
         }

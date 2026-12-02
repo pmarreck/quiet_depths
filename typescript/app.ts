@@ -9,7 +9,7 @@ import type {Station} from './patrol-transfer.ts';
 import type {AudioStatus} from './audio.ts';
 import type {PointerChart} from './page-pointer.ts';
 import type {PanelPage} from './page-panels.ts';
-import type {MissionPicker_Setup,StatusLines_Reading,TorpedoCamera_Track} from './elm-ports.ts';
+import type {CaptainService_Outcome,CurrentPatrol_Setup,MissionPicker_Setup,StatusLines_Reading,TorpedoCamera_Track} from './elm-ports.ts';
 import type {Clip} from './instant-replay.ts';
 import {maybeElement} from './page-dom.ts';
 import type {World} from './patrol-world.ts';
@@ -34,12 +34,10 @@ import {bindBriefingNavigation} from './briefing-navigation.ts';
 import {ReplayRecorder,ReplayPlayback,replayLabels} from './instant-replay.ts';
 
 import {distance,clamp} from './mechanics.ts';
-import {MISSIONS} from './missions.ts';
 
 import {createGame,restore,ping,useElmSimulation,recordPlay} from './simulation.ts';
 import {playRecorder} from './play-recording.ts';
 import {elmSimulation,workerTransport,type ElmSimulation} from './elm-simulation.ts';
-import {patrolSetup} from './mission-panel.ts';
 import {OceanScene} from './scene.ts';
 import {HeldInput} from './input.ts';
 import {SoundSystem} from './audio.ts';
@@ -54,7 +52,7 @@ import {pagePointer} from './page-pointer.ts';
 import {pageKeys,shortcutSettings} from './page-keys.ts';
 
 import {persistPatrol,resumablePatrol} from './persistence.ts';
-import {captainName,humorousName,patrolCaptain,legacyPatrolId,captainRecords,captainPreference,serviceCredit,starLabel} from './captain.ts';
+import {captainName,humorousName,patrolCaptain,legacyPatrolId,readCaptainOutcomes,captainPreference} from './captain.ts';
 import {checkStation} from './patrol-transfer.ts';
 import {difficultyPanel,patrolDifficulty} from './difficulty.ts';
 import {serviceRecord} from './service-record.ts';
@@ -173,39 +171,36 @@ function renderServiceRecord(){
  try{status.service=serviceRecord(localStorage);sendStatus();}catch{}
  renderCaptainRecords();
 }
-let captainRoster:ReturnType<typeof captainRecords>={captains:new Map(),fleet:{completed:0,succeeded:0,partial:0,failed:0}};
-// The commanding officer is an Elm view; the page holds the name typed and a suggested one, and
-// words the service records of the captain named and of all captains.
+// The briefing asks Elm to read the captain's service record from stored outcomes.
 const captainEntry=globalThis.Elm.CaptainEntry.init({node:$('captain-root')});
+let captainOutcomes:CaptainService_Outcome[]=[];
 let captainText='',captainPlaceholder='',captainHandled=0;
 function showCaptainRecord(){
  const name=captainName(captainText)||captainPlaceholder;
- const row=captainRoster.captains.get(name.toLowerCase());
- const counts=(r:Partial<ReturnType<typeof captainRecords>['fleet']>|undefined)=>`${r?.completed??0} completed · ${r?.succeeded??0} succeeded${r?.partial?' · '+r.partial+' partial':''} · ${r?.failed??0} failed`;
- captainEntry.ports.captainReading.send({text:captainText,placeholder:captainPlaceholder,roster:Array.from(captainRoster.captains.values(),r=>r.name),
-  record:'Captain '+name+' · '+counts(row),stars:starLabel(serviceCredit(row))||'First service star at 5 successes.',fleet:'All captains · '+counts(captainRoster.fleet),handled:captainHandled});
+ captainEntry.ports.captainReading.send({text:captainText,placeholder:captainPlaceholder,name,handled:captainHandled});
 }
 captainEntry.ports.captainTyped.subscribe(({text,seq})=>{captainHandled=Math.max(captainHandled,seq);captainText=text;showCaptainRecord();});
 function renderCaptainRecords(){
- try{captainRoster=captainRecords(localStorage);}catch{}
+ try{captainOutcomes=readCaptainOutcomes(localStorage);captainEntry.ports.captainOutcomes.send(captainOutcomes);}catch{}
  showCaptainRecord();
 }
 const briefingPatrol=()=>patrolStarted?state:saved;
-// The current patrol in the briefing is an Elm view; the page words it and acts on its orders.
+// The briefing displays facts from the saved or live patrol in Elm.
 const currentPatrolView=globalThis.Elm.CurrentPatrol.init({node:$('current-patrol-root')});
 let currentStatus='';
 function showCurrentPatrol(){
  const current=briefingPatrol();
- currentPatrolView.ports.currentPatrolReading.send({shown:!!current,mission:current?'Captain '+patrolCaptain(current)+' · '+(MISSIONS.find(m=>m.id===current.mission)?.name??'Unknown mission'):'',
-  seed:current?String(current.patrol.seed):'',status:currentStatus,resumable:!!resumablePatrol(current,undefined)});
+ const patrol=current?{captain:patrolCaptain(current),status:current.status,facts:{mission:current.mission,seed:current.patrol.seed,
+  startHour:current.environment.startHour,startWeather:current.environment.startWeather,changing:current.environment.changing}}:null;
+ currentPatrolView.ports.currentPatrolReading.send({patrol,status:currentStatus});
 }
 const reportCurrent=(text:string)=>{currentStatus=text;showCurrentPatrol();};
 currentPatrolView.ports.currentPatrolOrder.subscribe(kind=>{
  const current=briefingPatrol();
  if(kind==='copy'&&current)copySeed(current.patrol.seed,reportCurrent);
- else if(kind==='reuse'&&current)reusePatrol();
  else if(kind==='resume')start();
 });
+currentPatrolView.ports.currentPatrolReuse.subscribe(reusePatrol);
 let briefingVisit=0;
 function openBriefing(){
  held.clear();persist();renderServiceRecord();briefingVisit++;
@@ -413,12 +408,11 @@ const dieselModeOptions=Object.entries(dieselModes).map(([value,label])=>({value
 
 let engineHint='';
 
-function reusePatrol(){
- const current=briefingPatrol();if(!current)return;
- const {seed,mission,options}=patrolSetup(current);
- missionPicker.ports.selectSetup.send({mission,conditions:{timeOfDay:options.timeOfDay,weather:options.weather,changing:options.changing}});
+function reusePatrol({seed,mission,conditions}:CurrentPatrol_Setup){
+ const current=briefingPatrol();if(starting||!current||current.mission!==mission||current.patrol.seed!==seed||!$('briefing').open)return;
+ missionPicker.ports.selectSetup.send({mission,conditions});
  seedText=String(seed);seedField()?.setCustomValidity('');showSeed();
- difficulty=patrolDifficulty(options.difficulty);missionPicker.ports.showDifficulty.send(difficultyPanel(difficulty));
+ difficulty=patrolDifficulty(current.difficulty);missionPicker.ports.showDifficulty.send(difficultyPanel(difficulty));
  reportCurrent('Original setup selected. Choose Begin Mission to replay.');
 }
 function stationSnapshot(){
@@ -543,10 +537,8 @@ function showResult(){
  resultShown=true;
  if(state.status==='lost'){lossStartedAt=performance.now();document.body.classList.add('loss');$('loss-layer').classList.remove('hidden');if(!lossSoundPlayed)sound.loss(state);}
  persist();
- const win=state.status==='won',partial=state.status==='partial';
  renderCaptainRecords();
- const captain=patrolCaptain(state),stars=starLabel(serviceCredit(captainRoster.captains.get(captain.toLowerCase())));
- patrolReportView.ports.reportReading.send(patrolReport(state,['Captain '+captain,stars].filter(Boolean).join(' · ')));
+ patrolReportView.ports.reportReading.send({...patrolReport(state,patrolCaptain(state)),captainOutcomes});
  // Elm draws on the next animation frame; this opens the dialog after that draw, on this report.
  requestAnimationFrame(()=>$('result-dialog').showModal());
 }
