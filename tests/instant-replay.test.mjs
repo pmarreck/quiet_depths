@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {ReplayRecorder,ReplayPlayback} from '../src/instant-replay.js';
 import {markReplay} from '../src/replay-events.js';
-import {threats} from '../src/torpedo-watch.js';
+import {readingsOf} from '../src/worker-readings.js';
 import {patrolNotices} from './notice-reading-fixture.mjs';
 const {seriousRepairs}=elmModules.repairAlert;
 
@@ -75,14 +75,14 @@ test('active contacts keep separate fixes through passive pulses and lose stale 
  emit(1,0,600,false);assert.equal(s.torpedoTracks.length,0);
  emit(1,0,600,true);emit(1,0,600,true);assert.equal(s.torpedoTracks[0].fixes,1);
  emit(2,12,400,false);emit(3,0,300,false);assert.equal(s.torpedoTracks[0].course,null);
- emit(3,0,300,true);assert.equal(s.torpedoTracks[0].course,180);assert.equal(threats(s).length,1);
+ emit(3,0,300,true);assert.equal(s.torpedoTracks[0].course,180);assert.equal(readingsOf(s).watch.threats.length,1);
  assert.equal(s.torpedoTracks[0].arrival,5); // Halving the measured range took two patrol seconds.
  assert.match(patrolNotices(s,false,false,'sonar',5)[0].text,/likely targeting us! ETA .* ship · 2 patrol s \(1 real s\)/);
  emit(3,50,300,true,2);assert.equal(s.torpedoTracks.length,2);
  assert.equal(call('statusTicker.etaText',33,3,5,false),'30 patrol s (6 real s)');assert.equal(call('statusTicker.etaText',33,3,1,true),'30 patrol s (paused)');
  assert.deepEqual(restore(save(s)).torpedoTracks,s.torpedoTracks);
- emit(4,0,310,false);assert.equal(threats(s).length,0);
- emit(5,0,270,false);s.time+=9;refreshReadings(s);assert.equal(threats(s).length,0);
+ emit(4,0,310,false);assert.equal(readingsOf(s).watch.threats.length,0);
+ emit(5,0,270,false);s.time+=9;refreshReadings(s);assert.equal(readingsOf(s).watch.threats.length,0);
  const old=JSON.parse(save(s));delete old.torpedoTracks;delete old.difficulty.instantReplay;
  assert.deepEqual(restore(JSON.stringify(old)).torpedoTracks,[]);assert.equal(restore(JSON.stringify(old)).difficulty.instantReplay,false);
  s.torpedoTracks[0].activeAt=1e10;assert.equal(restore(save(s)),null);

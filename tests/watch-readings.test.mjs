@@ -6,7 +6,7 @@ import {elm,sameResults} from './sim-harness.mjs';
 import {createGame,call} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
-import {threats} from '../src/torpedo-watch.js';
+import {noticeInput} from '../src/ui.js';
 import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 import {transport,SOURCES,strict} from './elm-simulation-harness.mjs';
 const fixtures=JSON.parse(gunzipSync(readFileSync(new URL('./watch-readings.json.gz',import.meta.url))));
@@ -18,9 +18,12 @@ function equivalent(a,b,path='$'){
  }else assert.equal(a,b,path);
 }
 test('watch readers use worker facts without inspecting ships or tracks and isolate returned fixes',()=>{
- const page={},watch={suspicion:'Under pursuit',threats:[fixtures.threatCases.find(f=>f.expected.length).expected[0]]};
+ const page={status:'patrol',environment:{startHour:0},imagers:{scribbler:null,painter:null},lightning:[],time:0};
+ const watch={suspicion:'Under pursuit',threats:[fixtures.threatCases.find(f=>f.expected.length).expected[0]]};
  rememberReadings(page,fixtureReadings({watch}));assert.equal(readingsOf(page).watch.suspicion,watch.suspicion);
- const original=threats(page);threats(page)[0].arrival=999;threats(page).pop();assert.deepEqual(threats(page),original);
+ const threats=()=>noticeInput(page,false,false,'chart').facts.threats;
+ const original=threats(),copy=threats();copy[0].arrival=999;copy.pop();
+ assert.deepEqual(threats(),original);
  for(const broken of [{suspicion:12,threats:[]},{suspicion:'Unknown',threats:[]},{suspicion:'Searching',threats:[{id:1}]},{suspicion:'Searching'}]){
   assert.throws(()=>rememberReadings(page,fixtureReadings({watch:broken})),/watch/);assert.equal(readingsOf(page).watch.suspicion,watch.suspicion);
  }
@@ -44,8 +47,8 @@ for(const [how,via] of SOURCES)test('watch facts wait for replies and expire wit
  const base=createGame('recon',31),fix=structuredClone(fixtures.threatCases.find(f=>f.time===10&&f.expected.length&&f.tracks[0].time===2).tracks[0]);
  base.time=10;base.torpedoTracks=[fix];base.alert=60;base.ships.at(-1).tracking='tracking';
  const restoring=sim.restore(JSON.stringify(base));await tr.release();const world=await restoring;assert.ok(world);
- assert.equal(threats(world).length,1);assert.equal(readingsOf(world).watch.suspicion,'Under pursuit');
+ assert.equal(readingsOf(world).watch.threats.length,1);assert.equal(readingsOf(world).watch.suspicion,'Under pursuit');
  let ticks=0;const stepping=sim.step(world,1,{timeRate:1,afterTick:s=>{ticks++;equivalent(readingsOf(s).watch,call('sim.readings',s).watch);}});
- assert.equal(threats(world).length,1);await tr.release();await stepping;
- assert.ok(ticks>1);assert.equal(threats(world).length,0);assert.equal(Object.hasOwn(world,'watch'),false);
+ assert.equal(readingsOf(world).watch.threats.length,1);await tr.release();await stepping;
+ assert.ok(ticks>1);assert.equal(readingsOf(world).watch.threats.length,0);assert.equal(Object.hasOwn(world,'watch'),false);
 });

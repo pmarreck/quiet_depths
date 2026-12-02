@@ -15,7 +15,7 @@ import type {ReconPacketPatrol} from './track-estimates.ts';
 import type {CombatWorld} from './combat-types.ts';
 import type {AcousticsPatrol} from './acoustics.ts';
 import type {TrackingListener} from './tracking-types.ts';
-import type {Watch as TorpedoWatch} from './torpedo-watch.ts';
+import type {PageTorpedoTrack} from './page-world.ts';
 import type {activeVolleys} from './fleet-action.ts';
 import type {photoArchive} from './photos.ts';
 import type {scopeWashed} from './environment.ts';
@@ -40,6 +40,7 @@ type Strike = {id: number; time: number; x: number; y: number; height: number; s
 interface SimFields {
   version: number; phase: string; pingAge: number; pingCooldown: number; photoCooldown: number; decoys: number; alert: number;
   scopeAngle: number; scopeSteerBearing: number | null; towerAngle: number; towerPitch: number; lightning: Strike[]; nextLightningAt: number; nextId: number;
+  torpedoTracks: (PageTorpedoTrack & {arrival: number | null})[];
   imagers: Transmitters; soundBearings: {x: number; y: number; bearing: number; time: number; kind: string}[];
   watchWarnings?: {bottom: boolean; battery: 0 | 1 | 2};
   imagingTime?: number; shock: number; reconArchivedSequence: number; photoSequence: number; battle?: Battle;
@@ -52,7 +53,7 @@ type Slices = [
   PatrolLayout, Boat, Slice<typeof surfaceCrossing>, HunterPatrol, TrafficPatrol, SuspicionPatrol, ConvoyWorld, HullContactPatrol,
   ReconWorld, ReconPacketPatrol, CombatWorld,
   AcousticsPatrol, TrackingListener,
-  TorpedoWatch, Slice<typeof activeVolleys>, Slice<typeof photoArchive>, Slice<typeof scopeWashed>,
+  Slice<typeof activeVolleys>, Slice<typeof photoArchive>, Slice<typeof scopeWashed>,
   WreckListener,
 ];
 // Functions the simulation hands a single vessel, by the vessel parameter they declare.

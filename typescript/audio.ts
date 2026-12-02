@@ -1,6 +1,5 @@
 import {propulsion} from './power-plant.ts';
 import {seriousRepairs, redAlertSound} from './red-alert.ts';
-import {threats} from './torpedo-watch.ts';
 import {environmentAt} from './environment.ts';
 import {engineSound, aircraftSound, perceivedSound} from './acoustics.ts';
 import {CrewAmbience} from './crew-ambience.ts';
@@ -8,7 +7,7 @@ import {shapeImpulse} from './impulse-sound.ts';
 import {interiorStation, stationMix, weatherMix} from './station-audio.ts';
 import {slice} from './world-slice.ts';
 import type {World} from './patrol-world.ts';
-import {electricalStatus} from './worker-readings.ts';
+import {electricalStatus,readingsOf} from './worker-readings.ts';
 export {weatherMix};
 
 type Perceived = {distance: number; delay: number; pan: number; gain: number; cutoff: number};
@@ -183,7 +182,7 @@ export class SoundSystem {
     if (inside && this.lastBlackout) this.crew.speak('power-restored', .25);
     this.lastBlackout = blackout;
     if (this.controlsGain) this.controlsGain.gain.value = blackout ? 0 : 1;
-    const alarm = !blackout && (electrical.critical || s.pressureAlarm > 0 || seriousRepairs(s) || threats(s).length > 0);
+    const alarm = !blackout && (electrical.critical || s.pressureAlarm > 0 || seriousRepairs(s) || readingsOf(s).watch.threats.length > 0);
     if (running && alarm && !this.alarmLevel) { redAlertSound(c, this.controlsGain ?? this.master, s.silent); this.alarmLevel = 1; }
     if (!alarm) this.alarmLevel = 0;
     this.sea.filter.frequency.setTargetAtTime((120 + e.wind * 6) * mix.seaCutoff, t, .5); this.sea.gain.gain.setTargetAtTime(running ? (.03 + e.waveScale * .035) * mix.sea : 0, t, .3);
