@@ -4794,6 +4794,10 @@ Elm supplies indexed screw and control-surface meshes, the screw angle
 for the frame, and the survey pose and hull deformation for wreck models.
 The renderer constructs the corresponding Three.js objects.
 
+Elm defines the submarine hull and screw, the wreck deformation and pose,
+and the rigid parts of the surface ships, carrier and period aircraft.
+Three.js creates meshes, normals, and materials and applies those poses.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

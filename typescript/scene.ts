@@ -1,8 +1,8 @@
 import type {ReplayPicture} from './instant-replay.js';
 import {applyScopePose} from './periscope.js';
 import {lampLit,lampRange,stationLamp} from './worker-readings.ts';
-import {surfaceShip,isShipClass} from './surface-ship.ts';
-import {makeCarrier} from './carrier-model.ts';
+import {surfaceShip,isShipClass} from './surface-ship.js';
+import {makeCarrier} from './carrier-model.js';
 import {damageWreck} from './wrecks.js';
 import {founderingPose,wreckVisible} from './foundering.js';
 import * as T from './vendor/three.module.js';

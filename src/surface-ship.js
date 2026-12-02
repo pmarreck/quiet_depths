@@ -1,1 +1,1 @@
-export * from '../typescript/surface-ship.ts';
+export * from '../typescript/surface-ship.js';

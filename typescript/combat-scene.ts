@@ -1,6 +1,6 @@
 import {activeVolleys,fleetShotPose} from './fleet-action.js';
 import {blastCloud,animateCloud} from './blast-cloud.js';
-import {periodJet} from './carrier-model.ts';
+import {periodJet} from './carrier-model.js';
 import * as T from './vendor/three.module.js';
 import {rad,bottom} from './mechanics.js';
 import {surfaceHeight} from './environment.js';

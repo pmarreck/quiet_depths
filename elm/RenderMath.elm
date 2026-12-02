@@ -10,6 +10,7 @@ import BlastPresentation
 import BoatActions
 import CanvasPresentation
 import CaptainStorage
+import CarrierModel
 import ChartTiles
 import ControllerAudio
 import CrewSound
@@ -70,6 +71,7 @@ import StepNotices
 import SternParticles
 import SubmarineGeometry
 import SurfaceHull
+import SurfaceShipModel
 import TetherMesh
 import TransferPresentation
 import TransferWorkflow
@@ -421,6 +423,12 @@ operation =
 
                     "wreckPresentation" ->
                         WreckPresentation.decoder
+
+                    "surfaceShipModel" ->
+                        SurfaceShipModel.decoder
+
+                    "carrierModel" ->
+                        CarrierModel.decoder
 
                     "soundingsGeometry" ->
                         D.map3
