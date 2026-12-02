@@ -4693,6 +4693,11 @@ produces their ordered log and notice effects. The optics, sonar,
 reconnaissance and selected-contact actions also use Elm decisions.
 The live adapters matched 480 boat-action and 448 station-action traces.
 
+Elm also selects the sonar transmitter profile, prepares the deck gun
+view's target reading and decides when to archive a recon plate. The
+browser adapter supplies the clock, draws evidence and commits completed
+image writes.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

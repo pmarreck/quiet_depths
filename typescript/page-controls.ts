@@ -9,7 +9,7 @@ import {electricalStatus,equipmentOutput} from './worker-readings.ts';
 import {SONAR_RANGES} from "./ui.js";
 import {photoArchive,photoInput} from "./photos.ts";
 import type {PagePatrol} from './page-patrol.js';
-import type {pageActions} from './page-actions.ts';
+import type {pageActions} from './page-actions.js';
 import type {pagePointer} from './page-pointer.js';
 import type {PointerChart} from './page-pointer.js';
 import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_PatrolRequest,OrbitTools_FocusRequest,OrbitTools_FollowDecision,OrbitTools_Shot,SeedEntry_Parsed,StationNav_Change,TorpedoCamera_Focus,TransferSave_LabelFacts,TransferSave_Labels} from './elm-ports.ts';

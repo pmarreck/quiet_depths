@@ -1,47 +1,76 @@
-import type {ImagerPaper,Instrument,Profile} from './sonar-imager.ts';
 // Commands and effects used by the browser's Elm views. Rules are read from worker snapshots.
 import {pageElement as $} from "./page-dom.js";
 import {dieselModes} from "./page-catalog.js";
-import {rad} from "./mechanics.js";
 import {ping,photograph,fire,decoy,deployDrone,recallDrone,log,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph} from "./simulation.ts";
 import {maxRun} from "./combat.ts";
 import {scopeWashed} from "./environment.ts";
 import {scopeBearing,alignScope,canIssue,feedActive,setHelmOrder,opticalZoomLimit} from "./controls.js";
-import {photoArchive,type photoArchiveWriter} from "./photos.ts";
+import {photoArchive} from "./photos.ts";
 import {captureOptics,captureSatellite} from "./photo-capture.ts";
 import {contactEstimate} from "./contact-display-cache.ts";
 import {batteryOutput,droneDeployReason,electricalStatus,equipmentOutput,generatorOutput,operationApproach,operationConditions,opticCondition,partialCredit,readingsOf,reconSettled,reconStatus,torpedoTubes} from "./worker-readings.ts";
-import type {PagePatrol} from './page-patrol.js';
-import type {PointerChart} from './page-pointer.js';
-import type {SoundSystem} from './audio.ts';
-import type {OceanScene} from './scene.ts';
-import type {StepReadings} from './page-loop.js';
 import {stepEffects} from './step-notices.js';
 import {planBoatAction} from './boat-actions.js';
-import {stationAction} from './station-actions.js';
-import type {ElmRegistry} from './elm-ports.ts';
+import {reconEligible, reconEvidence, stationAction} from './station-actions.js';
 
-export function isDieselMode(value: unknown): value is keyof typeof dieselModes {
+/** @param {unknown} value @returns {value is keyof typeof dieselModes} */
+export function isDieselMode(value) {
  return typeof value==='string'&&Object.hasOwn(dieselModes,value);
 }
-export interface ActionsPage {
- readonly zooms:Partial<Record<string,number>>;readonly state:PagePatrol;readonly view:string;context():Parameters<typeof canIssue>[1];readonly scene:OceanScene|null;zoom:number;
- readonly loop:{presentationSeconds:number};readonly vp:HTMLElement;readonly shortcuts:{rovKeyHint():string};readonly compactLayout:{matches:boolean};
- readonly chart:PointerChart;readonly selected:string|null;readonly instrument:'bearings'|Instrument;readonly selectedProfiles:Record<Instrument,Profile>;
- readonly sound:Pick<SoundSystem,'tone'>;updateUI():void;setView(view:string):Promise<void>;setRate(rate:number):void;persist():void;toast(text:string):void;
- readonly photoWrites:ReturnType<typeof photoArchiveWriter>;
- order(axis:'heading'|'depth'|'speed',value:number):boolean;currentPaper():ImagerPaper;closeDrawer():void;openDrawer(name:string):void;
- readonly gunTarget:string;extractionArmed:boolean;readonly rate:number;lastToast:string;reconPlacement:boolean;galleryKey:string;
- readonly endMission:ReturnType<ElmRegistry['EndMission']['init']>;orderAxis:'heading'|'depth'|'speed'|null;
-}
-export function pageActions(page:ActionsPage){
+
+/** @typedef {import('./sonar-imager.ts').Instrument} Instrument */
+/** @typedef {import('./sonar-imager.ts').Profile} Profile */
+/** @typedef {'heading'|'depth'|'speed'} OrderAxis */
+/**
+ * @typedef {Readonly<{
+ *   zooms: Partial<Record<string, number>>,
+ *   state: import('./page-patrol.js').PagePatrol,
+ *   view: string,
+ *   scene: import('./scene.ts').OceanScene | null,
+ *   loop: {presentationSeconds: number},
+ *   vp: HTMLElement,
+ *   shortcuts: {rovKeyHint(): string},
+ *   compactLayout: {matches: boolean},
+ *   chart: import('./page-pointer.js').PointerChart,
+ *   selected: string | null,
+ *   instrument: 'bearings' | Instrument,
+ *   selectedProfiles: Record<Instrument, Profile>,
+ *   sound: Pick<import('./audio.ts').SoundSystem, 'tone'>,
+ *   photoWrites: ReturnType<typeof import('./photos.ts').photoArchiveWriter>,
+ *   gunTarget: string,
+ *   rate: number,
+ *   endMission: ReturnType<import('./elm-ports.ts').ElmRegistry['EndMission']['init']>,
+ * }> & {
+ *   zoom: number,
+ *   extractionArmed: boolean,
+ *   lastToast: string,
+ *   reconPlacement: boolean,
+ *   galleryKey: string,
+ *   orderAxis: OrderAxis | null,
+ *   context(): Parameters<typeof canIssue>[1],
+ *   updateUI(): void,
+ *   setView(view: string): Promise<void>,
+ *   setRate(rate: number): void,
+ *   persist(): void,
+ *   toast(text: string): void,
+ *   order(axis: OrderAxis, value: number): boolean,
+ *   currentPaper(): import('./sonar-imager.ts').ImagerPaper,
+ *   closeDrawer(): void,
+ *   openDrawer(name: string): void,
+ * }} ActionsPage
+ */
+
+/** @param {ActionsPage} page */
+export function pageActions(page){
  let reconCaptureAttempt=0,writingRecon=false;
- const scopeExposures=new Set<Promise<void>>();
+ /** @type {Set<Promise<void>>} */
+ const scopeExposures=new Set();
  const settlePhotos=async()=>{
   await Promise.allSettled(scopeExposures);
   await page.photoWrites.settled();
  };
- function applyBoatAction(kind:string,input:object={}){
+ /** @param {string} kind @param {object} input */
+ function applyBoatAction(kind,input={}){
   const patrol=page.state;
   for(const effect of planBoatAction(kind,patrol,input)){
    switch(effect.kind){
@@ -69,8 +98,17 @@ const periscopeOrders={
 // profile, the strip and the plot's range are the operator's choices.
 const sonarCommands={
  ping:{enabled:()=>page.state.pingCooldown===0&&equipmentOutput(page.state,'sonar')>0,run:doPing},
- transmit:{enabled:()=>page.instrument!=='bearings'&&(page.state.imagers[page.instrument]||equipmentOutput(page.state,'sonar')>0),run:()=>{if(page.instrument==='bearings')return;page.state.imagers[page.instrument]=page.state.imagers[page.instrument]?null:page.selectedProfiles[page.instrument];page.persist();}},
+ transmit:{enabled:()=>page.instrument!=='bearings'&&(page.state.imagers[page.instrument]||equipmentOutput(page.state,'sonar')>0),run:changeTransmission},
 };
+function changeTransmission(){
+ const instrument=page.instrument;
+ if(instrument==='bearings')return;
+ const running=!!page.state.imagers[instrument];
+ page.state.imagers[instrument]=stationAction('sonarTransmission',{
+  running,profile:running?null:page.selectedProfiles[instrument],
+ });
+ page.persist();
+}
 // The ROV's tools, each command checked when it arrives; the monitor's SUB HELM returns to the chart.
 const rovOrders={
  deploy:{enabled:()=>!droneDeployReason(page.state),run:()=>deployDrone(page.state).then(launched=>{if(launched){page.setView('drone');if(!page.compactLayout.matches)page.toast(page.shortcuts.rovKeyHint());}else page.toast(droneDeployReason(page.state));})},
@@ -91,7 +129,7 @@ const boatOrders={
  stop:{enabled:()=>true,run:()=>setHelmOrder(page.state,{...page.context(),view:'chart'},'speed',0)},
  decoy:{enabled:()=>page.state.decoys>0,run:()=>decoy(page.state).then(away=>{if(away){page.sound.tone('fire');page.toast('Noisemaker away. Turn and go quiet.');}})},
  repair:{enabled:()=>true,run:()=>assignDamageControl()},
- dieselMode:{enabled:()=>page.state.engine==='diesel',run:(mode:string)=>routeDieselPower(mode)},
+ dieselMode:{enabled:()=>page.state.engine==='diesel',run:routeDieselPower},
 };
 function scopeToggle(){
  const patrol=page.state;
@@ -133,24 +171,45 @@ function doPing(){
  });
 }
 function silent(forceBoat=false){if(canIssue(page.state,page.context()))applyBoatAction('silent',{forceBoat,view:page.view});}
-function routeDieselPower(mode:string){
+/** @param {string} mode */
+function routeDieselPower(mode){
  if(!isDieselMode(mode))return;
  applyBoatAction('dieselRouting',{mode,label:dieselModes[mode]});
 }
 // The Elm propulsion view sends orders; each is checked against the moment it arrives.
 const propulsionOrders={
- engine:{enabled:()=>page.view!=='drone',run:(engine:string)=>applyBoatAction('chooseEngine',{engine,generator:generatorOutput(page.state)})},
+ engine:{enabled:()=>page.view!=='drone',run:chooseEngine},
  silent:{enabled:()=>page.view!=='drone',run:()=>silent()},
  dieselMode:{enabled:()=>page.state.engine==='diesel'&&page.view!=='drone',run:routeDieselPower},
 };
+/** @param {string} engine */
+function chooseEngine(engine){
+ applyBoatAction('chooseEngine',{engine,generator:generatorOutput(page.state)});
+}
 function assignDamageControl(){
  applyBoatAction('repairs',{battery:batteryOutput(page.state),generator:generatorOutput(page.state)});
 }
 // The deck gun's tools over its sight. The aim is a command, checked when it arrives;
 // the trigger is a held control the page's own listeners work.
 const gunToolOrders={
- aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&!!page.gunTarget,run:()=>{const id=page.gunTarget,c=page.state.contacts.find(c=>c.id===id),air=page.state.aircraft.find(p=>p.id===id);if(air&&readingsOf(page.state).gunTargets.some(target=>target.aircraft&&target.id===id)){aimGunAt(page.state,{...air,vx:Math.sin(rad(air.heading))*air.speed,vy:Math.cos(rad(air.heading))*air.speed});return;}if(c?.range){const e=contactEstimate(page.state,c);if(!e)return;aimGunAt(page.state,{x:e.x,y:e.y,vx:c.fix?.vx||0,vy:c.fix?.vy||0,altitude:2});}}},
+ aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&!!page.gunTarget,run:aimSelected},
 };
+function aimSelected(){
+ const id=page.gunTarget;
+ const contact=page.state.contacts.find(c=>c.id===id);
+ const air=page.state.aircraft.find(plane=>plane.id===id);
+ const visible=air?readingsOf(page.state).gunTargets:[];
+ const source=stationAction('aimSource',{id,visible,range:contact?.range});
+ if(source==='aircraft'&&air){
+  const speed=stationAction('aimAir',{heading:air.heading,speed:air.speed});
+  aimGunAt(page.state,{...air,...speed});
+  return;
+ }
+ if(source==='contact'&&contact){
+  const point=contactEstimate(page.state,contact);
+  if(point)aimGunAt(page.state,stationAction('aimContact',{point,fix:contact.fix}));
+ }
+}
 const gunOrders={
  open:{enabled:()=>true,run:()=>page.setView('gun')},
  decoy:{enabled:()=>page.state.decoys>0,run:()=>decoy(page.state).then(away=>{if(away){page.sound.tone('fire');page.toast('Noisemaker deployed. Turn away and go quiet.');}})},
@@ -164,8 +223,12 @@ function askEndMission(){
 }
 const torpedoOrders={
  fire:{enabled:()=>!!page.state.contacts.find(c=>c.id===page.selected)&&equipmentOutput(page.state,'tubes')>0&&torpedoTubes(page.state).next!==null&&page.state.depth<=100,run:()=>launchSelected()},
- run:{enabled:()=>true,run:(value:number)=>{page.state.runSetting=stationAction('run',{value,limit:maxRun(page.state)});}},
+ run:{enabled:()=>true,run:setRun},
 };
+/** @param {number} value */
+function setRun(value){
+ page.state.runSetting=stationAction('run',{value,limit:maxRun(page.state)});
+}
 // The Elm operation card sends orders; each is checked against the moment it arrives.
 const operationOrders={
  'start-rescue':{enabled:()=>!!page.state.operation&&!page.state.operation.completed&&page.state.mission!=='survey'&&!!operationConditions(page.state)?.onStation,run:()=>{
@@ -174,7 +237,8 @@ const operationOrders={
  approach:{enabled:()=>!!operationApproach(page.state),run:()=>applyBoatAction('approach',{approach:operationApproach(page.state)??null})},
  hold:{enabled:()=>true,run:()=>applyBoatAction('hold',{approach:operationApproach(page.state)??null})},
 };
-function stepNotices(prior:StepReadings){
+/** @param {import('./page-loop.js').StepReadings} prior */
+function stepNotices(prior){
  const effects=stepEffects(prior,page.state,{armed:page.extractionArmed,rate:page.rate,lastToast:page.lastToast});
  for(const effect of effects){
   switch(effect.kind){
@@ -193,8 +257,10 @@ function launchSelected(){
  if(notice){page.toast(notice);return;}
  fire(page.state,target.id).then(fired=>{if(fired){page.sound.tone('fire');page.setRate(1);page.toast('Torpedo running. Its own sonar will arm and acquire a return.');}});
 }
-function changeZoom(factor:number){if(!canIssue(page.state,page.context())||!feedActive(page.state,page.view))return;page.zoom=stationAction('zoom',{value:page.zoom,factor,limit:opticalZoomLimit(page.view)});page.zooms[page.view]=page.zoom;page.updateUI();}
-function openOrder(axis:string|undefined){
+/** @param {number} factor */
+function changeZoom(factor){if(!canIssue(page.state,page.context())||!feedActive(page.state,page.view))return;page.zoom=stationAction('zoom',{value:page.zoom,factor,limit:opticalZoomLimit(page.view)});page.zooms[page.view]=page.zoom;page.updateUI();}
+/** @param {string | undefined} axis */
+function openOrder(axis){
  if(axis!=='heading'&&axis!=='depth'&&axis!=='speed')return;page.closeDrawer();page.orderAxis=axis;page.updateUI();
 }
 async function beginReconArea(){
@@ -210,7 +276,8 @@ async function beginReconArea(){
  page.updateUI();
 }
 const reconRequest={enabled:()=>!!page.chart.reconArea&&reconStatus(page.state).canRequest,run:()=>{const area=page.chart.reconArea;if(!area)return;return requestRecon(page.state,area).then(queued=>{if(queued){page.setRate(1);page.toast('Recon task queued. Radio uplink needs 15 m or less; reception holds below 30 m.');page.persist();}});}};
-async function expose(p:Record<string,unknown>&{source:'scope'|'drone'}){
+/** @param {Record<string,unknown> & {source:'scope'|'drone'}} p */
+async function expose(p){
  const patrol=page.state,scene=page.scene;
  try{
   if(!scene)throw new Error('Camera unavailable');
@@ -226,18 +293,26 @@ async function expose(p:Record<string,unknown>&{source:'scope'|'drone'}){
 }
 function captureEvidence(){
  const patrol=page.state,r=patrol.recon,scene=page.scene;
- if(writingRecon||electricalStatus(patrol).blackout||!r||!scene||r.phase!=='complete'||!r.packet||patrol.reconArchivedSequence>=r.sequence||performance.now()<reconCaptureAttempt)return;
+ if(writingRecon||electricalStatus(patrol).blackout||!r||!scene)return;
+ if(!reconEligible(r.phase,!!r.packet,r.sequence,patrol.reconArchivedSequence))return;
+ if(!reconEvidence('ready',{now:performance.now(),retry:reconCaptureAttempt}))return;
  const {packet,sequence}=r;
- const existing=photoArchive(patrol).some(p=>p.reconId===packet.id&&p.seed===patrol.patrol.seed&&p.takenAt===packet.capturedAt);
+ if(!packet)return;
+ const existing=reconEvidence('archived',{
+  report:{reconId:packet.id,seed:patrol.patrol.seed,takenAt:packet.capturedAt},
+  photos:photoArchive(patrol),
+ });
  if(existing){patrol.reconArchivedSequence=sequence;return;}
- reconCaptureAttempt=performance.now()+5000;
- const unavailable=(error:unknown)=>{
+ reconCaptureAttempt=reconEvidence('retry',{now:performance.now()});
+ /** @param {unknown} error */
+ const unavailable=error=>{
   console.warn('Reconnaissance camera unavailable',error);
   if(patrol===page.state)page.toast('Image rendering unavailable. The timestamped contact report is still on the chart.');
  };
  try{
   const image=captureSatellite(scene,patrol,packet);if(!image)return;
-  const write=page.photoWrites.record(patrol,{source:'satellite',image,takenAt:packet.capturedAt,receivedAt:packet.receivedAt,caption:'CLASSIFIED · '+(packet.night?'Night lights':'Surface reconnaissance'),night:packet.night,coverage:packet.coverage,area:packet.area,reconId:packet.id,seed:patrol.patrol.seed,mission:patrol.mission});
+  const caption=reconEvidence('caption',{night:!!packet.night});
+  const write=page.photoWrites.record(patrol,{source:'satellite',image,takenAt:packet.capturedAt,receivedAt:packet.receivedAt,caption,night:packet.night,coverage:packet.coverage,area:packet.area,reconId:packet.id,seed:patrol.patrol.seed,mission:patrol.mission});
   writingRecon=true;
   void write.then(photo=>{
    if(patrol!==page.state)return;

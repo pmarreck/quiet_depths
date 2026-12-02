@@ -23,8 +23,9 @@ test('every torpedo order has a guarded handler with the rule its control had',(
  const rules=Object.fromEntries([...table.matchAll(/^ (\w+):\{enabled:(.*?),run:(.*)\},?$/gm)].map(m=>[m[1],[m[2],m[3]]]));
  assert.deepEqual(rules,{
   fire:["()=>!!page.state.contacts.find(c=>c.id===page.selected)&&equipmentOutput(page.state,'tubes')>0&&torpedoTubes(page.state).next!==null&&page.state.depth<=100",'()=>launchSelected()'],
-  run:['()=>true',"(value:number)=>{page.state.runSetting=stationAction('run',{value,limit:maxRun(page.state)});}"],
+  run:['()=>true','setRun'],
  });
+ assert.ok(app.includes("page.state.runSetting=stationAction('run',{value,limit:maxRun(page.state)});"));
  const handler=app.match(/torpedoControl\.ports\.torpedoOrder\.subscribe\(\(\{kind,value,seq\}\)=>\{\n([\s\S]*?)\n\}\);/)[1].split('\n');
  assert.deepEqual(handler,[" page.torpedoHandled=Math.max(page.torpedoHandled,seq);"," const command=ownKey(page.torpedoOrders,kind)?page.torpedoOrders[kind]:undefined;",
   " if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run(value);",' page.updateUI();']);

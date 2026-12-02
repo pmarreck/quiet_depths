@@ -33,7 +33,8 @@ test('every deck gun order has the rule its control had, and the target is the p
   " if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run();",' page.updateUI();']);
  assert.ok(app.includes("openEnabled:able(page.gunOrders.open.enabled),decoyEnabled:able(page.gunOrders.decoy.enabled),handled:page.gunHandled"));
  // The aim command and a contact's selection read and set the same choice.
- assert.ok(app.includes("aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&!!page.gunTarget,run:()=>{const id=page.gunTarget,"));
+ assert.ok(app.includes("aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&!!page.gunTarget,run:aimSelected}"));
+ assert.match(app,/function aimSelected\(\)\{\n const id=page\.gunTarget;/);
  assert.match(app,new RegExp("contactsPanel\\.ports\\.contactOrder\\.subscribe\\(\\(\\{id,seq\\}\\)=>\\{page\\.contactsHandled=Math\\.max\\(page\\.contactsHandled,seq\\);page\\.selected=id;page\\.gunTarget=page\\.selected;",""));
  assert.ok(app.includes("const wanted=page.gunTarget||page.selected||'';page.gunTarget=gunTargets.some(target=>target.id===wanted)?wanted:'';"));
  // A chosen target is held until handled; opening the sight and deploying claim no new sequence number.

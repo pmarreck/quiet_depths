@@ -8,6 +8,7 @@ import Json.Decode as D
 import Json.Encode as E
 import Sim.Cooldown as Cooldown
 import Sim.Math as M
+import Sim.Mechanics exposing (rad)
 import Sim.SurfaceMotion exposing (periscopeDepth)
 
 
@@ -61,6 +62,29 @@ decoder =
                             (D.maybe (D.field "side" D.string))
                             (D.field "identified" D.bool)
                             (D.field "military" D.bool)
+
+                    "sonarTransmission" ->
+                        D.field "running" D.bool
+                            |> D.andThen
+                                (\running ->
+                                    if running then
+                                        D.succeed E.null
+
+                                    else
+                                        D.field "profile" D.value
+                                )
+
+                    "aimSource" ->
+                        D.map3 aimSource
+                            (D.field "id" D.string)
+                            (D.field "visible" (D.list visibleTarget))
+                            (D.maybe (D.field "range" D.float))
+
+                    "aimAir" ->
+                        D.map2 aimAir (D.field "heading" D.float) (D.field "speed" D.float)
+
+                    "aimContact" ->
+                        D.map2 aimContact (D.field "point" aimPoint) (D.maybe (D.field "fix" aimFix))
 
                     _ ->
                         D.fail ("Unknown station action " ++ kind)
@@ -161,3 +185,67 @@ launchNotice depth side identified military =
 
     else
         E.null
+
+
+visibleTarget : D.Decoder ( String, Bool )
+visibleTarget =
+    D.map2 Tuple.pair (D.field "id" D.string) (D.field "aircraft" D.bool)
+
+
+aimSource : String -> List ( String, Bool ) -> Maybe Float -> E.Value
+aimSource selected visible range =
+    E.string
+        (if List.member ( selected, True ) visible then
+            "aircraft"
+
+         else if Maybe.withDefault False (Maybe.map M.truthy range) then
+            "contact"
+
+         else
+            "none"
+        )
+
+
+aimAir : Float -> Float -> E.Value
+aimAir heading speed =
+    let
+        angle : Float
+        angle =
+            rad heading
+    in
+    E.object [ ( "vx", E.float (sin angle * speed) ), ( "vy", E.float (cos angle * speed) ) ]
+
+
+aimPoint : D.Decoder ( Float, Float )
+aimPoint =
+    D.map2 Tuple.pair (D.field "x" D.float) (D.field "y" D.float)
+
+
+aimFix : D.Decoder ( Maybe Float, Maybe Float )
+aimFix =
+    D.map2 Tuple.pair (D.maybe (D.field "vx" D.float)) (D.maybe (D.field "vy" D.float))
+
+
+aimContact : ( Float, Float ) -> Maybe ( Maybe Float, Maybe Float ) -> E.Value
+aimContact ( x, y ) fix =
+    let
+        component : (( Maybe Float, Maybe Float ) -> Maybe Float) -> Float
+        component get =
+            let
+                value : Float
+                value =
+                    fix |> Maybe.andThen get |> Maybe.withDefault 0
+            in
+            if M.truthy value then
+                value
+
+            else
+                0
+    in
+    E.object
+        [ ( "x", E.float x )
+        , ( "y", E.float y )
+        , ( "vx", E.float (component Tuple.first) )
+        , ( "vy", E.float (component Tuple.second) )
+        , ( "altitude", E.float 2 )
+        ]

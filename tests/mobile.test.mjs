@@ -69,7 +69,7 @@ test('the phone\'s drawer tabs, time rate and sub actions are drawn by Elm views
  assert.match(footer,/Toggle panel ->\n\s+if model\.drawer == Just panel then\n\s+changeDrawer Nothing model\n\s+else\n\s+changeDrawer \(Just panel\) model/);
  assert.ok(app.includes("const command=ownKey(page.boatOrders,kind)?page.boatOrders[kind]:undefined;if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run(value);"));
  assert.ok(app.includes("decoy:{enabled:()=>page.state.decoys>0,"));
- assert.ok(app.includes("dieselMode:{enabled:()=>page.state.engine==='diesel',run:(mode:string)=>routeDieselPower(mode)}"));
+ assert.ok(app.includes("dieselMode:{enabled:()=>page.state.engine==='diesel',run:routeDieselPower}"));
  const enabled={engine:false,silent:true,stop:false,decoy:true,repair:false,diesel:true};
  const {engine,silent,dieselMode}=createGame('recon',31);
  assert.deepEqual(call('mobileBoatActions.describe',{engine,silent,dieselMode,dieselModes:[],enabled}).enabled,enabled);

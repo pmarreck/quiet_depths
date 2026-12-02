@@ -15,6 +15,7 @@ import Json.Decode as D
 import Json.Encode as E
 import NoticeInput
 import PatrolStorage
+import ReconEvidence
 import RenderMechanics
 import RenderSurface
 import RenderTerrain
@@ -297,6 +298,9 @@ operation =
 
                     "stationAction" ->
                         StationActions.decoder
+
+                    "reconEvidence" ->
+                        ReconEvidence.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

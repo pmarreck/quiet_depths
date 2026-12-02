@@ -1,7 +1,7 @@
 import {orbitLimits,stationOrbit} from './orbit-settings.js';
 import {pageElement as $} from './page-dom.js';
 import {pageControls,seedParser,transferLabeler,transferValidator} from './page-controls.ts';
-import {pageActions} from './page-actions.ts';
+import {pageActions} from './page-actions.js';
 setInvalidNumberReporter(warnOnInvalidNumber);
 
 function requiredQuery(selector:string){const el=document.querySelector<HTMLElement>(selector);if(!el)throw new Error('Missing page element: '+selector);return el;}

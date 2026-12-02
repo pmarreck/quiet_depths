@@ -1,1 +1,1 @@
-export * from '../typescript/page-actions.ts';
+export * from '../typescript/page-actions.js';
