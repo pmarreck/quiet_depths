@@ -1,4 +1,4 @@
-import {SoundSystem} from './audio.ts';
+import {SoundSystem} from './audio.js';
 
 /**
  * @param {HTMLElement} node
@@ -7,7 +7,7 @@ import {SoundSystem} from './audio.ts';
  */
 export function mountSoundToggle(node,patrol,context) {
   const soundToggle=globalThis.Elm.SoundToggle.init({node});
-  /** @type {import('./audio.ts').AudioStatus|null} */
+  /** @type {import('./audio.js').AudioStatus|null} */
   let audioStatus=null;
   soundToggle.ports.soundOrder.subscribe(kind=>{if(kind==='toggle'){sound.toggle();renderSound();}});
   const sound=new SoundSystem(patrol,context,status=>{audioStatus=status;renderSound();});

@@ -53,7 +53,7 @@ export function contactPanelInput(s,selected,handled){
  *   periscopeOrders: Record<'center'|'mast'|'photo'|'zoomIn'|'zoomOut',Command>,
  *   gunToolOrders: Record<'aim',Command>,
  *   keys: Set<string>,
- *   sound: Pick<import('./audio.ts').SoundSystem,'on'>,
+ *   sound: Pick<import('./audio.js').SoundSystem,'on'>,
  *   rate: number,
  *   chartOrders: Record<'clear'|'home'|'recon',Command>,
  *   chart: {x:number,y:number,zoom:number,follow:boolean,reconArea:{x:number,y:number,size:number}|null},

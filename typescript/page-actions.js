@@ -35,7 +35,7 @@ export function isDieselMode(value) {
  *   selected: string | null,
  *   instrument: 'bearings' | Instrument,
  *   selectedProfiles: Record<Instrument, Profile>,
- *   sound: Pick<import('./audio.ts').SoundSystem, 'tone'>,
+ *   sound: Pick<import('./audio.js').SoundSystem, 'tone'>,
  *   photoWrites: ReturnType<typeof import('./photos.ts').photoArchiveWriter>,
  *   gunTarget: string,
  *   rate: number,

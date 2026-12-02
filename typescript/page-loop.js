@@ -13,7 +13,7 @@ import { frameElapsed, renderMath } from './render-math-elm.js';
 /** @typedef {import('./instant-replay.js').ReplayRecorder} ReplayRecorder */
 /** @typedef {import('./instant-replay.js').ReplayPlayback} ReplayPlayback */
 /** @typedef {import('./instant-replay.js').Clip} ReplayClip */
-/** @typedef {import('./audio.ts').SoundSystem} SoundSystem */
+/** @typedef {import('./audio.js').SoundSystem} SoundSystem */
 /** @typedef {import('./sonar-imager.ts').ImagerPaper} ImagerPaper */
 /** @typedef {import('./sonar-imager.ts').Instrument} Instrument */
 /** @typedef {import('./sonar-imager.ts').Profile} Profile */

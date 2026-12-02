@@ -4724,6 +4724,10 @@ calculations. Elm also prepares the continuous ship and aircraft voice
 parameters. Frozen outputs from the former browser implementation guard
 the shared calculations and the new voice readings.
 
+Elm supplies control tone timing, impulse duration, the alert decision
+and the environmental and propulsion levels. The Web Audio adapter
+owns node lifetime, playback and event delivery.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

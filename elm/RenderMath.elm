@@ -8,6 +8,7 @@ captures.
 import BoatActions
 import CaptainStorage
 import ChartTiles
+import ControllerAudio
 import FramePlan
 import HelmOrders
 import InstrumentDamage
@@ -328,6 +329,9 @@ operation =
 
                     "listenerAudio" ->
                         ListenerAudio.decoder
+
+                    "controllerAudio" ->
+                        ControllerAudio.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)
