@@ -11,7 +11,7 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 ## Elm migration
 
 - [ ] Port all first-party TypeScript to Elm and remove the TypeScript toolchain. Preserve gameplay, saves, replay, rendering, audio and offline behavior through platform adapters (context: docs/plan_context/simulation-to-elm.md, "Complete TypeScript retirement").
-- [ ] Apply the owner's pending choice for the live OpenAI Sites copy, using the verified Nix artifact if it stays current, and resolve the tracked `dist/` snapshot (context: docs/plan_context/simulation-to-elm.md, "Tracked staging snapshot").
+- [ ] Delete the separate owner-only OpenAI Sites publication when the Sites sidebar is available, then review the tracked `dist/` snapshot. GitHub Pages is the sole release channel (owner, 2026-12-02).
 
 
 
