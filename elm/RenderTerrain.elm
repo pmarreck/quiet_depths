@@ -1,4 +1,4 @@
-module RenderTerrain exposing (decoder)
+module RenderTerrain exposing (chartDecoder, decoder)
 
 {-| The chart, terrain mesh, and simulation all sample the same coast.
 The native renderer holds an opaque chart context between calls.

@@ -1,1 +1,1 @@
-export * from '../typescript/chart-relief.ts';
+export * from '../typescript/chart-relief.js';

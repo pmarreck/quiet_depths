@@ -4679,6 +4679,11 @@ The chart, sonar and seabed mesh sample the simulation's terrain in Elm.
 The browser caches eight opaque chart contexts by seed, and the retained
 reference checks the prior survey shelf, shoreline, rocks and floor triangles.
 
+Elm selects the visible chart tiles, samples their terrain grids and shades
+the contour pixels. The Canvas adapter retains its image cache and writes
+the packed pixels to native buffers. Recorded pixels, placement and cache
+eviction checked against the previous packaged chart.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

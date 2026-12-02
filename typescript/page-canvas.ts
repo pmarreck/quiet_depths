@@ -5,7 +5,7 @@ import {SONAR_RANGES, hydrophoneTrace, sonarLayout, sonarRangeFraction} from './
 import {affiliation} from './fleet-action.js';
 import {chartContacts,contactEstimate,sonarContact} from './contact-display-cache.ts';
 import {chartTransform, chartWorldAt, relativeBearing, scopeBearing, wrapHeading} from './controls.js';
-import {chartRelief} from './chart-relief.ts';
+import {chartRelief} from './chart-relief.js';
 import {drawSonarGlass, signalOpacity} from './instrument-damage.js';
 import {scopeWashed} from './environment.ts';
 import {electricalStatus,equipmentOutput,matchingBearing,reportRadius} from './worker-readings.ts';

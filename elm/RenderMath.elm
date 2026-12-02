@@ -6,6 +6,7 @@ captures.
 -}
 
 import CaptainStorage
+import ChartTiles
 import HelmOrders
 import InstrumentDamage
 import Json.Decode as D
@@ -281,6 +282,9 @@ operation =
 
                     "terrainGeometry" ->
                         RenderTerrain.decoder
+
+                    "chartTile" ->
+                        ChartTiles.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)
