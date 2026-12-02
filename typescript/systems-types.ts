@@ -2,7 +2,7 @@
 import type {SYSTEM_NAMES, DRONE_PARTS, dieselModes} from './page-catalog.js';
 import type {DebriefEntry} from './debrief-types.ts';
 import type {LogEntry} from './mechanics.js';
-import type {Sound} from './acoustics.ts';
+import type {Sound} from './acoustics.js';
 
 type SystemKey = keyof typeof SYSTEM_NAMES;
 type DronePart = typeof DRONE_PARTS[number];

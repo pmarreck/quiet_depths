@@ -13,6 +13,7 @@ import HelmOrders
 import InstrumentDamage
 import Json.Decode as D
 import Json.Encode as E
+import ListenerAudio
 import NoticeInput
 import PanelPresentation
 import PatrolLaunch
@@ -324,6 +325,9 @@ operation =
 
                     "shapeImpulse" ->
                         SoundPrograms.impulse
+
+                    "listenerAudio" ->
+                        ListenerAudio.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

@@ -4719,6 +4719,11 @@ Elm chooses the mix for the listener's view and schedules the impulse's
 noise, pitch and gain envelope. The browser applies those ordered events
 to Web Audio, preserving its native exponential for the weather mix.
 
+The browser reads the patrol's acoustic propagation, pan and loudness
+calculations. Elm also prepares the continuous ship and aircraft voice
+parameters. Frozen outputs from the former browser implementation guard
+the shared calculations and the new voice readings.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

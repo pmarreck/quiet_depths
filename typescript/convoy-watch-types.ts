@@ -2,7 +2,7 @@
 import type {EnvironmentConfig} from './environment.ts';
 import type {LogEntry} from './mechanics.js';
 import type {DebriefEntry} from './debrief-types.ts';
-import type {Sound} from './acoustics.ts';
+import type {Sound} from './acoustics.js';
 import type {Estimate, LampFix, Transmission} from './signal-lamp-types.ts';
 type Point = {x: number; y: number};
 interface Vessel {

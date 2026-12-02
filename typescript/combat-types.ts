@@ -1,4 +1,4 @@
-import type {Sound} from './acoustics.ts';
+import type {Sound} from './acoustics.js';
 import type {LogEntry} from './mechanics.js';
 import type {DebriefEntry} from './debrief-types.ts';
 import type {Report} from './hunter-types.ts';

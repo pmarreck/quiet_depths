@@ -12,7 +12,7 @@ import type {ConvoyWorld} from './convoy-watch-types.ts';
 import type {HullContactPatrol} from './hull-contact-types.ts';
 import type {ReconWorld} from './recon-types.ts';
 import type {CombatWorld} from './combat-types.ts';
-import type {AcousticsPatrol} from './acoustics.ts';
+import type {AcousticsPatrol} from './acoustics.js';
 import type {ReconPacketPatrol,TrackingListener} from './tracking-types.ts';
 import type {PageTorpedoTrack} from './page-world.ts';
 import type {activeVolleys} from './fleet-action.js';

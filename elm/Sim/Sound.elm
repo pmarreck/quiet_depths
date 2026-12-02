@@ -1,4 +1,4 @@
-module Sim.Sound exposing (Echo, Sound, decoder, encode)
+module Sim.Sound exposing (Echo, Sound, decoder, encode, kind)
 
 {-| A sound in the patrol's acoustic history, as saves hold it. It fits the
 acoustics' `Heard` record, so `Sim.Acoustics.update` runs on saved sounds
