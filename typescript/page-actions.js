@@ -2,8 +2,8 @@
 import {pageElement as $} from "./page-dom.js";
 import {dieselModes} from "./page-catalog.js";
 import {ping,photograph,fire,decoy,deployDrone,recallDrone,log,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph} from "./simulation.ts";
-import {maxRun} from "./combat.ts";
-import {scopeWashed} from "./environment.ts";
+import {maxRun} from "./combat.js";
+import {scopeWashed} from "./environment.js";
 import {scopeBearing,alignScope,canIssue,feedActive,setHelmOrder,opticalZoomLimit} from "./controls.js";
 import {photoArchive} from "./photos.ts";
 import {captureOptics,captureSatellite} from "./photo-capture.js";

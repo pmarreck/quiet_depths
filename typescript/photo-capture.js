@@ -1,6 +1,6 @@
 import {applyScopePose} from './periscope.js';
 import {lensFilter} from './instrument-damage.js';
-import {WEATHER, isWeather, surfaceHeight} from './environment.ts';
+import {WEATHER, isWeather, surfaceHeight} from './environment.js';
 import {exposePhoto, flipPhotoRows, renderMath} from './render-math-elm.js';
 
 /** @typedef {typeof import('./vendor/three.module.js')} Three */

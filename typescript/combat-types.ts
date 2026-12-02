@@ -3,7 +3,7 @@ import type {LogEntry} from './mechanics.js';
 import type {DebriefEntry} from './debrief-types.ts';
 import type {Report} from './hunter-types.ts';
 import type {Contact} from './tracking-types.ts';
-import type {EnvironmentConfig} from './environment.ts';
+import type {EnvironmentConfig} from './environment.js';
 
 // The slice of patrol state that weapons, aircraft and ship damage share.
 export type Point = {x: number; y: number};

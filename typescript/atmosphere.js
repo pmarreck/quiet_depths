@@ -6,7 +6,7 @@ import {fillSkyClouds, renderMath, weatherEffects} from './render-math-elm.js';
 
 /** @typedef {import('./patrol-world.ts').World} World */
 /** @typedef {Pick<World, 'time' | 'lightning' | 'impacts' | 'blasts' | 'shells'> & Parameters<WakeRibbons['update']>[0]} Skies */
-/** @typedef {import('./environment.ts').Environment} Environment */
+/** @typedef {import('./environment.js').Environment} Environment */
 /** @typedef {World['lightning'][number]} Strike */
 
 const weatherGeometry = input => renderMath({operation: 'weatherGeometry', ...input});

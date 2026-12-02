@@ -8,7 +8,7 @@ import {founderingPose,wreckVisible} from './foundering.js';
 import * as T from './vendor/three.module.js';
 import {bottom,rad} from './mechanics.js';
 import {feedActive,cameraEuler,droneCameraPitch,orbitVerticalFov} from './controls.js';
-import {environmentAt,wavePhaseAt,surfaceHeight,scopePosition,boatSurfacePose,hash01} from './environment.ts';
+import {environmentAt,wavePhaseAt,surfaceHeight,scopePosition,boatSurfacePose,hash01} from './environment.js';
 import {SEA_SAMPLE_GLSL,waterColumnLight} from './sea-shading.js';
 import {FloodBubbles} from './flood-bubbles.js';
 import {SternSpray} from './stern-spray.js';
@@ -20,7 +20,7 @@ import {SUB_DESIGN as D} from './page-catalog.js';
 import {CombatScene} from './combat-scene.ts';
 import {tetherPoints} from './tether.js';
 import {makeRov} from './rov-model.js';
-import type {Environment} from './environment.ts';
+import type {Environment} from './environment.js';
 import type {World} from './patrol-world.ts';
 
 type Triple = [number, number, number];

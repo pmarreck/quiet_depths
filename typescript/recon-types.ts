@@ -1,5 +1,5 @@
 // Records shared by the page and worker protocol; rules live in Elm.
-import type {EnvironmentConfig} from './environment.ts';
+import type {EnvironmentConfig} from './environment.js';
 const PHASES = ['idle', 'queued', 'uplinking', 'tasking', 'imaging', 'processing', 'receiving', 'complete', 'failed'] as const;
 type Phase = typeof PHASES[number];
 export type Area = {x: number; y: number; size: number};

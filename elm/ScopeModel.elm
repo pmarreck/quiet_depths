@@ -6,6 +6,8 @@ the current condition of the optics.
 
 import Json.Decode as D
 import Json.Encode as E
+import RenderSurface
+import Sim.BoatSensors as Sensors
 import Sim.HullDesign exposing (design)
 import Sim.Periscope as Periscope
 
@@ -30,6 +32,11 @@ decoder =
 
                     "eye" ->
                         D.map (Periscope.scopeEyeHeight >> E.float) reading
+
+                    "position" ->
+                        D.map2 (\pose scope -> Sensors.scopePosition pose scope |> RenderSurface.encodePoint)
+                            (D.field "pose" RenderSurface.poseDecoder)
+                            reading
 
                     "mast" ->
                         D.map2 mast reading (D.at [ "reading", "systems", "periscope" ] D.float)

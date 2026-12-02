@@ -41,6 +41,7 @@ import SchoolFish
 import ScopeModel
 import SeaShading
 import ShortcutInput
+import Sim.BoatSensors as Sensors
 import Sim.Finite as Finite
 import Sim.FleetVolleys as Volleys
 import Sim.Foundering as Foundering
@@ -401,6 +402,31 @@ operation =
                     "weatherEffects" ->
                         D.value |> D.map (WeatherEffects.calculate M.exp M.hypot3)
 
+                    "soundingsGeometry" ->
+                        D.map3
+                            (\water depth keel ->
+                                let
+                                    reading : Sensors.Soundings
+                                    reading =
+                                        Sensors.soundings water depth keel
+                                in
+                                E.object
+                                    [ ( "waterDepth", E.float reading.waterDepth )
+                                    , ( "referenceDepth", E.float reading.referenceDepth )
+                                    , ( "belowKeel", E.float reading.belowKeel )
+                                    , ( "keelOffset", E.float reading.keelOffset )
+                                    ]
+                            )
+                            (D.field "waterDepth" D.float)
+                            (D.field "referenceDepth" D.float)
+                            (D.field "keelOffset" D.float)
+
+                    "firingBearingReading" ->
+                        D.map2
+                            firingBearingReading
+                            (D.field "id" D.string)
+                            (D.field "readings" (D.list (D.map2 Tuple.pair (D.field "id" D.string) (D.field "bearing" D.float))))
+
                     _ ->
                         D.fail ("Unknown render operation " ++ name)
             )
@@ -441,6 +467,20 @@ dronePose =
 encodePoint : Motion.Point -> E.Value
 encodePoint point =
     E.object [ ( "x", E.float point.x ), ( "y", E.float point.y ), ( "depth", E.float point.depth ) ]
+
+
+firingBearingReading : String -> List ( String, Float ) -> E.Value
+firingBearingReading id readings =
+    case readings of
+        [] ->
+            E.null
+
+        ( target, bearing ) :: rest ->
+            if target == id then
+                E.float bearing
+
+            else
+                firingBearingReading id rest
 
 
 surfaceKind : D.Decoder Vessel.SurfaceShip

@@ -7,7 +7,7 @@ import {chartContacts,contactEstimate,sonarContact} from './contact-display-cach
 import {chartTransform, chartWorldAt, relativeBearing, scopeBearing, wrapHeading} from './controls.js';
 import {chartRelief} from './chart-relief.js';
 import {drawSonarGlass, signalOpacity} from './instrument-damage.js';
-import {scopeWashed} from './environment.ts';
+import {scopeWashed} from './environment.js';
 import {electricalStatus,equipmentOutput,matchingBearing,reportRadius} from './worker-readings.ts';
 import {bearing, clamp, distance, rad} from './mechanics.js';
 import {renderMath} from './render-math-elm.js';

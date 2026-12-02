@@ -4776,6 +4776,10 @@ Elm prepares the cloud texture, rain geometry, lightning paths and
 atmospheric updates. Each scene receives its own typed cloud pixels
 from the shared baked texture.
 
+The renderer reads its scope position, soundings and charge altitude
+from the same Elm geometry as the worker. The page's environment and
+combat adapters deliver those values and the worker's contact bearings.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

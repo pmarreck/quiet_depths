@@ -17,7 +17,7 @@ import type {ReconPacketPatrol,TrackingListener} from './tracking-types.ts';
 import type {PageTorpedoTrack} from './page-world.ts';
 import type {activeVolleys} from './fleet-action.js';
 import type {photoArchive} from './photos.ts';
-import type {scopeWashed} from './environment.ts';
+import type {scopeWashed} from './environment.js';
 import type {WreckListener} from './patrol-report-types.ts';
 import type {Transmitters} from './sonar-imager.js';
 import type {Battle} from './fleet-action.js';

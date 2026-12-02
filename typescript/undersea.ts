@@ -6,10 +6,10 @@ import {surfaceHull} from './surface-hull.js';
 import {poseSurveyWreck} from './wrecks.ts';
 import {schoolFishShape} from './school-fish.js';
 import {bottom,rad,clamp,capsuleContact} from './mechanics.js';
-import {hash01,surfaceHeight} from './environment.ts';
+import {hash01,surfaceHeight} from './environment.js';
 import {floorSurface} from './seafloor.js';
 import {founderingPose} from './foundering.js';
-import type {Environment} from './environment.ts';
+import type {Environment} from './environment.js';
 import type {World} from './patrol-world.ts';
 
 // What the reef, sea life, mission site and rescue crews read from the patrol.

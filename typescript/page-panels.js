@@ -2,9 +2,9 @@
 import {DRONE_PARTS,SYSTEM_KEYS,SYSTEM_NAMES} from './page-catalog.js';
 import {renderMath} from './render-math-elm.js';
 import {bearing,distance,separation} from './mechanics.js';
-import {environmentAt,scopeWashed} from './environment.ts';
+import {environmentAt,scopeWashed} from './environment.js';
 import {wrapHeading,scopeBearing,canIssue,feedActive,helmFor} from './controls.js';
-import {firingBearing} from './combat.ts';
+import {firingBearing} from './combat.js';
 import {noticeInput,SONAR_RANGES} from './ui.js';
 import {photoArchive,photoInput} from './photos.ts';
 import {contactAffiliation,sonarContact} from './contact-display-cache.ts';
@@ -272,7 +272,7 @@ function updateUI(){
 
 /**
  * @param {PanelWorld} s
- * @param {import('./environment-readings.ts').Environment} env
+ * @param {import('./environment-readings.js').Environment} env
  * @param {import('./elm-ports.ts').HelmReadout_Helm} v
  * @param {number} droneDistance
  */

@@ -2,7 +2,7 @@
 import {pageElement as $} from "./page-dom.js";
 import {attachCompassSteering} from "./compass-steering.js";
 import {emergency,endPatrolEarly} from "./simulation.ts";
-import {maxRun} from "./combat.ts";
+import {maxRun} from "./combat.js";
 import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,applyHelmKeys,zoomChart} from "./controls.js";
 import {electricalStatus,equipmentOutput} from './worker-readings.ts';
 import {stationControl} from './station-actions.js';

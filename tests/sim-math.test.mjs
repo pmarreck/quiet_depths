@@ -59,27 +59,24 @@ test('the Elm worker and the linked renderer match independent scalar formulas b
   }
 });
 
-// A simulation module that called the built-ins directly would drift from the
-// Elm port, so every module the simulation reaches must use the shared ones.
 test('the simulation reaches exp, expm1, tanh and cbrt only through the shared module', () => {
   const modules = simulationModules();
-  assert.ok(modules.has('environment') && modules.has('combat'), 'the scan reaches shared rules; the harness-to-source check below requires every remaining module');
-  const direct = [...modules].filter(([_name, code]) => /Math\.(exp|expm1|tanh|cbrt)\(/.test(code)).map(([name]) => name);
-  assert.deepEqual(direct, []);
+  assert.ok(modules.has('Environment') && modules.has('Combat') && modules.size > 50);
+  for (const name of ['exp', 'expm1', 'tanh', 'cbrt']) {
+    const annotation = new RegExp('^' + name + ' *:', 'm');
+    assert.deepEqual([...modules].filter(([_file, code]) => annotation.test(code)).map(([file]) => file), ['Math'], name);
+  }
 });
 
-// Whatever moves to Elm must be pure simulation. Display and browser code
-// stays in the page, so no module the simulation reaches may touch them.
-// Classes and typed arrays are how this codebase keeps render buffers and
-// recorders, and Elm has neither, so they count as display code too.
-test('the simulation reaches no Three.js, DOM, canvas, browser storage, class or typed array code', () => {
+test('the simulation stays independent of browser, renderer, time and network effects', () => {
   const modules = simulationModules();
-  for (const display of ['acoustics','sonar-imager', 'stern-spray', 'wake-ribbons', 'instant-replay', 'sea-shading'])
-    assert.ok(!modules.has(display), display + ' stays outside the simulation');
-  assert.ok(modules.has('environment') && modules.has('combat'), 'the remaining paired geometry stays under the source guard');
-  const display = [...modules].flatMap(([name, code]) =>
-    [...code.matchAll(/vendor\/three|\bdocument\.|\bwindow\.|CanvasRenderingContext2D|getContext\(|requestAnimationFrame|localStorage|\bnavigator\.|^\s*(?:export\s+)?class\s|\b(?:Float32|Float64|Int8|Uint8|Uint8Clamped|Int16|Uint16|Int32|Uint32)Array\b/gm)].map(m => name + ': ' + m[0].trim()));
-  assert.deepEqual(display, []);
+  assert.ok(modules.has('Environment') && modules.has('Combat') && modules.size > 50);
+  const browser = /^import (Browser|Html|VirtualDom|File|Http|Time|Elm\.Kernel|WebGL|[A-Z][a-zA-Z0-9]*(?:Presentation|Display|Render|Scene))\b/gm;
+  const effects = [...modules].flatMap(([file, code]) =>
+    [...code.matchAll(browser)].map(match => file + ': ' + match[0]));
+  const ports = [...modules].filter(([_file, code]) => /^port (?:module|[a-z])/m.test(code)).map(([file]) => file);
+  assert.deepEqual(effects, []);
+  assert.deepEqual(ports, []);
 });
 
 test('Elm max, min, abs, sign and clamp follow JavaScript for NaN and signed zeros', async () => {
@@ -134,17 +131,13 @@ test('the comparison tells NaN, both infinities, both zeros and null apart, and 
   assert.deepStrictEqual(Object.keys(copied.nested[0]), ['x']);
 });
 
-// While the page still calls shared rules, a gameplay change to a ported module
-// must be made in both languages. Every TypeScript module the Elm harness
-// mirrors says so on its first line, and names its Elm twin, so nobody edits
-// one side unawares. The mirrored set comes from the harness itself.
-test('every TypeScript module mirrored in Elm says so and names its twin', async () => {
+test('each qualified simulation module has an Elm source and its TypeScript implementation stays retired', async () => {
   const harness = new URL('../elm/SimHarness/', import.meta.url), prefixes = new Set();
   for (const file of readdirSync(harness).filter(f => f.endsWith('.elm')))
     for (const [, prefix] of readFileSync(new URL(file, harness), 'utf8').matchAll(/\n {8}"([a-zA-Z]+)\.\w+" ->/g)) prefixes.add(prefix);
   // Harness prefixes with no TypeScript module of their own, and those whose modules are named differently.
   const noModule = new Set(['text', 'ship', 'contact', 'sound', 'boat', 'world']), renamed = {math: ['sim-math', 'Math'], sim: ['sim', 'Patrol']};
-  const retired = new Set(['acoustics', 'coast', 'seafloor', 'mechanics', 'periscope', 'math', 'sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch', 'missions', 'pressure', 'operation', 'earlyEnd', 'torpedoTubes', 'difficulty', 'patrolCalendar', 'equipment', 'systems', 'recon', 'carrier', 'hullDesign', 'contactReadings', 'trackEstimates', 'convoyWatch', 'signalLamp', 'vehicleStatus', 'powerPlant', 'messWatch', 'sonarTransmitters', 'foundering', 'rovFlight', 'surfaceMotion', 'surfaceWake', 'fleetAction']);
+  const retired = new Set(['environment', 'combat', 'acoustics', 'coast', 'seafloor', 'mechanics', 'periscope', 'math', 'sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch', 'missions', 'pressure', 'operation', 'earlyEnd', 'torpedoTubes', 'difficulty', 'patrolCalendar', 'equipment', 'systems', 'recon', 'carrier', 'hullDesign', 'contactReadings', 'trackEstimates', 'convoyWatch', 'signalLamp', 'vehicleStatus', 'powerPlant', 'messWatch', 'sonarTransmitters', 'foundering', 'rovFlight', 'surfaceMotion', 'surfaceWake', 'fleetAction']);
   const retiredPage = new Map([
     ['orbitTools', ['OrbitTools', 'orbit-tools']],
     ['viewHeader', ['ViewHeader', 'view-readings']],
@@ -214,17 +207,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
       assert.equal(existsSync(source), false, file + ': the retired engine must stay absent');
       continue;
     }
-    const first = readFileSync(source, 'utf8').split('\n')[0];
-    assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
-    if (prefix === 'environment') {
-      assert.equal(first, '// Mirrored geometry in elm/Sim/BoatSensors.elm: change both; tests/sim-weather.test.mjs holds them equal.');
-      continue;
-    }
-    if (prefix === 'combat') {
-      assert.equal(first, '// Mirrored geometry in elm/Sim/Combat.elm: change both; tests/charge-altitude-parity.test.mjs holds them equal.');
-      continue;
-    }
-    if (first !== `// Mirrored in elm/Sim/${elm}.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.`) missing.push(file);
+    missing.push(file);
   }
   // Replay delivery is exercised through the worker, without a standalone
   // harness prefix. Enumerate every retired export directly, including it.

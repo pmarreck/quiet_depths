@@ -1,4 +1,4 @@
-import {hash01} from './environment.ts';
+import {hash01} from './environment.js';
 import {crewOnAlert, crewPeriod, crewHushed, crewRestClear} from './worker-readings.ts';
 import {messClips} from './page-catalog.js';
 import {EveningRadio} from './evening-radio.js';
@@ -115,7 +115,7 @@ export class CrewAmbience {
       id:event.id,seed:s.patrol.seed,time:this.context.currentTime});
   }
 
-  /** @param {World} s @param {import('./environment.ts').Environment} e @param {boolean} active */
+  /** @param {World} s @param {import('./environment.js').Environment} e @param {boolean} active */
   update(s,e,active) {
     if (this.state !== s) {
       this.radio.stop(); this.stopGroup(this.holidaySources); this.stopGroup(this.routineSources); this.stopGroup(this.reports); this.stopSnore();

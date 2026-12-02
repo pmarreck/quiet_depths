@@ -5,7 +5,7 @@ import {SIDES,VESSEL_KINDS} from './page-world.ts';
 import {SYSTEM_KEYS, DRONE_PARTS} from './page-catalog.js';
 const labelsFor = <K extends string>(keys: readonly K[]) => record(Object.fromEntries(keys.map(key => [key, str])) as Record<K, typeof str>);
 const optic = record({condition: num, online: bool});
-import {environmentShape, rememberEnvironment} from './environment-readings.ts';
+import {environmentShape, rememberEnvironment} from './environment-readings.js';
 import type {TypeOf} from './page-shape.ts';
 import type {AlliedLamp, Convoy} from './convoy-watch-types.ts';
 import type {Transmission} from './signal-lamp-types.ts';
