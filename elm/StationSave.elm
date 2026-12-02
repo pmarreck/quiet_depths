@@ -6,8 +6,9 @@ original snapshot after validation so its file format stays stable.
 
 import Json.Decode as D
 import Sim.SaveCodec exposing (checked, object, require)
+import StationGeometry
 import UiNavigation exposing (View(..))
-import UiStation exposing (Station(..))
+import UiStation
 
 
 finite : D.Decoder Float
@@ -34,27 +35,11 @@ chart =
         |> require (D.field "zoom" (within 0.25 128))
 
 
-zoomLimit : View -> Float
-zoomLimit active =
-    case active of
-        StationView Tower ->
-            48
-
-        StationView Scope ->
-            4
-
-        StationView Gun ->
-            5
-
-        _ ->
-            1
-
-
 validZoom : ( String, Float ) -> Bool
 validZoom ( key, zoom ) =
     case UiNavigation.fromKey key of
         Just active ->
-            1 <= zoom && zoom <= zoomLimit active
+            1 <= zoom && zoom <= StationGeometry.opticalZoomLimit active
 
         Nothing ->
             False
@@ -105,8 +90,8 @@ orbit active =
         camera =
             D.field "yaw" finite
                 |> require object
-                |> require (D.field "pitch" (within -1.28 1.28))
-                |> require (D.field "distance" (within 8 120))
+                |> require (D.field "pitch" (within (negate StationGeometry.orbitLimits.pitch) StationGeometry.orbitLimits.pitch))
+                |> require (D.field "distance" (within StationGeometry.orbitLimits.followingMinimum StationGeometry.orbitLimits.maximum))
     in
     D.field "orbit" (checked (\saved -> active /= Orbit || saved /= Nothing) (D.nullable camera))
 

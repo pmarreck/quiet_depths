@@ -1,1 +1,1 @@
-export * from '../typescript/orbit-settings.ts';
+export * from '../typescript/orbit-settings.js';

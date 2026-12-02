@@ -1,7 +1,7 @@
 import type {ImagerPaper,Instrument,Profile} from './sonar-imager.ts';
 // Mount the browser's Elm station views and bind their outgoing orders once.
 import {pageElement as $} from "./page-dom.ts";
-import {attachCompassSteering} from "./compass-steering.ts";
+import {attachCompassSteering} from "./compass-steering.js";
 import {emergency,endPatrolEarly} from "./simulation.ts";
 import {maxRun} from "./combat.ts";
 import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,applyHelmKeys,zoomChart} from "./controls.ts";

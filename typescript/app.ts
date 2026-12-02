@@ -1,4 +1,4 @@
-import {orbitLimits,stationOrbit} from './orbit-settings.ts';
+import {orbitLimits,stationOrbit} from './orbit-settings.js';
 import {pageElement as $} from './page-dom.ts';
 import {pageControls,seedParser,transferLabeler,transferValidator} from './page-controls.ts';
 import {pageActions} from './page-actions.ts';

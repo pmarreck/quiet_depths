@@ -4,6 +4,10 @@ import {call,createGame,step,deployDrone,save,restore} from './elm-sim.mjs';
 import {bearing} from '../src/mechanics.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {seeded} from './sim-harness.mjs';
+import {exactJson} from '../src/play-recording.js';
+import * as stationGeometry from '../src/station-geometry.js';
 import * as THREE from '../vendor/three.module.js';
 import {relativeBearing,scopeBearing,setHelmOrder,applyHelmKeys,steerDrone,droneCameraPitch,cameraEuler,chartTransform,chartWorldAt,panChart,zoomChart} from '../src/controls.js';
 const shortcutTable=input=>call('shortcuts.settings',input??null).active;
@@ -119,4 +123,41 @@ test('legacy saves gain drone orders and a hull-relative scope without losing th
 });
 test('drone inertia and orders preserve time batching invariance',()=>{
  for(const dt of [1,5,20]){const a=createGame();a.scope=false;a.speed=a.targetSpeed=0;assert.ok(deployDrone(a));a.drone.targetHeading=20;a.drone.targetSpeed=8;a.drone.targetDepth=45;const b=structuredClone(a);step(a,dt);for(let i=0;i<dt*4;i++)step(b,.25);for(const k of ['x','y','speed','heading','depth','battery'])assert.ok(Math.abs(a.drone[k]-b.drone[k])<1e-8,k);}
+});
+
+function stationGeometryTrace(api, random) {
+  const views=['scope','tower','gun','chart','orbit','drone','sonar','photos','unknown'];
+  const special=[0,-0,360,-360,359.999,NaN,Infinity,-Infinity];
+  const samples=Array.from({length:1600},(_,i)=>{
+    const w=[320,800,1024,430,i%23===0?0:288][i%5],h=[640,600,768,932,675][i%5];
+    const chart={x:(random()-.5)*9000,y:(random()-.5)*9000,zoom:[.25,1.2,4,64,128][i%5],follow:i%2===0,reconArea:{size:10000}};
+    const boat={x:(random()-.5)*1500,y:(random()-.5)*1500,heading:i<8?special[i]:random()*360,towerPitch:.25,scopeAngle:(random()-.5)*1800};
+    const x=w*(.12+random()*.75),y=h*(.2+random()*.62),dx=(random()-.5)*300,dy=(random()-.5)*300;
+    const orbit={yaw:(random()-.5)*30,pitch:(random()-.5)*2.56,distance:[8,18,37,75,120][i%5],focus:{...boat}};
+    const panned={...chart},zoomed={...chart},turned={...orbit};
+    api.panChart(panned,dx,dy,w,h,boat);
+    api.zoomChart(zoomed,[.02,.5,1,1.4,12][i%5],x,y,w,h,boat);
+    api.orbitDrag(turned,dx,dy);
+    return {
+      heading:api.wrapHeading(boat.heading),
+      scope:api.scopeBearing(boat),
+      relative:api.relativeBearing(boat.heading+100,boat.heading),
+      viewLimit:api.opticalZoomLimit(views[i%views.length]),
+      fov:api.orbitVerticalFov(w/h),
+      initial:api.initialOrbit(boat),
+      stored:api.stationOrbit(i%13===0?null:orbit),
+      camera:api.cameraEuler(boat.heading,orbit.pitch,-0),
+      transformed:api.chartTransform(chart,w,h,boat),
+      picked:api.chartWorldAt(chart,x,y,w,h,boat),
+      panned,zoomed,turned,
+      pointer:api.pointerHeading(x,y,w,h,boat.heading),
+    };
+  });
+  return {samples,limits:api.orbitLimits};
+}
+
+test('station geometry preserves exact chart, optics, orbit and compass coordinates',()=>{
+ const trace=stationGeometryTrace(stationGeometry,seeded(237));
+ assert.equal(trace.samples.length,1600);
+ assert.equal(createHash('sha256').update(exactJson(trace)).digest('hex'),'1ab616bdd027bc938570191ae2ef15f6909e520f63faa59b0ff78c7450cf3492');
 });

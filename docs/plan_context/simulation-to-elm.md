@@ -4561,6 +4561,17 @@ recorded the same 709 close passes. Commit `4315f21` passed 1,050 Node
 tests and eight Chromium checks. Commit `cd44eb0` passed 1,052 Node tests
 and eight Chromium checks and leaves 97 tracked TypeScript files.
 
+Elm schedules replay events, selects and interpolates playback frames, and
+handles camera gestures. The compiled playback matched 16,200 schedule
+steps, 2,450 pictures, and 3,420 gesture states from the previous renderer.
+Commit `be0ce45` passed 1,054 Node tests and eight Chromium checks and
+leaves 96 tracked TypeScript files.
+
+The live chart, camera, and compass share their geometry with the station
+save codec in Elm. The port preserves the previous results across 1,600
+sets of chart projections, camera angles, and compass positions. The browser
+adapter captures pointers and applies the resulting positions.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

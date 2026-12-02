@@ -20,6 +20,7 @@ import Sim.SaveParts as Saves
 import Sim.SurfaceMotion as Motion
 import Sim.SurfaceWake as Wake
 import Sim.Vessel as Vessel exposing (Kind(..))
+import StationGeometry
 
 
 port renderInput : (D.Value -> msg) -> Sub msg
@@ -151,6 +152,9 @@ operation =
 
                     "replayZoom" ->
                         ReplayGestures.zoom
+
+                    "stationGeometry" ->
+                        StationGeometry.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)
