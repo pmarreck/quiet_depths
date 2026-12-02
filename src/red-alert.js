@@ -1,1 +1,1 @@
-export * from '../typescript/red-alert.ts';
+export * from '../typescript/red-alert.js';

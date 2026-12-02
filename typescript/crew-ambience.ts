@@ -1,7 +1,7 @@
 import {hash01, type Environment} from './environment.ts';
 import {crewOnAlert, crewPeriod, crewHushed, crewRestClear} from './worker-readings.ts';
 import {messClips, messPools} from './page-catalog.js';
-import {EveningRadio} from './evening-radio.ts';
+import {EveningRadio} from './evening-radio.js';
 import type {World} from './patrol-world.ts';
 export {crewPeriod};
 

@@ -1,4 +1,4 @@
-import {redAlertSound} from './red-alert.ts';
+import {redAlertSound} from './red-alert.js';
 import {environmentAt} from './environment.ts';
 import {engineSound, aircraftSound, perceivedSound} from './acoustics.js';
 import {CrewAmbience} from './crew-ambience.ts';

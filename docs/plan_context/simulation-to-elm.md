@@ -4728,6 +4728,10 @@ Elm supplies control tone timing, impulse duration, the alert decision
 and the environmental and propulsion levels. The Web Audio adapter
 owns node lifetime, playback and event delivery.
 
+Elm provides the alarm horn's sweep and the radio's track selection,
+MP3 frame range and playback fades. The audio adapters handle fetch,
+decode, cancellation and scheduling.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

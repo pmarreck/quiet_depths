@@ -5,6 +5,7 @@ calculation to the scene within its current frame, including replay and photo
 captures.
 -}
 
+import AlarmSound
 import BoatActions
 import CaptainStorage
 import ChartTiles
@@ -19,6 +20,7 @@ import NoticeInput
 import PanelPresentation
 import PatrolLaunch
 import PatrolStorage
+import RadioProgram
 import ReconEvidence
 import RenderMechanics
 import RenderSurface
@@ -332,6 +334,12 @@ operation =
 
                     "controllerAudio" ->
                         ControllerAudio.decoder
+
+                    "alarmSound" ->
+                        AlarmSound.decoder
+
+                    "radioProgram" ->
+                        RadioProgram.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

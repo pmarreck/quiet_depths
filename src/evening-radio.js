@@ -1,1 +1,1 @@
-export * from '../typescript/evening-radio.ts';
+export * from '../typescript/evening-radio.js';
