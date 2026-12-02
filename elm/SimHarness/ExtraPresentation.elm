@@ -3,6 +3,7 @@ module SimHarness.ExtraPresentation exposing (function)
 {-| Calls the production sonar, vehicle and phone display functions.
 -}
 
+import ContactsPanel
 import Json.Decode as D
 import Json.Encode as E
 import MobileHelm
@@ -215,6 +216,68 @@ encodeHelm r =
         ]
 
 
+contactsReading : D.Decoder ContactsPanel.Reading
+contactsReading =
+    let
+        fix : D.Decoder ContactsPanel.Fix
+        fix =
+            D.map2 ContactsPanel.Fix (D.field "source" D.string) (D.field "time" D.float)
+
+        observation : D.Decoder ContactsPanel.Observation
+        observation =
+            D.succeed ContactsPanel.Observation
+                |> andMap (D.field "id" D.string)
+                |> andMap (D.field "label" D.string)
+                |> andMap (D.field "name" (D.nullable D.string))
+                |> andMap (D.field "kind" D.string)
+                |> andMap (D.field "identified" D.bool)
+                |> andMap (D.field "fix" (D.nullable fix))
+                |> andMap (D.field "affiliation" D.string)
+                |> andMap (D.field "bearing" D.float)
+                |> andMap (D.field "range" (D.nullable D.float))
+
+        torpedo : D.Decoder ContactsPanel.Torpedo
+        torpedo =
+            D.map6 ContactsPanel.Torpedo
+                (D.field "id" D.float)
+                (D.field "distance" D.float)
+                (D.field "depth" D.float)
+                (D.field "speed" D.float)
+                (D.field "course" (D.nullable D.float))
+                (D.field "heardAt" D.float)
+    in
+    D.map7 ContactsPanel.Reading
+        (D.field "time" D.float)
+        (D.field "heading" D.float)
+        (D.field "lampContact" (D.nullable D.string))
+        (D.field "selected" (D.nullable D.string))
+        (D.field "contacts" (D.list observation))
+        (D.field "tracks" (D.list torpedo))
+        (D.field "handled" D.int)
+
+
+encodeContacts : ContactsPanel.Display -> E.Value
+encodeContacts r =
+    let
+        contact : ContactsPanel.Contact -> E.Value
+        contact c =
+            E.object
+                [ ( "id", E.string c.id )
+                , ( "selected", E.bool c.selected )
+                , ( "icon", E.string c.icon )
+                , ( "title", E.string c.title )
+                , ( "detail", E.string c.detail )
+                , ( "bearing", E.string c.bearing )
+                ]
+    in
+    E.object
+        [ ( "count", E.string r.count )
+        , ( "contacts", E.list contact r.contacts )
+        , ( "tracks", E.list (\t -> E.object [ ( "id", E.string t.id ), ( "text", E.string t.text ) ]) r.tracks )
+        , ( "handled", E.int r.handled )
+        ]
+
+
 function : String -> Maybe (D.Decoder E.Value)
 function name =
     case name of
@@ -229,6 +292,9 @@ function name =
 
         "mobileHelm.describe" ->
             Just (call1 helm encodeHelm MobileHelm.describe)
+
+        "contactsPanel.describe" ->
+            Just (call1 contactsReading encodeContacts ContactsPanel.describe)
 
         _ ->
             Nothing

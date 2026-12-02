@@ -1,14 +1,14 @@
 import {call} from './elm-sim.mjs';
-// Readings the page sends its Elm views (typescript/page-readings.ts), checked against their
-// expected words in Node. The move out of app.js's updateUI was proven equal to the old lines
-// separately (stage 4 in docs/plan_context/simulation-to-elm.md); these keep the wording from
-// drifting.
+// Exercise the contact panel's production reading adapter and Elm formatter.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {contactsPanelReading} from '../src/page-readings.js';
+import {contactPanelInput} from '../src/contact-readings.js';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {rememberReadings} from '../src/worker-readings.js';
 import {signalLamp} from './elm-modules.mjs';
+
+const contactsPanelReading = (world, selected, handled) =>
+  call('contactsPanel.describe', contactPanelInput(world, selected, handled));
 
 // A patrol at the origin heading north at time 100, with the given contacts and torpedo tracks.
 const patrol = (contacts, torpedoTracks = [], convoy) => {
@@ -46,6 +46,12 @@ test('a submarine heard is named as one; a contact without range says so', () =>
   const r = contactsPanelReading(patrol([contact('s', 0, 900, {kind: 'sub'}), contact('b', 0, 50, {range: 0, bearing: 30})]), null, 0);
   assert.deepEqual(r.contacts.map(c => c.detail), ['SUBMARINE · 0.9 KM', 'UNCLASSIFIED · RANGE ?']);
   assert.equal(r.contacts[1].bearing, '030° R', 'bearing-only contacts keep the bearing they were heard on');
+});
+
+test('an identified legacy contact can omit its name', () => {
+  const r = contactsPanelReading(patrol([contact('legacy', 400, 0, {identified:true, kind:'escort'})]), null, 0);
+  assert.equal(r.contacts[0].title, 'LEGACY');
+  assert.equal(r.contacts[0].icon, '⌁');
 });
 
 test('a lamp fix gives its age, and a contact on the convoy\'s lamp bearing is a possible submarine', () => {

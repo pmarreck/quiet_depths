@@ -29,7 +29,7 @@ import {reconPanelReading,photoCards} from './evidence-readings.ts';
 import {orderSheetReading,headingReading,depthReading,speedReading,soundingsReading,boatReading,droneBayReading,stationReading,logReading,missionReading,operationReading,footerReading,resourceReading,torpedoReading} from './panel-readings.ts';
 import {patrolNotices,SONAR_RANGES} from './ui.ts';
 import {photoArchive} from './photos.ts';
-import {contactsPanelReading} from './page-readings.ts';
+import {contactPanelInput} from './contact-readings.ts';
 import {suspicionLabel} from './suspicion.ts';
 import {lossPresentation} from './loss.ts';
 import {electricalStatus,readingsOf} from './worker-readings.ts';
@@ -172,7 +172,7 @@ function updateUI(){
  const droneSounding=page.view==='drone'&&['remote','return'].includes(s.drone.mode),seabed=getSoundings(s,droneSounding);
  page.soundingsStrip.ports.soundingsReading.send(soundingsReading(seabed,droneSounding,env.wind));
  page.pingView.ports.pingReading.send({cooldown:s.pingCooldown,key:page.shortcuts.label('KeyG'),enabled:canIssue(s,page.context())&&page.pingCommand.enabled()});
- page.contactsPanel.ports.contactsReading.send(contactsPanelReading(s,page.selected,page.contactsHandled));
+ page.contactsPanel.ports.contactsReading.send(contactPanelInput(s,page.selected,page.contactsHandled));
 
  {const able=(enabled:()=>boolean)=>canIssue(s,page.context())&&enabled();
   page.torpedoControl.ports.torpedoReading.send({...torpedoReading(s,s.contacts.find(c=>c.id===page.selected)),fireEnabled:able(page.torpedoOrders.fire.enabled),runEnabled:able(page.torpedoOrders.run.enabled),handled:page.torpedoHandled});}

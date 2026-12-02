@@ -4320,3 +4320,9 @@ The watch warning and disciplinary-finding TypeScript wrappers are retired.
 Elm supplies both readings. Tests retain the recorded warning wording, the
 120 captured finding cases, and the report stamp isolation check through the
 report adapter used by the page.
+
+The contacts panel now formats contact and torpedo rows in Elm, including
+marks, labels, relative bearings, lamp-fix ages, and the last-heard line.
+The port matched 1,600 prior compiled readings covering 7,992 contacts and
+3,149 torpedo rows. An identified contact in a legacy save can omit its name.
+Its row now displays its label alone. The old build appended `undefined`.

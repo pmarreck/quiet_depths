@@ -1,5 +1,10 @@
 // Mirrored geometry in elm/Sim/ContactReadings.elm: change both; tests/sim-watch.test.mjs holds them equal.
 // Observation rules run only in Elm; tests retain their captured answers.
+import type {ContactsPanel_Reading} from './elm-ports.ts';
+import {affiliation} from './fleet-action.ts';
+import {distance} from './mechanics.ts';
+import type {PageWorld} from './page-world.ts';
+import {matchingBearing} from './signal-lamp.ts';
 
 type Point = {x: number; y: number};
 // A fix as saves hold it: an old save may lack the velocity and the error settings, which
@@ -69,4 +74,18 @@ export function sonarReading(observer: Point & {time: number}, contact: Contact)
   const dx = point.x - observer.x, dy = point.y - observer.y;
   const range = Math.hypot(dx, dy);
   return {bearing: range === 0 ? contact.bearing : (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360, range};
+}
+
+export function contactPanelInput(s: PageWorld, selected: string | null, handled: number): ContactsPanel_Reading {
+  return {
+    time: s.time, heading: s.heading, lampContact: matchingBearing(s) ?? null, selected, handled,
+    contacts: s.contacts.map(c => ({
+      id: c.id, label: c.label, name: c.name ?? null, kind: c.kind ?? '', identified: !!c.identified,
+      fix: c.fix ? {source: c.fix.source ?? '', time: c.fix.time} : null,
+      affiliation: affiliation(s, c), ...sonarReading(s, c),
+    })),
+    tracks: s.torpedoTracks.map(t => ({
+      id: t.id, distance: distance(s, t), depth: t.depth, speed: t.speed, course: t.course, heardAt: t.time,
+    })),
+  };
 }

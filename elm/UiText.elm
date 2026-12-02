@@ -1,4 +1,4 @@
-module UiText exposing (clock, compass, elapsed)
+module UiText exposing (clock, compass, elapsed, wrapHeading)
 
 {-| Shared formatting for patrol headings and clocks.
 -}
@@ -13,7 +13,12 @@ pad width =
 
 compass : Float -> String
 compass degrees =
-    pad 3 (modBy 360 (round (Math.remainder (Math.remainder degrees 360 + 360) 360)))
+    pad 3 (modBy 360 (round (wrapHeading degrees)))
+
+
+wrapHeading : Float -> Float
+wrapHeading degrees =
+    Math.remainder (Math.remainder degrees 360 + 360) 360
 
 
 clock : Float -> String
