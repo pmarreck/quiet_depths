@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {call, createGame, restore, save, step} from './elm-sim.mjs';
-import {missions} from '../typescript/mission-catalog.ts';
+import {missions} from '../src/mission-catalog.js';
 import {messLine, messClips} from '../src/mess-watch.js';
 import {elm, sameResults} from './sim-harness.mjs';
 

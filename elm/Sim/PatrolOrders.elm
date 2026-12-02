@@ -1,4 +1,4 @@
-module Sim.PatrolOrders exposing (Orders, apply, decoder, fields)
+module Sim.PatrolOrders exposing (Orders, apply, decoder, encodeFields)
 
 {-| The patrol fields the page writes itself between commands: the helm and
 the drone's, silent running, the engine and its diesel routing, the route,
@@ -11,6 +11,7 @@ before acting. Everything else in the world only the simulation changes.
 -}
 
 import Json.Decode as D
+import Json.Encode as E
 import Sim.Cooldown as Cooldown
 import Sim.Drone exposing (Drone)
 import Sim.Electrical as Electrical
@@ -129,6 +130,15 @@ apply o s =
             , towerPitch = o.towerPitch
             , patrolId = o.patrolId
         }
+
+
+encodeFields : E.Value
+encodeFields =
+    E.object
+        [ ( "boat", E.list E.string fields.boat )
+        , ( "gun", E.list E.string fields.gun )
+        , ( "drone", E.list E.string fields.drone )
+        ]
 
 
 applyPowered : Orders -> World -> World

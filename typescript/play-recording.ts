@@ -17,19 +17,12 @@
 // The page records Elm under `?record`. Historical TypeScript-verified
 // oracles stay unchanged; new recordings and additional oracles use Elm.
 import {PAGE_FIELDS} from './page-patrol.ts';
+import {ORDER_FIELDS} from './page-catalog.js';
 import type {World} from './patrol-world.ts';
 
 export const RECORDING_FORMAT = 'quiet-depths-play/1';
 
-// The fields of a patrol the page writes, which the simulation takes as
-// orders: on the boat, its deck gun and its drone. A test holds this equal
-// to the Elm worker's own list.
-export const ORDER_FIELDS = {
-  boat: ['targetSpeed', 'targetDepth', 'targetHeading', 'silent', 'engine', 'dieselMode', 'route', 'scopeAngle', 'scopeSteerBearing', 'towerAngle',
-    'towerPitch', 'runSetting', 'imagers', 'repair', 'photoCooldown', 'reconArchivedSequence', 'newYearWatch', 'patrolId'],
-  gun: ['angle', 'elevation'],
-  drone: ['targetSpeed', 'targetDepth', 'targetHeading', 'nosePitch'],
-} as const;
+export {ORDER_FIELDS};
 
 export interface RecordedCall {
   call: string;

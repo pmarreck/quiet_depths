@@ -1,10 +1,11 @@
-module Sim.EquipmentReadings exposing (encode)
+module Sim.EquipmentReadings exposing (dronePartKeys, encode)
 
 {-| Device output, condition captions and lens state for the page.
 -}
 
 import Json.Encode as E
 import Sim.Boat as Boat
+import Sim.Drone exposing (Drone)
 import Sim.Equipment as Equipment
 import Sim.World exposing (World)
 
@@ -20,6 +21,20 @@ optic condition =
         [ ( "condition", E.float condition )
         , ( "online", E.bool (0 < Equipment.operatingFraction condition) )
         ]
+
+
+droneParts : List ( String, Drone -> E.Value )
+droneParts =
+    [ ( "hull", \d -> label False d.hull d.repairLimits.hull )
+    , ( "mobility", \d -> label True d.mobility d.repairLimits.mobility )
+    , ( "buoyancy", \d -> label True d.buoyancy d.repairLimits.buoyancy )
+    , ( "camera", \d -> label True d.camera d.repairLimits.camera )
+    ]
+
+
+dronePartKeys : List String
+dronePartKeys =
+    List.map Tuple.first droneParts
 
 
 encode : World -> E.Value
@@ -41,12 +56,7 @@ encode s =
                 )
           )
         , ( "droneLabels"
-          , E.object
-                [ ( "hull", label False s.drone.hull s.drone.repairLimits.hull )
-                , ( "mobility", label True s.drone.mobility s.drone.repairLimits.mobility )
-                , ( "buoyancy", label True s.drone.buoyancy s.drone.repairLimits.buoyancy )
-                , ( "camera", label True s.drone.camera s.drone.repairLimits.camera )
-                ]
+          , E.object (List.map (\( key, caption ) -> ( key, caption s.drone )) droneParts)
           )
         , ( "optics", E.object [ ( "scope", optic s.systems.periscope ), ( "drone", optic s.drone.camera ) ] )
         ]

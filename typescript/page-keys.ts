@@ -142,7 +142,9 @@ export function pageKeys(page: KeysPage) {
       else if (e.code === 'Tab') { e.preventDefault(); page.focusReplayExit(); }
       return;
     }
-    if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).matches('select,textarea,input:not([type="range"]),[contenteditable="true"]')) return;
+    const target = e.target as Element | null;
+    if (e.ctrlKey || e.metaKey || e.altKey || typeof target?.matches !== 'function' ||
+      target.matches('select,textarea,input:not([type="range"]),[contenteditable="true"]')) return;
     if (!page.patrolStarted() || page.modal()) return;
     const view = page.view(), action = shortcuts.actionForKey(e.code, view);
     if (view === 'orbit') {

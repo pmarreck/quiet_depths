@@ -1,12 +1,12 @@
 // The page's boat and ROV contracts, preserved when their simulation moved to Elm.
-import type {SYSTEM_NAMES, DRONE_HIT_FACTORS} from './equipment-data.ts';
+import type {SYSTEM_NAMES, DRONE_PARTS} from './page-catalog.js';
 import type {propulsion} from './power-plant.ts';
 import type {DebriefEntry} from './debrief-types.ts';
 import type {LogEntry} from './mechanics.ts';
 import type {Sound} from './acoustics.ts';
 
 type SystemKey = keyof typeof SYSTEM_NAMES;
-type DronePart = keyof typeof DRONE_HIT_FACTORS;
+type DronePart = typeof DRONE_PARTS[number];
 type DieselMode = Parameters<typeof propulsion>[0]['dieselMode'];
 type Point = {x: number; y: number; depth: number};
 type Hull = Point & {heading: number; pitch?: number; speed?: number};

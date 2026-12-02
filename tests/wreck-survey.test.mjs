@@ -5,7 +5,7 @@ const {addScan,scanRate,surveyComplete,surveyCriteria}=elmModules.wreckSurvey;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
+import {missions as MISSIONS} from '../src/mission-catalog.js';
 import {objectiveState} from '../src/worker-readings.js';
 
 // Reference behavior recorded from r83: strict range cutoffs, an inclusive

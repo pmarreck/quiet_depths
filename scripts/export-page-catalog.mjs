@@ -21,6 +21,7 @@ for (const name of ['surfaceKnots', 'electricKnots'])
   if (typeof payload[name] !== 'number' || !Number.isFinite(payload[name]) || payload[name] <= 0)
     throw new Error('Invalid canonical plant rating: ' + name);
 const {subDesign, carrierSize, carrierDeck} = payload;
+const {systemNames, droneParts, orderFields} = payload;
 if (!subDesign || !Array.isArray(subDesign.stations) || subDesign.stations.length < 2 ||
   !subDesign.stations.every(station => station && Number.isFinite(station.z) && Number.isFinite(station.radius)) ||
   Object.entries(subDesign).some(([key, value]) => key !== 'stations' && !Number.isFinite(value)))
@@ -29,6 +30,12 @@ if (!carrierSize || !['halfLength', 'halfBeam', 'deckHeight'].every(key => Numbe
   !Array.isArray(carrierDeck) || carrierDeck.length < 3 ||
   !carrierDeck.every(vertex => Array.isArray(vertex) && vertex.length === 2 && vertex.every(Number.isFinite)))
   throw new Error('Invalid canonical carrier model');
+const names = value => Array.isArray(value) && value.length > 0 &&
+  value.every(name => typeof name === 'string' && name.length > 0) && new Set(value).size === value.length;
+if (!systemNames || !names(Object.keys(systemNames)) || !Object.values(systemNames).every(name => typeof name === 'string') || !names(droneParts))
+  throw new Error('Invalid canonical equipment names');
+if (!orderFields || !['boat', 'gun', 'drone'].every(group => names(orderFields[group])))
+  throw new Error('Invalid canonical order fields');
 console.log('// Generated from Elm presets and model dimensions by the Nix build.');
 for (const name of ['weatherPresets', 'timePresets']) {
   // Entries preserve arbitrary own keys, including __proto__. JSDoc preserves
@@ -42,3 +49,9 @@ console.log('export const SUB_DESIGN = Object.freeze(' + JSON.stringify(subDesig
 console.log('export const carrierSize = ' + JSON.stringify(carrierSize) + ';');
 console.log('/** @type {readonly (readonly [number, number])[]} */');
 console.log('export const carrierDeck = ' + JSON.stringify(carrierDeck) + ';');
+console.log('export const SYSTEM_NAMES = ' + JSON.stringify(systemNames) + ';');
+console.log('export const SYSTEM_KEYS = /** @type {(keyof typeof SYSTEM_NAMES)[]} */ (Object.keys(SYSTEM_NAMES));');
+console.log('/** @type {readonly ' + JSON.stringify(droneParts) + '} */');
+console.log('export const DRONE_PARTS = ' + JSON.stringify(droneParts) + ';');
+console.log('/** @type {' + JSON.stringify(orderFields) + '} */');
+console.log('export const ORDER_FIELDS = ' + JSON.stringify(orderFields) + ';');

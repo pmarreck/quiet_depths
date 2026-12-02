@@ -7,8 +7,11 @@ as the simulation.
 import Json.Encode as E
 import Sim.Carrier as Carrier
 import Sim.Environment as Environment
+import Sim.Equipment as Equipment
+import Sim.EquipmentReadings as EquipmentReadings
 import Sim.HullDesign as HullDesign
 import Sim.PatrolCalendar as Calendar
+import Sim.PatrolOrders as Orders
 import Sim.PowerPlant as Plant
 
 
@@ -54,6 +57,9 @@ main =
                         , ( "subDesign", HullDesign.encode )
                         , ( "carrierSize", E.object [ ( "halfLength", E.float Carrier.carrierSize.halfLength ), ( "halfBeam", E.float Carrier.carrierSize.halfBeam ), ( "deckHeight", E.float Carrier.carrierSize.deckHeight ) ] )
                         , ( "carrierDeck", E.list (\( x, z ) -> E.list E.float [ x, z ]) Carrier.carrierDeck )
+                        , ( "systemNames", E.object (List.map (\system -> ( Equipment.systemKey system, E.string (Equipment.systemName system) )) Equipment.systems) )
+                        , ( "droneParts", E.list E.string EquipmentReadings.dronePartKeys )
+                        , ( "orderFields", Orders.encodeFields )
                         ]
                     )
                 )

@@ -111,7 +111,8 @@ assert.equal(fetchThroughWorker(new Request('https://example.invalid/other/app.j
 assert.equal(fetchThroughWorker(new Request(appUrl,{method:'POST'})),undefined);
 assert.deepEqual(matches,[appUrl,appUrl],'only eligible installed assets read the cache');
 
-for(const name of ['mission-picker.js','app.js','page-catalog.js','wreck-plates.js','manifest.webmanifest','LICENSE'])assert.ok(files.includes(name),name);
+for(const name of ['mission-picker.js','app.js','page-catalog.js','mission-catalog.js','wreck-plates.js','manifest.webmanifest','LICENSE'])assert.ok(files.includes(name),name);
+for(const name of ['page-catalog.js','mission-catalog.js'])assert.match(await read(name),/^\/\/ Generated from elm/i);
 for(const entry of await readdir(new URL('../typescript/',import.meta.url))){
  // Declarations describe generated runtime modules and emit no JavaScript.
  if(!entry.endsWith('.ts')||entry.endsWith('.d.ts'))continue;

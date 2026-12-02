@@ -1,5 +1,5 @@
 import {readingsOf} from './worker-readings.ts';
-import type {DRONE_PARTS} from './equipment-data.ts';
+import type {DRONE_PARTS} from './page-catalog.js';
 
 type DronePart=typeof DRONE_PARTS[number];
 type DockedDrone=Record<DronePart,number> & {mode:string;repairLimits:Record<DronePart,number>};

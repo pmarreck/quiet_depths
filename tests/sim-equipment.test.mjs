@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {SYSTEM_KEYS,SYSTEM_NAMES} from '../typescript/equipment-data.ts';
+import {SYSTEM_KEYS,SYSTEM_NAMES} from '../src/page-catalog.js';
 import {elm} from './sim-harness.mjs';
 
 test('the Elm equipment list and names match the page data, in order', async () => {

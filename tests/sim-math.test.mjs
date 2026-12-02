@@ -137,6 +137,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     ['uiText', ['UiText', 'view-readings']],
     ['statusLines', ['StatusLines', 'helm-status', 'status-readings']],
     ['serviceRecords', ['ServiceRecords']],
+    ['deviceProfile', ['DeviceProfile', 'device-profile', 'device-hints', 'install']],
     ['lossLayer', ['LossLayer', 'loss']],
     ['pingButton', ['PingButton', 'status-readings']],
     ['periscopeTools', ['PeriscopeTools', 'station-tools-readings']],

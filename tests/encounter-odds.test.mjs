@@ -21,7 +21,7 @@ test('each watch rolls independent chances for each kind of passing traffic',()=
 });
 
 test('the Elm patrol definition supplies the encounter odds and holiday restraint',async()=>{
- const {encounters:encounterOdds}=await import('../typescript/mission-catalog.ts');
+ const {encounters:encounterOdds}=await import('../src/mission-catalog.js');
  assert.deepEqual(encounterOdds,{friendlySub:.28,hostileSub:.3,friendlySurface:.3,hostileSurface:.3,holidayInitiative:.25});
  // Static documents cannot import the catalog. Edit them when the Elm values change.
  const guide=await readFile(new URL('../README.md',import.meta.url),'utf8');

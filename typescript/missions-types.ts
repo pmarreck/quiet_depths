@@ -1,5 +1,5 @@
 // Mission-state contract retained after its simulation moved to Elm.
-import type {missions as MISSIONS} from './mission-catalog.ts';
+import type {missions as MISSIONS} from './mission-catalog.js';
 import type {Site, Operation} from './operation-types.ts';
 import type {EnvironmentConfig} from './environment.ts';
 import type {Sound} from './acoustics.ts';

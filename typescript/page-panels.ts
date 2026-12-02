@@ -10,7 +10,7 @@ import type {Profile} from './sonar-transmitters.ts';
 import type {SoundSystem} from './audio.ts';
 import {transmissionNotice} from './sonar-transmitters.ts';
 import {propulsion} from './power-plant.ts';
-import {DRONE_PARTS,SYSTEM_KEYS,SYSTEM_NAMES} from './equipment-data.ts';
+import {DRONE_PARTS,SYSTEM_KEYS,SYSTEM_NAMES} from './page-catalog.js';
 import {lensFilter} from './instrument-damage.ts';
 import {bearing,distance,separation} from './mechanics.ts';
 import {environmentAt,scopeWashed} from './environment.ts';

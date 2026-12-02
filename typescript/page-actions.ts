@@ -2,7 +2,7 @@ import type {ImagerPaper} from './sonar-imager.ts';
 // Commands and effects used by the browser's Elm views. Rules are read from worker snapshots.
 import {pageElement as $} from "./page-dom.ts";
 import {dieselModes,isDieselMode,batteryOutput,generatorOutput} from "./power-plant.ts";
-import {SYSTEM_NAMES} from "./equipment-data.ts";
+import {SYSTEM_NAMES} from "./page-catalog.js";
 import {distance,rad,clamp} from "./mechanics.ts";
 import {ping,photograph,fire,decoy,deployDrone,recallDrone,log,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph} from "./simulation.ts";
 import {maxRun} from "./combat.ts";

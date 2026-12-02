@@ -39,7 +39,7 @@ test('the seeded photograph goal is two or three ships',()=>{
 });
 
 test('the Elm mission definition supplies the framing and goal used by the rule and the field guide',async()=>{
- const {missions:MISSIONS}=await import('../typescript/mission-catalog.ts');
+ const {missions:MISSIONS}=await import('../src/mission-catalog.js');
  const {framed,photoCriteria,photoGoal}=elmModules.reconPhotos;
  const {readFile}=await import('node:fs/promises');
  const c=photoCriteria,recon=MISSIONS.find(m=>m.id==='recon');

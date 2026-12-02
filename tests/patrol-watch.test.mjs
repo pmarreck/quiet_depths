@@ -3,7 +3,7 @@ import {createGame,contact,step,fire,save,restore,freshShip} from './elm-sim.mjs
 import * as elmModules from './elm-modules.mjs';
 const {launchHostileTorpedo,updateCombat}=elmModules.combat;
 const {submergedDepth}=elmModules.foundering;
-import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
+import {missions as MISSIONS} from '../src/mission-catalog.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {patrolNotices} from './notice-reading-fixture.mjs';

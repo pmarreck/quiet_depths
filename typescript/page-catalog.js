@@ -76,3 +76,9 @@ export const SUB_DESIGN = Object.freeze({
 export const carrierSize = {"halfLength":108,"halfBeam":16,"deckHeight":17};
 /** @type {readonly (readonly [number, number])[]} */
 export const carrierDeck = [[-12,-108],[13,-108],[22,-84],[22,74],[15,102],[-16,102],[-28,77],[-33,5],[-34,-42],[-25,-66],[-18,-67]];
+export const SYSTEM_NAMES = {"diesel":"DIESEL GENERATOR","fuelTank":"FUEL TANK / FEED","batteryBank":"BATTERY BANK","tubes":"BOW TUBES","engine":"ELECTRIC DRIVE MOTOR","propeller":"PROPELLER","oxygen":"AIR / SCRUBBERS","ballast":"BALLAST","planes":"DIVE PLANES","rudder":"RUDDER","sonar":"SONAR","periscope":"PERISCOPE","deckgun":"DECK GUN","crew":"REPAIR CREW"};
+export const SYSTEM_KEYS = /** @type {(keyof typeof SYSTEM_NAMES)[]} */ (Object.keys(SYSTEM_NAMES));
+/** @type {readonly ["hull","mobility","buoyancy","camera"]} */
+export const DRONE_PARTS = ["hull","mobility","buoyancy","camera"];
+/** @type {{"boat":["targetSpeed","targetDepth","targetHeading","silent","engine","dieselMode","route","scopeAngle","scopeSteerBearing","towerAngle","towerPitch","runSetting","imagers","repair","photoCooldown","reconArchivedSequence","newYearWatch","patrolId"],"gun":["angle","elevation"],"drone":["targetSpeed","targetDepth","targetHeading","nosePitch"]}} */
+export const ORDER_FIELDS = {"boat":["targetSpeed","targetDepth","targetHeading","silent","engine","dieselMode","route","scopeAngle","scopeSteerBearing","towerAngle","towerPitch","runSetting","imagers","repair","photoCooldown","reconArchivedSequence","newYearWatch","patrolId"],"gun":["angle","elevation"],"drone":["targetSpeed","targetDepth","targetHeading","nosePitch"]};

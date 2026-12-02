@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {depthLimit, equipmentOutput, rememberReadings, readingsOf} from '../src/worker-readings.js';
 import {refreshEquipment} from './equipment-reading-fixture.mjs';
-import {DRONE_PARTS, SYSTEM_KEYS, SYSTEM_NAMES} from '../typescript/equipment-data.ts';
+import {DRONE_PARTS, SYSTEM_KEYS, SYSTEM_NAMES} from '../src/page-catalog.js';
 import {bearing, distance, separation} from '../src/mechanics.js';
 
 const helm=(o={})=>({heading:49.4,targetHeading:359.7,depth:38.4,targetDepth:90,speed:2.84,targetSpeed:8.5,...o});
@@ -120,7 +120,7 @@ test('log entries keep their keys and read as the log always showed them',async(
 });
 
 test('the mission reading knows which missions return home and when the fleet is awaited',async()=>{
- const {missions:MISSIONS}=await import('../typescript/mission-catalog.ts');
+ const {missions:MISSIONS}=await import('../src/mission-catalog.js');
  const objective={label:'L',text:'T',progress:'1/2'},at=(mission,extra={})=>({mission,x:0,y:0,home:{x:1200,y:-1600},...extra});
  const missionReading=(s,extracting)=>call('missionBlock.describe',{mission:s.mission,extracting,
   convoy:!!s.convoy,objectiveLabel:objective.label,objectiveText:objective.text,objectiveProgress:objective.progress,

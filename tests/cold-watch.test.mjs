@@ -6,7 +6,7 @@ const {advanceTraffic,canAttackPlayer,encounterGroups,encounterTime,playerSignal
 const {friendlyLead}=elmModules.fleetAction;
 const {patrolCalendar,sailingDay}=elmModules.patrolCalendar;
 const {energyDraw}=elmModules.powerPlant;
-import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
+import {missions as MISSIONS} from '../src/mission-catalog.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DAY_SECONDS} from '../src/environment.js';

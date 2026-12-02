@@ -2,8 +2,7 @@ import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {appleTouchDevice,isHardwareShortcut,offersInstall,showsKeyboardHints,TOUCH_FIRST_QUERY} from '../src/device-profile.js';
-import {createGame,refreshReadings} from './elm-sim.mjs';
+import {call,createGame,refreshReadings} from './elm-sim.mjs';
 import {stationMessage} from './status-view.mjs';
 
 const page=await readFile(new URL('../src/index.html',import.meta.url),'utf8');
@@ -12,17 +11,21 @@ const picker=await readFile(new URL('../elm/MissionPicker.elm',import.meta.url),
 const rovTools=await readFile(new URL('../elm/RovTools.elm',import.meta.url),'utf8');
 const settingsPanel=await readFile(new URL('../elm/SettingsPanel.elm',import.meta.url),'utf8');
 const statusLines=await readFile(new URL('../elm/StatusLines.elm',import.meta.url),'utf8');
+const [device,install]=await Promise.all(['../elm/DeviceProfile.elm','../src/install.js'].map(path=>readFile(new URL(path,import.meta.url),'utf8')));
 const css=(await Promise.all(['style.css','controls.css','interface.css','mobile.css','operations.css','warfare.css','atmosphere.css']
  .map(name=>readFile(new URL('../src/'+name,import.meta.url),'utf8')))).join('\n');
 const element=(html,open,close)=>{const start=html.indexOf(open);assert.ok(start>=0,'missing '+open);const end=html.indexOf(close,start);assert.ok(end>start,'unclosed '+open);return html.slice(start,end+close.length);};
+const profile=(rule,...args)=>call('deviceProfile.'+rule,...args);
+const shortcut=(trusted,key,target)=>profile('isHardwareShortcut',{trusted,key,target});
 
 test('Install Game is offered on phones and tablets, never on desktop or inside the installed app',()=>{
  for(const standalone of [false,true])for(const touchFirst of [false,true])for(const appleTouch of [false,true]){
   const expected=!standalone&&(touchFirst||appleTouch);
-  assert.equal(offersInstall({standalone,touchFirst,appleTouch}),expected,JSON.stringify({standalone,touchFirst,appleTouch}));
+  assert.equal(profile('offersInstall',{standalone,touchFirst,appleTouch}),expected,JSON.stringify({standalone,touchFirst,appleTouch}));
  }
- assert.equal(TOUCH_FIRST_QUERY,'(hover: none) and (pointer: coarse)');
- assert.match(element(page,'<button id="install-game"','</button>'),/ hidden[ >]/,'the button starts hidden until the device qualifies');
+ assert.ok(install.includes("matchMedia('(hover: none) and (pointer: coarse)')"));
+ assert.match(page,/<div id="install-root"><\/div>/);
+ assert.match(device,/hidden \(not \(offersInstall model\.traits\)\)/,'the Elm button is hidden unless the device qualifies');
 });
 
 test('Apple touch devices are recognized, including iPadOS reporting a desktop browser',()=>{
@@ -34,26 +37,36 @@ test('Apple touch devices are recognized, including iPadOS reporting a desktop b
   ['Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36','Linux armv81',5,false],
   ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36','Win32',10,false],
  ];
- for(const [agent,platform,touches,expected] of cases)assert.equal(appleTouchDevice(agent,platform,touches),expected,platform+' '+touches);
+ for(const [agent,platform,touches,expected] of cases)assert.equal(profile('appleTouchDevice',agent,platform,touches),expected,platform+' '+touches);
+ for(const left of ['', ' ', '/', 'x', '_', '7', 'é', '🙂', '\ud800']) for(const right of ['', ' ', '.', 'z', '_', '8', 'ñ', '🙂', '\udfff']) {
+  const agent=left+'iPod'+right;
+  assert.equal(profile('appleTouchDevice',agent,'other',0),/\b(iPhone|iPad|iPod)\b/.test(agent),JSON.stringify(agent));
+ }
 });
 
 test('keyboard hints hide on touch-only devices and return after a hardware shortcut key',()=>{
- assert.equal(showsKeyboardHints(false,false),true);
- assert.equal(showsKeyboardHints(false,true),true);
- assert.equal(showsKeyboardHints(true,false),false);
- assert.equal(showsKeyboardHints(true,true),true);
- const body={tagName:'BODY',isContentEditable:false};
- assert.equal(isHardwareShortcut({isTrusted:true,key:'w',target:body}),true);
- assert.equal(isHardwareShortcut({isTrusted:true,key:'Escape',target:null}),true);
- assert.equal(isHardwareShortcut({isTrusted:false,key:'w',target:body}),false,'scripted events are not a keyboard');
- for(const key of ['Unidentified','Process'])assert.equal(isHardwareShortcut({isTrusted:true,key,target:body}),false,key);
+ for(const touchFirst of [true,false])for(const seen of [true,false])assert.equal(profile('showsKeyboardHints',touchFirst,seen),!touchFirst||seen);
+ const body={tagName:'BODY',editable:false};
+ assert.equal(shortcut(true,'w',body),true);
+ assert.equal(shortcut(true,'Escape',null),true);
+ assert.equal(shortcut(false,'w',body),false,'scripted events are not a keyboard');
+ for(const key of ['Unidentified','Process'])assert.equal(shortcut(true,key,body),false,key);
  // Typing a captain name or seed on an on-screen keyboard must not reveal hints.
- for(const tagName of ['INPUT','TEXTAREA','SELECT'])assert.equal(isHardwareShortcut({isTrusted:true,key:'a',target:{tagName,isContentEditable:false}}),false,tagName);
- assert.equal(isHardwareShortcut({isTrusted:true,key:'a',target:{tagName:'DIV',isContentEditable:true}}),false);
+ for(const tagName of ['INPUT','TEXTAREA','SELECT'])assert.equal(shortcut(true,'a',{tagName,editable:false}),false,tagName);
+ assert.equal(shortcut(true,'a',{tagName:'DIV',editable:true}),false);
+});
+
+test('proactive offline updates require visibility, connectivity and an active worker once per minute',()=>{
+ for(const visible of [true,false])for(const online of [true,false])for(const active of [true,false]) {
+  const eligible=visible&&online&&active;
+  for(const [last,now,due] of [[null,0,true],[0,59999.99,false],[0,60000,true],[1000,61000,true],[2000,1000,false]]) {
+   assert.equal(profile('updateDue',last,{visible,online,active,now}),eligible&&due);
+  }
+ }
 });
 
 test('keyboard-only markup is marked so touch-only devices hide it',()=>{
- assert.match(page,/<script type="module" src="device-hints\.js"><\/script>/);
+ assert.match(page,/<script type="module" src="install\.js"><\/script>/);
  assert.match(css,/\.touch-only kbd,\.touch-only \.key-only,\.touch-only \.key-guide\{display:none!important\}/);
  assert.match(css,/html:not\(\.touch-only\) \.touch-hint\{display:none\}/);
  assert.match(rovTools,/span \[ id "rov-key-hint", class "key-only" \]/,'the ROV key hint, drawn by its Elm view, is keyboard-only');

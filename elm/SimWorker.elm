@@ -145,14 +145,7 @@ command model =
                             (D.field "action" PatrolCommand.action)
 
                     "orderFields" ->
-                        D.succeed
-                            ( model
-                            , E.object
-                                [ ( "boat", E.list E.string PatrolOrders.fields.boat )
-                                , ( "gun", E.list E.string PatrolOrders.fields.gun )
-                                , ( "drone", E.list E.string PatrolOrders.fields.drone )
-                                ]
-                            )
+                        D.succeed ( model, PatrolOrders.encodeFields )
 
                     _ ->
                         D.fail ("no such command: " ++ kind)

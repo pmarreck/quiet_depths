@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {call,createGame} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
-import {SYSTEM_KEYS,DRONE_PARTS} from '../typescript/equipment-data.ts';
+import {SYSTEM_KEYS,DRONE_PARTS} from '../src/page-catalog.js';
 import {equipmentOutput,opticCondition,rememberReadings,readingsOf} from '../src/worker-readings.js';
 import {transport,SOURCES,strict} from './elm-simulation-harness.mjs';
 const fixtures=JSON.parse(gunzipSync(readFileSync(new URL('./equipment-readings.json.gz',import.meta.url))));

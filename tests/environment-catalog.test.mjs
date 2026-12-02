@@ -31,7 +31,8 @@ test('generated model data preserves the compiled TypeScript hull and flight dec
 
 test('the page catalog runs as JavaScript and preserves arbitrary own keys', async () => {
   const source = execFileSync(process.execPath, [exporter, fixture('valid')], {encoding: 'utf8'});
-  const {weatherPresets, timePresets, daySeconds, surfaceKnots, electricKnots, SUB_DESIGN, carrierSize, carrierDeck} = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+  const {weatherPresets, timePresets, daySeconds, surfaceKnots, electricKnots, SUB_DESIGN, carrierSize, carrierDeck,
+    SYSTEM_KEYS, SYSTEM_NAMES, DRONE_PARTS, ORDER_FIELDS} = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
   assert.deepEqual(Object.keys(weatherPresets), ['__proto__', 'constructor', 'clear']);
   assert.equal(Object.getPrototypeOf(weatherPresets), Object.prototype);
   assert.equal(Object.hasOwn(weatherPresets, '__proto__'), true);
@@ -43,6 +44,10 @@ test('the page catalog runs as JavaScript and preserves arbitrary own keys', asy
   assert.equal(SUB_DESIGN.hullColor, 123);
   assert.equal(carrierSize.deckHeight, 3);
   assert.deepEqual(carrierDeck, [[0, 0], [1, 0], [0, 1]]);
+  assert.deepEqual(SYSTEM_KEYS, ['sonar']);
+  assert.deepEqual(SYSTEM_NAMES, {sonar: 'SONAR'});
+  assert.deepEqual(DRONE_PARTS, ['hull', 'camera']);
+  assert.deepEqual(ORDER_FIELDS, {boat: ['engine'], gun: ['angle'], drone: ['nosePitch']});
   assert.equal(Object.isFrozen(weatherPresets), true);
   assert.equal(Object.isFrozen(timePresets), true);
 });

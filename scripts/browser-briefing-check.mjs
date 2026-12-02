@@ -75,6 +75,7 @@ await page.setStorage(site, Object.fromEntries([
 await page.send('Browser.grantPermissions', {origin: new URL(site).origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']});
 await page.load(url);
 await page.until(`document.getElementById('briefing').open && document.querySelector('[data-mission="recon"]')`);
+await page.until(`document.getElementById('install-game')?.hidden === true`);
 const fresh = show('fresh briefing', await eventually(briefing, b => {
   assert.deepEqual([b.open, b.current, b.resume, b.captain, b.seedStatus], [true, false, false, '', '']);
   assert.match(b.seed, /^\d+$/);
@@ -261,6 +262,52 @@ if (!await page.evaluate(`document.getElementById('patrol-slots').open`)) await 
 await page.until(`document.getElementById('patrol-slots').open && !!document.querySelector('button[aria-label="Export slot 1"]')`);
 show('slots as exported', await eventually(() => Promise.all([1, 2, 3].map(slotHolds)), held => assert.deepEqual(held, [true, true, false])));
 rmSync(downloads, {recursive: true, force: true});
+
+await page.send('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 1, mobile: true});
+await page.send('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5});
+await page.send('Emulation.setUserAgentOverride', {userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) Version/18.2 Mobile Safari/604.1', platform: 'iPhone'});
+await page.load(url);
+const installReading = () => page.evaluate(`(() => {
+  const button = document.getElementById('install-game'), help = document.getElementById('install-help');
+  return button && help && {open: document.getElementById('briefing').open,
+    offered: !button.hidden, help: !help.hidden, expanded: button.getAttribute('aria-expanded'), touchOnly: document.documentElement.classList.contains('touch-only')};
+})()`);
+show('iPhone install offer', await eventually(installReading, current => assert.deepEqual(current, {open: true, offered: true, help: false, expanded: 'false', touchOnly: true})));
+const clickInstall = async () => {
+  const clickable = await page.evaluate(`(() => {
+    const button = document.getElementById('install-game');
+    button.scrollIntoView({block: 'center'});
+    const bounds = button.getBoundingClientRect();
+    return bounds.width > 0 && bounds.height > 0 && document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2) === button;
+  })()`);
+  assert.equal(clickable, true, 'the open briefing exposes the install button to pointer input');
+  await realClick('#install-game');
+};
+const installOffer = expired => page.evaluate(`(() => {
+  const offer = new Event('beforeinstallprompt', {cancelable: true});
+  offer.prompt = () => {
+    window.installInsideGesture = navigator.userActivation.isActive;
+    return ${expired} ? Promise.reject(new Error('Expired')) : Promise.resolve();
+  };
+  offer.userChoice = Promise.resolve({outcome: 'dismissed'});
+  return !window.dispatchEvent(offer);
+})()`);
+assert.equal(await installOffer(false), true);
+await clickInstall();
+assert.equal(await page.evaluate('window.installInsideGesture'), true);
+assert.equal((await installReading()).help, false, 'a handled native prompt leaves the manual instructions closed');
+assert.equal(await installOffer(true), true);
+await clickInstall();
+show('expired prompt falls back to install instructions', await eventually(installReading, current => assert.deepEqual(current, {open: true, offered: true, help: true, expanded: 'true', touchOnly: true})));
+await page.evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', {key: 'q'}))`);
+await page.frames(2);
+assert.equal((await installReading()).touchOnly, true, 'a scripted key leaves touch hints active');
+await page.evaluate(`document.getElementById('install-game').focus()`);
+await page.send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'q', code: 'KeyQ'});
+await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'q', code: 'KeyQ'});
+await eventually(installReading, current => assert.equal(current.touchOnly, false));
+await page.evaluate(`window.dispatchEvent(new Event('appinstalled'))`);
+show('installed app dismisses the offer', await eventually(installReading, current => assert.deepEqual(current, {open: true, offered: false, help: false, expanded: 'false', touchOnly: false})));
 
 const said = heardSince(page.heard);
 console.log('console:', said);

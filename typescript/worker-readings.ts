@@ -2,7 +2,7 @@
 import {bool, list, nullable, num, oneOf, optional, record, str, validate} from './page-shape.ts';
 import {rememberContactDisplay} from './contact-display-cache.ts';
 import {SIDES,VESSEL_KINDS} from './page-world.ts';
-import {SYSTEM_KEYS, DRONE_PARTS} from './equipment-data.ts';
+import {SYSTEM_KEYS, DRONE_PARTS} from './page-catalog.js';
 const labelsFor = <K extends string>(keys: readonly K[]) => record(Object.fromEntries(keys.map(key => [key, str])) as Record<K, typeof str>);
 const optic = record({condition: num, online: bool});
 import {environmentShape, rememberEnvironment} from './environment-readings.ts';

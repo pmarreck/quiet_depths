@@ -2,7 +2,7 @@
 // Clip selection drives browser audio.
 import {readingsOf} from './worker-readings.ts';
 import type {Volley} from './fleet-action.ts';
-import type {missions} from './mission-catalog.ts';
+import type {missions} from './mission-catalog.js';
 
 type MissionId=(typeof missions)[number]['id'];
 type Point={x:number;y:number};

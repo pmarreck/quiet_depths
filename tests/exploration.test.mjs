@@ -1,6 +1,6 @@
 import {updateCrew} from './crew-reading-fixture.mjs';
 import {createGame,step,ping,save,restore,getSoundings} from './elm-sim.mjs';
-import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
+import {missions as MISSIONS} from '../src/mission-catalog.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';

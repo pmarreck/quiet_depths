@@ -45,7 +45,7 @@ test('the seeded tracking goal is 150 to 240 seconds in 30-second steps',()=>{
 });
 
 test('the Elm mission definition supplies the tracking criteria, and the rule follows them exactly',async()=>{
- const {missions:MISSIONS}=await import('../typescript/mission-catalog.ts');
+ const {missions:MISSIONS}=await import('../src/mission-catalog.js');
  const {trackingConvoy,trackingCriteria,trackingGoal}=elmModules.convoyTracking;
  const c=trackingCriteria,shadow=MISSIONS.find(m=>m.id==='shadow');
  assert.deepEqual(shadow.objective,{kind:'track',listeningRange:4000,quieterThan:27,deeperThan:15,shortestGoal:150,goalStep:30,goalSteps:4});

@@ -2,7 +2,7 @@ import * as core from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame, save, restore, step, ping, photograph, fire, decoy, deployDrone, recallDrone, log} from './elm-sim.mjs';
-import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
+import {missions as MISSIONS} from '../src/mission-catalog.js';
 import {fireDeckGun, aimGunAt} from './elm-sim.mjs';
 import {orderScope} from './elm-sim.mjs';
 import {requestRecon} from './elm-sim.mjs';

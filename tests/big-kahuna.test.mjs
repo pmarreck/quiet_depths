@@ -105,7 +105,7 @@ test('the carrier has a long overhanging deck, an offset bridge, and visible fig
 });
 
 test('the Elm mission definition supplies the carrier’s fatal hits to the rules, briefing and player guide',async()=>{
- const {missions:MISSIONS}=await import('../typescript/mission-catalog.ts');
+ const {missions:MISSIONS}=await import('../src/mission-catalog.js');
  const {advanceCarrierFlood,fatalHits,incidentalHull,registerCarrierHit}=(await import('./elm-modules.mjs')).carrier;
  const {readFile}=await import('node:fs/promises');
  const kahuna=MISSIONS.find(m=>m.id==='big-kahuna');

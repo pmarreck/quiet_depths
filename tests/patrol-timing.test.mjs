@@ -39,7 +39,7 @@ test('a longer patrol stays underway after the former deadline and still tracks 
 });
 
 test('the Elm patrol definition supplies the protected transit and search timing',async()=>{
- const {patrol:patrolTiming}=await import('../typescript/mission-catalog.ts');
+ const {patrol:patrolTiming}=await import('../src/mission-catalog.js');
  const {patrolSearch:{approachProgress}}=await import('./elm-modules.mjs');
  assert.deepEqual(patrolTiming,{protectedTransit:1200,searchSeconds:180});
  const area=(activeSeconds,protectedTime)=>({x:0,y:0,radius:500,targets:[],recognized:[],located:false,activeSeconds,protectedTime});
