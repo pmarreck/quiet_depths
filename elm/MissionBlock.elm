@@ -1,18 +1,34 @@
-port module MissionBlock exposing (main)
+port module MissionBlock exposing (Display, Reading, describe, main)
 
 {-| The mission block at the top of the left panel: the mission type and title,
 its summary, the current objective with progress, and the way home.
-JavaScript supplies the mission, the objective and the measured distance home;
-this view decides when the pickup and the return home replace the objective,
-and lays out the title.
+The view chooses whether pickup or return home replaces the objective, and
+lays out the title.
 -}
 
 import Browser
 import Html exposing (Html, b, br, div, h1, p, section, span, text)
 import Html.Attributes exposing (class, hidden, id)
+import Sim.Text exposing (toFixed)
+import UiText
 
 
 type alias Reading =
+    { mission : String
+    , missionType : String
+    , missionName : String
+    , short : String
+    , extracting : Bool
+    , convoy : Bool
+    , objectiveLabel : String
+    , objectiveText : String
+    , objectiveProgress : String
+    , distance : Float
+    , bearing : Float
+    }
+
+
+type alias Display =
     { missionType : String
     , missionName : String
     , short : String
@@ -23,6 +39,26 @@ type alias Reading =
     , objectiveText : String
     , objectiveProgress : String
     , homeDistance : String
+    }
+
+
+describe : Reading -> Display
+describe r =
+    { missionType = r.missionType
+    , missionName = r.missionName
+    , short = r.short
+    , pickup = (r.extracting || List.member r.mission [ "intercept", "seek-and-destroy", "big-kahuna" ]) && r.distance < 400
+    , returning = r.extracting && not (List.member r.mission [ "tiebreaker", "seek-and-destroy-sub", "seek-and-destroy", "intercept", "big-kahuna" ])
+    , convoy = r.convoy
+    , objectiveLabel = r.objectiveLabel
+    , objectiveText = r.objectiveText
+    , objectiveProgress = r.objectiveProgress
+    , homeDistance =
+        if r.mission == "tiebreaker" && not r.extracting then
+            "Awaiting fleet clearance"
+
+        else
+            toFixed 1 (r.distance / 1000) ++ " km · " ++ UiText.compass r.bearing ++ "°"
     }
 
 
@@ -78,7 +114,7 @@ titleLines name =
 {-| Picking up the crew comes first; otherwise a finished mission sends the
 boat home. Progress and the summary follow the return home alone.
 -}
-objectiveLabel : Reading -> String
+objectiveLabel : Display -> String
 objectiveLabel r =
     if r.pickup then
         "SURFACE FOR PICKUP"
@@ -90,7 +126,7 @@ objectiveLabel r =
         r.objectiveLabel
 
 
-objectiveText : Reading -> String
+objectiveText : Display -> String
 objectiveText r =
     if r.pickup then
         "Request 0 m and wait until surfaced"
@@ -102,7 +138,7 @@ objectiveText r =
         r.objectiveText
 
 
-progress : Reading -> String
+progress : Display -> String
 progress r =
     if r.returning then
         "✓"
@@ -111,7 +147,7 @@ progress r =
         r.objectiveProgress
 
 
-summary : Reading -> List (Html msg)
+summary : Display -> List (Html msg)
 summary r =
     if r.returning then
         [ text "Your work is done. Bring everyone home." ]
@@ -122,7 +158,7 @@ summary r =
 
 {-| Until the first reading the block shows the page's original markup.
 -}
-original : Reading
+original : Display
 original =
     { missionType = "RECONNAISSANCE"
     , missionName = "A quiet observation"
@@ -137,10 +173,10 @@ original =
     }
 
 
-view : Maybe Reading -> Html msg
+view : Maybe Display -> Html msg
 view reading =
     let
-        r : Reading
+        r : Display
         r =
             Maybe.withDefault original reading
     in
@@ -173,11 +209,11 @@ view reading =
         ]
 
 
-main : Program () (Maybe Reading) Reading
+main : Program () (Maybe Display) Reading
 main =
     Browser.element
         { init = \() -> ( Nothing, Cmd.none )
-        , update = \reading _ -> ( Just reading, Cmd.none )
+        , update = \reading _ -> ( Just (describe reading), Cmd.none )
         , view = view
         , subscriptions = \_ -> missionReading identity
         }

@@ -12,10 +12,10 @@ import {transmissionNotice} from './sonar-transmitters.ts';
 import {propulsion,throttlePercent} from './power-plant.ts';
 import {seriousRepairs} from './red-alert.ts';
 import {threats} from './torpedo-watch.ts';
-import {equipmentOutput} from './equipment.ts';
+import {DRONE_PARTS,SYSTEM_KEYS,SYSTEM_NAMES,equipmentOutput} from './equipment.ts';
 import {lensFilter} from './instrument-damage.ts';
 import {depthLimit,pressureLevel} from './pressure.ts';
-import {distance,separation} from './mechanics.ts';
+import {bearing,distance,separation} from './mechanics.ts';
 import {MISSIONS} from './missions.ts';
 import {getSoundings} from './soundings-reading.ts';
 import {objectiveState} from './mission-panel.ts';
@@ -25,7 +25,7 @@ import {copyPercent} from './signal-lamp.ts';
 import {wrapHeading,scopeBearing,canIssue,feedActive,helmFor} from './controls.ts';
 import {droneStatus} from './vehicle-status.ts';
 import {reconStatus} from './recon.ts';
-import {boatReading,droneBayReading,missionReading,operationReading,torpedoReading} from './panel-readings.ts';
+import {firingBearing} from './combat.ts';
 import {patrolNotices,SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoInput} from './photos.ts';
 import {contactPanelInput} from './contact-readings.ts';
@@ -104,7 +104,8 @@ function updatePatrolLog(events:World['events']){
 }
 function updateUI(){
  if(!page.patrolStarted||page.replay)return;
- const s=page.state,env=environmentAt(s),m=MISSIONS.find(m=>m.id===s.mission),extract=s.phase==='extract',pickup=(extract||['intercept','seek-and-destroy','big-kahuna'].includes(s.mission))&&distance(s,s.home)<400,objective=objectiveState(s);
+ const s=page.state,env=environmentAt(s),m=MISSIONS.find(m=>m.id===s.mission),extract=s.phase==='extract',objective=objectiveState(s);
+ const {plantDisplay,viewMessages,watch,equipment,drone:droneFacts,tubes,combat}=readingsOf(s);
  const power=electricalStatus(s),blackout=power.blackout;
  document.body.classList.toggle('blackout',blackout);
  $('emergency-controls').hidden=!blackout||s.status!=='patrol';
@@ -112,17 +113,28 @@ function updateUI(){
  for(const id of ['blow-ballast','start-emergency-diesel','repair-electrical'])$(id).toggleAttribute('disabled',!canIssue(s,page.context()));
  if(!m)throw new Error('The patrol has no mission in the catalog');
  page.status.pause={paused:page.paused,key:page.shortcuts.label('Escape')};
- page.missionBlock.ports.missionReading.send(missionReading(s,m,objective,extract,pickup));
+ page.missionBlock.ports.missionReading.send({mission:s.mission,missionType:m.type,missionName:m.name,short:m.short,extracting:extract,
+  convoy:!!s.convoy,objectiveLabel:objective.label,objectiveText:objective.text,objectiveProgress:objective.progress,
+  distance:distance(s,s.home),bearing:bearing(s,s.home)});
  {const able=(enabled:()=>boolean)=>canIssue(s,page.context())&&enabled();
-  page.operationCard.ports.operationReading.send({...operationReading(s,objective.advice),startEnabled:able(page.operationOrders['start-rescue'].enabled),
+  page.operationCard.ports.operationReading.send({mission:s.mission,operation:s.operation?{completed:!!s.operation.completed,active:!!s.operation.active}:null,
+   site:s.site?{distance:distance(s,s.site),hull:s.site.hull}:null,located:s.search?.located??null,advice:objective.advice,
+   startEnabled:able(page.operationOrders['start-rescue'].enabled),
    approachEnabled:able(page.operationOrders.approach.enabled),holdEnabled:able(page.operationOrders.hold.enabled)});}
  const limit=depthLimit(s),pressure=pressureLevel(s);
  page.pressureWarning.ports.pressureReading.send({shown:page.view==='orbit'&&!!pressure&&s.status==='patrol',critical:pressure===2,text:(pressure===2?'CRITICAL · IMPLOSION RISK':'PRESSURE ALARM')+' · Rise above '+limit+' m'});
  query('.top-coords b').textContent=String(s.patrol.seed);
- page.boatCondition.ports.boatReading.send(boatReading(s,limit,canIssue(s,page.context())));
+ page.boatCondition.ports.boatReading.send({hull:Number(s.hull),hullLabel:equipment.hullLabel,limit,outerHull:Number(s.outerHull),
+  flood:Number(s.flood),water:Number(s.water),fuelFire:!!s.fuelFire,fuelLeak:!!s.fuelLeak,repair:Number(s.repair),
+  systemConditions:Object.values(s.systems).map(Number),
+  subsystems:SYSTEM_KEYS.map(key=>({name:SYSTEM_NAMES[key],condition:Number(s.systems[key]),label:equipment.systemLabels[key]})),
+  ballast:Number(s.ballast),vertical:s.verticalSpeed,rpm:Number(s.propRpm),cavitation:Number(s.cavitation),repairEnabled:canIssue(s,page.context())});
  updatePatrolLog(s.events);
- page.droneBay.ports.droneBayReading.send(droneBayReading(s));
- const plant=propulsion(s),{plantDisplay,viewMessages,watch}=readingsOf(s);
+ const droneDistance=separation(s,s.drone);
+ page.droneBay.ports.droneBayReading.send({mode:s.drone.mode,charge:s.drone.battery,
+  parts:DRONE_PARTS.map(name=>({name,label:equipment.droneLabels[name]})),lostReason:s.drone.lostReason??'',
+  deployReason:droneFacts.deployReason,link:droneDistance,buoyancy:s.drone.buoyancy});
+ const plant=propulsion(s);
  const powerStatus=plantDisplay.status;page.status.engine=powerStatus;
  page.status.resources={fuel:s.fuel,fuelTank:s.systems.fuelTank,battery:s.battery,batteryBank:s.systems.batteryBank,oxygen:s.oxygen,ahead:plantDisplay.availableSpeed};
 
@@ -174,8 +186,12 @@ function updateUI(){
  page.pingView.ports.pingReading.send({cooldown:s.pingCooldown,key:page.shortcuts.label('KeyG'),enabled:canIssue(s,page.context())&&page.pingCommand.enabled()});
  page.contactsPanel.ports.contactsReading.send(contactPanelInput(s,page.selected,page.contactsHandled));
 
- {const able=(enabled:()=>boolean)=>canIssue(s,page.context())&&enabled();
-  page.torpedoControl.ports.torpedoReading.send({...torpedoReading(s,s.contacts.find(c=>c.id===page.selected)),fireEnabled:able(page.torpedoOrders.fire.enabled),runEnabled:able(page.torpedoOrders.run.enabled),handled:page.torpedoHandled});}
+ {const able=(enabled:()=>boolean)=>canIssue(s,page.context())&&enabled(),target=s.contacts.find(c=>c.id===page.selected);
+  page.torpedoControl.ports.torpedoReading.send({torps:s.torps,portRemaining:tubes.port,starboardRemaining:tubes.starboard,
+   tubesOffline:!equipmentOutput(s,'tubes'),runSetting:Number(s.runSetting),
+   target:target?{side:String(target.side??''),probableSide:String(target.probableSide??''),identified:!!target.identified,military:!!target.military,bearing:firingBearing(s,target)}:null,
+   shots:s.projectiles.map(p=>({owner:p.owner??'',age:p.age,locked:!!p.lock,heading:p.heading})),armingTime:combat.armingTime,
+   fireEnabled:able(page.torpedoOrders.fire.enabled),runEnabled:able(page.torpedoOrders.run.enabled),handled:page.torpedoHandled});}
  {const able=(enabled:()=>boolean)=>canIssue(s,page.context())&&enabled(),options=[{id:'',label:'MANUAL AIM'},...s.contacts.filter(c=>c.identified&&c.side!=='friendly'&&c.age<10&&c.range&&c.kind!=='sub').map(c=>({id:c.id,label:`${c.name} · ${(c.range/1000).toFixed(1)} KM`})),...page.visualAircraft().map(p=>({id:p.id,label:`${p.name} · ${Math.round(p.altitude)} M ALT`}))];  // The chosen target, else the selected contact, while it is in sight; manual aim otherwise.
   const wanted=page.gunTarget||page.selected||'';page.gunTarget=options.some(o=>o.id===wanted)?wanted:'';
   page.gunControl.ports.gunReading.send({ammo:String(s.gun.ammo),decoys:s.decoys+' LEFT',targets:options,target:page.gunTarget,openEnabled:able(page.gunOrders.open.enabled),decoyEnabled:able(page.gunOrders.decoy.enabled),handled:page.gunHandled});}
@@ -201,13 +217,13 @@ function updateUI(){
   scopeAngle:s.scopeAngle,scopeBearing:scopeBearing(s),scopeTurning:s.scopeSteerBearing!==null,heading:s.heading,telegram});
  page.viewHints.ports.hintsReading.send({...viewContext,instrument:page.instrument,opticalRange:env.opticalRange,
   droneHeading:s.drone.heading,droneSpeed:s.drone.speed,droneDepth:s.drone.depth});
- updateExtras(s,env,v);page.sendStatus();
+ updateExtras(s,env,v,droneDistance);page.sendStatus();
  $('viewport').dataset.paused=String(page.paused);$('viewport').dataset.station=page.view;
  for(const {el,enabled} of page.commandControls)el.disabled=!canIssue(s,page.context())||!enabled();
  page.sendTime();
 }
 
-function updateExtras(s:PanelWorld,env:Environment,v:HelmReadout_Helm){
+function updateExtras(s:PanelWorld,env:Environment,v:HelmReadout_Helm,droneDistance:number){
  document.body.dataset.station=page.view;
  const compact=page.compactLayout.matches,ds=droneStatus(s),rov=page.view==='drone',below=getSoundings(s,rov&&ds.deployed).belowKeel;
  const rovTouch=rov&&compact&&!!page.scene;
@@ -225,7 +241,7 @@ function updateExtras(s:PanelWorld,env:Environment,v:HelmReadout_Helm){
   link:ds.distance,suspicion:s.difficulty.showSuspicion?{label:readingsOf(s).watch.suspicion,score:s.alert}:null});
  {const able=(command:Command)=>canIssue(s,page.context())&&command.enabled();
   const reading={mission:s.mission,rov,compact,rovTouch,active:rov&&feedActive(s,'drone'),deployed:ds.deployed,outrunning:ds.outrunning,
-   warning:ds.warning,distance:ds.distance,instrumentDistance:separation(s,s.drone),drone:s.drone,
+   warning:ds.warning,distance:ds.distance,instrumentDistance:droneDistance,drone:s.drone,
    controls:{deployEnabled:able(page.rovOrders.deploy),recallEnabled:able(page.rovOrders.recall),photoEnabled:able(page.rovOrders.photo),
     photoKey:page.shortcuts.label('KeyF'),keyHint:rov?page.shortcuts.rovKeyHint():'',inverted:page.shortcuts.inverted()}};
   for(const tools of page.rovTools)tools.ports.rovReading.send(reading);}

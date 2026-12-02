@@ -3,17 +3,17 @@ import * as elmModules from './elm-modules.mjs';
 const {SURFACE_DEPTH}=elmModules.vehicleStatus;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {deg,boatReading} from '../src/panel-readings.js';
 import {depthLimit} from '../src/pressure.js';
 import {refreshEquipment} from './equipment-reading-fixture.mjs';
 import {rememberReadings,readingsOf} from '../src/worker-readings.js';
-import {SYSTEM_NAMES} from '../src/equipment.js';
+import {DRONE_PARTS, SYSTEM_KEYS, SYSTEM_NAMES, equipmentOutput} from '../src/equipment.js';
+import {bearing, distance, separation} from '../src/mechanics.js';
 
 const helm=(o={})=>({heading:49.4,targetHeading:359.7,depth:38.4,targetDepth:90,speed:2.84,targetSpeed:8.5,...o});
 const axisReading=(axis,values,drone,noise,enabled)=>call('helmReadout.describe',axis,{helm:values,drone,noise,enabled,handled:0});
 
 test('headings read as three whole degrees, wrapping past north',()=>{
- assert.deepEqual([deg(49.4),deg(359.6),deg(-0.4),deg(720.2),deg(0)],['049','000','000','000','000']);
+ assert.deepEqual([49.4,359.6,-0.4,720.2,0].map(angle=>call('uiText.compass',angle)),['049','000','000','000','000']);
  const r=axisReading('heading',helm(),false,0,true);
  assert.deepEqual([r.value,r.act,r.req,r.valueText,r.min,r.max,r.step],['049','ACT 049°','REQ 000°','Actual 49.4; requested 359.7',0,359.9,.1]);
  assert.equal(r.actualPercent,49.4/359.9*100);assert.equal(r.enabled,true);assert.equal(axisReading('heading',helm(),false,0,false).enabled,false);
@@ -47,6 +47,13 @@ test('soundings keep their established figures, including a negative zero at con
 });
 
 test('the boat reading covers every subsystem and formats flooding only while flooding',()=>{
+ const boatReading=(s,limit,repairEnabled)=>{
+  const {equipment}=readingsOf(s);
+  return call('boatCondition.describe',{hull:Number(s.hull),hullLabel:equipment.hullLabel,limit,outerHull:Number(s.outerHull),
+   flood:Number(s.flood),water:Number(s.water),fuelFire:!!s.fuelFire,fuelLeak:!!s.fuelLeak,repair:Number(s.repair),systemConditions:Object.values(s.systems).map(Number),
+   subsystems:SYSTEM_KEYS.map(key=>({name:SYSTEM_NAMES[key],condition:Number(s.systems[key]),label:equipment.systemLabels[key]})),
+   ballast:Number(s.ballast),vertical:s.verticalSpeed,rpm:Number(s.propRpm),cavitation:Number(s.cavitation),repairEnabled});
+ };
  const s=createGame('recon',7),r=boatReading(s,depthLimit(s),true);
  assert.deepEqual(r.subsystems.map(x=>x.name),Object.values(SYSTEM_NAMES));
  assert.deepEqual(r.systemConditions,Object.values(s.systems));
@@ -68,9 +75,12 @@ test('the boat reading covers every subsystem and formats flooding only while fl
 });
 
 test('the drone bay reading works out only the advice its mode needs',async()=>{
- const {droneBayReading}=await import('../src/panel-readings.js');
  const {deployDrone}=await import('./elm-sim.mjs');
- const {DRONE_PARTS}=await import('../src/equipment.js');
+ const droneBayReading=s=>{
+  const {drone,equipment}=readingsOf(s),d=s.drone;
+  return call('droneBay.describe',{mode:d.mode,charge:d.battery,parts:DRONE_PARTS.map(name=>({name,label:equipment.droneLabels[name]})),
+   lostReason:d.lostReason??'',deployReason:drone.deployReason,link:separation(s,d),buoyancy:d.buoyancy});
+ };
  const s=createGame('recon',7);
  let r=droneBayReading(s);
  assert.deepEqual([r.mode,r.charge,r.link,r.buoyancy,r.lostReason],['stowed','100','','','']);
@@ -111,21 +121,30 @@ test('log entries keep their keys and read as the log always showed them',async(
 });
 
 test('the mission reading knows which missions return home and when the fleet is awaited',async()=>{
- const {missionReading}=await import('../src/panel-readings.js');
- const {missions:MISSIONS}=await import('../typescript/mission-catalog.ts'),{bearing}=await import('../src/mechanics.js');
+ const {missions:MISSIONS}=await import('../typescript/mission-catalog.ts');
  const objective={label:'L',text:'T',progress:'1/2'},at=(mission,extra={})=>({mission,x:0,y:0,home:{x:1200,y:-1600},...extra});
  const m=MISSIONS[0];
- const returns=MISSIONS.filter(x=>missionReading(at(x.id),m,objective,true,false).returning).map(x=>x.id).sort();
+ const missionReading=(s,extracting)=>call('missionBlock.describe',{mission:s.mission,missionType:m.type,missionName:m.name,short:m.short,extracting,
+  convoy:!!s.convoy,objectiveLabel:objective.label,objectiveText:objective.text,objectiveProgress:objective.progress,
+  distance:distance(s,s.home),bearing:bearing(s,s.home)});
+ const returns=MISSIONS.filter(x=>missionReading(at(x.id),true).returning).map(x=>x.id).sort();
  assert.deepEqual(returns,['recon','shadow','sneaky-seamen','surface-rescue','survey','undersea-rescue','wolf-in-the-henhouse']);
- assert.equal(missionReading(at('recon'),m,objective,false,false).returning,false,'only the extraction phase returns home');
- assert.equal(missionReading(at('recon'),m,objective,false,false).homeDistance,'2.0 km · '+String(Math.round(bearing({x:0,y:0},{x:1200,y:-1600}))).padStart(3,'0')+'°');
- assert.equal(missionReading(at('tiebreaker'),m,objective,false,false).homeDistance,'Awaiting fleet clearance');
- assert.equal(missionReading(at('tiebreaker'),m,objective,true,false).homeDistance.endsWith('°'),true,'cleared fleets get a bearing home');
- assert.deepEqual([missionReading(at('recon',{convoy:{}}),m,objective,false,true).convoy,missionReading(at('recon'),m,objective,false,true).pickup],[true,true]);
+ assert.equal(missionReading(at('recon'),false).returning,false,'only the extraction phase returns home');
+ assert.equal(missionReading(at('recon'),false).homeDistance,'2.0 km · '+String(Math.round(bearing({x:0,y:0},{x:1200,y:-1600}))).padStart(3,'0')+'°');
+ assert.equal(missionReading(at('tiebreaker'),false).homeDistance,'Awaiting fleet clearance');
+ assert.equal(missionReading(at('tiebreaker'),true).homeDistance.endsWith('°'),true,'cleared fleets get a bearing home');
+ const adjacent=at('recon',{home:{x:0,y:399.9},convoy:{}}),recon=missionReading(adjacent,true);
+ assert.deepEqual([recon.convoy,recon.pickup],[true,true]);
+ assert.equal(missionReading(adjacent,false).pickup,false);
+ assert.equal(missionReading({...adjacent,mission:'seek-and-destroy'},false).pickup,true);
+ assert.equal(missionReading({...adjacent,home:{x:0,y:400}},true).pickup,false);
 });
 
-test('the operation range reads unconfirmed until the site is located, then adds its hull',async()=>{
- const {operationReading}=await import('../src/panel-readings.js');
+test('the operation range reads unconfirmed until the site is located, then adds its hull',()=>{
+ const operationReading=(s,advice)=>call('operationCard.describe',{mission:s.mission,
+  operation:s.operation?{completed:!!s.operation.completed,active:!!s.operation.active}:null,
+  site:s.site?{distance:distance(s,s.site),hull:s.site.hull}:null,located:s.search?.located??null,
+  advice,startEnabled:false,approachEnabled:true,holdEnabled:true});
  const base={mission:'undersea-rescue',x:0,y:0,operation:{active:false,completed:false},site:{x:300,y:400,hull:72.2}};
  assert.equal(operationReading({...base,search:{located:false}},'Search.').range,'POSITION UNCONFIRMED');
  assert.equal(operationReading({...base,search:{located:true}},'x').range,'500 M · Hull 73%');
@@ -148,8 +167,16 @@ test('resource gauges show a damaged store’s remaining capacity',()=>{
 });
 
 test('the torpedo reading describes tubes, run, target and running torpedoes',async()=>{
- const {torpedoReading}=await import('../src/panel-readings.js');
  const {torpedoTubes}=await import('../src/torpedo-tubes.js');
+ const {armingTime,firingBearing}=await import('../src/combat.js');
+ const torpedoReading=(s,target)=>{
+  const tubes=torpedoTubes(s);
+  return call('torpedoControl.describe',{torps:s.torps,portRemaining:tubes.port,starboardRemaining:tubes.starboard,
+   tubesOffline:!equipmentOutput(s,'tubes'),runSetting:s.runSetting,
+   target:target?{side:target.side??'',probableSide:target.probableSide??'',identified:!!target.identified,military:!!target.military,bearing:firingBearing(s,target)}:null,
+   shots:s.projectiles.map(p=>({owner:p.owner??'',age:p.age,locked:!!p.lock,heading:p.heading})),armingTime:armingTime(s),
+   fireEnabled:true,runEnabled:true,handled:0});
+ };
  const s=createGame('recon',7);
  let r=torpedoReading(s,undefined);
  const tubes=torpedoTubes(s);

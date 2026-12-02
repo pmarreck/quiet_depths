@@ -1,10 +1,9 @@
-port module TorpedoControl exposing (Flags, Model, Msg, Reading, Target, Tube, main)
+port module TorpedoControl exposing (Display, Flags, Model, Msg, Reading, Shot, Target, TargetReading, Tube, describe, main)
 
 {-| Torpedo control: torpedoes aboard, the two bow tubes, the maximum run for
 the next torpedo, the launch order with a hint about the selected target, and
-the torpedoes now running. JavaScript measures and formats the figures and
-says which orders may be given now; this view decides what each tube and
-target means for the captain and sends the orders back.
+the torpedoes now running. The page sends the weapon state and available
+orders. Elm presents the readings and sends the orders back.
 -}
 
 import Browser
@@ -12,6 +11,8 @@ import Html exposing (Html, b, button, div, input, label, node, p, span, text)
 import Html.Attributes exposing (attribute, class, classList, disabled, for, id, step, type_, value)
 import Html.Events exposing (on, onClick)
 import Json.Decode as Decode
+import Sim.Text exposing (toFixed)
+import UiText
 
 
 type alias Flags =
@@ -26,7 +27,30 @@ type alias Target =
     { side : String, probableSide : String, identified : Bool, military : Bool, bearing : String }
 
 
+type alias TargetReading =
+    { side : String, probableSide : String, identified : Bool, military : Bool, bearing : Float }
+
+
+type alias Shot =
+    { owner : String, age : Float, locked : Bool, heading : Float }
+
+
 type alias Reading =
+    { torps : Float
+    , portRemaining : Maybe Float
+    , starboardRemaining : Maybe Float
+    , tubesOffline : Bool
+    , runSetting : Float
+    , target : Maybe TargetReading
+    , shots : List Shot
+    , armingTime : Float
+    , fireEnabled : Bool
+    , runEnabled : Bool
+    , handled : Int
+    }
+
+
+type alias Display =
     { torps : String
     , tubes : List Tube
     , runSetting : Float
@@ -37,6 +61,43 @@ type alias Reading =
     , runEnabled : Bool
     , handled : Int
     }
+
+
+describe : Reading -> Display
+describe r =
+    { torps = String.fromFloat r.torps ++ " ABOARD"
+    , tubes = [ Tube "port" "Port" r.tubesOffline r.portRemaining, Tube "starboard" "Starboard" r.tubesOffline r.starboardRemaining ]
+    , runSetting = r.runSetting
+    , runText = toFixed 2 (r.runSetting / 1000) ++ " km"
+    , target =
+        r.target
+            |> Maybe.map (\t -> Target t.side t.probableSide t.identified t.military (UiText.compass t.bearing))
+    , running =
+        r.shots
+            |> List.filter (\shot -> shot.owner == "player")
+            |> List.indexedMap (runningLabel r.armingTime)
+            |> String.join " / "
+    , fireEnabled = r.fireEnabled
+    , runEnabled = r.runEnabled
+    , handled = r.handled
+    }
+
+
+runningLabel : Float -> Int -> Shot -> String
+runningLabel armingTime index shot =
+    let
+        phase : String
+        phase =
+            if shot.age < armingTime then
+                "ARMING"
+
+            else if shot.locked then
+                "SONAR TRACK"
+
+            else
+                "SEARCHING"
+    in
+    "TORP " ++ String.fromInt (index + 1) ++ " · " ++ phase ++ " · " ++ UiText.compass shot.heading ++ "°"
 
 
 type alias Order =
@@ -54,7 +115,7 @@ reading reports that order handled, so a reading sent before it cannot snap
 the slider back.
 -}
 type alias Model =
-    { maxRun : Float, reading : Maybe Reading, seq : Int, pending : Maybe Float }
+    { maxRun : Float, reading : Maybe Display, seq : Int, pending : Maybe Float }
 
 
 type Msg
@@ -66,7 +127,12 @@ type Msg
 update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
-        Read reading ->
+        Read raw ->
+            let
+                reading : Display
+                reading =
+                    describe raw
+            in
             case model.pending of
                 Just run ->
                     if reading.handled >= model.seq then

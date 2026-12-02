@@ -16,7 +16,7 @@ test('the mission block is drawn only by its Elm view',()=>{
  }
  assert.doesNotMatch(app,/querySelector\('\.extraction'\)/);
  assert.match(elm,/div \[ class "extraction", hidden r\.convoy \]/);
- assert.ok(app.includes(" page.missionBlock.ports.missionReading.send(missionReading(s,m,objective,extract,pickup));"));
+ assert.match(app,/page\.missionBlock\.ports\.missionReading\.send\(\{mission:s\.mission,[\s\S]*?distance:distance\(s,s\.home\),bearing:bearing\(s,s\.home\)\}\);/);
 });
 
 test('pickup and the return home replace the objective in their established order',()=>{

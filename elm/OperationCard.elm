@@ -1,4 +1,4 @@
-port module OperationCard exposing (main)
+port module OperationCard exposing (Display, Operation, Reading, Site, describe, main)
 
 {-| The on-station card for rescue and survey missions: the range to the site,
 the current advice, and the orders to start the rescue, plot the approach or
@@ -12,7 +12,27 @@ import Html.Attributes exposing (class, classList, disabled, hidden, id)
 import Html.Events exposing (onClick)
 
 
+type alias Operation =
+    { completed : Bool, active : Bool }
+
+
+type alias Site =
+    { distance : Float, hull : Float }
+
+
 type alias Reading =
+    { operation : Maybe Operation
+    , mission : String
+    , site : Maybe Site
+    , located : Maybe Bool
+    , advice : String
+    , startEnabled : Bool
+    , approachEnabled : Bool
+    , holdEnabled : Bool
+    }
+
+
+type alias Display =
     { operation : Bool
     , survey : Bool
     , completed : Bool
@@ -22,6 +42,30 @@ type alias Reading =
     , startEnabled : Bool
     , approachEnabled : Bool
     , holdEnabled : Bool
+    }
+
+
+describe : Reading -> Display
+describe r =
+    { operation = r.operation /= Nothing
+    , survey = r.mission == "survey"
+    , completed = r.operation |> Maybe.map .completed |> Maybe.withDefault False
+    , underway = r.operation |> Maybe.map .active |> Maybe.withDefault False
+    , range =
+        case r.site of
+            Nothing ->
+                ""
+
+            Just site ->
+                if r.located == Just False then
+                    "POSITION UNCONFIRMED"
+
+                else
+                    String.fromInt (round site.distance) ++ " M · Hull " ++ String.fromInt (ceiling site.hull) ++ "%"
+    , advice = r.advice
+    , startEnabled = r.startEnabled
+    , approachEnabled = r.approachEnabled
+    , holdEnabled = r.holdEnabled
     }
 
 
@@ -36,11 +80,11 @@ type Msg
     | Give String
 
 
-update : Msg -> Maybe Reading -> ( Maybe Reading, Cmd Msg )
+update : Msg -> Maybe Display -> ( Maybe Display, Cmd Msg )
 update msg reading =
     case msg of
         Read next ->
-            ( Just next, Cmd.none )
+            ( Just (describe next), Cmd.none )
 
         Give order ->
             ( reading, operationOrder order )
@@ -49,7 +93,7 @@ update msg reading =
 {-| A survey has no rescue to start; a rescue shows its start until it is
 complete, and says so while it is under way.
 -}
-startButton : Reading -> Html Msg
+startButton : Display -> Html Msg
 startButton r =
     button
         [ id "start-rescue"
@@ -69,7 +113,7 @@ startButton r =
 
 {-| Until the first reading the card is the page's original, hidden markup.
 -}
-view : Maybe Reading -> Html Msg
+view : Maybe Display -> Html Msg
 view reading =
     case reading of
         Nothing ->
@@ -99,7 +143,7 @@ view reading =
                 ]
 
 
-main : Program () (Maybe Reading) Msg
+main : Program () (Maybe Display) Msg
 main =
     Browser.element
         { init = \() -> ( Nothing, Cmd.none )

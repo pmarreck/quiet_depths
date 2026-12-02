@@ -6,8 +6,7 @@ import {affiliation} from './fleet-action.ts';
 import {matchingBearing, reportRadius} from './signal-lamp.ts';
 import {chartContacts, estimateAt} from './track-estimates.ts';
 import {equipmentOutput} from './equipment.ts';
-import {chartTransform, chartWorldAt, relativeBearing, scopeBearing} from './controls.ts';
-import {deg} from './panel-readings.ts';
+import {chartTransform, chartWorldAt, relativeBearing, scopeBearing, wrapHeading} from './controls.ts';
 import {chartRelief} from './chart-relief.ts';
 import {drawSonarGlass, signalOpacity} from './instrument-damage.ts';
 import {scopeWashed} from './environment.ts';
@@ -16,6 +15,8 @@ import {electricalStatus} from './worker-readings.ts';
 import {bearing, clamp, delta, distance, rad} from './mechanics.ts';
 import type {ImagerDisplay, ImagerPaper} from './sonar-imager.ts';
 import type {PageContact, PageWorld, PageTorpedoTrack} from './page-world.ts';
+
+const deg = (angle: number) => String(Math.round(wrapHeading(angle)) % 360).padStart(3, '0');
 
 // A fix's velocity, or null for a fix without one (an old save's, which drew no motion line and
 // read NaN knots before this module was typed).

@@ -4357,3 +4357,10 @@ the resulting orders. The views preserve local text while the player types
 and keep each slider's pending value until the page acknowledges the order.
 All 7,200 outputs matched the prior compiled TypeScript, including surface
 and depth bands, reverse orders, throttle detents and wraparound headings.
+
+The mission, operation, hull condition, drone bay, and torpedo displays now
+format their readouts in Elm. Those five displays matched 8,000 outputs from
+the prior build. The page passes the measured positions, worker equipment and
+fire-control facts, and the current control availability. The
+`panel-readings.ts` module and its development shim are retired. The canvas
+retains its own degree formatter until its drawing instructions move to Elm.

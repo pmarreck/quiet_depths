@@ -14,7 +14,7 @@ test('the drone bay panel is drawn only by its Elm view',()=>{
   assert.doesNotMatch(app,new RegExp(`\\$\\('${id}'\\)`),'app.js must not write #'+id+' directly');
  }
  assert.match(elm,/section \[ class "drone-bay" \]/);
- assert.ok(app.includes(" page.droneBay.ports.droneBayReading.send(droneBayReading(s));\n"));
+ assert.match(app,/page\.droneBay\.ports\.droneBayReading\.send\(\{mode:s\.drone\.mode,charge:s\.drone\.battery,[\s\S]*?link:droneDistance,buoyancy:s\.drone\.buoyancy\}\);/);
 });
 
 test('the bay advice follows the drone: lost, stowed, or out on its link',()=>{

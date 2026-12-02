@@ -7,7 +7,6 @@ import {readFileSync} from 'node:fs';
 import {createGame, call} from './elm-sim.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
 import {armingTime, maxRun, firingBearing} from '../src/combat.js';
-import {deg} from '../src/panel-readings.js';
 import {rememberReadings, readingsOf} from '../src/worker-readings.js';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
 
@@ -16,7 +15,7 @@ const patrol = f => Object.assign(createGame(f.mission, f.seed), structuredClone
 const check = (readings, expected) => {
   assert.equal(readings.maxRun, fixture.maxRun);
   assert.equal(readings.armingTime, fixture.armingTime);
-  assert.deepEqual(readings.firingBearings.map(v => ({id: v.id, displayed: deg(v.bearing)})), expected.bearings);
+  assert.deepEqual(readings.firingBearings.map(v => ({id: v.id, displayed: call('uiText.compass', v.bearing)})), expected.bearings);
 };
 
 test('page weapon readers use worker answers, including arbitrary contact IDs', () => {

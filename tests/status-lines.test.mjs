@@ -51,7 +51,7 @@ test('the lines are drawn by their Elm view, started per group where the page dr
 });
 
 test('the page sends the lines once a frame, and at once when the service record or the replay changes', () => {
-  assert.ok(app.includes(" updateExtras(s,env,v);page.sendStatus();"));
+  assert.ok(app.includes(" updateExtras(s,env,v,droneDistance);page.sendStatus();"));
   assert.ok(app.includes(" page.status.message={view:page.view,shown:optical&&!active,mastKey:page.shortcuts.label('KeyP'),messages:viewMessages};"));
   assert.ok(app.includes(" page.status.resources={fuel:s.fuel,fuelTank:s.systems.fuelTank,battery:s.battery,batteryBank:s.systems.batteryBank,oxygen:s.oxygen,ahead:plantDisplay.availableSpeed};"));
   assert.match(elm, /Maybe.map \(resourcesText reading.engine\) reading.resources/);

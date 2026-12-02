@@ -1,16 +1,16 @@
-port module BoatCondition exposing (main)
+port module BoatCondition exposing (Display, Reading, Subsystem, describe, main)
 
 {-| The condition part of the boat panel: pressure hull strength and limits,
 the one-line damage status with the damage-control order, and the subsystem
-and buoyancy details. JavaScript measures and formats the figures each frame;
-this view decides which fault the status line names, how it is colored, and
-which subsystems read as damaged.
+and buoyancy details. Elm formats the figures and selects the most urgent
+fault for the status line.
 -}
 
 import Browser
 import Html exposing (Html, b, button, details, div, i, p, span, summary, text)
 import Html.Attributes exposing (class, disabled, id, style, title)
 import Html.Events exposing (onClick)
+import Sim.Text exposing (toFixed)
 
 
 type alias Subsystem =
@@ -18,6 +18,26 @@ type alias Subsystem =
 
 
 type alias Reading =
+    { hull : Float
+    , hullLabel : String
+    , limit : Float
+    , outerHull : Float
+    , flood : Float
+    , water : Float
+    , fuelFire : Bool
+    , fuelLeak : Bool
+    , repair : Float
+    , systemConditions : List Float
+    , subsystems : List Subsystem
+    , ballast : Float
+    , vertical : Float
+    , rpm : Float
+    , cavitation : Float
+    , repairEnabled : Bool
+    }
+
+
+type alias Display =
     { hull : Float
     , hullText : String
     , hullLimits : String
@@ -36,6 +56,38 @@ type alias Reading =
     , rpmText : String
     , cavitation : Float
     , repairEnabled : Bool
+    }
+
+
+describe : Reading -> Display
+describe r =
+    let
+        floodFigure : Float -> String
+        floodFigure figure =
+            if r.flood > 0 then
+                toFixed 1 figure
+
+            else
+                ""
+    in
+    { hull = r.hull
+    , hullText = String.fromInt (round r.hull)
+    , hullLimits = "Outer hull " ++ String.fromInt (floor r.outerHull) ++ "% · Pressure hull " ++ r.hullLabel ++ " · Depth limit " ++ String.fromFloat r.limit ++ " m"
+    , outerHull = r.outerHull
+    , flood = r.flood
+    , floodText = floodFigure r.flood
+    , waterText = floodFigure r.water
+    , fuelFire = r.fuelFire
+    , fuelLeak = r.fuelLeak
+    , repair = r.repair
+    , systemConditions = r.systemConditions
+    , subsystems = r.subsystems
+    , ballast = r.ballast
+    , ballastText = toFixed 0 (abs (r.ballast * 100))
+    , verticalText = toFixed 2 r.vertical
+    , rpmText = toFixed 0 r.rpm
+    , cavitation = r.cavitation
+    , repairEnabled = r.repairEnabled
     }
 
 
@@ -63,7 +115,7 @@ type Status
     | Nominal
 
 
-status : Reading -> Status
+status : Display -> Status
 status r =
     if r.fuelFire then
         FuelFire
@@ -90,7 +142,7 @@ status r =
         Nominal
 
 
-statusText : Reading -> Status -> String
+statusText : Display -> Status -> String
 statusText r s =
     case s of
         FuelFire ->
@@ -129,7 +181,7 @@ pressure hull. Damage that does not threaten the boat reads gold. While damage
 control works, the line takes the color of the worst fault it is working on,
 and gold once only the work itself remains.
 -}
-severity : Reading -> Status -> Severity
+severity : Display -> Status -> Severity
 severity r s =
     case s of
         FuelFire ->
@@ -155,7 +207,7 @@ severity r s =
 
         Repairing ->
             let
-                underlying : Reading
+                underlying : Display
                 underlying =
                     { r | repair = 0 }
             in
@@ -180,12 +232,12 @@ severityColor s =
             "var(--green)"
 
 
-statusColor : Reading -> String
+statusColor : Display -> String
 statusColor r =
     severityColor (severity r (status r))
 
 
-buoyancy : Reading -> String
+buoyancy : Display -> String
 buoyancy r =
     "BALLAST "
         ++ (if r.ballast > 0 then
@@ -229,7 +281,7 @@ subsystemRow sub =
 {-| Until the first reading the panel shows the page's original figures: a
 full hull, the green status dot, and no limits or details.
 -}
-view : Maybe Reading -> Html Msg
+view : Maybe Display -> Html Msg
 view reading =
     div [ class "boat-condition" ]
         [ div [ class "hull-title" ] [ span [] [ text "PRESSURE HULL" ], b [ id "hull-value" ] [ text (field .hullText "100" reading), span [] [ text "%" ] ] ]
@@ -258,12 +310,12 @@ view reading =
         ]
 
 
-field : (Reading -> String) -> String -> Maybe Reading -> String
+field : (Display -> String) -> String -> Maybe Display -> String
 field get fallback =
     Maybe.map get >> Maybe.withDefault fallback
 
 
-barStyle : Reading -> List (Html.Attribute Msg)
+barStyle : Display -> List (Html.Attribute Msg)
 barStyle r =
     [ style "width" (String.fromFloat r.hull ++ "%")
     , style "background"
@@ -276,17 +328,17 @@ barStyle r =
     ]
 
 
-update : Msg -> Maybe Reading -> ( Maybe Reading, Cmd Msg )
+update : Msg -> Maybe Display -> ( Maybe Display, Cmd Msg )
 update msg reading =
     case msg of
         Read next ->
-            ( Just next, Cmd.none )
+            ( Just (describe next), Cmd.none )
 
         OrderDamageControl ->
             ( reading, boatOrder "repair" )
 
 
-main : Program () (Maybe Reading) Msg
+main : Program () (Maybe Display) Msg
 main =
     Browser.element
         { init = \() -> ( Nothing, Cmd.none )

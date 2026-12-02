@@ -158,6 +158,11 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     ['soundToggle', ['SoundToggle']],
     ['helmReadout', ['HelmReadout']],
     ['orderSheet', ['OrderSheet']],
+    ['missionBlock', ['MissionBlock', 'panel-readings']],
+    ['operationCard', ['OperationCard', 'panel-readings']],
+    ['boatCondition', ['BoatCondition', 'panel-readings']],
+    ['droneBay', ['DroneBay', 'panel-readings']],
+    ['torpedoControl', ['TorpedoControl', 'panel-readings']],
   ]);
   const missing = [];
   for (const prefix of [...prefixes].filter(p => !noModule.has(p))) {

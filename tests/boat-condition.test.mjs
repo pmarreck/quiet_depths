@@ -20,7 +20,7 @@ test('the boat panel’s condition readouts are drawn only by their Elm view',()
 test('damage control from the Elm view is the only order and keeps its guard',()=>{
  assert.deepEqual([...elm.matchAll(/boatOrder "(\w+)"/g)].map(m=>m[1]),['repair']);
  assert.ok(app.includes("boatCondition.ports.boatOrder.subscribe(kind=>{\n if(kind!=='repair'||page.view==='orbit'||!canIssue(page.state,page.context()))return;\n page.assignDamageControl();page.updateUI();\n});"));
- assert.ok(app.includes(" page.boatCondition.ports.boatReading.send(boatReading(s,limit,canIssue(s,page.context())));"),'the repair button follows the same command guard');
+ assert.match(app,/page\.boatCondition\.ports\.boatReading\.send\(\{hull:Number\(s\.hull\),[\s\S]*?repairEnabled:canIssue\(s,page\.context\(\)\)\}\);/,'the repair button follows the same command guard');
 });
 
 test('the status line names faults in their established order and colors',()=>{
@@ -40,7 +40,7 @@ test('the status line and its dot are red for bad news, gold for lesser damage a
  const body=elm.match(/\nseverity r s =\n {4}case s of\n([\s\S]*?)\n\n\nseverityColor/)[1];
  const arms=Object.fromEntries([...body.matchAll(/^ {8}(\w+) ->\n {12}(Alarm|Caution|Clear)$/gm)].map(m=>[m[1],m[2]]));
  assert.deepEqual(arms,{FuelFire:'Alarm',FuelLeak:'Alarm',Flooding:'Alarm',PressureHullDamaged:'Alarm',OuterHullDamaged:'Caution',SubsystemDamage:'Caution',Nominal:'Clear'});
- assert.match(body,/ {8}Repairing ->\n {12}let\n {16}underlying : Reading\n {16}underlying =\n {20}\{ r \| repair = 0 \}\n {12}in\n {12}case severity underlying \(status underlying\) of\n {16}Clear ->\n {20}Caution\n\n {16}worst ->\n {20}worst$/,
+ assert.match(body,/ {8}Repairing ->\n {12}let\n {16}underlying : Display\n {16}underlying =\n {20}\{ r \| repair = 0 \}\n {12}in\n {12}case severity underlying \(status underlying\) of\n {16}Clear ->\n {20}Caution\n\n {16}worst ->\n {20}worst$/,
   'damage control takes the color of the worst fault it is working on, and gold once only the work remains');
  const colors=Object.fromEntries([...elm.matchAll(/^ {8}(Alarm|Caution|Clear) ->\n {12}"(var\(--\w+\))"$/gm)].map(m=>[m[1],m[2]]));
  assert.deepEqual(colors,{Alarm:'var(--red)',Caution:'var(--gold)',Clear:'var(--green)'});

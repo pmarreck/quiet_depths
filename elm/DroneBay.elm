@@ -1,8 +1,7 @@
-port module DroneBay exposing (main)
+port module DroneBay exposing (Display, Part, Reading, describe, main)
 
 {-| The drone bay panel: the drone's mode, its charge and part condition, and
-advice that depends on where the drone is. JavaScript measures and formats the
-figures each frame; this view decides which advice applies.
+advice that depends on where the drone is.
 -}
 
 import Browser
@@ -16,12 +15,58 @@ type alias Part =
 
 type alias Reading =
     { mode : String
+    , charge : Float
+    , parts : List Part
+    , lostReason : String
+    , deployReason : String
+    , link : Float
+    , buoyancy : Float
+    }
+
+
+type alias Display =
+    { mode : String
     , charge : String
     , parts : List Part
     , lostReason : String
     , deployReason : String
     , link : String
     , buoyancy : String
+    }
+
+
+describe : Reading -> Display
+describe r =
+    let
+        outside : Bool
+        outside =
+            bay r.mode == Outside
+
+        outsideFigure : Float -> String
+        outsideFigure figure =
+            if outside then
+                String.fromInt (round figure)
+
+            else
+                ""
+    in
+    { mode = r.mode
+    , charge = String.fromInt (round r.charge)
+    , parts = List.map (\part -> { part | name = String.toUpper part.name }) r.parts
+    , lostReason =
+        if bay r.mode == Lost then
+            r.lostReason
+
+        else
+            ""
+    , deployReason =
+        if bay r.mode == Stowed then
+            r.deployReason
+
+        else
+            ""
+    , link = outsideFigure r.link
+    , buoyancy = outsideFigure r.buoyancy
     }
 
 
@@ -49,7 +94,7 @@ bay mode =
         Outside
 
 
-advice : Reading -> String
+advice : Display -> String
 advice r =
     case bay r.mode of
         Lost ->
@@ -74,7 +119,7 @@ metric name value =
 {-| Until the first reading the panel shows the page's original markup: a
 stowed drone with no figures or advice.
 -}
-view : Maybe Reading -> Html msg
+view : Maybe Display -> Html msg
 view reading =
     section [ class "drone-bay" ]
         (case reading of
@@ -95,11 +140,11 @@ view reading =
         )
 
 
-main : Program () (Maybe Reading) Reading
+main : Program () (Maybe Display) Reading
 main =
     Browser.element
         { init = \() -> ( Nothing, Cmd.none )
-        , update = \reading _ -> ( Just reading, Cmd.none )
+        , update = \reading _ -> ( Just (describe reading), Cmd.none )
         , view = view
         , subscriptions = \_ -> droneBayReading identity
         }
