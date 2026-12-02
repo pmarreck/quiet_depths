@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {FloodBubbles} from '../src/flood-bubbles.js';
 
 const sea=()=>0,leak={id:'our sub',rate:1,x:0,y:-40,z:0};
@@ -29,4 +30,34 @@ test('replay frames preserve the player and other submarines’ active leaks sep
  s.time=1;s.flood=0;recorder.capture(s);
  assert.equal(recorder.history[0].flood,2);assert.equal(recorder.history.at(-1).flood,0);
  assert.equal(recorder.history.at(-1).ships.find(v=>v.id===other.id).flood,3);
+});
+
+test('the linked trail preserves the previous buffers and surface sampling order',()=>{
+  const hash=createHash('sha256');
+  let frames=0, peak=0, callbackCount=0;
+  for(const count of [0,1,3,6,16,100]){
+    const painter=new FloodBubbles();
+    let time=0;
+    for(let i=0;i<192;i++){
+      time+=i%30===29?5.01:i%31===30?-.01:i%2?.125:.22;
+      const ids=['','__proto__','foaming','engine','tail','🐋','lone\ud800a','x'];
+      const feeds=Array.from({length:count},(_,n)=>({id:ids[n%ids.length]+n,x:n*.7+i*.055,
+        y:-5-n%6+i*.006,z:n*.49-i*.08,rate:i%5===4?0:[1,.99,1.05,20,.01,2,100][(i+n)%7]}));
+      if(i%19===4&&feeds.length)feeds.push({...feeds.at(-1),x:13+(i%8)});
+      if(i%11===4)feeds.reverse();
+      const surface=(x,z)=>{
+        const sample=2*Math.sin(x*.07+z*.1+time);
+        const coords=Buffer.allocUnsafe(16);coords.writeDoubleLE(x);coords.writeDoubleLE(z,8);hash.update(coords);
+        callbackCount++;
+        return sample;
+      };
+      const active=painter.update(time,feeds,surface);
+      peak=Math.max(peak,active);frames++;
+      hash.update(String(active)+'\n');hash.update(Buffer.from(painter.positions.buffer));hash.update(Buffer.from(painter.sizes.buffer));
+    }
+  }
+  assert.equal(frames,1152);
+  assert.equal(peak,768);
+  assert.equal(callbackCount,151503);
+  assert.equal(hash.digest('hex'),'1e830887bacd4e376bd5a00b3cb9f419429222b6318df0d2a060144b94ba0314');
 });

@@ -47,6 +47,8 @@ const replayWheelScale = '$author$project$ReplayGestures$wheelScale';
 const stationWeather = '$author$project$StationSound$weatherMix';
 const crewSnore = '$author$project$CrewSound$synthesize';
 const crewBreath = '$author$project$CrewSound$initialBreath';
+const floodAdvance = '$author$project$FloodParticles$advance';
+const floodEmpty = '$author$project$FloodParticles$empty';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -74,6 +76,8 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + stationWeather + ' = F7(') ||
   !source.includes('var ' + crewSnore + ' = F5(') ||
   !source.includes('var ' + crewBreath + ' = ') ||
+  !source.includes('var ' + floodAdvance + ' = F6(') ||
+  !source.includes('var ' + floodEmpty + ' = ') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -123,6 +127,17 @@ const writeCrewSample = F3((index, sample, buffer) => {
 scope.fillCrewSnore = (buffer, rate) => {
   A5(${crewSnore}, writeCrewSample, rate, buffer.length, ${crewBreath}, buffer);
 };
+const writeFloodParticle = F6((index, x, y, z, width, buffers) => {
+  const offset = 3 * index;
+  buffers.positions[offset] = x;
+  buffers.positions[offset + 1] = y;
+  buffers.positions[offset + 2] = z;
+  buffers.sizes[index] = width;
+  return buffers;
+});
+scope.emptyFloodParticles = ${floodEmpty};
+scope.advanceFloodParticles = (surface, time, leaks, state, buffers) =>
+  A6(${floodAdvance}, F2(surface), writeFloodParticle, time, _Json_wrap(leaks), state, buffers);
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
@@ -135,6 +150,7 @@ export const {reconEligible} = render;
 export const {replayWheelScale} = render;
 export const {interiorStation, stationWeather} = render;
 export const {fillCrewSnore} = render;
+export const {advanceFloodParticles, emptyFloodParticles} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

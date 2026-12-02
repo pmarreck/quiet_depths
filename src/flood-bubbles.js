@@ -1,1 +1,1 @@
-export * from '../typescript/flood-bubbles.ts';
+export * from '../typescript/flood-bubbles.js';

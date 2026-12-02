@@ -10,7 +10,7 @@ import {bottom,rad} from './mechanics.js';
 import {feedActive,cameraEuler,droneCameraPitch,orbitVerticalFov} from './controls.js';
 import {environmentAt,wavePhaseAt,surfaceHeight,scopePosition,boatSurfacePose,hash01} from './environment.ts';
 import {SEA_SAMPLE_GLSL,waterColumnLight} from './sea-shading.js';
-import {FloodBubbles} from './flood-bubbles.ts';
+import {FloodBubbles} from './flood-bubbles.js';
 import {SternSpray} from './stern-spray.ts';
 import {Atmosphere} from './atmosphere.ts';
 import {UnderseaLife} from './undersea.ts';

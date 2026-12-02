@@ -4744,6 +4744,10 @@ Elm supplies the fish school's indexed mesh and the whale's spine
 interpolation and swimming rotations. Three.js owns the live geometry
 and joint transforms.
 
+Elm advances flood bubbles and their leak emitters. The scene supplies
+the water-surface sample and applies particle positions and sizes to
+the existing native buffers.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

@@ -12,6 +12,7 @@ import CaptainStorage
 import ChartTiles
 import ControllerAudio
 import CrewSound
+import FloodParticles
 import FramePlan
 import HelmOrders
 import InstrumentDamage
@@ -356,6 +357,9 @@ operation =
 
                     "whaleSwim" ->
                         WhaleSwim.decoder
+
+                    "floodParticles" ->
+                        FloodParticles.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)
