@@ -4760,6 +4760,10 @@ Elm supplies fixed blast particles and samples cloud and flash
 parameters by event age. Three.js owns the shader, buffer, and light
 objects used in the live scene and in replay.
 
+Elm lays out the Scribbler's compressed range bands and computes the
+wreck echoes and shadows. The typed buffers hold the baked hull heights
+and the accumulating line of acoustic returns.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

@@ -50,6 +50,7 @@ import Sim.SurfaceMotion as Motion
 import Sim.SurfaceWake as Wake
 import Sim.Vessel as Vessel exposing (Kind(..))
 import SonarPlot
+import SonarStrip
 import SoundPrograms
 import StationActions
 import StationControl
@@ -372,6 +373,9 @@ operation =
 
                     "blastPresentation" ->
                         BlastPresentation.decoder
+
+                    "sonarStrip" ->
+                        SonarStrip.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

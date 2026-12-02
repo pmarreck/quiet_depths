@@ -54,6 +54,7 @@ const sternEmpty = '$author$project$SternParticles$empty';
 const wakeRibbons = '$author$project$WakeRibbons$advance';
 const blastUniforms = '$author$project$BlastPresentation$cloud';
 const blastFlash = '$author$project$BlastPresentation$flash';
+const wreckPrint = '$author$project$SonarStrip$printWreck';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -88,6 +89,7 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + wakeRibbons + ' = F5(') ||
   !source.includes('var ' + blastUniforms + ' = F5(') ||
   !source.includes('var ' + blastFlash + ' = F4(') ||
+  !source.includes('var ' + wreckPrint + ' = F7(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -183,6 +185,16 @@ scope.blastUniforms = (age, extent, spray, seed, ignited) =>
   _Json_unwrap(A5(${blastUniforms}, age, extent, spray, seed, ignited));
 scope.blastFlash = (age, depth, underwater) =>
   _Json_unwrap(A4(${blastFlash}, Math.exp, age, depth, underwater));
+const wreckHypot = F2(Math.hypot);
+const writeWreckPixel = F3((index, value, line) => {
+  line[index] = value;
+  return line;
+});
+scope.printSonarWreck = (line, bands, echo, altitude) =>
+  A7(${wreckPrint}, wreckHypot,
+    F2((index, half) => half ? bands[index].half : bands[index].center),
+    index => echo.plate.data[index] ?? 0, index => line[index], writeWreckPixel,
+    _Json_wrap({length: line.length, altitude, echo}), line);
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
@@ -199,6 +211,7 @@ export const {advanceFloodParticles, emptyFloodParticles} = render;
 export const {advanceSternParticles, emptySternParticles} = render;
 export const {fillWakeRibbons} = render;
 export const {blastUniforms, blastFlash} = render;
+export const {printSonarWreck} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

@@ -1,7 +1,7 @@
 import {daySeconds as DAY_SECONDS,instruments,transmitterProfiles} from './page-catalog.js';
 import {chartDepth,shelfOutcrops} from './coast.js';
 import {hash01} from './surface-motion.js';
-import {strips,printWreck,type WreckPlates,type WreckEcho} from './sonar-strip.ts';
+import {strips,printWreck,type WreckPlates,type WreckEcho} from './sonar-strip.js';
 
 export type Instrument = typeof instruments[number];
 export type Profile = keyof typeof transmitterProfiles;
