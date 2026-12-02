@@ -4444,3 +4444,17 @@ available, and recovers the original time, weather and seed for Use this
 setup. The browser uses the active patrol's saved difficulty and handles
 clipboard access. The new view and commands matched 3,901 displays and
 3,900 recovered setups, including unknown mission IDs and unsigned seeds.
+
+The mission panel and early-extraction question use the Elm mission catalog
+directly. Browser adapters read objective facts already returned by the
+worker. The `mission-panel.ts` and `missions.ts` adapters and their development
+shims are retired. The checks cover all twelve catalog names, categories,
+short objectives, and the existing extraction and returns-home behavior.
+
+### Tracked staging snapshot
+
+The repository contains a tracked `dist/` site last changed in `05bd4f2`.
+It still has its older simulation and briefing. The Nix preview and Pages
+workflow build the current source into a separate verified artifact. Check
+whether a staging deployment still consumes `dist/` before retiring the
+tracked copy. Every active deployment needs the same tested build.

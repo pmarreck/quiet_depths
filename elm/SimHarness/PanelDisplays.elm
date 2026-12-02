@@ -5,6 +5,7 @@ module SimHarness.PanelDisplays exposing (function)
 
 import BoatCondition
 import DroneBay
+import EndMission
 import Json.Decode as D
 import Json.Encode as E
 import MissionBlock
@@ -98,9 +99,6 @@ mission : D.Decoder MissionBlock.Reading
 mission =
     D.succeed MissionBlock.Reading
         |> andMap (D.field "mission" D.string)
-        |> andMap (D.field "missionType" D.string)
-        |> andMap (D.field "missionName" D.string)
-        |> andMap (D.field "short" D.string)
         |> andMap (D.field "extracting" D.bool)
         |> andMap (D.field "convoy" D.bool)
         |> andMap (D.field "objectiveLabel" D.string)
@@ -231,6 +229,9 @@ function name =
 
         "missionBlock.describe" ->
             Just (call1 mission encodeMission MissionBlock.describe)
+
+        "endMission.objectiveLine" ->
+            Just (call1 (D.map2 EndMission.Reading (D.field "mission" D.string) (D.field "partial" D.bool)) E.string EndMission.objectiveLine)
 
         "operationCard.describe" ->
             Just (call1 operation encodeOperation OperationCard.describe)

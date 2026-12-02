@@ -179,4 +179,4 @@ export const getSoundings = (s, drone = false) => call('patrolCreate.getSounding
 export const freshShip = fields => ({name: fields.id, heading: 0, speed: 0, hull: 100, alert: 0, attack: 0, ...fields});
 export const heardContact = fields => ({label: 'A1', x: 0, y: 0, range: 0, confidence: .24, age: 0, identified: false, method: 'passive', ...fields});
 
-export {MISSIONS} from '../src/missions.js';
+export {missions as MISSIONS} from '../typescript/mission-catalog.ts';

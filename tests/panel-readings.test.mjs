@@ -123,11 +123,16 @@ test('log entries keep their keys and read as the log always showed them',async(
 test('the mission reading knows which missions return home and when the fleet is awaited',async()=>{
  const {missions:MISSIONS}=await import('../typescript/mission-catalog.ts');
  const objective={label:'L',text:'T',progress:'1/2'},at=(mission,extra={})=>({mission,x:0,y:0,home:{x:1200,y:-1600},...extra});
- const m=MISSIONS[0];
- const missionReading=(s,extracting)=>call('missionBlock.describe',{mission:s.mission,missionType:m.type,missionName:m.name,short:m.short,extracting,
+ const missionReading=(s,extracting)=>call('missionBlock.describe',{mission:s.mission,extracting,
   convoy:!!s.convoy,objectiveLabel:objective.label,objectiveText:objective.text,objectiveProgress:objective.progress,
   distance:distance(s,s.home),bearing:bearing(s,s.home)});
  const returns=MISSIONS.filter(x=>missionReading(at(x.id),true).returning).map(x=>x.id).sort();
+ for(const {id,name,type,short}of MISSIONS){
+  const display=missionReading(at(id),false);
+  assert.deepEqual([display.missionName,display.missionType,display.short],[name,type,short]);
+  assert.equal(call('endMission.objectiveLine',{mission:id,partial:false}),`You are surfaced at extraction, but the objective is not complete: ${short}.`);
+ }
+ assert.equal(call('endMission.objectiveLine',{mission:'unknown',partial:true}),'You are surfaced at extraction, but the objective is not complete: Mission.');
  assert.deepEqual(returns,['recon','shadow','sneaky-seamen','surface-rescue','survey','undersea-rescue','wolf-in-the-henhouse']);
  assert.equal(missionReading(at('recon'),false).returning,false,'only the extraction phase returns home');
  assert.equal(missionReading(at('recon'),false).homeDistance,'2.0 km · '+String(Math.round(bearing({x:0,y:0},{x:1200,y:-1600}))).padStart(3,'0')+'°');

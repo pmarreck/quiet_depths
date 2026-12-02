@@ -61,7 +61,7 @@ test('assessment, transfers and the team’s return take the recorded times',()=
 });
 
 test('the Elm mission definitions supply the rescue criteria used by the briefings, rules and progress text',async()=>{
- const {MISSIONS}=await import('../src/missions.js'),{objectiveState}=await import('../src/mission-panel.js');
+ const {missions:MISSIONS}=await import('../typescript/mission-catalog.ts'),{objectiveState}=await import('../src/worker-readings.js');
  const {readFile}=await import('node:fs/promises');
  const {rescueCriteriaFor,stationKeeping,surfaceRescue,underseaRescue}=elmModules.rescueOperation;
  const team={assessmentSeconds:22,transferSeconds:9,returnSeconds:9,closestRange:30,fastestKnots:.6,

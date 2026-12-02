@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createGame, call} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
-import {objectiveState} from '../src/mission-panel.js';
+import {objectiveState} from '../src/worker-readings.js';
 import {rememberReadings} from '../src/worker-readings.js';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
 

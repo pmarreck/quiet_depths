@@ -11,6 +11,7 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 ## Elm migration
 
 - [ ] Port all first-party TypeScript to Elm and remove the TypeScript toolchain. Preserve gameplay, saves, replay, rendering, audio and offline behavior through platform adapters (context: docs/plan_context/simulation-to-elm.md, "Complete TypeScript retirement").
+- [ ] Check which deployment consumes the tracked `dist/` staging snapshot and switch it to the verified Nix artifact or retire the snapshot (context: docs/plan_context/simulation-to-elm.md, "Tracked staging snapshot").
 
 
 

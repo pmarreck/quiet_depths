@@ -1,19 +1,20 @@
-port module EndMission exposing (main)
+port module EndMission exposing (Reading, main, objectiveLine)
 
 {-| The question asked on surfacing at extraction before the objective is
 complete: end the patrol now, or keep patrolling. JavaScript opens the dialog
-with the briefed objective and whether the patrol has earned partial credit;
-this view decides what the captain is told and sends the answer back.
+with the current mission ID and whether the patrol has earned partial credit.
+Elm reads the briefed objective and sends the answer back.
 -}
 
 import Browser
 import Html exposing (Html, button, div, h2, p, span, text)
 import Html.Attributes exposing (autofocus, class, id, tabindex)
 import Html.Events exposing (onClick)
+import PatrolMission
 
 
 type alias Reading =
-    { objective : String, partial : Bool }
+    { mission : String, partial : Bool }
 
 
 port endMissionReading : (Reading -> msg) -> Sub msg
@@ -63,7 +64,14 @@ update msg reading =
 
 objectiveLine : Reading -> String
 objectiveLine r =
-    "You are surfaced at extraction, but the objective is not complete: " ++ r.objective ++ "."
+    let
+        objective : String
+        objective =
+            PatrolMission.fromId r.mission
+                |> Maybe.map (PatrolMission.briefing >> .short)
+                |> Maybe.withDefault "Mission"
+    in
+    "You are surfaced at extraction, but the objective is not complete: " ++ objective ++ "."
 
 
 {-| The dialog opens with focus on its heading, not on either answer, so a

@@ -9,15 +9,13 @@ lays out the title.
 import Browser
 import Html exposing (Html, b, br, div, h1, p, section, span, text)
 import Html.Attributes exposing (class, hidden, id)
+import PatrolMission
 import Sim.Text exposing (toFixed)
 import UiText
 
 
 type alias Reading =
     { mission : String
-    , missionType : String
-    , missionName : String
-    , short : String
     , extracting : Bool
     , convoy : Bool
     , objectiveLabel : String
@@ -44,9 +42,18 @@ type alias Display =
 
 describe : Reading -> Display
 describe r =
-    { missionType = r.missionType
-    , missionName = r.missionName
-    , short = r.short
+    let
+        mission : Maybe PatrolMission.Briefing
+        mission =
+            PatrolMission.fromId r.mission |> Maybe.map PatrolMission.briefing
+
+        detail : (PatrolMission.Briefing -> String) -> String -> String
+        detail field fallback =
+            Maybe.map field mission |> Maybe.withDefault fallback
+    in
+    { missionType = detail .category ""
+    , missionName = detail .name "Unknown mission"
+    , short = detail .short ""
     , pickup = (r.extracting || List.member r.mission [ "intercept", "seek-and-destroy", "big-kahuna" ]) && r.distance < 400
     , returning = r.extracting && not (List.member r.mission [ "tiebreaker", "seek-and-destroy-sub", "seek-and-destroy", "intercept", "big-kahuna" ])
     , convoy = r.convoy

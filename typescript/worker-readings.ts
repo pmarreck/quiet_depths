@@ -50,3 +50,9 @@ export function readingsOf(world: object): WorkerReadings {
   if (!value) throw new Error('This patrol has no worker readings');
   return value;
 }
+
+export function objectiveState(world: object) {
+  const objective = readingsOf(world).objective;
+  if (!objective) throw new Error('This rescue has no mission site or station conditions');
+  return {...objective};
+}

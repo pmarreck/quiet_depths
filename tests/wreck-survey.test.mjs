@@ -5,8 +5,8 @@ const {addScan,scanRate,surveyComplete,surveyCriteria}=elmModules.wreckSurvey;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {MISSIONS} from '../src/missions.js';
-import {objectiveState} from '../src/mission-panel.js';
+import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
+import {objectiveState} from '../src/worker-readings.js';
 
 // Reference behavior recorded from r83: strict range cutoffs, an inclusive
 // speed band, sonar condition scaling, and identical results after a restore.

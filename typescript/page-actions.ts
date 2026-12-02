@@ -5,10 +5,9 @@ import {dieselModes,isDieselMode,batteryOutput,generatorOutput} from "./power-pl
 import {torpedoTubes} from "./torpedo-tubes.ts";
 import {equipmentOutput,opticCondition} from "./equipment.ts";
 import {distance,rad,clamp} from "./mechanics.ts";
-import {MISSIONS} from "./missions.ts";
 import {ping,photograph,fire,decoy,deployDrone,recallDrone,log,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph} from "./simulation.ts";
 import {droneDeployReason,SYSTEM_NAMES} from "./systems.ts";
-import {operationApproach,operationConditions} from "./missions.ts";
+import {operationApproach,operationConditions} from "./operation.ts";
 import {maxRun} from "./combat.ts";
 import {environmentAt,scopeWashed} from "./environment.ts";
 import {scopeBearing,alignScope,canIssue,feedActive,setHelmOrder,opticalZoomLimit} from "./controls.ts";
@@ -138,7 +137,7 @@ const gunOrders={
 // order counts as handled, refused or not, so the panel stops holding the run.
 function askEndMission(){
  page.setRate(1);
- page.endMission.ports.endMissionReading.send({objective:MISSIONS.find(m=>m.id===page.state.mission)?.short??'Mission',partial:partialCredit(page.state)});
+ page.endMission.ports.endMissionReading.send({mission:page.state.mission,partial:partialCredit(page.state)});
  $('end-mission-dialog').showModal();
 }
 const torpedoOrders={

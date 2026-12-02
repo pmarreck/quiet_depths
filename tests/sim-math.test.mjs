@@ -128,7 +128,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     for (const [, prefix] of readFileSync(new URL(file, harness), 'utf8').matchAll(/\n {8}"([a-zA-Z]+)\.\w+" ->/g)) prefixes.add(prefix);
   // Harness prefixes with no TypeScript module of their own, and those whose modules are named differently.
   const noModule = new Set(['text', 'ship', 'contact', 'sound', 'boat', 'world']), renamed = {math: ['sim-math', 'Math'], sim: ['sim', 'Patrol']};
-  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch']);
+  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch', 'missions']);
   const retiredPage = new Map([
     ['orbitTools', ['OrbitTools', 'orbit-tools']],
     ['viewHeader', ['ViewHeader', 'view-readings']],
@@ -161,7 +161,8 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     ['soundToggle', ['SoundToggle']],
     ['helmReadout', ['HelmReadout']],
     ['orderSheet', ['OrderSheet']],
-    ['missionBlock', ['MissionBlock', 'panel-readings']],
+    ['missionBlock', ['MissionBlock', 'panel-readings', 'mission-panel']],
+    ['endMission', ['EndMission']],
     ['operationCard', ['OperationCard', 'panel-readings']],
     ['boatCondition', ['BoatCondition', 'panel-readings']],
     ['droneBay', ['DroneBay', 'panel-readings']],
@@ -192,7 +193,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
       continue;
     }
     const first = readFileSync(source, 'utf8').split('\n')[0];
-    if (!['equipment', 'messWatch', 'earlyEnd', 'systems', 'missions', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp', 'patrolCalendar', 'powerPlant', 'trackEstimates'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
+    if (!['equipment', 'messWatch', 'earlyEnd', 'systems', 'operation', 'pressure', 'recon', 'torpedoTubes', 'convoyWatch', 'signalLamp', 'patrolCalendar', 'powerPlant', 'trackEstimates'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
     if (prefix === 'messWatch') {
       assert.equal(first, '// Crew alert and audio rules are computed in Elm and arrive with every worker world.');
       continue;
@@ -221,8 +222,8 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
       assert.equal(first, '// Boat and drone rules are computed in Elm and arrive with every worker world.');
       continue;
     }
-    if (prefix === 'missions' || prefix === 'operation') {
-      assert.equal(first, prefix === 'missions' ? '// The patrol catalog and operation readings come from Elm.' : '// Operation rules are computed in Elm and arrive with every worker world.');
+    if (prefix === 'operation') {
+      assert.equal(first, '// Operation rules are computed in Elm and arrive with every worker world.');
       continue;
     }
     if (prefix === 'powerPlant') {

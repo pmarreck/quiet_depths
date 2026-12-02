@@ -6,7 +6,7 @@
 // TypeScript changes them here too, from the parts the harness returns.
 import {call, elmFunction, inPlace, overlay} from './elm-sim.mjs';
 import {refreshChanged} from '../src/world-mirror.js';
-import {MISSIONS} from '../src/missions.js';
+import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import {isDeepStrictEqual} from 'node:util';
 
 // Lays a reply's world fields over `s`, passing over the outboxes, which the
@@ -228,7 +228,7 @@ export const watchWarnings = {
 };
 
 // A mission's record in the catalog the Nix build generates from elm/PatrolMission.elm.
-import {MISSIONS as catalog} from '../src/missions.js';
+import {missions as catalog} from '../typescript/mission-catalog.ts';
 const missionOf = id => {
   const mission = catalog.find(m => m.id === id);
   if (!mission) throw new Error('Unknown patrol mission: ' + id);

@@ -14,9 +14,7 @@ import {DRONE_PARTS,SYSTEM_KEYS,SYSTEM_NAMES,equipmentOutput} from './equipment.
 import {lensFilter} from './instrument-damage.ts';
 import {depthLimit,pressureLevel} from './pressure.ts';
 import {bearing,distance,separation} from './mechanics.ts';
-import {MISSIONS} from './missions.ts';
 import {getSoundings} from './soundings-reading.ts';
-import {objectiveState} from './mission-panel.ts';
 import {environmentAt,scopeWashed} from './environment.ts';
 import {stationLamp} from './convoy-watch.ts';
 import {copyPercent} from './signal-lamp.ts';
@@ -28,7 +26,7 @@ import {noticeInput,SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoInput} from './photos.ts';
 import {contactPanelInput} from './contact-readings.ts';
 import {lossPresentation} from './loss.ts';
-import {electricalStatus,readingsOf} from './worker-readings.ts';
+import {electricalStatus,objectiveState,readingsOf} from './worker-readings.ts';
 type PanelWorld=PagePatrol;
 type View<N extends keyof ElmRegistry>=ReturnType<ElmRegistry[N]['init']>;
 type Command={enabled():boolean};
@@ -101,16 +99,15 @@ function updatePatrolLog(events:World['events']){
 }
 function updateUI(){
  if(!page.patrolStarted||page.replay)return;
- const s=page.state,env=environmentAt(s),m=MISSIONS.find(m=>m.id===s.mission),extract=s.phase==='extract',objective=objectiveState(s);
+ const s=page.state,env=environmentAt(s),extract=s.phase==='extract',objective=objectiveState(s);
  const {plantDisplay,viewMessages,watch,equipment,drone:droneFacts,tubes,combat,alert}=readingsOf(s);
  const power=electricalStatus(s),blackout=power.blackout;
  document.body.classList.toggle('blackout',blackout);
  $('emergency-controls').hidden=!blackout||s.status!=='patrol';
  $('repair-electrical').hidden=!power.repairable;
  for(const id of ['blow-ballast','start-emergency-diesel','repair-electrical'])$(id).toggleAttribute('disabled',!canIssue(s,page.context()));
- if(!m)throw new Error('The patrol has no mission in the catalog');
  page.status.pause={paused:page.paused,key:page.shortcuts.label('Escape')};
- page.missionBlock.ports.missionReading.send({mission:s.mission,missionType:m.type,missionName:m.name,short:m.short,extracting:extract,
+ page.missionBlock.ports.missionReading.send({mission:s.mission,extracting:extract,
   convoy:!!s.convoy,objectiveLabel:objective.label,objectiveText:objective.text,objectiveProgress:objective.progress,
   distance:distance(s,s.home),bearing:bearing(s,s.home)});
  {const able=(enabled:()=>boolean)=>canIssue(s,page.context())&&enabled();
