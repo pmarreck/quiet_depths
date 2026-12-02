@@ -4281,3 +4281,11 @@ cases for each of six presentations and matched all 9,600 results.
 During high development the owner expects each completed increment to ship
 through the normal site build and Pages release. Verify the production
 entry points and the published revision before calling an increment delivered.
+
+The status and ping increment removes `status-readings.ts`. The browser page
+passes the current pause key, service counts, fuel and battery figures, the
+worker's power and offline readings, and the ping cooldown to their Elm views.
+The views choose and format the labels. The original compiled TypeScript
+matched 1,600 cases each for pause, resources, service record, offline
+message, and ping, for 8,000 exact comparisons. The worker's original
+recorded power and offline-message answers remain in the required tests.

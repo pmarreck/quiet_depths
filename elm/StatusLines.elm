@@ -1,11 +1,10 @@
-port module StatusLines exposing (Group, HelmReading, Message, Model, Msg, Pause, Reading, helmText, main)
+port module StatusLines exposing (Group, HelmReading, Message, MessageReading, Model, Msg, Pause, PauseReading, Reading, ResourcesReading, ServiceReading, StationMessage, StationMessages, helmText, main, pauseText, resourcesText, serviceText, stationMessage)
 
 {-| The status lines around the patrol. JavaScript starts this view once
 per group, naming it in its flags: the pause button, the power status,
 the helm status, the phone's boat resources, the service record, the
 instant replay's event, and the message an optical station shows when its
-view is offline (with a keyboard hint and a touch hint where it has
-them). Elm formats the helm figures. The page acts on the pause order.
+view is offline. Elm formats the readings and the page acts on the pause order.
 -}
 
 import Browser
@@ -13,6 +12,7 @@ import Html exposing (Html, br, button, div, p, small, span, text)
 import Html.Attributes exposing (attribute, class, classList, id, title)
 import Html.Events exposing (onClick)
 import Sim.Text exposing (toFixed)
+import UiStation exposing (Station(..))
 import UiText exposing (compass)
 
 
@@ -30,16 +30,125 @@ type alias Pause =
     { text : String, title : String, label : String, short : String }
 
 
+type alias PauseReading =
+    { paused : Bool, key : String }
+
+
 type alias Message =
     { shown : Bool, headline : String, detail : String, keyHint : String, touchHint : String }
 
 
 type alias Reading =
-    { pause : Pause, engine : String, helm : Maybe HelmReading, resources : String, service : String, replay : String, message : Message }
+    { pause : PauseReading
+    , engine : String
+    , helm : Maybe HelmReading
+    , resources : Maybe ResourcesReading
+    , service : Maybe ServiceReading
+    , replay : String
+    , message : Maybe MessageReading
+    }
+
+
+type alias ResourcesReading =
+    { fuel : Float, fuelTank : Float, battery : Float, batteryBank : Float, oxygen : Float, ahead : Float }
+
+
+type alias ServiceReading =
+    { ships : Int, submarines : Int, doubleHunts : Int }
+
+
+type alias StationMessage =
+    { headline : String, detail : String, mastHint : Bool, touchHint : String }
+
+
+type alias StationMessages =
+    { scope : StationMessage, tower : StationMessage, gun : StationMessage, drone : StationMessage }
+
+
+type alias MessageReading =
+    { view : String, shown : Bool, mastKey : String, messages : StationMessages }
 
 
 type alias HelmReading =
     { heading : Float, targetHeading : Float, depth : Float, targetDepth : Float, speed : Float, throttle : Float }
+
+
+pauseText : PauseReading -> Pause
+pauseText r =
+    let
+        verb : String
+        verb =
+            if r.paused then
+                "Resume"
+
+            else
+                "Pause"
+    in
+    { text = String.toUpper verb ++ " · " ++ String.toUpper r.key
+    , title = "Pause or resume [" ++ r.key ++ "]"
+    , label = verb ++ " patrol"
+    , short = verb
+    }
+
+
+resourcesText : String -> ResourcesReading -> String
+resourcesText engine r =
+    "FUEL "
+        ++ String.fromInt (round r.fuel)
+        ++ "/"
+        ++ String.fromInt (floor r.fuelTank)
+        ++ "% · BATTERY "
+        ++ String.fromInt (round r.battery)
+        ++ "/"
+        ++ String.fromInt (floor r.batteryBank)
+        ++ "% · OXYGEN "
+        ++ String.fromInt (round r.oxygen)
+        ++ "% · "
+        ++ engine
+        ++ " · "
+        ++ toFixed 1 r.ahead
+        ++ " kn available"
+
+
+serviceText : ServiceReading -> String
+serviceText r =
+    String.fromInt r.ships
+        ++ " ships sunk · "
+        ++ String.fromInt r.submarines
+        ++ " submarines sunk · "
+        ++ String.fromInt r.doubleHunts
+        ++ " two-submarine patrols"
+
+
+stationMessage : MessageReading -> Message
+stationMessage r =
+    let
+        message : StationMessage
+        message =
+            case UiStation.fromKey r.view of
+                Just Scope ->
+                    r.messages.scope
+
+                Just Tower ->
+                    r.messages.tower
+
+                Just Gun ->
+                    r.messages.gun
+
+                _ ->
+                    r.messages.drone
+    in
+    { shown = r.shown
+    , headline = message.headline
+    , detail = message.detail
+    , keyHint =
+        if message.mastHint then
+            "Press " ++ r.mastKey ++ " to raise it."
+
+        else
+            ""
+    , touchHint = message.touchHint
+    }
 
 
 helmText : HelmReading -> String
@@ -128,15 +237,20 @@ view { group, reading } =
             div [ class "status-lines-error" ] [ text ("No status line is named " ++ name) ]
 
         Ok PauseGroup ->
+            let
+                pause : Pause
+                pause =
+                    pauseText reading.pause
+            in
             button
                 [ id "pause"
                 , class "pause-button"
-                , title reading.pause.title
-                , attribute "aria-label" reading.pause.label
-                , attribute "data-short" reading.pause.short
+                , title pause.title
+                , attribute "aria-label" pause.label
+                , attribute "data-short" pause.short
                 , onClick TogglePause
                 ]
-                [ text reading.pause.text ]
+                [ text pause.text ]
 
         Ok Engine ->
             span [ id "engine-status" ] [ text reading.engine ]
@@ -145,17 +259,24 @@ view { group, reading } =
             div [ id "helm-status", class "helm-status" ] [ text (Maybe.withDefault "" (Maybe.map helmText reading.helm)) ]
 
         Ok Resources ->
-            div [ id "mobile-boat-resources", class "mobile-boat-resources" ] [ text reading.resources ]
+            div [ id "mobile-boat-resources", class "mobile-boat-resources" ]
+                [ text (Maybe.withDefault "" (Maybe.map (resourcesText reading.engine) reading.resources)) ]
 
         Ok Service ->
-            p [ id "service-record" ] [ text reading.service ]
+            p [ id "service-record" ] [ text (Maybe.withDefault "" (Maybe.map serviceText reading.service)) ]
 
         Ok Replay ->
             span [ id "replay-event" ] [ text reading.replay ]
 
         Ok MessageGroup ->
-            div [ id "view-message", class "view-message", classList [ ( "hidden", not reading.message.shown ) ] ]
-                [ text reading.message.headline, br [] [], small [] (text reading.message.detail :: hints reading.message) ]
+            let
+                message : Message
+                message =
+                    Maybe.withDefault { shown = False, headline = "", detail = "", keyHint = "", touchHint = "" }
+                        (Maybe.map stationMessage reading.message)
+            in
+            div [ id "view-message", class "view-message", classList [ ( "hidden", not message.shown ) ] ]
+                [ text message.headline, br [] [], small [] (text message.detail :: hints message) ]
 
 
 main : Program String Model Msg
@@ -165,13 +286,13 @@ main =
             \name ->
                 ( { group = groupNamed name
                   , reading =
-                        { pause = { text = "PAUSE · ESC", title = "Pause or resume [Esc]", label = "Pause patrol", short = "Pause" }
+                        { pause = { paused = False, key = "Esc" }
                         , engine = "RUNNING ON BATTERIES"
                         , helm = Nothing
-                        , resources = ""
-                        , service = ""
+                        , resources = Nothing
+                        , service = Nothing
                         , replay = ""
-                        , message = { shown = False, headline = "", detail = "", keyHint = "", touchHint = "" }
+                        , message = Nothing
                         }
                   }
                 , Cmd.none

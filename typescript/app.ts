@@ -48,7 +48,6 @@ import {HeldInput} from './input.ts';
 import {SoundSystem} from './audio.ts';
 import {canIssue,setHelmOrder,applyHelmKeys,initialOrbit} from './controls.ts';
 import {isSurfaced} from './vehicle-status.ts';
-import {pauseReading,serviceRecordText} from './status-readings.ts';
 import {soundToggleReading} from './panel-readings.ts';
 import {SONAR_RANGES} from './ui.ts';
 import {photoArchive,recordPhoto,restorePhotos,validPhoto} from './photos.ts';
@@ -128,7 +127,7 @@ function toast(text:string){toastView.ports.toastReading.send({text,seq:++toastS
 // sends them once a frame, or at once when the service record or the replay's event changes.
 const statusViews=[['pause','status-pause-root'],['engine','status-engine-root'],['helm','status-helm-root'],['resources','status-resources-root'],
  ['service','status-service-root'],['replay','status-replay-root'],['message','status-message-root']].map(([group,node])=>globalThis.Elm.StatusLines.init({node:$(node),flags:group}));
-const status:StatusLines_Reading={pause:pauseReading(false,'Esc'),engine:'RUNNING ON BATTERIES',helm:null,resources:'',service:'',replay:'',message:{shown:false,headline:'',detail:'',keyHint:'',touchHint:''}};
+const status:StatusLines_Reading={pause:{paused:false,key:'Esc'},engine:'RUNNING ON BATTERIES',helm:null,resources:null,service:null,replay:'',message:null};
 function sendStatus(){for(const line of statusViews)line.ports.statusReading.send(status);}
 for(const line of statusViews)line.ports.statusPause.subscribe(()=>setPaused(!paused));
 let saveStatusTimer:ReturnType<typeof setTimeout>|undefined,saveWarning='',saveStatus='LOCAL AUTOSAVE',timeHandled=0;
@@ -176,7 +175,7 @@ function followDigit(digit:number){
 const orbitMinimum=()=>follow.follow===null?orbitLimits.minimum:orbitLimits.followingMinimum;
 function zoomOrbit(factor:number){if(!orbit)return;orbit.distance=clamp(orbit.distance*factor,orbitMinimum(),orbitLimits.maximum);}
 function renderServiceRecord(){
- try{status.service=serviceRecordText(serviceRecord(localStorage));sendStatus();}catch{}
+ try{status.service=serviceRecord(localStorage);sendStatus();}catch{}
  renderCaptainRecords();
 }
 let captainRoster:ReturnType<typeof captainRecords>={captains:new Map(),fleet:{completed:0,succeeded:0,partial:0,failed:0}};

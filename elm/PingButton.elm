@@ -1,8 +1,7 @@
-port module PingButton exposing (Model, Msg, Reading, main)
+port module PingButton exposing (Display, Model, Msg, Reading, describe, main)
 
 {-| The sonar's active ping: ready with the key that pings, or recharging
-with the seconds left. The page words it and checks the ping as the
-command it is when it arrives.
+with the seconds left. The page checks the ping order when it arrives.
 -}
 
 import Browser
@@ -12,7 +11,20 @@ import Html.Events exposing (onClick)
 
 
 type alias Reading =
+    { cooldown : Float, key : String, enabled : Bool }
+
+
+type alias Display =
     { face : String, key : String, enabled : Bool }
+
+
+describe : Reading -> Display
+describe r =
+    if r.cooldown > 0 then
+        { face = "RECHARGING " ++ String.fromInt (ceiling r.cooldown) ++ "s", key = "", enabled = r.enabled }
+
+    else
+        { face = "ACTIVE PING ", key = r.key, enabled = r.enabled }
 
 
 port pingReading : (Reading -> msg) -> Sub msg
@@ -41,7 +53,12 @@ update msg model =
 
 
 view : Model -> Html Msg
-view r =
+view model =
+    let
+        r : Display
+        r =
+            describe model
+    in
     button [ type_ "button", id "ping", attribute "data-command" "true", disabled (not r.enabled), onClick Ping ]
         (text r.face
             :: (if r.key == "" then
@@ -56,7 +73,7 @@ view r =
 main : Program () Model Msg
 main =
     Browser.element
-        { init = \_ -> ( { face = "ACTIVE PING ", key = "G", enabled = False }, Cmd.none )
+        { init = \_ -> ( { cooldown = 0, key = "G", enabled = False }, Cmd.none )
         , update = update
         , view = view
         , subscriptions = \_ -> pingReading Read

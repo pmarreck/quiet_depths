@@ -4,8 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createGame} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
-import {powerStatus,boatResources} from '../src/status-readings.js';
-import {propulsion} from '../src/power-plant.js';
+import {resourcesText} from './status-view.mjs';
 import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 import {transport,SOURCES,strict} from './elm-simulation-harness.mjs';
 const fixtures=JSON.parse(readFileSync(new URL('./plant-display-readings.json',import.meta.url),'utf8')).cases;
@@ -19,8 +18,8 @@ test('power status and the available speed read worker answers without inspectin
  const page={fuel:1,battery:2,oxygen:3,systems:{fuelTank:80,batteryBank:90}};
  const expected={status:'Worker source',availableSpeed:12.34};
  rememberReadings(page,fixtureReadings({plantDisplay:expected}));
- assert.equal(powerStatus(page,{}),'Worker source');
- assert.equal(boatResources(page,'X'),'FUEL 1/80% · BATTERY 2/90% · OXYGEN 3% · X · 12.3 kn available');
+ assert.equal(readingsOf(page).plantDisplay.status,'Worker source');
+ assert.equal(resourcesText(page,'X'),'FUEL 1/80% · BATTERY 2/90% · OXYGEN 3% · X · 12.3 kn available');
  for(const bad of [{status:'x'},{status:1,availableSpeed:3},{status:'x',availableSpeed:null}]){
   assert.throws(()=>rememberReadings(page,fixtureReadings({plantDisplay:bad})),/plantDisplay/);
   equivalent(readingsOf(page).plantDisplay,expected);
@@ -34,8 +33,8 @@ for(const [how,via] of SOURCES)test('worker plant display preserves 570 TypeScri
   const reply=await new Promise(resolve=>{answer=resolve;tr.send({kind:'load',world:patrol(f)});});
   assert.ok(!reply.error,reply.error);equivalent(reply.readings.plantDisplay,f.expected);
   const page=patrol(f);rememberReadings(page,reply.readings);
-  assert.equal(powerStatus(page,propulsion(page)),f.expected.status);
-  assert.equal(boatResources(page,'X').split(' · ').at(-1),f.speedText);
+  assert.equal(readingsOf(page).plantDisplay.status,f.expected.status);
+  assert.equal(resourcesText(page,'X').split(' · ').at(-1),f.speedText);
  }
 });
 
@@ -48,9 +47,9 @@ for(const [how,via] of SOURCES)test('plant display waits for a held routing/sile
  equivalent(readingsOf(world).plantDisplay,before.expected);
  world.dieselMode='assist';world.silent=true;
  let ticks=0;
- const stepping=sim.step(world,.5,{timeRate:1,afterTick:s=>{ticks++;equivalent(readingsOf(s).plantDisplay,after.expected);assert.equal(powerStatus(s,propulsion(s)),after.expected.status);}});
+ const stepping=sim.step(world,.5,{timeRate:1,afterTick:s=>{ticks++;equivalent(readingsOf(s).plantDisplay,after.expected);}});
  equivalent(readingsOf(world).plantDisplay,before.expected);
  await tr.release();await stepping;assert.ok(ticks>1);
- assert.equal(boatResources(world,'X').split(' · ').at(-1),'3.0 kn available');
+ assert.equal(resourcesText(world,'X').split(' · ').at(-1),'3.0 kn available');
  assert.equal(Object.hasOwn(world,'plantDisplay'),false);
 });

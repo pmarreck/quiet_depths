@@ -6,7 +6,8 @@ module SimHarness.Presentation exposing (function)
 import Json.Decode as D
 import Json.Encode as E
 import OrbitTools
-import SimHarness.Codec exposing (andMap, call1)
+import PingButton
+import SimHarness.Codec exposing (andMap, call1, call2, wholeNumber)
 import StatusLines
 import UiText
 import ViewHeader
@@ -111,6 +112,50 @@ helmReading =
     D.map6 StatusLines.HelmReading (D.field "heading" D.float) (D.field "targetHeading" D.float) (D.field "depth" D.float) (D.field "targetDepth" D.float) (D.field "speed" D.float) (D.field "throttle" D.float)
 
 
+pauseReading : D.Decoder StatusLines.PauseReading
+pauseReading =
+    D.map2 StatusLines.PauseReading (D.field "paused" D.bool) (D.field "key" D.string)
+
+
+encodePause : StatusLines.Pause -> E.Value
+encodePause r =
+    E.object [ ( "text", E.string r.text ), ( "title", E.string r.title ), ( "label", E.string r.label ), ( "short", E.string r.short ) ]
+
+
+resourcesReading : D.Decoder StatusLines.ResourcesReading
+resourcesReading =
+    D.map6 StatusLines.ResourcesReading (D.field "fuel" D.float) (D.field "fuelTank" D.float) (D.field "battery" D.float) (D.field "batteryBank" D.float) (D.field "oxygen" D.float) (D.field "ahead" D.float)
+
+
+serviceReading : D.Decoder StatusLines.ServiceReading
+serviceReading =
+    D.map3 StatusLines.ServiceReading (D.field "ships" wholeNumber) (D.field "submarines" wholeNumber) (D.field "doubleHunts" wholeNumber)
+
+
+messageReading : D.Decoder StatusLines.MessageReading
+messageReading =
+    let
+        stationMessage : D.Decoder StatusLines.StationMessage
+        stationMessage =
+            D.map4 StatusLines.StationMessage (D.field "headline" D.string) (D.field "detail" D.string) (D.field "mastHint" D.bool) (D.field "touchHint" D.string)
+    in
+    D.map4 StatusLines.MessageReading
+        (D.field "view" D.string)
+        (D.field "shown" D.bool)
+        (D.field "mastKey" D.string)
+        (D.field "messages" (D.map4 StatusLines.StationMessages (D.field "scope" stationMessage) (D.field "tower" stationMessage) (D.field "gun" stationMessage) (D.field "drone" stationMessage)))
+
+
+encodeMessage : StatusLines.Message -> E.Value
+encodeMessage r =
+    E.object [ ( "shown", E.bool r.shown ), ( "headline", E.string r.headline ), ( "detail", E.string r.detail ), ( "keyHint", E.string r.keyHint ), ( "touchHint", E.string r.touchHint ) ]
+
+
+pingReading : D.Decoder PingButton.Reading
+pingReading =
+    D.map3 PingButton.Reading (D.field "cooldown" D.float) (D.field "key" D.string) (D.field "enabled" D.bool)
+
+
 function : String -> Maybe (D.Decoder E.Value)
 function name =
     case name of
@@ -128,6 +173,21 @@ function name =
 
         "statusLines.helmText" ->
             Just (call1 helmReading E.string StatusLines.helmText)
+
+        "statusLines.pauseText" ->
+            Just (call1 pauseReading encodePause StatusLines.pauseText)
+
+        "statusLines.resourcesText" ->
+            Just (call2 D.string resourcesReading E.string StatusLines.resourcesText)
+
+        "statusLines.serviceText" ->
+            Just (call1 serviceReading E.string StatusLines.serviceText)
+
+        "statusLines.stationMessage" ->
+            Just (call1 messageReading encodeMessage StatusLines.stationMessage)
+
+        "pingButton.describe" ->
+            Just (call1 pingReading (\r -> E.object [ ( "face", E.string r.face ), ( "key", E.string r.key ), ( "enabled", E.bool r.enabled ) ]) PingButton.describe)
 
         "uiText.clock" ->
             Just (call1 D.float E.string UiText.clock)

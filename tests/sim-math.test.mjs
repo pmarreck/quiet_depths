@@ -135,14 +135,17 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     ['viewHints', ['ViewHints', 'view-readings']],
     ['watchStrip', ['WatchStrip', 'view-readings']],
     ['uiText', ['UiText', 'view-readings']],
-    ['statusLines', ['StatusLines', 'helm-status']],
+    ['statusLines', ['StatusLines', 'helm-status', 'status-readings']],
+    ['pingButton', ['PingButton', 'status-readings']],
   ]);
   const missing = [];
   for (const prefix of [...prefixes].filter(p => !noModule.has(p))) {
     if (retiredPage.has(prefix)) {
-      const [elm, old] = retiredPage.get(prefix);
+      const [elm, ...oldModules] = retiredPage.get(prefix);
       readFileSync(new URL(`../elm/${elm}.elm`, import.meta.url));
-      assert.equal(existsSync(new URL(`../typescript/${old}.ts`, import.meta.url)), false, old + ': the retired page module must stay absent');
+      for (const old of oldModules) {
+        assert.equal(existsSync(new URL(`../typescript/${old}.ts`, import.meta.url)), false, old + ': the retired page module must stay absent');
+      }
       continue;
     }
     const [file, elm] = renamed[prefix] ?? [prefix.replace(/[A-Z]/g, c => '-' + c.toLowerCase()), prefix[0].toUpperCase() + prefix.slice(1)];
