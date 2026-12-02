@@ -1,7 +1,7 @@
 // Mount the browser's Elm station views and bind their outgoing orders once.
 import {pageElement as $} from "./page-dom.js";
 import {attachCompassSteering} from "./compass-steering.js";
-import {emergency,endPatrolEarly} from "./simulation.ts";
+import {emergency,endPatrolEarly} from "./simulation.js";
 import {maxRun} from "./combat.js";
 import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,applyHelmKeys,zoomChart} from "./controls.js";
 import {electricalStatus,equipmentOutput} from './worker-readings.ts';

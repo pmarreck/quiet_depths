@@ -4817,6 +4817,10 @@ Elm validates the patrol and worker readings against their boundary
 contracts. Tests still collect the optional fields, alternatives and
 words demonstrated by live worker replies.
 
+Elm reconciles changed and queued orders against the worker’s last
+reply. The browser owns transport, reply delivery, and the live mirrors.
+The transport clears a failed send and preserves literal number tags.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

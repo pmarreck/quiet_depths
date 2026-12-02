@@ -6,7 +6,7 @@
 // the reply back into the same object with the page's own merge
 // (typescript/world-mirror.js), so records and lists keep their identity.
 // Replay events and invalid numbers are passed on as the page's adapter
-// passes them (typescript/elm-simulation.ts), so a test that meets an
+// passes them (typescript/elm-simulation.js), so a test that meets an
 // invalid number still fails where it happened.
 //
 // Calls are synchronous. Elm's outgoing-port manager sleeps one event-loop

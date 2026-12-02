@@ -1,5 +1,5 @@
 // The patrol as the page reads it: the save's shape, which the Elm simulation's worker sends
-// after every command and the page keeps as its mirror (typescript/elm-simulation.ts). Each
+// after every command and the page keeps as its mirror (typescript/elm-simulation.js). Each
 // field is written as elm/Sim/WorldEncoder.elm and the encoders it calls write it, and only
 // the fields the page reads are named; the mirror carries the rest too. The types the page is
 // checked against are inferred from these shapes, and tests/page-world.test.mjs validates real

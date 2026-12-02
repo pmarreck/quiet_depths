@@ -15,6 +15,7 @@ import {refreshMirror} from '../src/world-mirror.js';
 import {sameResults, seeded, exact} from './sim-harness.mjs';
 import {program, shippedWorker, transport, worker, SOURCES, strict, pageless} from './elm-simulation-harness.mjs';
 import {electricalStatus} from '../src/worker-readings.js';
+import {workerScript} from '../scripts/sim-worker-script.mjs';
 
 const pick = (random, list) => list[Math.floor(random() * list.length)];
 
@@ -408,5 +409,64 @@ test('a reply that answers no command is refused', async () => {
   deliver({boat: [], gun: [], drone: []});
   await starting;
   assert.throws(() => deliver({boat: []}), /replied to no command/);
+});
+
+test('a failed transport send releases its pending reply', async () => {
+  const source = worker();
+  let refuse = false, deliver;
+  const sim = await elmSimulation({
+    send(command) {
+      if (refuse) throw new Error('Transport send failed');
+      source.send(command);
+    },
+    listen(listener) {
+      deliver = listener;
+      source.listen(listener);
+    },
+  });
+  refuse = true;
+  await assert.rejects(sim.create('recon', 18), /Transport send failed/);
+  assert.throws(() => deliver({error: 'late reply'}), /replied to no command/);
+  refuse = false;
+  const patrol = await sim.create('recon', 19);
+  assert.equal(patrol.patrol.seed, 19);
+});
+
+test('the stray-write guard distinguishes a tagged string from NaN', async () => {
+  const source = worker(), reports = [];
+  let inject = true;
+  const sim = await elmSimulation({
+    send: source.send,
+    listen(listener) {
+      source.listen(reply => {
+        if (inject && reply.world) {
+          reply.world.probe = '\u0000NaN';
+          inject = false;
+        }
+        listener(reply);
+      });
+    },
+  }, {onStray: fields => reports.push(fields)});
+  const patrol = await sim.create('recon', 20);
+  patrol.probe = NaN;
+  await sim.step(patrol, .25);
+  assert.deepEqual(reports, [['probe']]);
+});
+
+test('the worker relay forwards a change between a tagged string and NaN', () => {
+  const replies = [];
+  let publish;
+  const scope = {
+    Elm: {SimWorker: {init: () => ({
+      ports: {
+        commands: {send: command => publish({world: {probe: command.probe}})},
+        replies: {subscribe: listener => { publish = listener; }},
+      },
+    })}},
+    postMessage: reply => replies.push(reply),
+  };
+  new Function('self', workerScript(''))(scope);
+  for (const probe of ['\u0000NaN', NaN, '\u0000NaN']) scope.onmessage({data: {kind: 'act', probe}});
+  assert.deepEqual(replies.map(reply => reply.changes.set.probe), ['\u0000NaN', NaN, '\u0000NaN']);
 });
 

@@ -1,5 +1,5 @@
 import {serializeSaved as save} from './serialize-saved.js';
-import {restore} from './simulation.ts';
+import {restore} from './simulation.js';
 import {slotCount,transferVersion,transfer,readStorage,replaceStorage} from './patrol-transfer.js';
 
 /** @typedef {NonNullable<Awaited<ReturnType<typeof restore>>>} Restored */

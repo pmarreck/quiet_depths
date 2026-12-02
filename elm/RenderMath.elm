@@ -26,6 +26,7 @@ import NoticeInput
 import PageContracts
 import PanelPresentation
 import PatrolLaunch
+import PatrolOrderPlan
 import PatrolStorage
 import PhotoCapture
 import PhotoData
@@ -414,6 +415,9 @@ operation =
 
                     "pageContracts" ->
                         PageContracts.decoder
+
+                    "patrolOrderPlan" ->
+                        PatrolOrderPlan.decoder
 
                     "underseaFrameCount" ->
                         UnderseaMotion.frameCount

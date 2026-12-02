@@ -1,4 +1,4 @@
-import { step, fireDeckGun } from './simulation.ts';
+import { step, fireDeckGun } from './simulation.js';
 import { instruments } from './page-catalog.js';
 import { canIssue, applyHelmKeys, feedActive } from './controls.js';
 import { drawSonar, drawScope, drawGun, drawChart, drawHydrophones } from './page-canvas.js';

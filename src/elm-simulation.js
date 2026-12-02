@@ -1,2 +1,2 @@
 // Node uses the typed source. Nix places the compiled module here for browsers.
-export * from '../typescript/elm-simulation.ts';
+export * from '../typescript/elm-simulation.js';

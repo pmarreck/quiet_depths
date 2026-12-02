@@ -1,4 +1,4 @@
-import {elmSimulation,workerTransport} from './elm-simulation.ts';
+import {elmSimulation,workerTransport} from './elm-simulation.js';
 
 /**
  * @param {ReturnType<typeof import('./play-recording.js').playRecorder>|null} playRecording

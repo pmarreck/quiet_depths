@@ -17,8 +17,11 @@ export const RELAY = `
 ;(scope => {
   const app = scope.Elm.SimWorker.init();
   // Tells apart every value a world can hold, -0, NaN and the infinities included.
-  const key = v => JSON.stringify(v, (_, x) =>
-    typeof x === 'number' && (Object.is(x, -0) || !Number.isFinite(x)) ? '\\u0000' + (Object.is(x, -0) ? '-0' : String(x)) : x);
+  const marker = '\\u0000';
+  const key = v => JSON.stringify(v, (_, x) => {
+    if (typeof x === 'string' && x.startsWith(marker)) return marker + x;
+    return typeof x === 'number' && (Object.is(x, -0) || !Number.isFinite(x)) ? marker + (Object.is(x, -0) ? '-0' : String(x)) : x;
+  });
   let sent = null, orders = new Set();
   const changes = world => {
     const set = {}, fields = {}, whole = !sent;

@@ -21,7 +21,7 @@ import {ReplayRecorder} from './instant-replay.js';
 
 import {distance,clamp} from './mechanics.js';
 
-import {createGame,restore,ping,useElmSimulation,recordPlay} from './simulation.ts';
+import {createGame,restore,ping,useElmSimulation,recordPlay} from './simulation.js';
 import {playRecorder} from './play-recording.js';
 import {startPatrolWorker} from './patrol-worker-boot.js';
 import {OceanScene} from './scene.js';

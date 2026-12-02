@@ -1,10 +1,10 @@
-T="tests/scenario-saves.test.mjs tests/elm-simulation.test.mjs tests/elm-simulation-orders.test.mjs"; PT="elm/Sim/Patrol.elm"; PC=elm/Sim/PatrolCommand.elm; PO=elm/Sim/PatrolOrders.elm; SW=elm/SimWorker.elm; WM=typescript/world-mirror.js; ES=typescript/elm-simulation.ts; SM=typescript/simulation.ts
+T="tests/scenario-saves.test.mjs tests/elm-simulation.test.mjs tests/elm-simulation-orders.test.mjs"; PT="elm/Sim/Patrol.elm"; PC=elm/Sim/PatrolCommand.elm; PO=elm/Sim/PatrolOrders.elm; SW=elm/SimWorker.elm; WM=typescript/world-mirror.js; ES=typescript/elm-simulation.js; SM=typescript/simulation.js
 m $PT 's/ \|\| input.paused \|\| / || /' pt-paused "$T"
 m $PT 's/ticks input \(M.min dt 60\)/ticks input (M.min dt 30)/' pt-cap "$T"
-m $PT 's/PatrolContacts.photograph \(environment s\) look s/PatrolContacts.photograph (environment s) (look + 1) s/' pt-photo-look "$T"
-m $PT 's/rescued = toFloat o.rescued/rescued = 0/' pt-early-rescued "$T"
+m $PT 's/poweredFlag \(PatrolContacts\.photograph \(environment s\) look\)/poweredFlag (PatrolContacts.photograph (environment s) (look + 1))/' pt-photo-look "$T"
+m elm/Sim/Extraction.elm 's/rescued = toFloat o.rescued/rescued = 0/' pt-early-rescued "$T"
 m $PC 's/\|> andMap \(switch "paused"\)/|> andMap (switch "modal")/' pc-paused "$T"
 m $PC 's/\( "scribbler", Sonar.Scribbler \), \( "painter", Sonar.Painter \)/( "scribbler", Sonar.Painter ), ( "painter", Sonar.Scribbler )/' pc-imaging "$T"
-m $PC 's/\|> andMap \(optional "lampInView" \(D.nullable D.string\) \|> D.map \(Maybe.andThen identity\)\)/|> andMap (D.succeed Nothing)/' pc-lamp "$T"
+m $PC 's/\|> andMap \(given "lampInView" D\.string\)/|> andMap (D.succeed Nothing)/' pc-lamp "$T"
 m $PO 's/        , dieselMode = o.dieselMode\n/        , dieselMode = s.dieselMode\n/' po-diesel "$T"
-m $WM 's/\(Object.is\(next, -0\) \|\| !Number.isFinite\(next\)\)/!Number.isFinite(next)/' wm-key-zero "$T"
+m typescript/exact-json.js 's/\(Object\.is\(part, -0\) \|\| !Number\.isFinite\(part\)\)/!Number.isFinite(part)/' wm-key-zero "$T"
