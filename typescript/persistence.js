@@ -1,5 +1,5 @@
 import {serializeSaved as save} from './serialize-saved.js';
-import {photoArchive} from './photos.ts';
+import {photoArchive} from './photos.js';
 import {saveServiceRecord} from './service-record.js';
 import {recordOutcome} from './captain.js';
 import {patrolStorage,storageKeys} from './patrol-storage.js';

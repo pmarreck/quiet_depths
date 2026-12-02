@@ -31,7 +31,7 @@ import {validSavedCaptain} from './captain.js';
 import type {Instrument, Profile} from './sonar-imager.js';
 import type {World} from './patrol-world.ts';
 import type {CallReports} from './play-recording.js';
-import type {InsertionPlan, LibraryPlan, PhotoInsertion} from './photos.ts';
+import type {InsertionPlan, LibraryPlan, PhotoInsertion} from './photos.js';
 import type {ShortcutAssignment, ShortcutChoice, ShortcutSetup} from './page-keys.js';
 
 type Fields = Record<string, unknown>;

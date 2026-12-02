@@ -1,4 +1,4 @@
-module Sim.ContactDisplay exposing (encode, encodeEstimate, encodeExact, encodeSonar)
+module Sim.ContactDisplay exposing (encode, encodeChartFace, encodeEstimate, encodeExact, encodeSonar)
 
 {-| The sonar marks and plotted estimates, contact affiliations, and the
 omniscient chart's selection. The page paints these worker readings.
@@ -13,17 +13,33 @@ import Sim.Vessel as Vessel
 import Sim.World exposing (World)
 
 
+chartFace : { label : String, identified : Bool, age : Float, range : Float, exact : Bool }
+chartFace =
+    { label = "LIVE", identified = True, age = 0, range = 1, exact = True }
+
+
+encodeChartFace : E.Value
+encodeChartFace =
+    E.object
+        [ ( "label", E.string chartFace.label )
+        , ( "identified", E.bool chartFace.identified )
+        , ( "age", E.float chartFace.age )
+        , ( "range", E.float chartFace.range )
+        , ( "exact", E.bool chartFace.exact )
+        ]
+
+
 encodeExact : Tracks.ExactPosition -> E.Value
 encodeExact p =
     E.object
         ([ ( "id", E.string p.id )
-         , ( "label", E.string "LIVE" )
+         , ( "label", E.string chartFace.label )
          , ( "name", E.string p.name )
-         , ( "identified", E.bool True )
+         , ( "identified", E.bool chartFace.identified )
          , ( "kind", E.string (Vessel.kindName p.kind) )
-         , ( "age", E.float 0 )
-         , ( "range", E.float 1 )
-         , ( "exact", E.bool True )
+         , ( "age", E.float chartFace.age )
+         , ( "range", E.float chartFace.range )
+         , ( "exact", E.bool chartFace.exact )
          , ( "x", E.float p.x )
          , ( "y", E.float p.y )
          , ( "fix", E.object [ ( "time", E.float p.time ), ( "x", E.float p.x ), ( "y", E.float p.y ), ( "vx", E.float p.vx ), ( "vy", E.float p.vy ), ( "positionSigma", E.float 0 ), ( "velocitySigma", E.float 0 ), ( "maneuverSigma", E.float 0 ) ] )

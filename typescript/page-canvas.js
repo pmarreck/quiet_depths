@@ -3,7 +3,7 @@
 // state each reads, which now comes in a CanvasScene rather than from the page's globals.
 import {SONAR_RANGES, hydrophoneTrace, sonarLayout, sonarRangeFraction} from './ui.js';
 import {affiliation} from './fleet-action.js';
-import {chartContacts,contactEstimate,sonarContact} from './contact-display-cache.ts';
+import {chartContacts,contactEstimate,sonarContact} from './contact-display-cache.js';
 import {chartTransform, chartWorldAt, relativeBearing, scopeBearing, wrapHeading} from './controls.js';
 import {chartRelief} from './chart-relief.js';
 import {drawSonarGlass, signalOpacity} from './instrument-damage.js';

@@ -25,6 +25,7 @@ import PanelPresentation
 import PatrolLaunch
 import PatrolStorage
 import PhotoCapture
+import PhotoData
 import RadioProgram
 import ReconEvidence
 import RenderMechanics
@@ -43,6 +44,7 @@ import ScopeModel
 import SeaShading
 import ShortcutInput
 import Sim.BoatSensors as Sensors
+import Sim.ContactDisplay
 import Sim.Finite as Finite
 import Sim.FleetVolleys as Volleys
 import Sim.Foundering as Foundering
@@ -405,6 +407,12 @@ operation =
 
                     "replayCodec" ->
                         ReplayCodec.decoder
+
+                    "photoData" ->
+                        PhotoData.decoder
+
+                    "contactChartFace" ->
+                        D.succeed Sim.ContactDisplay.encodeChartFace
 
                     "soundingsGeometry" ->
                         D.map3

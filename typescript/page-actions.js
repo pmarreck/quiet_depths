@@ -5,9 +5,9 @@ import {ping,photograph,fire,decoy,deployDrone,recallDrone,log,aimGunAt,orderSco
 import {maxRun} from "./combat.js";
 import {scopeWashed} from "./environment.js";
 import {scopeBearing,alignScope,canIssue,feedActive,setHelmOrder,opticalZoomLimit} from "./controls.js";
-import {photoArchive} from "./photos.ts";
+import {photoArchive} from "./photos.js";
 import {captureOptics,captureSatellite} from "./photo-capture.js";
-import {contactEstimate} from "./contact-display-cache.ts";
+import {contactEstimate} from "./contact-display-cache.js";
 import {batteryOutput,droneDeployReason,electricalStatus,equipmentOutput,generatorOutput,operationApproach,operationConditions,opticCondition,partialCredit,readingsOf,reconSettled,reconStatus,torpedoTubes} from "./worker-readings.ts";
 import {stepEffects} from './step-notices.js';
 import {planBoatAction} from './boat-actions.js';
@@ -36,7 +36,7 @@ export function isDieselMode(value) {
  *   instrument: 'bearings' | Instrument,
  *   selectedProfiles: Record<Instrument, Profile>,
  *   sound: Pick<import('./audio.js').SoundSystem, 'tone'>,
- *   photoWrites: ReturnType<typeof import('./photos.ts').photoArchiveWriter>,
+ *   photoWrites: ReturnType<typeof import('./photos.js').photoArchiveWriter>,
  *   gunTarget: string,
  *   rate: number,
  *   endMission: ReturnType<import('./elm-ports.ts').ElmRegistry['EndMission']['init']>,

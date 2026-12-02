@@ -6,8 +6,8 @@ import {environmentAt,scopeWashed} from './environment.js';
 import {wrapHeading,scopeBearing,canIssue,feedActive,helmFor} from './controls.js';
 import {firingBearing} from './combat.js';
 import {noticeInput,SONAR_RANGES} from './ui.js';
-import {photoArchive,photoInput} from './photos.ts';
-import {contactAffiliation,sonarContact} from './contact-display-cache.ts';
+import {photoArchive,photoInput} from './photos.js';
+import {contactAffiliation,sonarContact} from './contact-display-cache.js';
 import {copyPercent,depthLimit,droneStatus,electricalStatus,equipmentOutput,getSoundings,matchingBearing,objectiveState,pressureLevel,propulsion,readingsOf,reconStatus,stationLamp,transmissionNotice} from './worker-readings.ts';
 /** @typedef {import('./page-patrol.js').PagePatrol} PanelWorld */
 /** @typedef {import('./elm-ports.ts').ElmRegistry} ElmRegistry */

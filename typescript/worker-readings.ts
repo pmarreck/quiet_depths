@@ -1,6 +1,6 @@
 // Worker-computed rules stay outside the saved patrol and replay digest.
 import {bool, list, nullable, num, oneOf, optional, record, str, validate} from './page-shape.ts';
-import {rememberContactDisplay} from './contact-display-cache.ts';
+import {rememberContactDisplay} from './contact-display-cache.js';
 import {SIDES,VESSEL_KINDS} from './page-world.ts';
 import {SYSTEM_KEYS, DRONE_PARTS} from './page-catalog.js';
 const labelsFor = <K extends string>(keys: readonly K[]) => record(Object.fromEntries(keys.map(key => [key, str])) as Record<K, typeof str>);

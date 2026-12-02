@@ -4785,6 +4785,11 @@ schedule. The recorder escapes literal tagged text and records failures
 that occur before a call returns a promise. Historical numeric tags
 and unambiguous recording bytes retain their original meaning.
 
+The gallery metadata and exact-chart labels come from Elm. The page
+still binds the worker's observations to the renderer's existing
+objects and writes photographic bytes in sequence. An exposure must
+encode successfully before the write advances its archive sequence.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

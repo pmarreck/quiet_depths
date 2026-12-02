@@ -215,6 +215,17 @@ test('an exposure freezes pixels synchronously before a station switch can repla
  assert.equal(reads,1);const photograph=await pending;assert.equal(photograph.image,'data:image/jpeg;base64,QUJD');assert.equal(photograph.takenAt,12);assert.equal(photos.photoArchive(s).length,1);
  assert.equal(await writer.expose(s,{source:'scope',takenAt:13},()=>null),null);assert.equal(photos.photoArchive(s).length,1);
 });
+test('an archive encoding failure preserves the sequence and lets the next exposure write',async()=>{
+ const {photoArchiveWriter}=await import('../src/photos.js');
+ const writer=photoArchiveWriter(async({sequence})=>({id:sequence,next:sequence+1,discarded:0}));
+ const old={id:3,source:'scope',image:'data:image/jpeg;base64,QUJD',takenAt:3},archive=[old];
+ const world={photoArchive:archive,photoSequence:4};
+ await assert.rejects(writer.record(world,{...old,extra:1n}),TypeError);
+ assert.equal(world.photoArchive,archive);assert.deepEqual(archive,[old]);
+ assert.equal(world.photoSequence,4);
+ assert.equal((await writer.record(world,{...old,caption:''})).id,4);
+ assert.equal(archive[1].caption,'Photograph');assert.equal(world.photoSequence,5);
+});
 test('the loss overlay follows hull failure regardless of station and preserves its bubble layout',async()=>{
  assert.equal(call('lossLayer.visible','lost'),true);
  for(const status of ['patrol','won','expired','compromised'])assert.equal(call('lossLayer.visible',status),false);

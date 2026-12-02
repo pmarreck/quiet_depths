@@ -16,7 +16,7 @@ import type {AcousticsPatrol} from './acoustics.js';
 import type {ReconPacketPatrol,TrackingListener} from './tracking-types.ts';
 import type {PageTorpedoTrack} from './page-world.ts';
 import type {activeVolleys} from './fleet-action.js';
-import type {photoArchive} from './photos.ts';
+import type {photoArchive} from './photos.js';
 import type {scopeWashed} from './environment.js';
 import type {WreckListener} from './patrol-report-types.ts';
 import type {Transmitters} from './sonar-imager.js';

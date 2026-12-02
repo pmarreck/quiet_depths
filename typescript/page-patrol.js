@@ -1,6 +1,6 @@
 /** @typedef {import('./patrol-world.ts').World} World */
 /** @typedef {World & import('./page-world.ts').PageWorld & {
- * photoArchive: import('./photos.ts').Photo[],
+ * photoArchive: import('./photos.js').Photo[],
  * photoSequence: number,
  * difficulty: import('./elm-ports.ts').Sim_Difficulty_Difficulty,
  * watchWarnings: NonNullable<World['watchWarnings']>

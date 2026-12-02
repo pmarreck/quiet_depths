@@ -6,7 +6,7 @@ import {maxRun} from "./combat.js";
 import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,applyHelmKeys,zoomChart} from "./controls.js";
 import {electricalStatus,equipmentOutput} from './worker-readings.ts';
 import {stationControl} from './station-actions.js';
-import {photoArchive,photoInput} from "./photos.ts";
+import {photoArchive,photoInput} from "./photos.js";
 /** @typedef {import('./elm-ports.ts').ElmRegistry} ElmRegistry */
 /** @typedef {import('./elm-ports.ts').HelmAxis_Flags} HelmAxisFlags */
 /** @typedef {import('./elm-ports.ts').HelmAxis_Reading} HelmAxisReading */

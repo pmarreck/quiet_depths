@@ -29,7 +29,7 @@ import {HeldInput} from './input.js';
 import {mountSoundToggle} from './page-sound.js';
 import {canIssue,setHelmOrder,applyHelmKeys,initialOrbit} from './controls.js';
 import {SONAR_RANGES} from './ui.js';
-import {photoArchive,photoArchiveWriter,restorePhotoLibrary} from './photos.ts';
+import {photoArchive,photoArchiveWriter,restorePhotoLibrary} from './photos.js';
 import {captureSlotPortrait} from './photo-capture.js';
 import {pageSaves} from './page-saves.js';
 import {pagePointer} from './page-pointer.js';
@@ -87,7 +87,7 @@ let orderAxis=null;
 let reconPlacement=false,galleryKey='';
 /** @type {Partial<Record<string,number>>} */
 const zooms={scope:1,tower:1,gun:1};
-/** @type {import('./photos.ts').Photo[]} */
+/** @type {import('./photos.js').Photo[]} */
 let library=[];
 let previousView='scope';
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
