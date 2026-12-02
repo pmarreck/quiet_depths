@@ -14,8 +14,8 @@ const {ToastHarness} = compiledElm('elm/ToastHarness.elm');
 // A toast shown for `ms`, its clock fake. `drawn()` is what the view draws now:
 // Elm hands a port's value over after a 0 ms timer, so it first runs the timers
 // due now, which moves the clock not at all.
-function toastFor(ms) {
-  const app = ToastHarness.init({flags: ms}), seen = [];
+function toastFor(override) {
+  const app = ToastHarness.init({flags: override}), seen = [];
   app.ports.toastDrawn.subscribe(d => seen.push(d));
   return {
     show: (text, seq) => app.ports.toastReading.send({text, seq, show: true}),
@@ -29,7 +29,7 @@ function withFakeClock(work) {
 }
 
 test('a toast is up for exactly its display time', () => withFakeClock(tick => {
-  const t = toastFor(100);
+  const t = toastFor('100');
   t.show('Waypoint plotted', 1);
   assert.deepEqual(t.drawn(), {text: 'Waypoint plotted', shown: true, seq: 1});
   tick(99);
@@ -38,8 +38,8 @@ test('a toast is up for exactly its display time', () => withFakeClock(tick => {
   assert.deepEqual(t.drawn(), {text: 'Waypoint plotted', shown: false, seq: 1}, 'gone at its time');
 }));
 
-test('the display time is the flags\': 4.5 s in play', () => withFakeClock(tick => {
-  const t = toastFor(4500);
+test('the default display time is 4.5 s in play', () => withFakeClock(tick => {
+  const t = toastFor(null);
   t.show('Noisemaker deployed.', 1);
   tick(4499);
   assert.equal(t.drawn().shown, true);
@@ -47,8 +47,27 @@ test('the display time is the flags\': 4.5 s in play', () => withFakeClock(tick 
   assert.equal(t.drawn().shown, false);
 }));
 
+test('only a whole number from 1 to 60000 overrides the toast', () => {
+  const cases = [
+    ['', 4500], ['?sim=elm', 4500], ['?toast-ms=', 4500], ['?toast-ms=0', 4500], ['?toast-ms=-5', 4500],
+    ['?toast-ms=1.5', 4500], ['?toast-ms=1e3', 4500], ['?toast-ms=60001', 4500], ['?toast-ms=99999', 4500],
+    ['?toast-ms=abc', 4500], ['?toast-ms=%2012', 4500], ['?toast-ms=１２', 4500], ['?toast-ms=000001', 4500],
+    ['?toast-ms=1', 1], ['?toast-ms=40', 40], ['?sim=elm&toast-ms=120', 120], ['?toast-ms=60000', 60000],
+    ['?toast-ms=00003&toast-ms=50', 3],
+  ];
+  for (const [search, duration] of cases) withFakeClock(tick => {
+    const t = toastFor(new URLSearchParams(search).get('toast-ms'));
+    t.show('Contact lost', 1);
+    assert.equal(t.drawn().shown, true, search);
+    tick(duration - 1);
+    assert.equal(t.drawn().shown, true, search);
+    tick(1);
+    assert.equal(t.drawn().shown, false, search);
+  });
+});
+
 test('an older toast\'s timer leaves a newer toast up, for the newer one\'s whole time', () => withFakeClock(tick => {
-  const t = toastFor(100);
+  const t = toastFor('100');
   t.show('Waypoint 1 plotted', 1);
   tick(90);
   t.show('Waypoint 2 plotted', 2);
@@ -61,7 +80,7 @@ test('an older toast\'s timer leaves a newer toast up, for the newer one\'s whol
 }));
 
 test('the same words again start their time over', () => withFakeClock(tick => {
-  const t = toastFor(100);
+  const t = toastFor('100');
   t.show('Waypoint plotted', 1);
   tick(50);
   t.show('Waypoint plotted', 2);
@@ -72,7 +91,7 @@ test('the same words again start their time over', () => withFakeClock(tick => {
 }));
 
 test('a clear hides the toast at once, and a cleared toast\'s timer leaves the next one up', () => withFakeClock(tick => {
-  const t = toastFor(100);
+  const t = toastFor('100');
   t.show('Waypoint plotted', 1);
   tick(30);
   t.clear(2);

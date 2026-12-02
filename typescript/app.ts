@@ -56,15 +56,15 @@ import {captainName,humorousName,patrolCaptain,legacyPatrolId,readCaptainOutcome
 import {checkStation} from './patrol-transfer.ts';
 import {serviceRecord} from './service-record.ts';
 import {patrolReport} from './patrol-report.ts';
-import {toastMilliseconds,testClockAllowed} from './timing-settings.ts';
 const all=(q:string)=>[...document.querySelectorAll<HTMLElement>(q)];
+const launchQuery=new URLSearchParams(location.search);
 // The brief message at the foot of the screen, an Elm view that hides it after 4.5 seconds
 // (a check shortens that with ?toast-ms=); started first, since the page may need it at once.
-const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:toastMilliseconds(location.search)});let toastSeq=0;
+const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:launchQuery.get('toast-ms')});let toastSeq=0;
 // `?record` records every simulation call for the replay tests, under
 // whichever simulation runs the patrol (see play-recording.ts); in the
 // console, quietDepthsRecording.save() downloads the recording.
-const playRecording=new URLSearchParams(location.search).has('record')?playRecorder(navigator.userAgent.match(/(Firefox|Chrome|Safari)\/\d+/)?.[0]??'a browser'):null;
+const playRecording=launchQuery.has('record')?playRecorder(navigator.userAgent.match(/(Firefox|Chrome|Safari)\/\d+/)?.[0]??'a browser'):null;
 if(playRecording){recordPlay(playRecording);window.quietDepthsRecording=playRecording;console.info('Recording play for the replay tests: quietDepthsRecording.save() downloads it.');}
 // The Elm worker owns every patrol. Recordings hear its orders and replies.
 let patrolWorker:ElmSimulation;
@@ -548,7 +548,7 @@ const loop=pageLoop({
  sound,nodes:{briefing:$('briefing'),viewport:vp,world:$('world'),'scope-overlay':$('scope-overlay'),tactical:$('tactical'),hydrophones:$('hydrophones'),'hydrophone-trace':$('hydrophone-trace'),'mini-sonar':$('mini-sonar')},
  context,setRate,currentPaper,stepNotices,stepFailed,exitReplay,beginReplay,showResult,updateUI,canvasScene,captureEvidence,persist,orbitMinimum,requestOrbitFocus,
 });
-if(testClockAllowed(location.search))window.quietDepthsTestClock=loop.testClock;
+if(launchQuery.has('test-clock'))window.quietDepthsTestClock=loop.testClock;
 
 function stepFailed(error:unknown){
  console.error('Patrol simulation stopped',error);

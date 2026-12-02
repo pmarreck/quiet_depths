@@ -34,9 +34,31 @@ type Msg
     | Expired Int
 
 
-init : Float -> ( Model, Cmd Msg )
-init showFor =
-    ( { text = "", shown = False, seq = 0, showFor = showFor }, Cmd.none )
+duration : Maybe String -> Float
+duration override =
+    override
+        |> Maybe.andThen
+            (\raw ->
+                if String.length raw <= 5 && String.all Char.isDigit raw then
+                    String.toInt raw
+
+                else
+                    Nothing
+            )
+        |> Maybe.andThen
+            (\milliseconds ->
+                if milliseconds >= 1 && milliseconds <= 60000 then
+                    Just (toFloat milliseconds)
+
+                else
+                    Nothing
+            )
+        |> Maybe.withDefault 4500
+
+
+init : Maybe String -> ( Model, Cmd Msg )
+init override =
+    ( { text = "", shown = False, seq = 0, showFor = duration override }, Cmd.none )
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -67,7 +89,7 @@ view model =
     div [ id "toast", attribute "role" "status", attribute "data-seq" (String.fromInt model.seq), classList [ ( "show", model.shown ) ] ] [ text model.text ]
 
 
-main : Program Float Model Msg
+main : Program (Maybe String) Model Msg
 main =
     Browser.element
         { init = init

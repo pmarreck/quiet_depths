@@ -13,10 +13,10 @@ import Toast
 port toastDrawn : { text : String, shown : Bool, seq : Int } -> Cmd msg
 
 
-main : Program Float Toast.Model Toast.Msg
+main : Program (Maybe String) Toast.Model Toast.Msg
 main =
     Platform.worker
-        { init = \showFor -> reported (Toast.init showFor)
+        { init = \override -> reported (Toast.init override)
         , update = \msg model -> reported (Toast.update msg model)
         , subscriptions = Toast.subscriptions
         }

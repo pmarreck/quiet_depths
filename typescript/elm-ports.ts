@@ -190,7 +190,7 @@ export interface ElmRegistry {
   StatusLines: {init(options: {node: HTMLElement; flags: string}): {ports: {statusReading: Incoming<StatusLines_Reading>; statusPause: Outgoing<null>}}}
   StatusTicker: {init(options: {node: HTMLElement; flags?: null}): {ports: {tickerReading: Incoming<StatusTicker_Reading>}}}
   TimeControls: {init(options: {node: HTMLElement; flags?: null}): {ports: {timeReading: Incoming<TimeControls_Reading>; timeOrder: Outgoing<TimeControls_Order>}}}
-  Toast: {init(options: {node: HTMLElement; flags: number}): {ports: {toastReading: Incoming<Toast_Reading>}}}
+  Toast: {init(options: {node: HTMLElement; flags: (string | null)}): {ports: {toastReading: Incoming<Toast_Reading>}}}
   TorpedoControl: {init(options: {node: HTMLElement; flags: TorpedoControl_Flags}): {ports: {torpedoReading: Incoming<TorpedoControl_Reading>; torpedoOrder: Outgoing<TorpedoControl_Order>}}}
   TransferPrompt: {init(options: {node: HTMLElement; flags?: null}): {ports: {transferReading: Incoming<TransferPrompt_Reading>; transferOrder: Outgoing<string>; checkTransfer: Incoming<TransferPrompt_Check>; transferChecked: Outgoing<TransferPrompt_CheckResult>}}}
   ViewHeader: {init(options: {node: HTMLElement; flags?: null}): {ports: {headerReading: Incoming<ViewHeader_Reading>}}}

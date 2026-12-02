@@ -7,14 +7,15 @@ import {createGame} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {testClockAllowed} from '../src/timing-settings.js';
 
 const app = await pageSource();
 
 test('only ?test-clock offers the hold', () => {
+  const testClockAllowed = search => new URLSearchParams(search).has('test-clock');
   assert.deepEqual(['', '?sim=elm', '?toast-ms=100', '?record', '?testclock'].map(testClockAllowed), [false, false, false, false, false]);
   assert.deepEqual(['?test-clock', '?sim=elm&test-clock=1', '?toast-ms=100&test-clock'].map(testClockAllowed), [true, true, true]);
-  assert.ok(app.includes('if(testClockAllowed(location.search))window.quietDepthsTestClock=loop.testClock;'), 'the page offers it only when asked');
+  assert.ok(app.includes('const launchQuery=new URLSearchParams(location.search);'));
+  assert.ok(app.includes("if(launchQuery.has('test-clock'))window.quietDepthsTestClock=loop.testClock;"), 'the page offers it only when asked');
 });
 
 test('a held clock starts no step and saves up no frame time, and the hold waits for a step in flight',async()=>{

@@ -2,7 +2,6 @@ import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {TOAST_MS,toastMilliseconds} from '../src/timing-settings.js';
 import {call} from './elm-sim.mjs';
 
 // The alerts drawn by Elm views: the red beacon, the patrol notices, the
@@ -36,18 +35,12 @@ test('Elm chooses the alerts from live facts, and the toast hides itself',()=>{
  assert.ok(app.includes("function toast(text:string){toastView.ports.toastReading.send({text,seq:++toastSeq,show:true});}"));
  assert.ok(app.includes("toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});"),'a new patrol clears the toast');
  // The toast's view starts before the page's first possible toast.
- assert.ok(app.indexOf("const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:toastMilliseconds(location.search)});let toastSeq=0;")<app.indexOf("toast('WebGL unavailable"));
+ const toastMount=app.indexOf("const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:launchQuery.get('toast-ms')});let toastSeq=0;");
+ assert.ok(toastMount>=0&&toastMount<app.indexOf("toast('WebGL unavailable"));
  // The page's toast runs the init, update and subscriptions that tests/toast-timing.test.mjs
  // times under a fake clock: the display time from the flags, and an older toast's timer
  // leaving a newer one shown.
  assert.match(toast,/main =\n\s+Browser\.element\n\s+\{ init = init\n\s+, update = update\n\s+, view = view\n\s+, subscriptions = subscriptions\n\s+\}/);
- assert.match(toast,/init showFor =\n\s+\( \{ text = "", shown = False, seq = 0, showFor = showFor \}, Cmd\.none \)/,'the display time is the page\'s, given as the flags');
+ assert.match(toast,/init override =\n\s+\( \{ text = "", shown = False, seq = 0, showFor = duration override \}, Cmd\.none \)/,'the view decodes the display time from its flags');
  assert.match(ticker,/items\.scene\.width > ticker\.viewport\.width/,'the page-through button shows only while the notices overflow');
-});
-
-test('the toast shows for 4.5 s in play; a check shortens it with ?toast-ms=, and nothing else does',()=>{
- assert.equal(TOAST_MS,4500);
- for(const search of ['','?sim=elm','?toast-ms=','?toast-ms=0','?toast-ms=-5','?toast-ms=1.5','?toast-ms=1e3','?toast-ms=60001','?toast-ms=99999','?toast-ms=abc','?toast-ms=%2012'])
-  assert.equal(toastMilliseconds(search),4500,search);
- assert.deepEqual(['?toast-ms=1','?toast-ms=40','?sim=elm&toast-ms=120','?toast-ms=60000'].map(toastMilliseconds),[1,40,120,60000]);
 });
