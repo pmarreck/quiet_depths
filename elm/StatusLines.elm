@@ -12,6 +12,7 @@ import Html exposing (Html, br, button, div, p, small, span, text)
 import Html.Attributes exposing (attribute, class, classList, id, title)
 import Html.Events exposing (onClick)
 import ServiceRecords
+import Sim.PowerPlant exposing (throttlePercent)
 import Sim.Text exposing (toFixed)
 import UiStation exposing (Station(..))
 import UiText exposing (compass)
@@ -66,7 +67,7 @@ type alias MessageReading =
 
 
 type alias HelmReading =
-    { heading : Float, targetHeading : Float, depth : Float, targetDepth : Float, speed : Float, throttle : Float }
+    { heading : Float, targetHeading : Float, depth : Float, targetDepth : Float, speed : Float, targetSpeed : Float }
 
 
 pauseText : PauseReading -> Pause
@@ -160,7 +161,7 @@ helmText r =
         ++ " m · SPEED "
         ++ toFixed 1 r.speed
         ++ " kn · THR "
-        ++ String.fromInt (round r.throttle)
+        ++ String.fromInt (round (throttlePercent r.targetSpeed))
         ++ "%"
 
 

@@ -24,7 +24,7 @@ export const workerReadingsShape = record({contactDisplay: record({affiliations:
 }), tubes: record({port: nullable(num), starboard: nullable(num), next: nullable(oneOf('port', 'starboard'))}), extraction: record({
   whenArmed: prompt, whenDisarmed: prompt, offered: bool,
   partialCredit: bool, partialSummary: nullable(str),
-}), combat: record({maxRun: num, armingTime: num,
+}), gunTargets: list(record({id: str, name: str, meters: num, aircraft: bool})), combat: record({maxRun: num, armingTime: num,
   firingBearings: list(record({id: str, bearing: num})),
 }), drone: record({deployReason: str, status: record({deployed: bool, distance: num, returnSpeed: num, outrunning: bool, canRecover: bool, warning: str})}), operation: record({
   approach: nullable(record({x: num, y: num, depth: num, radius: num})),
@@ -75,6 +75,10 @@ export function patrolReport(world: {mission: string}, captain: string) {
 export const depthLimit = (world: object) => readingsOf(world).pressure.depthLimit;
 export const pressureLevel = (world: object) => readingsOf(world).pressure.level;
 export const getSoundings = (world: object, drone = false) => ({...readingsOf(world).soundings[drone ? 'drone' : 'boat']});
+export const equipmentOutput = (world: object, key: keyof WorkerReadings['equipment']['outputs']) =>
+  readingsOf(world).equipment.outputs[key];
+export const opticCondition = (world: object, station: 'scope' | 'drone') => ({...readingsOf(world).equipment.optics[station]});
+export const droneDeployReason = (world: object) => readingsOf(world).drone.deployReason;
 export const torpedoTubes = (world: object) => ({...readingsOf(world).tubes});
 export const earlyEndOffered = (world: object) => readingsOf(world).extraction.offered;
 export const partialCredit = (world: object) => readingsOf(world).extraction.partialCredit;

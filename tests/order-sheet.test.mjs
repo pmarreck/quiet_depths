@@ -5,7 +5,6 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {call} from './elm-sim.mjs';
-import {throttlePercent} from '../src/power-plant.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/OrderSheet.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));
@@ -25,7 +24,7 @@ test('the sub\'s depth and heading sheets give the helm\'s own limits and the re
 });
 
 test('the sub\'s speed is set as throttle percent and holds the presets; the ROV\'s is in knots', () => {
-  const percent = Math.round(throttlePercent(6));
+  const percent = 35;
   assert.deepEqual(sheetReading('speed', sub, false), {open: true, axis: 'speed', title: 'SUB THROTTLE (%)', min: -100, max: 100, step: 1, requested: percent, actual: `ACTUAL 3.2 kn · THROTTLE ${percent}%`, presets: true, enabled: true, handled: 5});
   const rov = {...sub, speed: 1.5, targetSpeed: 2.5}, limits = axisReading('speed', rov, true), sheet = sheetReading('speed', rov, true);
   assert.deepEqual([sheet.title, sheet.min, sheet.max, sheet.step, sheet.requested, sheet.actual, sheet.presets], ['ROV SPEED ORDER', limits.min, limits.max, limits.step, 2.5, 'ACTUAL 1.5 · REQUESTED 2.5', true]);
@@ -44,7 +43,7 @@ test('the sheet is drawn by its Elm view, which never writes the field while the
 });
 
 test('the sheet\'s orders are checked as the commands they were', () => {
-  assert.ok(app.includes("else if(kind==='set'&&page.orderAxis&&page.view!=='orbit'&&canIssue(page.state,page.context())&&page.pilotEnabled()){\n  const lever=page.orderAxis==='speed'&&page.view!=='drone'?throttleOrder(value):value;\n  page.order(page.orderAxis,from==='slider'&&page.orderAxis==='speed'&&detent?throttleDetent(lever):lever);"));
+  assert.ok(app.includes("else if(kind==='set'&&activeAxis&&axis===activeAxis&&drone===(page.view==='drone')&&page.view!=='orbit'&&canIssue(page.state,page.context())&&page.pilotEnabled()){\n  page.order(activeAxis,value);"));
   assert.ok(app.includes("page.orderSheet.ports.orderSheetReading.send({axis:page.orderAxis,helm:v,drone:rov,enabled:canIssue(s,page.context())&&page.pilotEnabled(),handled:page.orderSheetHandled});"));
   assert.ok(app.includes("if(axis!=='heading'&&axis!=='depth'&&axis!=='speed')return;page.closeDrawer();page.orderAxis=axis;page.updateUI();"));
 });

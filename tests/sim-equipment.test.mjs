@@ -1,13 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import * as ts from '../src/equipment.js';
+import {SYSTEM_KEYS,SYSTEM_NAMES} from '../typescript/equipment-data.ts';
 import {elm} from './sim-harness.mjs';
 
 test('the Elm equipment list and names match the page data, in order', async () => {
   const [systems] = await elm('equipment.systems');
-  assert.deepEqual(systems, ts.SYSTEM_KEYS);
+  assert.deepEqual(systems, SYSTEM_KEYS);
   const [names] = await elm('equipment.systemName');
-  assert.deepEqual(names, ts.SYSTEM_NAMES);
+  assert.deepEqual(names, SYSTEM_NAMES);
 
 });
 

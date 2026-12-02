@@ -4,6 +4,7 @@ module SimHarness.Presentation exposing (function)
 -}
 
 import ChartTools
+import GunControl
 import GunTools
 import Json.Decode as D
 import Json.Encode as E
@@ -170,7 +171,7 @@ watchReading =
 
 helmReading : D.Decoder StatusLines.HelmReading
 helmReading =
-    D.map6 StatusLines.HelmReading (D.field "heading" D.float) (D.field "targetHeading" D.float) (D.field "depth" D.float) (D.field "targetDepth" D.float) (D.field "speed" D.float) (D.field "throttle" D.float)
+    D.map6 StatusLines.HelmReading (D.field "heading" D.float) (D.field "targetHeading" D.float) (D.field "depth" D.float) (D.field "targetDepth" D.float) (D.field "speed" D.float) (D.field "targetSpeed" D.float)
 
 
 pauseReading : D.Decoder StatusLines.PauseReading
@@ -451,6 +452,14 @@ function name =
 
         "gunTools.describe" ->
             Just (call1 gunReading encodeGun GunTools.describe)
+
+        "gunControl.targetLabel" ->
+            Just
+                (call1
+                    (D.map4 GunControl.Target (D.field "id" D.string) (D.field "name" D.string) (D.field "meters" D.float) (D.field "aircraft" D.bool))
+                    E.string
+                    GunControl.targetLabel
+                )
 
         "mobileBoatActions.describe" ->
             Just (call1 boatActionsReading encodeBoatActions MobileBoatActions.describe)

@@ -88,7 +88,7 @@ test('a slider stop detent preserves slow orders beyond half a knot and leaves a
  for(const view of ['scope','drone']){
   const vehicle=controls.helmFor(s,view);vehicle.speed=2;
   for(const value of [-.6,-.5,-.1,0,.1,.5,.6]){
-   assert.ok(controls.setHelmOrder(s,{view},'speed',controls.throttleDetent(value)));
+   assert.ok(controls.setHelmOrder(s,{view},'speed',call('powerPlant.throttleDetent',value)));
    assert.equal(vehicle.targetSpeed,Math.abs(value)<=.5?0:value);assert.equal(vehicle.speed,2);
   }
   assert.ok(controls.setHelmOrder(s,{view},'speed',.1));assert.equal(vehicle.targetSpeed,.1);

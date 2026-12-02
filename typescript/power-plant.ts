@@ -1,7 +1,6 @@
 // Power-plant rules are computed in Elm and arrive with every worker world.
 import {readingsOf} from './worker-readings.ts';
 import {surfaceKnots, electricKnots} from './environment-catalog.ts';
-export {throttlePercent, throttleOrder} from './throttle.ts';
 export const SURFACE_KNOTS = surfaceKnots;
 export const ELECTRIC_KNOTS = electricKnots;
 export const dieselModes = {charge:'Charge',drive:'Drive',assist:'Battery assist'} as const;

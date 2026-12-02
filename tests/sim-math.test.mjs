@@ -128,7 +128,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     for (const [, prefix] of readFileSync(new URL(file, harness), 'utf8').matchAll(/\n {8}"([a-zA-Z]+)\.\w+" ->/g)) prefixes.add(prefix);
   // Harness prefixes with no TypeScript module of their own, and those whose modules are named differently.
   const noModule = new Set(['text', 'ship', 'contact', 'sound', 'boat', 'world']), renamed = {math: ['sim-math', 'Math'], sim: ['sim', 'Patrol']};
-  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch', 'missions', 'pressure', 'operation', 'earlyEnd', 'torpedoTubes', 'difficulty', 'patrolCalendar']);
+  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch', 'missions', 'pressure', 'operation', 'earlyEnd', 'torpedoTubes', 'difficulty', 'patrolCalendar', 'equipment', 'systems']);
   const retiredPage = new Map([
     ['orbitTools', ['OrbitTools', 'orbit-tools']],
     ['viewHeader', ['ViewHeader', 'view-readings']],
@@ -142,6 +142,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     ['periscopeTools', ['PeriscopeTools', 'station-tools-readings']],
     ['chartTools', ['ChartTools', 'station-tools-readings']],
     ['gunTools', ['GunTools', 'station-tools-readings']],
+    ['gunControl', ['GunControl']],
     ['mobileBoatActions', ['MobileBoatActions', 'station-tools-readings']],
     ['stationNav', ['StationNav']],
     ['sonarTools', ['SonarTools', 'extras-readings']],
@@ -196,13 +197,9 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
       continue;
     }
     const first = readFileSync(source, 'utf8').split('\n')[0];
-    if (!['equipment', 'messWatch', 'systems', 'recon', 'convoyWatch', 'signalLamp', 'powerPlant', 'trackEstimates'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
+    if (!['messWatch', 'recon', 'convoyWatch', 'signalLamp', 'powerPlant', 'trackEstimates'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
     if (prefix === 'messWatch') {
       assert.equal(first, '// Crew alert and audio rules are computed in Elm and arrive with every worker world.');
-      continue;
-    }
-    if (prefix === 'equipment') {
-      assert.equal(first, '// Equipment outputs, labels and optics are computed in Elm and arrive with every worker world.');
       continue;
     }
     if (prefix === 'convoyWatch' || prefix === 'signalLamp') {
@@ -213,13 +210,9 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
       assert.equal(first, '// Reconnaissance rules are computed in Elm and arrive with every worker world.');
       continue;
     }
-    if (prefix === 'systems') {
-      assert.equal(first, '// Boat and drone rules are computed in Elm and arrive with every worker world.');
-      continue;
-    }
     if (prefix === 'powerPlant') {
       assert.equal(first, '// Power-plant rules are computed in Elm and arrive with every worker world.');
-      assert.ok(readFileSync(new URL('../typescript/throttle.ts', import.meta.url), 'utf8').startsWith('// Mirrored geometry in elm/Sim/PowerPlant.elm:'));
+      assert.equal(existsSync(new URL('../typescript/throttle.ts', import.meta.url)), false, 'the retired throttle conversion must stay absent');
       continue;
     }
     if (prefix === 'vehicleStatus') {

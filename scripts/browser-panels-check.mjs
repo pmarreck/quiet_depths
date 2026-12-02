@@ -251,6 +251,16 @@ await click('#mobile-fixed-helm [data-order="depth"]');
 await eventually(() => page.evaluate(`!document.getElementById('order-sheet').classList.contains('hidden') && document.getElementById('order-title').textContent`), title => assert.equal(title, 'SUB DEPTH ORDER'));
 await click('#close-order');
 await eventually(() => page.evaluate(`document.getElementById('order-sheet').classList.contains('hidden')`), hidden => assert.equal(hidden, true));
+await withClockHeld(async () => {
+  await click('#mobile-fixed-helm [data-order="speed"]');
+  await eventually(() => page.evaluate(`!document.getElementById('order-sheet').classList.contains('hidden') && document.getElementById('order-title').textContent`), title => assert.equal(title, 'SUB THROTTLE (%)'));
+  await page.evaluate(`(() => { const field = document.getElementById('order-number'); field.focus(); field.value = '2'; field.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+  show('typed throttle within the stop detent', await eventually(helm, h => assert.equal(h.speed, 'THR 2%')));
+  await page.evaluate(`(() => { const slider = document.getElementById('order-slider'); slider.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})); slider.value = '1'; slider.dispatchEvent(new Event('input', {bubbles: true})); slider.dispatchEvent(new PointerEvent('pointerup', {bubbles: true})); })()`);
+  show('dragged throttle engages the stop detent', await eventually(helm, h => assert.equal(h.speed, 'THR 0%')));
+  await click('#close-order');
+  await page.until(`document.getElementById('order-sheet').classList.contains('hidden')`);
+});
 // The drawers' tabs and the sub drawer's actions, and the phone's time rate.
 const drawerState = () => page.evaluate(`({drawer: document.body.dataset.drawer ?? null, expanded: [...document.querySelectorAll('[data-panel]')].filter(b => b.getAttribute('aria-expanded') === 'true').map(b => b.dataset.panel),
   backdrop: !document.getElementById('drawer-backdrop').classList.contains('hidden')})`);

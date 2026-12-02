@@ -9,12 +9,11 @@ test('the page plant constants and diesel-mode guard match the canonical definit
   sameResults(await elm('powerPlant.isDieselMode', modes), modes.map(([v]) => plant.isDieselMode(v)));
 });
 
-test('the Elm throttle lever matches the page control mapping', async () => {
+test('the Elm throttle lever preserves the original page conversion', async () => {
   const random = seeded(62), levers = [-5, -4, -3.9999, -0, 0, 1, 16.9999, 17, 18, ...Array.from({length: 500}, () => random() * 30 - 8)].map(v => [v]);
-  sameResults(await elm('powerPlant.throttlePercent', levers), levers.map(([v]) => plant.throttlePercent(v)));
+  sameResults(await elm('powerPlant.throttlePercent', levers), levers.map(([v]) => Math.min(100, Math.max(-100, v * 100 / (v < 0 ? 4 : 17)))));
   const percents = [-101, -100, -50, -0, 0, 50, 100, 101, ...Array.from({length: 500}, () => random() * 220 - 110)].map(v => [v]);
-  sameResults(await elm('powerPlant.throttleOrder', percents), percents.map(([v]) => plant.throttleOrder(v)));
-
+  sameResults(await elm('powerPlant.throttleOrder', percents), percents.map(([v]) => v * (v < 0 ? 4 : 17) / 100));
 });
 
 test('the Elm sea surface, hull motion, boat axes and seeded hash match the TypeScript', async () => {

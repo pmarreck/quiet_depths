@@ -1,7 +1,7 @@
 // Refresh only equipment for render fixtures that intentionally hold partial
 // or non-finite fields. The narrow canonical rules accept those inputs.
 import {call} from './elm-sim.mjs';
-import {SYSTEM_KEYS,DRONE_PARTS} from '../src/equipment.js';
+import {SYSTEM_KEYS,DRONE_PARTS} from '../typescript/equipment-data.ts';
 import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 export function refreshEquipment(s){
  const output=condition=>call('equipment.operatingFraction',Number(condition));

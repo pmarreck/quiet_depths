@@ -2,6 +2,8 @@ import {pageSource} from './page-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {call,createGame,heardContact,refreshReadings} from './elm-sim.mjs';
+import {readingsOf} from '../src/worker-readings.js';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 const [page,app,elm,mobile,torpedo]=await Promise.all([read('src/index.html'),pageSource(),read('elm/GunControl.elm'),read('src/mobile.css'),read('elm/TorpedoControl.elm')]);
@@ -33,12 +35,33 @@ test('every deck gun order has the rule its control had, and the target is the p
  // The aim command and a contact's selection read and set the same choice.
  assert.ok(app.includes("aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&!!page.gunTarget,run:()=>{const id=page.gunTarget,"));
  assert.match(app,new RegExp("contactsPanel\\.ports\\.contactOrder\\.subscribe\\(\\(\\{id,seq\\}\\)=>\\{page\\.contactsHandled=Math\\.max\\(page\\.contactsHandled,seq\\);page\\.selected=id;page\\.gunTarget=page\\.selected;",""));
- assert.ok(app.includes("const wanted=page.gunTarget||page.selected||'';page.gunTarget=options.some(o=>o.id===wanted)?wanted:'';"));
+ assert.ok(app.includes("const wanted=page.gunTarget||page.selected||'';page.gunTarget=gunTargets.some(target=>target.id===wanted)?wanted:'';"));
  // A chosen target is held until handled; opening the sight and deploying claim no new sequence number.
  assert.match(elm,/if reading\.handled >= model\.seq then/);
  assert.match(elm,/gunOrder \{ kind = "target", target = chosen, seq = model\.seq \+ 1 \}/);
  assert.match(elm,/gunOrder \{ kind = "open", target = "", seq = model\.seq \}/);
  assert.match(elm,/gunOrder \{ kind = "decoy", target = "", seq = model\.seq \}/);
+});
+
+test('the worker lists fresh identified surface contacts and only living aircraft in sight',()=>{
+ const world=createGame('recon',7,{timeOfDay:'dusk',weather:'rain',changing:false});
+ const target=(id,overrides={})=>heardContact({id,name:id,bearing:90,range:950,kind:'merchant',identified:true,...overrides});
+ const plane=(id,x,altitude,hull=100)=>({id,name:id,x,y:0,altitude,hull,heading:0,speed:70,phase:'search',takeoffUntil:0,attack:0,bank:0,bombDropped:false});
+ Object.assign(world,{x:0,y:0,depth:1});
+ const range=readingsOf(world).environment.opticalRange;
+ const legacy=target('legacy',{age:9.999,range:1050});
+ delete legacy.name; delete legacy.kind;
+ world.contacts=[target('first'),target('friendly',{side:'friendly'}),target('old',{age:10}),target('sub',{kind:'sub'}),
+  target('no-range',{range:0}),target('unknown',{identified:false}),legacy];
+ world.aircraft=[plane('Visible',range-.01,85.5),plane('At cutoff',range,24),plane('Beyond cutoff',range+1,22),plane('Destroyed',200,88,0)];
+ const contacts=[{id:'first',name:'first',meters:950,aircraft:false},{id:'legacy',name:'undefined',meters:1050,aircraft:false}];
+ refreshReadings(world);
+ const targets=readingsOf(world).gunTargets;
+ assert.deepEqual(targets,[...contacts,{id:'Visible',name:'Visible',meters:85.5,aircraft:true}]);
+ assert.deepEqual(targets.map(target=>call('gunControl.targetLabel',target)),['first · '+(.95).toFixed(1)+' KM','undefined · '+(1.05).toFixed(1)+' KM','Visible · 86 M ALT']);
+ world.depth=1.0001;
+ refreshReadings(world);
+ assert.deepEqual(readingsOf(world).gunTargets,contacts);
 });
 
 // On a phone, the gun station's contacts drawer shows the deck gun and hides

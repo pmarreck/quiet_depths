@@ -4,8 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {pageSaves} from '../src/page-saves.js';
 import {elmSimulation} from '../src/elm-simulation.js';
-import {droneDeployReason} from '../src/systems.js';
-import {readingsOf} from '../src/worker-readings.js';
+import {droneDeployReason, readingsOf} from '../src/worker-readings.js';
 import {createGame} from './elm-sim.mjs';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
 

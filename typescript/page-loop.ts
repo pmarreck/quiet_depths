@@ -6,13 +6,12 @@ import type {SoundSystem} from './audio.ts';
 import type {ImagerPaper} from './sonar-imager.ts';
 import type {CanvasScene} from './page-canvas.ts';
 import {step,fireDeckGun} from './simulation.ts';
-import {equipmentOutput} from './equipment.ts';
 import {instruments,type Instrument,type Profile} from './sonar-transmitters.ts';
 import {canIssue,applyHelmKeys,feedActive,wrapHeading,scopeBearing} from './controls.ts';
 import type {OrbitTools_FocusRequest,TorpedoCamera_Focus,TorpedoCamera_Track} from './elm-ports.ts';
 import {drawSonar,drawScope,drawGun,drawChart,drawHydrophones} from './page-canvas.ts';
 import {distance} from './mechanics.ts';
-import {electricalStatus} from './worker-readings.ts';
+import {electricalStatus,equipmentOutput} from './worker-readings.ts';
 export interface FrameNodes {briefing:HTMLDialogElement;viewport:HTMLElement;world:HTMLCanvasElement;'scope-overlay':HTMLCanvasElement;tactical:HTMLCanvasElement;hydrophones:HTMLElement;'hydrophone-trace':HTMLCanvasElement;'mini-sonar':HTMLCanvasElement}
 export interface PageFrame {
  readonly state:World;readonly patrolStarted:boolean;readonly scene:OceanScene|null;readonly replay:ReplayPlayback|null;

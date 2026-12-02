@@ -10,9 +10,9 @@ const statusLines=await readFile(new URL('../elm/StatusLines.elm',import.meta.ur
 const stationNav=await readFile(new URL('../elm/StationNav.elm',import.meta.url),'utf8');
 
 test('the one-line helm status reports actual and ordered heading, depth and speed',()=>{
- assert.equal(call('statusLines.helmText',{heading:49.4,targetHeading:359.7,depth:38.4,targetDepth:90,speed:2.84,throttle:18.2}),
+ assert.equal(call('statusLines.helmText',{heading:49.4,targetHeading:359.7,depth:38.4,targetDepth:90,speed:2.84,targetSpeed:3.094}),
   'HDG 049° → 000° · DEPTH 38 → 90 m · SPEED 2.8 kn · THR 18%');
- assert.equal(call('statusLines.helmText',{heading:-0.4,targetHeading:7,depth:0,targetDepth:0,speed:-1.25,throttle:-30}),
+ assert.equal(call('statusLines.helmText',{heading:-0.4,targetHeading:7,depth:0,targetDepth:0,speed:-1.25,targetSpeed:-1.2}),
   'HDG 000° → 007° · DEPTH 0 → 0 m · SPEED -1.3 kn · THR -30%');
 });
 

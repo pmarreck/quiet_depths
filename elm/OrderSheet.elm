@@ -22,7 +22,7 @@ import Html exposing (Html, b, button, div, input, label, span, text)
 import Html.Attributes exposing (attribute, class, classList, disabled, hidden, id, step, type_, value)
 import Html.Events exposing (on, onBlur, onClick, onFocus, onInput)
 import Json.Decode as D
-import Sim.PowerPlant exposing (throttlePercent)
+import Sim.PowerPlant exposing (throttleDetent, throttleOrder, throttlePercent)
 import Sim.Text exposing (toFixed)
 
 
@@ -105,7 +105,7 @@ describe r =
 throttle to its detents) or close.
 -}
 type alias Order =
-    { kind : String, from : String, value : Float, detent : Bool, seq : Int }
+    { kind : String, axis : String, drone : Bool, value : Float, seq : Int }
 
 
 port orderSheetReading : (Reading -> msg) -> Sub msg
@@ -115,7 +115,7 @@ port orderSheetOrder : Order -> Cmd msg
 
 
 type alias Model =
-    { reading : Display, seq : Int, pending : Maybe Float, editing : Maybe String, detent : Bool }
+    { reading : Display, drone : Bool, seq : Int, pending : Maybe Float, editing : Maybe String, detent : Bool }
 
 
 type Msg
@@ -133,10 +133,36 @@ requestedText model =
     String.fromFloat (Maybe.withDefault model.reading.requested model.pending)
 
 
-set : String -> Float -> Model -> ( Model, Cmd Msg )
-set from amount model =
+set : Bool -> Float -> Model -> ( Model, Cmd Msg )
+set snap amount model =
+    let
+        axis : String
+        axis =
+            model.reading.axis
+
+        order : Float
+        order =
+            if axis == "speed" then
+                let
+                    speed : Float
+                    speed =
+                        if model.drone then
+                            amount
+
+                        else
+                            throttleOrder amount
+                in
+                if snap then
+                    throttleDetent speed
+
+                else
+                    speed
+
+            else
+                amount
+    in
     ( { model | seq = model.seq + 1, pending = Just amount }
-    , orderSheetOrder { kind = "set", from = from, value = amount, detent = from == "slider" && model.detent, seq = model.seq + 1 }
+    , orderSheetOrder { kind = "set", axis = axis, drone = model.drone, value = order, seq = model.seq + 1 }
     )
 
 
@@ -148,17 +174,22 @@ update msg model =
                 r : Display
                 r =
                     describe raw
+
+                sameOrder : Bool
+                sameOrder =
+                    r.open && r.axis == model.reading.axis && raw.drone == model.drone
             in
             ( { model
                 | reading = r
+                , drone = raw.drone
                 , pending =
-                    if r.handled >= model.seq then
+                    if not sameOrder || r.handled >= model.seq then
                         Nothing
 
                     else
                         model.pending
                 , editing =
-                    if r.open && r.axis == model.reading.axis then
+                    if sameOrder then
                         model.editing
 
                     else
@@ -181,19 +212,19 @@ update msg model =
             in
             case String.toFloat typed of
                 Just amount ->
-                    set "number" amount typing
+                    set False amount typing
 
                 Nothing ->
                     ( typing, Cmd.none )
 
         Slide amount ->
-            set "slider" amount model
+            set model.detent amount model
 
         Dragging pointer ->
             ( { model | detent = pointer }, Cmd.none )
 
         Close ->
-            ( model, orderSheetOrder { kind = "close", from = "", value = 0, detent = False, seq = model.seq } )
+            ( model, orderSheetOrder { kind = "close", axis = model.reading.axis, drone = model.drone, value = 0, seq = model.seq } )
 
 
 view : Model -> Html Msg
@@ -248,6 +279,7 @@ main =
         { init =
             \_ ->
                 ( { reading = closed False 0
+                  , drone = False
                   , seq = 0
                   , pending = Nothing
                   , editing = Nothing

@@ -9,8 +9,8 @@ import type {ImagerPaper} from './sonar-imager.ts';
 import type {Profile} from './sonar-transmitters.ts';
 import type {SoundSystem} from './audio.ts';
 import {transmissionNotice} from './sonar-transmitters.ts';
-import {propulsion,throttlePercent} from './power-plant.ts';
-import {DRONE_PARTS,SYSTEM_KEYS,SYSTEM_NAMES,equipmentOutput} from './equipment.ts';
+import {propulsion} from './power-plant.ts';
+import {DRONE_PARTS,SYSTEM_KEYS,SYSTEM_NAMES} from './equipment-data.ts';
 import {lensFilter} from './instrument-damage.ts';
 import {bearing,distance,separation} from './mechanics.ts';
 import {environmentAt,scopeWashed} from './environment.ts';
@@ -23,7 +23,7 @@ import {firingBearing} from './combat.ts';
 import {noticeInput,SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoInput} from './photos.ts';
 import {contactPanelInput} from './contact-readings.ts';
-import {depthLimit,electricalStatus,getSoundings,objectiveState,pressureLevel,readingsOf} from './worker-readings.ts';
+import {depthLimit,electricalStatus,equipmentOutput,getSoundings,objectiveState,pressureLevel,readingsOf} from './worker-readings.ts';
 type PanelWorld=PagePatrol;
 type View<N extends keyof ElmRegistry>=ReturnType<ElmRegistry[N]['init']>;
 type Command={enabled():boolean};
@@ -38,7 +38,7 @@ export interface PanelPage {
  readonly gunToolOrders:Record<'aim',Command>;readonly keys:Set<string>;readonly sound:Pick<SoundSystem,'on'>;readonly rate:number;
  readonly chartOrders:Record<'clear'|'home'|'recon',Command>;readonly chart:{x:number;y:number;zoom:number;follow:boolean;reconArea:{x:number;y:number;size:number}|null};
  readonly instrument:Instrument;readonly pingCommand:Command;readonly selected:string|null;readonly contactsHandled:number;
- readonly torpedoOrders:Record<'fire'|'run',Command>;readonly torpedoHandled:number;gunTarget:string;visualAircraft():World['aircraft'];
+ readonly torpedoOrders:Record<'fire'|'run',Command>;readonly torpedoHandled:number;gunTarget:string;
  readonly gunOrders:Record<'open'|'decoy',Command>;readonly gunHandled:number;readonly boatOrders:Record<'engine'|'silent'|'stop'|'decoy'|'repair'|'dieselMode',Command>;
  sendFooter():void;sendStatus():void;readonly commandControls:{el:HTMLButtonElement|HTMLInputElement|HTMLSelectElement;enabled():boolean}[];sendTime():void;
  readonly compactLayout:{matches:boolean};readonly selectedProfiles:Partial<Record<Instrument,Profile>>;readonly sonarCommands:{transmit:{enabled():unknown};ping:Command};readonly sonarRange:number;
@@ -97,7 +97,7 @@ function updatePatrolLog(events:World['events']){
 function updateUI(){
  if(!page.patrolStarted||page.replay)return;
  const s=page.state,env=environmentAt(s),extract=s.phase==='extract',objective=objectiveState(s);
- const {plantDisplay,viewMessages,watch,equipment,drone:droneFacts,tubes,combat,alert,soundings}=readingsOf(s);
+ const {plantDisplay,viewMessages,watch,equipment,drone:droneFacts,tubes,combat,alert,soundings,gunTargets}=readingsOf(s);
  const power=electricalStatus(s),blackout=power.blackout;
  document.body.classList.toggle('blackout',blackout);
  $('emergency-controls').hidden=!blackout||s.status!=='patrol';
@@ -130,7 +130,7 @@ function updateUI(){
  page.status.resources={fuel:s.fuel,fuelTank:s.systems.fuelTank,battery:s.battery,batteryBank:s.systems.batteryBank,oxygen:s.oxygen,ahead:plantDisplay.availableSpeed};
 
  const drone=page.view==='drone',v=helmFor(s,page.view);
- page.status.helm={heading:s.heading,targetHeading:s.targetHeading,depth:s.depth,targetDepth:s.targetDepth,speed:s.speed,throttle:throttlePercent(s.targetSpeed)};
+ page.status.helm={heading:s.heading,targetHeading:s.targetHeading,depth:s.depth,targetDepth:s.targetDepth,speed:s.speed,targetSpeed:s.targetSpeed};
  {const reading={orbitAllowed:s.difficulty.orbitCamera,torpedoCamAllowed:s.difficulty.torpedoCam,sceneAvailable:!!page.scene,
     inOrbit:page.view==='orbit',paused:page.paused,follow:page.follow.follow,shots:s.projectiles,
     toggleKey:page.shortcuts.label('KeyV'),transmission:transmissionNotice(s)};
@@ -183,9 +183,9 @@ function updateUI(){
    target:target?{side:String(target.side??''),probableSide:String(target.probableSide??''),identified:!!target.identified,military:!!target.military,bearing:firingBearing(s,target)}:null,
    shots:s.projectiles.map(p=>({owner:p.owner??'',age:p.age,locked:!!p.lock,heading:p.heading})),armingTime:combat.armingTime,
    fireEnabled:able(page.torpedoOrders.fire.enabled),runEnabled:able(page.torpedoOrders.run.enabled),handled:page.torpedoHandled});}
- {const able=(enabled:()=>boolean)=>canIssue(s,page.context())&&enabled(),options=[{id:'',label:'MANUAL AIM'},...s.contacts.filter(c=>c.identified&&c.side!=='friendly'&&c.age<10&&c.range&&c.kind!=='sub').map(c=>({id:c.id,label:`${c.name} · ${(c.range/1000).toFixed(1)} KM`})),...page.visualAircraft().map(p=>({id:p.id,label:`${p.name} · ${Math.round(p.altitude)} M ALT`}))];  // The chosen target, else the selected contact, while it is in sight; manual aim otherwise.
-  const wanted=page.gunTarget||page.selected||'';page.gunTarget=options.some(o=>o.id===wanted)?wanted:'';
-  page.gunControl.ports.gunReading.send({ammo:String(s.gun.ammo),decoys:s.decoys+' LEFT',targets:options,target:page.gunTarget,openEnabled:able(page.gunOrders.open.enabled),decoyEnabled:able(page.gunOrders.decoy.enabled),handled:page.gunHandled});}
+ {const able=(enabled:()=>boolean)=>canIssue(s,page.context())&&enabled();
+  const wanted=page.gunTarget||page.selected||'';page.gunTarget=gunTargets.some(target=>target.id===wanted)?wanted:'';
+  page.gunControl.ports.gunReading.send({ammo:s.gun.ammo,decoys:s.decoys,targets:gunTargets,target:page.gunTarget,openEnabled:able(page.gunOrders.open.enabled),decoyEnabled:able(page.gunOrders.decoy.enabled),handled:page.gunHandled});}
  {const able=(command:Command)=>canIssue(s,page.context())&&command.enabled();
   page.mobileBoat.ports.subActionsReading.send({engine:s.engine,silent:s.silent,dieselMode:s.dieselMode,dieselModes:page.dieselModeOptions,
    enabled:{engine:able(page.boatOrders.engine),silent:able(page.boatOrders.silent),stop:able(page.boatOrders.stop),decoy:able(page.boatOrders.decoy),repair:able(page.boatOrders.repair),diesel:able(page.boatOrders.dieselMode)}});}

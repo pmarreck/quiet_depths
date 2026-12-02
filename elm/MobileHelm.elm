@@ -12,7 +12,7 @@ import Html exposing (Html, b, button, div, i, input, section, small, span, text
 import Html.Attributes exposing (attribute, class, classList, disabled, hidden, id, step, title, type_, value)
 import Html.Events exposing (on, onClick)
 import Json.Decode as D
-import Sim.PowerPlant exposing (surfaceKnots, throttlePercent)
+import Sim.PowerPlant exposing (surfaceKnots, throttleDetent, throttlePercent)
 import Sim.Text exposing (toFixed)
 import UiText exposing (compass)
 
@@ -135,7 +135,7 @@ describe r =
 detents when dragged rather than keyed), or stop the ROV.
 -}
 type alias Order =
-    { kind : String, axis : String, value : Float, detent : Bool, seq : Int }
+    { kind : String, axis : String, value : Float, seq : Int }
 
 
 port helmReading : (Reading -> msg) -> Sub msg
@@ -163,7 +163,7 @@ order model o =
 
 none : Order
 none =
-    { kind = "", axis = "", value = 0, detent = False, seq = 0 }
+    { kind = "", axis = "", value = 0, seq = 0 }
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -176,7 +176,16 @@ update msg model =
             order model { none | kind = "order", axis = axis }
 
         Lever v ->
-            order model { none | kind = "speed", axis = "speed", value = v, detent = model.detent }
+            let
+                speed : Float
+                speed =
+                    if model.detent then
+                        throttleDetent v
+
+                    else
+                        v
+            in
+            order model { none | kind = "speed", axis = "speed", value = speed }
 
         Dragging detent ->
             ( { model | detent = detent }, Cmd.none )

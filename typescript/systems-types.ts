@@ -1,5 +1,5 @@
 // The page's boat and ROV contracts, preserved when their simulation moved to Elm.
-import type {SYSTEM_NAMES, DRONE_HIT_FACTORS} from './equipment.ts';
+import type {SYSTEM_NAMES, DRONE_HIT_FACTORS} from './equipment-data.ts';
 import type {propulsion} from './power-plant.ts';
 import type {DebriefEntry} from './debrief-types.ts';
 import type {LogEntry} from './mechanics.ts';

@@ -261,6 +261,9 @@ function name =
         "powerPlant.throttleOrder" ->
             Just (call1 D.float E.float Plant.throttleOrder)
 
+        "powerPlant.throttleDetent" ->
+            Just (call1 D.float E.float Plant.throttleDetent)
+
         "powerPlant.propulsion" ->
             Just (call1 plant PlantReadings.propulsion Plant.propulsion)
 

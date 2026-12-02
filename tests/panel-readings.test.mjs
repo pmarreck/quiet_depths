@@ -3,9 +3,9 @@ import * as elmModules from './elm-modules.mjs';
 const {SURFACE_DEPTH}=elmModules.vehicleStatus;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {depthLimit, rememberReadings, readingsOf} from '../src/worker-readings.js';
+import {depthLimit, equipmentOutput, rememberReadings, readingsOf} from '../src/worker-readings.js';
 import {refreshEquipment} from './equipment-reading-fixture.mjs';
-import {DRONE_PARTS, SYSTEM_KEYS, SYSTEM_NAMES, equipmentOutput} from '../src/equipment.js';
+import {DRONE_PARTS, SYSTEM_KEYS, SYSTEM_NAMES} from '../typescript/equipment-data.ts';
 import {bearing, distance, separation} from '../src/mechanics.js';
 
 const helm=(o={})=>({heading:49.4,targetHeading:359.7,depth:38.4,targetDepth:90,speed:2.84,targetSpeed:8.5,...o});

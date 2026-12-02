@@ -1,13 +1,11 @@
 import type {ImagerPaper} from './sonar-imager.ts';
 // Mount the browser's Elm station views and bind their outgoing orders once.
 import {pageElement as $} from "./page-dom.ts";
-import {throttleOrder} from "./power-plant.ts";
 import {attachCompassSteering} from "./compass-steering.ts";
-import {equipmentOutput} from "./equipment.ts";
 import {emergency,endPatrolEarly} from "./simulation.ts";
 import {maxRun} from "./combat.ts";
-import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,throttleDetent,applyHelmKeys,zoomChart} from "./controls.ts";
-import {electricalStatus} from './worker-readings.ts';
+import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,applyHelmKeys,zoomChart} from "./controls.ts";
+import {electricalStatus,equipmentOutput} from './worker-readings.ts';
 import {SONAR_RANGES} from "./ui.ts";
 import {photoArchive,photoInput} from "./photos.ts";
 import type {PagePatrol} from './page-patrol.ts';
@@ -146,12 +144,12 @@ chartTools.ports.chartToolsOrder.subscribe(kind=>{
 // The exact helm order sheet. Its values are orders, checked as the commands they were: the
 // sub's speed is set as throttle percent, and a dragged slider snaps it to its detents.
 const orderSheet=globalThis.Elm.OrderSheet.init({node:$('order-sheet-root')});
-orderSheet.ports.orderSheetOrder.subscribe(({kind,from,value,detent,seq})=>{
+orderSheet.ports.orderSheetOrder.subscribe(({kind,axis,drone,value,seq})=>{
  page.orderSheetHandled=Math.max(page.orderSheetHandled,seq);
+ const activeAxis=page.orderAxis;
  if(kind==='close')page.orderAxis=null;
- else if(kind==='set'&&page.orderAxis&&page.view!=='orbit'&&canIssue(page.state,page.context())&&page.pilotEnabled()){
-  const lever=page.orderAxis==='speed'&&page.view!=='drone'?throttleOrder(value):value;
-  page.order(page.orderAxis,from==='slider'&&page.orderAxis==='speed'&&detent?throttleDetent(lever):lever);
+ else if(kind==='set'&&activeAxis&&axis===activeAxis&&drone===(page.view==='drone')&&page.view!=='orbit'&&canIssue(page.state,page.context())&&page.pilotEnabled()){
+  page.order(activeAxis,value);
  }
  page.updateUI();
 });
@@ -170,7 +168,7 @@ mobileBoat.ports.subActionsOrder.subscribe(({kind,value})=>{const command=ownKey
 mobileHelm.ports.helmOrder.subscribe(o=>{
  if(o.kind==='order')page.openOrder(o.axis);
  else if(page.view!=='orbit'&&canIssue(page.state,page.context())){
-  if(o.kind==='speed'&&page.pilotEnabled())page.order('speed',o.detent?throttleDetent(o.value):o.value);
+  if(o.kind==='speed'&&page.pilotEnabled())page.order('speed',o.value);
   else if(o.kind==='rovStop'&&page.view==='drone'&&page.pilotEnabled())applyHelmKeys(page.state,page.context(),new Set(['rovStop']),0);
  }
  page.updateUI();
@@ -188,9 +186,9 @@ const propulsionPanel=globalThis.Elm.HelmPropulsion.init({node:$('propulsion-roo
 function mountAxis(axis:'heading'|'depth'|'speed',flags:Omit<HelmAxis_Flags,'axis'>){
  const app=globalThis.Elm.HelmAxis.init({node:$(axis+'-axis-root'),flags:{axis,...flags}});
  let handled=0;
- app.ports.axisOrder.subscribe(({kind,value,detent,seq})=>{
+ app.ports.axisOrder.subscribe(({kind,value,seq})=>{
   handled=Math.max(handled,seq);
-  if(page.view!=='orbit'&&canIssue(page.state,page.context())&&page.pilotEnabled())kind==='nudge'?nudgeHelm(page.state,page.context(),value):page.order(axis,axis==='speed'&&detent?throttleDetent(value):value);
+  if(page.view!=='orbit'&&canIssue(page.state,page.context())&&page.pilotEnabled())kind==='nudge'?nudgeHelm(page.state,page.context(),value):page.order(axis,value);
   page.updateUI();
  });
  return {send:(reading:Omit<HelmAxis_Reading,'handled'>)=>app.ports.axisReading.send({...reading,handled})};

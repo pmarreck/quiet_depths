@@ -10,6 +10,7 @@ module Sim.PowerPlant exposing
     , generatorOutput
     , propulsion
     , surfaceKnots
+    , throttleDetent
     , throttleOrder
     , throttlePercent
     )
@@ -107,6 +108,17 @@ throttleOrder percent =
             17
           )
         / 100
+
+
+{-| Moving a speed slider near zero engages its stop detent.
+-}
+throttleDetent : Float -> Float
+throttleDetent speed =
+    if M.abs speed <= 0.5 then
+        0
+
+    else
+        speed
 
 
 type alias Propulsion =

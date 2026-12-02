@@ -14,6 +14,7 @@ import Html exposing (Html, b, button, div, i, input, span, text)
 import Html.Attributes exposing (attribute, class, disabled, id, step, style, type_, value)
 import Html.Events exposing (on, onClick)
 import Json.Decode as Decode
+import Sim.PowerPlant exposing (throttleDetent)
 
 
 type alias Flags =
@@ -31,7 +32,7 @@ type alias Reading =
 
 
 type alias Order =
-    { axis : String, kind : String, value : Float, detent : Bool, seq : Int }
+    { axis : String, kind : String, value : Float, seq : Int }
 
 
 port axisReading : (Reading -> msg) -> Sub msg
@@ -94,7 +95,7 @@ update msg model =
 
         Turn by ->
             -- Relative to whatever the app holds as requested, so nothing to hold here.
-            ( model, axisOrder { axis = model.flags.axis, kind = "nudge", value = by, detent = False, seq = model.seq } )
+            ( model, axisOrder { axis = model.flags.axis, kind = "nudge", value = by, seq = model.seq } )
 
 
 give : Float -> Bool -> Model -> ( Model, Cmd Msg )
@@ -103,11 +104,19 @@ give amount detent model =
         seq : Int
         seq =
             model.seq + 1
+
+        order : Float
+        order =
+            if model.flags.axis == "speed" && detent then
+                throttleDetent amount
+
+            else
+                amount
     in
     -- Elm reapplies an input's value on every render; hold the player's value
     -- so a render before the app answers cannot snap the slider back a step.
     ( { model | seq = seq, pending = Just amount, reading = Maybe.map (\r -> { r | requested = amount }) model.reading }
-    , axisOrder { axis = model.flags.axis, kind = "set", value = amount, detent = detent, seq = seq }
+    , axisOrder { axis = model.flags.axis, kind = "set", value = order, seq = seq }
     )
 
 

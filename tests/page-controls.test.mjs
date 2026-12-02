@@ -34,8 +34,8 @@ test('station orders read the current patrol and retain command, name and sequen
  send('SonarTabs.chooseSonar','painter');assert.equal(page.instrument,'painter');send('SonarTabs.chooseSonar','toString');assert.equal(page.instrument,'painter');
  send('SonarTools.sonarToolsOrder',{kind:'profile',value:'detail'});assert.equal(current.imagers.painter,'detail');assert.equal(original.imagers.painter,null);
  send('SonarTools.sonarToolsOrder',{kind:'profile',value:'unknown'});assert.equal(current.imagers.painter,'detail');
- send('HelmAxis.axisOrder.heading',{kind:'set',value:45,seq:7,detent:false});page.paused=true;
- send('HelmAxis.axisOrder.heading',{kind:'set',value:90,seq:8,detent:false});assert.deepEqual(orders.at(-1),['heading',45]);
+ send('HelmAxis.axisOrder.heading',{kind:'set',value:45,seq:7});page.paused=true;
+ send('HelmAxis.axisOrder.heading',{kind:'set',value:90,seq:8});assert.deepEqual(orders.at(-1),['heading',45]);
  const reading={helm:{heading:0,targetHeading:45,depth:10,targetDepth:10,speed:2,targetSpeed:2},drone:false,noise:20,enabled:false};
  mounted.headingAxis.send(reading);assert.deepEqual(sent.at(-1),['HelmAxis','axisReading',{...reading,handled:8}],'a refused order is still acknowledged');
  const switching=mounted.requestStation({action:'select',view:'chart'});
@@ -45,4 +45,12 @@ test('station orders read the current patrol and retain command, name and sequen
  send('StationNav.stationChanged',{id:request.id,view:'chart',previous:'scope',paused:false,effect:'switch',zoom:'chart'});
  await switching;
  assert.equal(page.view,'chart');
+ page.paused=false;page.orderAxis='speed';
+ const beforeSheet=orders.length;
+ send('OrderSheet.orderSheetOrder',{kind:'set',axis:'depth',drone:false,value:8.5,seq:9});
+ send('OrderSheet.orderSheetOrder',{kind:'set',axis:'speed',drone:true,value:8.5,seq:10});
+ assert.equal(orders.length,beforeSheet,'a stale axis or vehicle cannot turn a converted speed into another order');
+ assert.equal(page.orderSheetHandled,10,'rejected sheet orders are acknowledged');
+ send('OrderSheet.orderSheetOrder',{kind:'set',axis:'speed',drone:false,value:8.5,seq:11});
+ assert.deepEqual(orders.slice(beforeSheet),[['speed',8.5]],'the matching order reaches the current helm as sent');
 });

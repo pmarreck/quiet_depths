@@ -4,8 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createGame, call} from './elm-sim.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
-import {droneDeployReason} from '../src/systems.js';
-import {rememberReadings, readingsOf} from '../src/worker-readings.js';
+import {droneDeployReason, rememberReadings, readingsOf} from '../src/worker-readings.js';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
 
 const fixtures = JSON.parse(readFileSync(new URL('./drone-readings.json', import.meta.url), 'utf8')).cases;

@@ -20,6 +20,7 @@ import Sim.EquipmentReadings as EquipmentReadings
 import Sim.Extraction as Extraction
 import Sim.FeedReadings as FeedReadings
 import Sim.FindingReadings as FindingReadings
+import Sim.GunTargets as GunTargets
 import Sim.LampReadings as LampReadings
 import Sim.NoticeReadings as NoticeReadings
 import Sim.Operation as Operation
@@ -83,6 +84,7 @@ encode s =
         , ( "tubes", tubeReadings s )
         , ( "extraction", extraction (Extraction.fromWorld s) )
         , ( "combat", combat s )
+        , ( "gunTargets", GunTargets.encode environment.opticalRange s )
         , ( "drone", E.object [ ( "deployReason", E.string (DroneOrders.droneDeployReason s) ), ( "status", VehicleReadings.encode s ) ] )
         , ( "operation", operation s )
         , ( "objective", PageObjective.encode s )

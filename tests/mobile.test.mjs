@@ -46,7 +46,7 @@ test('the phone\'s fixed helm is drawn by its Elm view, its orders checked as co
  // Every held control is an Elm view's, which shows it enabled and held from its reading; the page sets none itself.
  assert.ok(!app.includes("all('[data-key]"),'the page no longer sets held controls directly');
  assert.doesNotMatch(page,/data-key=/,'no held control stays in the page');
- assert.ok(app.includes("if(o.kind==='speed'&&page.pilotEnabled())page.order('speed',o.detent?throttleDetent(o.value):o.value);"));
+ assert.ok(app.includes("if(o.kind==='speed'&&page.pilotEnabled())page.order('speed',o.value);"));
  assert.ok(app.includes("else if(o.kind==='rovStop'&&page.view==='drone'&&page.pilotEnabled())applyHelmKeys(page.state,page.context(),new Set(['rovStop']),0);"));
  assert.ok(app.includes("helmReading.send({vehicle:v,rov,rovTouch,engineHint:page.engineHint,enabled:canIssue(s,page.context())&&page.pilotEnabled(),held:[...page.keys]})"));
  const helmValue={heading:359.7,targetHeading:7,depth:12.4,targetDepth:90,speed:2.84,targetSpeed:3};

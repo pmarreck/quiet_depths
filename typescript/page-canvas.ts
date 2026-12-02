@@ -5,13 +5,12 @@ import {SONAR_RANGES, hydrophoneStrength, sonarLayout, sonarRangeFraction} from 
 import {affiliation} from './fleet-action.ts';
 import {matchingBearing, reportRadius} from './signal-lamp.ts';
 import {chartContacts, estimateAt} from './track-estimates.ts';
-import {equipmentOutput} from './equipment.ts';
 import {chartTransform, chartWorldAt, relativeBearing, scopeBearing, wrapHeading} from './controls.ts';
 import {chartRelief} from './chart-relief.ts';
 import {drawSonarGlass, signalOpacity} from './instrument-damage.ts';
 import {scopeWashed} from './environment.ts';
 import {sonarReading} from './contact-readings.ts';
-import {electricalStatus} from './worker-readings.ts';
+import {electricalStatus,equipmentOutput} from './worker-readings.ts';
 import {bearing, clamp, delta, distance, rad} from './mechanics.ts';
 import type {ImagerDisplay, ImagerPaper} from './sonar-imager.ts';
 import type {PageContact, PageWorld, PageTorpedoTrack} from './page-world.ts';

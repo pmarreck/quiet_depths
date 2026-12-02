@@ -2,19 +2,17 @@ import type {ImagerPaper} from './sonar-imager.ts';
 // Commands and effects used by the browser's Elm views. Rules are read from worker snapshots.
 import {pageElement as $} from "./page-dom.ts";
 import {dieselModes,isDieselMode,batteryOutput,generatorOutput} from "./power-plant.ts";
-import {equipmentOutput,opticCondition} from "./equipment.ts";
+import {SYSTEM_NAMES} from "./equipment-data.ts";
 import {distance,rad,clamp} from "./mechanics.ts";
 import {ping,photograph,fire,decoy,deployDrone,recallDrone,log,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph} from "./simulation.ts";
-import {droneDeployReason,SYSTEM_NAMES} from "./systems.ts";
 import {maxRun} from "./combat.ts";
-import {environmentAt,scopeWashed} from "./environment.ts";
+import {scopeWashed} from "./environment.ts";
 import {scopeBearing,alignScope,canIssue,feedActive,setHelmOrder,opticalZoomLimit} from "./controls.ts";
-import {isSurfaced} from "./vehicle-status.ts";
 import {photoArchive,type photoArchiveWriter} from "./photos.ts";
 import {captureOptics,captureSatellite} from "./photo-capture.ts";
 import {reconStatus} from "./recon.ts";
 import {estimateAt} from "./track-estimates.ts";
-import {electricalStatus,extractionPrompt,operationApproach,operationConditions,partialCredit,torpedoTubes} from "./worker-readings.ts";
+import {droneDeployReason,electricalStatus,equipmentOutput,extractionPrompt,operationApproach,operationConditions,opticCondition,partialCredit,readingsOf,torpedoTubes} from "./worker-readings.ts";
 import type {PagePatrol} from './page-patrol.ts';
 import type {PointerChart} from './page-pointer.ts';
 import type {SoundSystem} from './audio.ts';
@@ -124,7 +122,7 @@ function assignDamageControl(){
 // The deck gun's tools over its sight. The aim is a command, checked when it arrives;
 // the trigger is a held control the page's own listeners work.
 const gunToolOrders={
- aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&!!page.gunTarget,run:()=>{const id=page.gunTarget,c=page.state.contacts.find(c=>c.id===id),air=page.state.aircraft.find(p=>p.id===id);if(air&&visualAircraft().some(v=>v.id===id)){aimGunAt(page.state,{...air,vx:Math.sin(rad(air.heading))*air.speed,vy:Math.cos(rad(air.heading))*air.speed});return;}if(c?.range){const e=estimateAt(c,page.state.time);if(!e)return;aimGunAt(page.state,{x:e.x,y:e.y,vx:c.fix?.vx||0,vy:c.fix?.vy||0,altitude:2});}}},
+ aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&!!page.gunTarget,run:()=>{const id=page.gunTarget,c=page.state.contacts.find(c=>c.id===id),air=page.state.aircraft.find(p=>p.id===id);if(air&&readingsOf(page.state).gunTargets.some(target=>target.aircraft&&target.id===id)){aimGunAt(page.state,{...air,vx:Math.sin(rad(air.heading))*air.speed,vy:Math.cos(rad(air.heading))*air.speed});return;}if(c?.range){const e=estimateAt(c,page.state.time);if(!e)return;aimGunAt(page.state,{x:e.x,y:e.y,vx:c.fix?.vx||0,vy:c.fix?.vy||0,altitude:2});}}},
 };
 const gunOrders={
  open:{enabled:()=>true,run:()=>page.setView('gun')},
@@ -141,7 +139,6 @@ const torpedoOrders={
  fire:{enabled:()=>!!page.state.contacts.find(c=>c.id===page.selected)&&equipmentOutput(page.state,'tubes')>0&&torpedoTubes(page.state).next!==null&&page.state.depth<=100,run:()=>launchSelected()},
  run:{enabled:()=>true,run:(value:number)=>{page.state.runSetting=clamp(value,100,maxRun(page.state));}},
 };
-function visualAircraft(){const e=environmentAt(page.state);return isSurfaced(page.state)?page.state.aircraft.filter(p=>p.hull>0&&distance(page.state,p)<e.opticalRange):[];}
 // The Elm operation card sends orders; each is checked against the moment it arrives.
 const operationOrders={
  'start-rescue':{enabled:()=>!!page.state.operation&&!page.state.operation.completed&&page.state.mission!=='survey'&&!!operationConditions(page.state)?.onStation,run:()=>{
@@ -223,5 +220,5 @@ function captureEvidence(){
   }).catch(unavailable).finally(()=>{writingRecon=false;});
  }catch(error){unavailable(error);}
 }
- return {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,visualAircraft,askEndMission,launchSelected,changeZoom,beginReconArea,settlePhotos,captureEvidence,stepNotices,reconState,openOrder,periscopeOrders,sonarCommands,rovOrders,chartOrders,boatOrders,propulsionOrders,gunToolOrders,gunOrders,torpedoOrders,operationOrders,reconRequest};
+ return {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,askEndMission,launchSelected,changeZoom,beginReconArea,settlePhotos,captureEvidence,stepNotices,reconState,openOrder,periscopeOrders,sonarCommands,rovOrders,chartOrders,boatOrders,propulsionOrders,gunToolOrders,gunOrders,torpedoOrders,operationOrders,reconRequest};
 }

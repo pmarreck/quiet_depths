@@ -10,7 +10,6 @@ type Chart = {zoom: number; follow: boolean; x: number; y: number};
 type Point = {x: number; y: number};
 
 export const wrapHeading = (n: number) => ((n % 360) + 360) % 360;
-export const throttleDetent = (knots: number) => Math.abs(knots) <= .5 ? 0 : knots;
 export const relativeBearing = (absolute: number, heading: number) => wrapHeading(absolute - heading);
 export const scopeBearing = (s: {heading: number; scopeAngle: number}) => wrapHeading(s.heading + s.scopeAngle);
 export const canIssue = (s: {status: string}, context: Context) => s.status === 'patrol' && !context.paused && !context.modal;

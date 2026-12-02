@@ -1,10 +1,10 @@
-port module GunControl exposing (Model, Msg, Order, Reading, Target, main)
+port module GunControl exposing (Model, Msg, Order, Reading, Target, main, targetLabel)
 
 {-| The deck gun and the noisemaker: rounds aboard, how to use the gun, the
 visual target the gun sight's aim command will use, the order opening the
 gun sight, and the noisemakers left with the order to deploy one.
-JavaScript reads the patrol, lists the targets in sight and says which
-orders may be given now; this view shows them and sends the orders back.
+The patrol supplies the targets in sight and the page says which orders may
+be given now. This view shows them and sends the orders back.
 -}
 
 import Browser
@@ -13,15 +13,28 @@ import Html.Attributes exposing (attribute, class, disabled, for, id, selected, 
 import Html.Events exposing (on, onClick, targetValue)
 import Html.Keyed as Keyed
 import Json.Decode as Decode
+import Sim.Text exposing (toFixed)
 
 
 type alias Target =
-    { id : String, label : String }
+    { id : String, name : String, meters : Float, aircraft : Bool }
+
+
+targetLabel : Target -> String
+targetLabel target =
+    target.name
+        ++ " · "
+        ++ (if target.aircraft then
+                String.fromInt (round target.meters) ++ " M ALT"
+
+            else
+                toFixed 1 (target.meters / 1000) ++ " KM"
+           )
 
 
 type alias Reading =
-    { ammo : String
-    , decoys : String
+    { ammo : Int
+    , decoys : Int
     , targets : List Target
     , target : String
     , openEnabled : Bool
@@ -86,7 +99,7 @@ update msg model =
 -}
 before : Reading
 before =
-    { ammo = "", decoys = "", targets = [ { id = "", label = "MANUAL AIM" } ], target = "", openEnabled = False, decoyEnabled = False, handled = 0 }
+    { ammo = 0, decoys = 0, targets = [], target = "", openEnabled = False, decoyEnabled = False, handled = 0 }
 
 
 view : Model -> Html Msg
@@ -95,18 +108,26 @@ view model =
         r : Reading
         r =
             Maybe.withDefault before model.reading
+
+        visible : (Reading -> String) -> String
+        visible show =
+            model.reading |> Maybe.map show |> Maybe.withDefault ""
+
+        choice : String -> String -> ( String, Html Msg )
+        choice key caption =
+            ( key, option [ value key, selected (key == r.target) ] [ text caption ] )
     in
     div [ class "gun-panel" ]
         [ div [ class "gun-control" ]
-            [ div [ class "section-heading" ] [ text "DECK GUN ", span [ id "gun-ammo" ] [ text r.ammo ] ]
+            [ div [ class "section-heading" ] [ text "DECK GUN ", span [ id "gun-ammo" ] [ text (visible (.ammo >> String.fromInt)) ] ]
             , p [] [ text "Surface, open Gun, aim with a drag and hold FIRE. Aim at the waterline to cause flooding. Every fifth round is a tracer." ]
             , label [ for "gun-target" ] [ text "VISUAL TARGET" ]
             , Keyed.node "select"
                 [ id "gun-target", attribute "aria-label" "Deck gun visual target", on "change" (Decode.map Choose targetValue) ]
-                (List.map (\t -> ( t.id, option [ value t.id, selected (t.id == r.target) ] [ text t.label ] )) r.targets)
+                (choice "" "MANUAL AIM" :: List.map (\t -> choice t.id (targetLabel t)) r.targets)
             , button [ id "open-gun", disabled (not r.openEnabled), onClick OpenSight ] [ text "OPEN GUN SIGHT" ]
             ]
-        , button [ id "decoy", class "text-button", disabled (not r.decoyEnabled), onClick Deploy ] [ text "DEPLOY NOISEMAKER ", span [ id "decoy-count" ] [ text r.decoys ] ]
+        , button [ id "decoy", class "text-button", disabled (not r.decoyEnabled), onClick Deploy ] [ text "DEPLOY NOISEMAKER ", span [ id "decoy-count" ] [ text (visible (\reading -> String.fromInt reading.decoys ++ " LEFT")) ] ]
         ]
 
 

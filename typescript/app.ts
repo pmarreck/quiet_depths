@@ -280,7 +280,7 @@ seedEntry.ports.seedOrder.subscribe(({kind,text,seq,seed})=>{
  else if(kind==='renew')newSeed(seed);
 });
 newSeed(null);
-const {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,visualAircraft,askEndMission,launchSelected,changeZoom,beginReconArea,settlePhotos,captureEvidence,stepNotices,reconState,openOrder,periscopeOrders,sonarCommands,rovOrders,chartOrders,boatOrders,propulsionOrders,gunToolOrders,gunOrders,torpedoOrders,operationOrders,reconRequest}=pageActions({
+const {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,askEndMission,launchSelected,changeZoom,beginReconArea,settlePhotos,captureEvidence,stepNotices,reconState,openOrder,periscopeOrders,sonarCommands,rovOrders,chartOrders,boatOrders,propulsionOrders,gunToolOrders,gunOrders,torpedoOrders,operationOrders,reconRequest}=pageActions({
  zooms,
  get state(){return state;},
  get view(){return view;},
@@ -592,7 +592,7 @@ const panels=pagePanels({
  chartOrders,get chart(){return chart;},get instrument(){return instrument;},
  pingCommand,get selected(){return selected;},get contactsHandled(){return contactsHandled;},
  torpedoOrders,get torpedoHandled(){return torpedoHandled;},get gunTarget(){return gunTarget;},set gunTarget(next){gunTarget=next;},
- visualAircraft,gunOrders,get gunHandled(){return gunHandled;},
+ gunOrders,get gunHandled(){return gunHandled;},
  boatOrders,sendFooter,sendStatus,
  commandControls,sendTime,compactLayout,
  selectedProfiles,sonarCommands,get sonarRange(){return sonarRange;},
