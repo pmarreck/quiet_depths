@@ -4657,6 +4657,10 @@ The browser mirror and replay listener use native reference identity.
 The mirror escapes strings that begin with the number tag so a saved
 string can never be mistaken for a signed zero or a nonfinite number.
 
+Elm builds the five surface hull meshes and describes the inspection rover.
+Three.js owns the mutable buffers and materials. Frozen earlier mesh
+buffers and rover descriptors guard their geometry and appearance.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

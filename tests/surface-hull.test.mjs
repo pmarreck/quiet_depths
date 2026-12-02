@@ -1,6 +1,7 @@
 import * as elmModules from './elm-modules.mjs';
 const {submergedDepth}=elmModules.foundering;
 import {test} from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.js';
 import {surfaceHull} from '../src/surface-hull.js';
@@ -8,8 +9,37 @@ import {surfaceShip,isShipClass} from '../src/surface-ship.js';
 import {damageWreck} from '../src/wrecks.js';
 import {makeCarrier} from '../src/carrier-model.js';
 import {createSubmarine} from '../src/submarine-model.js';
+import {makeRov} from '../src/rov-model.js';
 import {SUB_DESIGN as d} from '../src/page-catalog.js';
 import {founderingPose,isSurfaceShip,wreckVisible} from '../src/foundering.js';
+
+const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+test('all five hull buffers retain the packaged vertices, colors, normals and triangles',()=>{
+ const previous={
+  merchant:'1f0128a0a2d441d7836609b68dd1f71e7f111d6c1b633137f99784ec6dbeba68',
+  escort:'6cc01bc8645944bd78b05bf92db56910b1c63d6ff50d4047928fb74baac3bbaf',
+  fishing:'50123f5256a0cb3928f34c4f024ac6048d8307d60711e4922a7755f36fe6ffa2',
+  carrier:'7b202703712a9046d79dce448b175a970d152e9b626d6347ba3422879c592163',
+  launch:'c146c68a471e0fecab66aee944e3e7f101c46efbf160a749a7de15e9156f33af',
+ };
+ for(const [kind,want] of Object.entries(previous)){
+  const hull=surfaceHull(T,kind);
+  const buffers=['position','color','normal'].map(key=>Array.from(hull.attributes[key].array));
+  buffers.push(Array.from(hull.index.array));
+  assert.equal(digest(buffers),want,kind);
+ }
+});
+
+test('the Elm rover keeps every previous part, transform, primitive and material',()=>{
+ const vehicle=makeRov(T);
+ assert.equal(vehicle.name,'Inspection ROV');
+ assert.equal(vehicle.children.length,19);
+ const parts=vehicle.children.map(({name,geometry,position,scale,material})=>[
+  name,geometry.type,geometry.parameters,position.toArray(),scale.toArray(),material.type,
+  material.color.toArray(),material.roughness,material.metalness,material.toneMapped,
+ ]);
+ assert.equal(digest(parts),'e1115739b32922e215c325d7f28d94bdf58efbca9d5839a1cf05fd6ea450046f');
+});
 
 function mesh(kind){return new T.Mesh(surfaceHull(T,kind),new T.MeshBasicMaterial());}
 function firstHit(model,origin,direction){

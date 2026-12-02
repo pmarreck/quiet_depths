@@ -1,5 +1,5 @@
 import type * as Three from './vendor/three.module.js';
-import {surfaceHull,type HullClass} from './surface-hull.ts';
+import {surfaceHull,type HullClass} from './surface-hull.js';
 
 type Triple=[number,number,number];
 type Class=Exclude<HullClass,'carrier'|'launch'>;

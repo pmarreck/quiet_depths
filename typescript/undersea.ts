@@ -2,7 +2,7 @@ import {shelfOutcrops} from './coast.ts';
 import * as T from './vendor/three.module.js';
 import {createSwimmer} from './marine-life.ts';
 import {swimWhale} from './whale-swim.ts';
-import {surfaceHull} from './surface-hull.ts';
+import {surfaceHull} from './surface-hull.js';
 import {poseSurveyWreck} from './wrecks.ts';
 import {schoolFishShape} from './school-fish.ts';
 import {bottom,rad,clamp,capsuleContact} from './mechanics.ts';

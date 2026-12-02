@@ -1,1 +1,1 @@
-export * from '../typescript/rov-model.ts';
+export * from '../typescript/rov-model.js';

@@ -19,7 +19,7 @@ import {createSubmarine,renderedScrewAngle} from './submarine-model.ts';
 import {SUB_DESIGN as D} from './page-catalog.js';
 import {CombatScene} from './combat-scene.ts';
 import {tetherPoints} from './tether.ts';
-import {makeRov} from './rov-model.ts';
+import {makeRov} from './rov-model.js';
 import type {Environment} from './environment.ts';
 import type {World} from './patrol-world.ts';
 

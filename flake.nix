@@ -180,6 +180,7 @@
           runHook preInstall
           mkdir -p "$out/compiled-elm"
           cp -R src scripts tests vendor "$out/"
+          ln -s ../vendor "$out/src/vendor"
           cp package.json mission-picker.js sim-worker.js sim-worker.stock.js "$out/"
           ln -s ${profilingHarness}/SimHarness.js "$out/compiled-elm/SimHarness.js"
           cp sim-worker.stock.js "$out/compiled-elm/SimWorker.js"

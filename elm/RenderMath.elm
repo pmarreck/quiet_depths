@@ -18,6 +18,7 @@ import ReplayGestures
 import ReplayInterpolation
 import ReplayPasses
 import ReplayTimeline
+import RovModel
 import ShortcutInput
 import Sim.Finite as Finite
 import Sim.FleetVolleys as Volleys
@@ -33,6 +34,7 @@ import StationGeometry
 import StationGestures
 import StationInput
 import StepNotices
+import SurfaceHull
 import TransferPresentation
 import TransferWorkflow
 
@@ -240,6 +242,12 @@ operation =
 
                     "noticeInput" ->
                         NoticeInput.decoder
+
+                    "surfaceHull" ->
+                        SurfaceHull.decoder
+
+                    "rovParts" ->
+                        D.succeed RovModel.model
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)
