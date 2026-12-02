@@ -9,7 +9,7 @@ import {chartRelief} from './chart-relief.ts';
 import {drawSonarGlass, signalOpacity} from './instrument-damage.js';
 import {scopeWashed} from './environment.ts';
 import {electricalStatus,equipmentOutput,matchingBearing,reportRadius} from './worker-readings.ts';
-import {bearing, clamp, delta, distance, rad} from './mechanics.ts';
+import {bearing, clamp, delta, distance, rad} from './mechanics.js';
 import type {ImagerDisplay, ImagerPaper} from './sonar-imager.ts';
 import type {PageContact, PageWorld, PageTorpedoTrack} from './page-world.ts';
 

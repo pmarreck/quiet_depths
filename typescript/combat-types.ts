@@ -1,5 +1,5 @@
 import type {Sound} from './acoustics.ts';
-import type {LogEntry} from './mechanics.ts';
+import type {LogEntry} from './mechanics.js';
 import type {DebriefEntry} from './debrief-types.ts';
 import type {Report} from './hunter-types.ts';
 import type {Contact} from './tracking-types.ts';

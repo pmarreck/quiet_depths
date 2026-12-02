@@ -4671,6 +4671,10 @@ Its surface height sampler and seeded draws use scalar calls so particle
 and wake loops avoid decoder setup. Reference formulas in the tests check
 both the renderer and the worker.
 
+The renderer now shares compass and distance calculations, checked hull
+contacts and periscope travel with the Elm simulation. The native scene
+sets the resulting mast height and visibility.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

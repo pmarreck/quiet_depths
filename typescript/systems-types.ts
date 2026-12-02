@@ -1,7 +1,7 @@
 // The page's boat and ROV contracts, preserved when their simulation moved to Elm.
 import type {SYSTEM_NAMES, DRONE_PARTS, dieselModes} from './page-catalog.js';
 import type {DebriefEntry} from './debrief-types.ts';
-import type {LogEntry} from './mechanics.ts';
+import type {LogEntry} from './mechanics.js';
 import type {Sound} from './acoustics.ts';
 
 type SystemKey = keyof typeof SYSTEM_NAMES;

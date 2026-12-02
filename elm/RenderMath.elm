@@ -12,6 +12,7 @@ import Json.Decode as D
 import Json.Encode as E
 import NoticeInput
 import PatrolStorage
+import RenderMechanics
 import RenderSurface
 import ReplayCamera
 import ReplayEnvironment
@@ -20,6 +21,7 @@ import ReplayInterpolation
 import ReplayPasses
 import ReplayTimeline
 import RovModel
+import ScopeModel
 import SeaShading
 import ShortcutInput
 import Sim.Finite as Finite
@@ -269,6 +271,12 @@ operation =
 
                     "surfaceGeometry" ->
                         RenderSurface.decoder
+
+                    "sceneGeometry" ->
+                        RenderMechanics.decoder
+
+                    "scopeGeometry" ->
+                        ScopeModel.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

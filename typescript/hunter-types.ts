@@ -1,5 +1,5 @@
 // Patrol and vessel contracts retained after their hunters moved to Elm.
-import type {LogEntry} from './mechanics.ts';
+import type {LogEntry} from './mechanics.js';
 import type {DebriefEntry} from './debrief-types.ts';
 import type {Sound} from './acoustics.ts';
 

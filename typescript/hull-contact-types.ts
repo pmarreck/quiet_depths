@@ -1,5 +1,5 @@
 // Contact-state contract retained after collisions moved to Elm.
-import type {LogEntry} from './mechanics.ts';
+import type {LogEntry} from './mechanics.js';
 import type {DebriefEntry} from './debrief-types.ts';
 
 // Traffic may omit depth, pitch or roll; boatPoint treats missing attitude as level.

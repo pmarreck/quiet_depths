@@ -1,1 +1,1 @@
-export * from '../typescript/periscope.ts';
+export * from '../typescript/periscope.js';

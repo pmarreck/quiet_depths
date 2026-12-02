@@ -5,7 +5,7 @@ import {environmentReading} from './environment-readings.ts';
 import type {Environment} from './environment-readings.ts';
 export type {Environment} from './environment-readings.ts';
 import {readingsOf} from './worker-readings.ts';
-import {scopeEyeHeight} from './periscope.ts';
+import {scopeEyeHeight} from './periscope.js';
 import {surfaceMotion, wavePhaseAt, surfaceHeight, WAVE_COMPONENTS, hash01, boatPoint} from './surface-motion.js';
 export {daySeconds as DAY_SECONDS} from './page-catalog.js';
 export {wavePhaseAt, surfaceHeight, WAVE_COMPONENTS, hash01};

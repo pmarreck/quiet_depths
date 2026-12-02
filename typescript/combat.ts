@@ -1,6 +1,6 @@
 // Mirrored geometry in elm/Sim/Combat.elm: change both; tests/charge-altitude-parity.test.mjs holds them equal.
 // Only charge-altitude geometry stays paired. Weapon rules arrive from Elm.
-import {clamp} from './mechanics.ts';
+import {clamp} from './mechanics.js';
 import {readingsOf} from './worker-readings.ts';
 import type {Blast} from './combat-types.ts';
 

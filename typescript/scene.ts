@@ -1,12 +1,12 @@
 import type {ReplayPicture} from './instant-replay.js';
-import {applyScopePose} from './periscope.ts';
+import {applyScopePose} from './periscope.js';
 import {lampLit,lampRange,stationLamp} from './worker-readings.ts';
 import {surfaceShip,isShipClass} from './surface-ship.ts';
 import {makeCarrier} from './carrier-model.ts';
 import {damageWreck} from './wrecks.ts';
 import {founderingPose,wreckVisible} from './foundering.js';
 import * as T from './vendor/three.module.js';
-import {bottom,rad} from './mechanics.ts';
+import {bottom,rad} from './mechanics.js';
 import {feedActive,cameraEuler,droneCameraPitch,orbitVerticalFov} from './controls.js';
 import {environmentAt,wavePhaseAt,surfaceHeight,scopePosition,boatSurfacePose,hash01} from './environment.ts';
 import {SEA_SAMPLE_GLSL,waterColumnLight} from './sea-shading.js';

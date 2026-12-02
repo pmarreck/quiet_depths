@@ -1,2 +1,2 @@
 // Node uses the typed source. Nix places the compiled module here for browsers.
-export * from '../typescript/mechanics.ts';
+export * from '../typescript/mechanics.js';

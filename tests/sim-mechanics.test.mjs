@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as mech from '../src/mechanics.js';
+import * as mechanicsReference from './mechanics-reference.mjs';
 import {floorSurface, FLOOR_WIDTH, FLOOR_SEGMENTS} from '../src/seafloor.js';
 import {tetherAttachment} from '../src/tether.js';
 import {tetherOffset} from '../src/page-catalog.js';
@@ -10,15 +11,18 @@ const nums = random => [0, -0, 1, -1, 359.999, 360, 540, -540, 1e6, NaN, ...Arra
 
 test('Elm mechanics geometry matches the renderer', async () => {
   const random = seeded(81), n = nums(random), pt = () => ({x: (random() - .5) * 9000, y: (random() - .5) * 9000, depth: random() * 300});
+  const agree = async (name, cases) => {
+    const expected = cases.map(args => mechanicsReference[name](...args));
+    sameResults(await elm('mechanics.' + name, cases), expected);
+    sameResults(cases.map(args => mech[name](...args)), expected);
+  };
   const triples = n.map(v => [v, (random() - .5) * 100, 50 + random() * 100]).concat([[NaN, 0, 1], [5, 10, 0], [-0, 0, 1]]);
-  sameResults(await elm('mechanics.clamp', triples), triples.map(([v, a, b]) => mech.clamp(v, a, b)));
-  sameResults(await elm('mechanics.rad', n.map(v => [v])), n.map(mech.rad));
+  await agree('clamp', triples);
+  await agree('rad', n.map(v => [v]));
   const pairs = n.map(v => [v, n[Math.floor(random() * n.length)]]);
-  sameResults(await elm('mechanics.delta', pairs), pairs.map(([a, b]) => mech.delta(a, b)));
+  await agree('delta', pairs);
   const points = Array.from({length: 800}, () => [pt(), pt()]).concat([[{x: 1, y: 2, depth: 3}, {x: 1, y: 2, depth: 3}]]);
-  sameResults(await elm('mechanics.bearing', points), points.map(([a, b]) => mech.bearing(a, b)));
-  sameResults(await elm('mechanics.distance', points), points.map(([a, b]) => mech.distance(a, b)));
-  sameResults(await elm('mechanics.separation', points), points.map(([a, b]) => mech.separation(a, b)));
+  for (const name of ['bearing','distance','separation']) await agree(name,points);
 
 });
 
@@ -33,21 +37,24 @@ test('Elm capsule contact matches the renderer geometry', async () => {
   // On the centerline, half a micrometer off it, and exactly touching (5 + 0.7 = 5.7).
   contacts.push([{x: 3, y: 4, depth: 50}, {x: 3, y: 4, depth: 50, heading: 30, pitch: .1}, 27.5, 5, .7],
     [{x: -5e-7, y: 0, depth: 50}, {x: 0, y: 0, depth: 50, heading: 0, pitch: 0}, 27.5, 5, .7], [{x: 5.7, y: 0, depth: 50}, {x: 0, y: 0, depth: 50, heading: 0, pitch: 0}, 27.5, 5, .7]);
-  const expected = contacts.map(c => mech.capsuleContact(...c));
+  const expected = contacts.map(c => mechanicsReference.capsuleContact(...c));
   assert.ok(expected.filter(Boolean).length > 400, 'the corpus includes contacts');
   sameResults(await elm('mechanics.capsuleContact', contacts), expected);
+  sameResults(contacts.map(c => mech.capsuleContact(...c)), expected);
 
 });
 
 test('an indeterminate capsule cannot produce a contact normal', async () => {
   const point = {x: 0, y: 0, depth: 45};
   const body = {x: 0, y: 0, depth: 45, heading: 0, pitch: 0};
-  const [invalidHeading, invalidPosition, infiniteRadius] = await elm('mechanics.capsuleContact', [
+  const invalid = [
     [point, {...body, heading: Infinity}, 27.5, 5, .7],
     [{...point, x: NaN}, body, 27.5, 5, .7],
     [point, body, 27.5, Infinity, .7],
-  ]);
-  assert.deepEqual([invalidHeading, invalidPosition, infiniteRadius], [null,null,null]);
+  ];
+  assert.ok(invalid.every(args => mechanicsReference.capsuleContact(...args) !== null));
+  assert.deepEqual(await elm('mechanics.capsuleContact',invalid),[null,null,null]);
+  assert.deepEqual(invalid.map(args=>mech.capsuleContact(...args)),[null,null,null]);
 });
 
 test('the Elm seafloor and ROV attachment geometry match independent renderer calculations', async () => {

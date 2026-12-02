@@ -2,7 +2,7 @@ import {activeVolleys,fleetShotPose} from './fleet-action.js';
 import {blastCloud,animateCloud} from './blast-cloud.ts';
 import {periodJet} from './carrier-model.ts';
 import * as T from './vendor/three.module.js';
-import {rad,bottom} from './mechanics.ts';
+import {rad,bottom} from './mechanics.js';
 import {surfaceHeight} from './environment.ts';
 import {renderedScrewAngle,screwBlade} from './submarine-model.ts';
 import type {Environment} from './environment.ts';

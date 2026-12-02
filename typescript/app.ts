@@ -31,7 +31,7 @@ import {dieselModes,instruments} from './page-catalog.js';
 import {bindBriefingNavigation} from './briefing-navigation.js';
 import {ReplayRecorder,ReplayPlayback,replayLabels} from './instant-replay.js';
 
-import {distance,clamp} from './mechanics.ts';
+import {distance,clamp} from './mechanics.js';
 
 import {createGame,restore,ping,useElmSimulation,recordPlay} from './simulation.ts';
 import {playRecorder} from './play-recording.ts';

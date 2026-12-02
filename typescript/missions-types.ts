@@ -3,7 +3,7 @@ import type {missions as MISSIONS} from './mission-catalog.js';
 import type {Site, Operation} from './operation-types.ts';
 import type {EnvironmentConfig} from './environment.ts';
 import type {Sound} from './acoustics.ts';
-import type {LogEntry} from './mechanics.ts';
+import type {LogEntry} from './mechanics.js';
 
 type MissionId = (typeof MISSIONS)[number]['id'];
 type Point = {x: number; y: number};

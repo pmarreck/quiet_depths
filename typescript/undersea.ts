@@ -5,7 +5,7 @@ import {swimWhale} from './whale-swim.ts';
 import {surfaceHull} from './surface-hull.js';
 import {poseSurveyWreck} from './wrecks.ts';
 import {schoolFishShape} from './school-fish.ts';
-import {bottom,rad,clamp,capsuleContact} from './mechanics.ts';
+import {bottom,rad,clamp,capsuleContact} from './mechanics.js';
 import {hash01,surfaceHeight} from './environment.ts';
 import {floorSurface} from './seafloor.ts';
 import {founderingPose} from './foundering.js';

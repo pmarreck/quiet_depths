@@ -21,6 +21,7 @@ const scalar = {
   savable: '$author$project$Sim$Finite$savable',
   lensFilter: '$author$project$InstrumentDamage$lensFilter',
   tetherDeployed: '$author$project$TetherMesh$deployed',
+  rad: '$author$project$Sim$Mechanics$rad',
 };
 const opacity = '$author$project$InstrumentDamage$signalOpacity';
 const sonarRange = '$author$project$SonarPlot$rangeFraction';
@@ -29,6 +30,11 @@ const hydrophoneTrace = '$author$project$SonarPlot$trace';
 const tetherPath = '$author$project$TetherMesh$plan';
 const surfaceHeight = '$author$project$RenderSurface$height';
 const surfaceHash = '$author$project$Sim$SurfaceMotion$hash01';
+const clamp = '$author$project$Sim$Math$clamp';
+const delta = '$author$project$Sim$Mechanics$delta';
+const bearing = '$author$project$RenderMechanics$bearing';
+const distance = '$author$project$RenderMechanics$distance';
+const separation = '$author$project$RenderMechanics$separation';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -40,6 +46,11 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + tetherPath + ' = F3(') ||
   !source.includes('var ' + surfaceHeight + ' = F8(') ||
   !source.includes('var ' + surfaceHash + ' = F2(') ||
+  !source.includes('var ' + clamp + ' = F3(') ||
+  !source.includes('var ' + delta + ' = F2(') ||
+  !source.includes('var ' + bearing + ' = F4(') ||
+  !source.includes('var ' + distance + ' = F4(') ||
+  !source.includes('var ' + separation + ' = F6(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -67,10 +78,16 @@ scope.tetherPath = input => _Json_unwrap(A3(${tetherPath}, Math.exp, nativeHypot
 scope.surfaceHeight = (x, y, time, scale, speed, phased, phase, sampledAt) =>
   A8(${surfaceHeight}, x, y, time, scale, speed, phased, phase, sampledAt);
 scope.surfaceHash = (seed, draw) => A2(${surfaceHash}, seed, draw);
+scope.clamp = (value, low, high) => A3(${clamp}, low, high, value);
+scope.delta = (a, b) => A2(${delta}, a, b);
+scope.bearing = (a, b) => A4(${bearing}, a.x, a.y, b.x, b.y);
+scope.distance = (a, b) => A4(${distance}, a.x, a.y, b.x, b.y);
+scope.separation = (a, b) => A6(${separation}, a.x, a.y, a.depth, b.x, b.y, b.depth);
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
 export const {surfaceHeight, surfaceHash} = render;
+export const {rad, clamp, delta, bearing, distance, separation} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

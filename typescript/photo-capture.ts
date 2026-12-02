@@ -1,5 +1,5 @@
 import type * as Three from './vendor/three.module.js';
-import {applyScopePose} from './periscope.ts';
+import {applyScopePose} from './periscope.js';
 import {lensFilter} from './instrument-damage.js';
 import type {WorkerReadings} from './worker-readings.ts';
 export type LensCondition = Readonly<WorkerReadings['equipment']['optics']['scope']>;
