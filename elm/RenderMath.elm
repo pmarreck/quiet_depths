@@ -12,6 +12,7 @@ import CanvasPresentation
 import CaptainStorage
 import CarrierModel
 import ChartTiles
+import CombatPresentation
 import ControllerAudio
 import CrewSound
 import FloodParticles
@@ -76,6 +77,7 @@ import SurfaceHull
 import SurfaceShipModel
 import SwimmerModel
 import TetherMesh
+import TorpedoPresentation
 import TransferPresentation
 import TransferWorkflow
 import UnderseaMotion
@@ -379,6 +381,15 @@ operation =
 
                     "underseaPhases" ->
                         D.succeed UnderseaMotion.beatPhases
+
+                    "torpedoPresentation" ->
+                        TorpedoPresentation.decoder
+
+                    "combatPresentation" ->
+                        CombatPresentation.decoder
+
+                    "combatFrame" ->
+                        D.map (CombatPresentation.frame M.exp) D.value
 
                     "underseaFrameCount" ->
                         UnderseaMotion.frameCount

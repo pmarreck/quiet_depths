@@ -67,6 +67,8 @@ const replaySampled = '$author$project$ReplayCodec$sampled';
 const screwAngle = '$author$project$SubmarineGeometry$screwAngle';
 const wreckSkin = '$author$project$WreckPresentation$deform';
 const underseaMotion = '$author$project$UnderseaMotion$advance';
+const combatFrame = '$author$project$CombatPresentation$frame';
+const torpedoTrail = '$author$project$TorpedoPresentation$trace';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -114,6 +116,8 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + screwAngle + ' = F4(') ||
   !source.includes('var ' + wreckSkin + ' = F6(') ||
   !source.includes('var ' + underseaMotion + ' = F8(') ||
+  !source.includes('var ' + combatFrame + ' = F2(') ||
+  !source.includes('var ' + torpedoTrail + ' = F5(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -150,6 +154,17 @@ const writeSwimmerMotion = F8((index, x, y, z, pitch, yaw, stroke, scene) => {
 scope.advanceUndersea = (input, bottom, scene) => {
   const result = A8(${underseaMotion}, planarHypot, nativeHypot, readFishMotion, writeFishMotion, writeSwimmerMotion, _Json_wrap(input), bottom, scene);
   if (result.a === undefined) throw new Error('Invalid undersea frame');
+};
+scope.combatFrame = input => _Json_unwrap(A2(${combatFrame}, Math.exp, _Json_wrap(input)));
+const writeTorpedoPoint = F6((bubble, index, x, y, z, buffers) => {
+  (bubble ? buffers.bubbles : buffers.foam).setXYZ(index, x, y, z);
+  return buffers;
+});
+scope.writeTorpedoTrail = (time, path, sea, foam, bubbles) => {
+  const result = A5(${torpedoTrail}, writeTorpedoPoint, time, _Json_wrap(path), _Json_wrap(sea), {foam, bubbles});
+  if (result.a === undefined) throw new Error('Invalid torpedo trail');
+  const counts = result.a.a;
+  return {foam: counts.a, bubbles: counts.b};
 };
 scope.tetherPath = input => _Json_unwrap(A3(${tetherPath}, Math.exp, nativeHypot, _Json_wrap(input)));
 scope.surfaceHeight = (x, y, time, scale, speed, phased, phase, sampledAt) =>
@@ -279,7 +294,7 @@ scope.fillSkyClouds = pixels => A2(${cloudPixels}, writeCloud, pixels);
 scope.weatherEffects = input => _Json_unwrap(A3(${weatherEffects}, Math.exp, nativeHypot, _Json_wrap(input)));
 scope.replayDigest = text => A3(${replayDigest}, integerMultiply, index => text.charCodeAt(index), text.length);
 scope.replaySampled = (call, steps) => A2(${replaySampled}, call, steps);
-scope.renderScrewAngle = (angle, rpm, elapsed, blades) => _Json_unwrap(A4(${screwAngle}, angle, rpm, elapsed, blades));
+scope.renderScrewAngle = (angle, rpm, elapsed, blades) => A4(${screwAngle}, angle, rpm, elapsed, blades);
 const positionReaders = ['getX', 'getY', 'getZ'];
 const readWreck = F3((index, axis, skin) => skin[positionReaders[axis]](index));
 const writeWreck = F4((index, x, y, skin) => {
@@ -311,10 +326,12 @@ export const {flipPhotoRows, exposePhoto} = render;
 export const {fillSkyClouds, weatherEffects} = render;
 export const {replayDigest, replaySampled} = render;
 export const {renderScrewAngle, deformWreckSkin, advanceUndersea} = render;
+export const {writeTorpedoTrail} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;
 }
 export const renderMath = input => answer(render.calculate(input));
+export const combatFrame = input => answer(render.combatFrame(input));
 export const tetherPath = input => answer(render.tetherPath(input));
 `);

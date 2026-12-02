@@ -4805,6 +4805,10 @@ Elm places the reef and advances the fish schools, swimmers, and rescue
 crews. The renderer applies their transforms and holds the fish tracks
 in a typed buffer. The motion uses the same chart and hull as the patrol.
 
+Elm supplies the visible combat poses, torpedo trails, gunfire tracers,
+and impact effects. The renderer applies those values to its live objects
+and writes the existing particle buffers.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

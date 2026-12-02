@@ -1,4 +1,4 @@
-module SubmarineGeometry exposing (decoder)
+module SubmarineGeometry exposing (decoder, screwAngle)
 
 {-| The boat's mesh coordinates and the frame-to-frame screw motion.
 Three.js constructs the scene graph from these parts.
@@ -21,7 +21,7 @@ decoder =
             (\kind ->
                 case kind of
                     "angle" ->
-                        D.map4 screwAngle
+                        D.map4 (\angle rpm elapsed blades -> E.float (screwAngle angle rpm elapsed blades))
                             (D.field "angle" D.float)
                             (D.field "rpm" D.float)
                             (D.field "elapsed" D.float)
@@ -45,7 +45,7 @@ decoder =
             )
 
 
-screwAngle : Float -> Float -> Float -> Float -> E.Value
+screwAngle : Float -> Float -> Float -> Float -> Float
 screwAngle angle rpm elapsed blades =
     let
         limit : Float
@@ -56,7 +56,7 @@ screwAngle angle rpm elapsed blades =
         step =
             rpm * pi / 30 * M.max 0 elapsed
     in
-    E.float (M.remainder (angle + M.clamp (negate limit) limit step) (2 * pi))
+    M.remainder (angle + M.clamp (negate limit) limit step) (2 * pi)
 
 
 mesh : List Point -> List (List Int) -> E.Value

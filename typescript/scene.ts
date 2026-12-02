@@ -17,7 +17,7 @@ import {UnderseaLife} from './undersea.js';
 import {FLOOR_WIDTH,FLOOR_SEGMENTS} from './seafloor.js';
 import {createSubmarine,renderedScrewAngle} from './submarine-model.js';
 import {SUB_DESIGN as D} from './page-catalog.js';
-import {CombatScene} from './combat-scene.ts';
+import {CombatScene} from './combat-scene.js';
 import {tetherPoints} from './tether.js';
 import {makeRov} from './rov-model.js';
 import type {Environment} from './environment.js';
