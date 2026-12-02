@@ -1,15 +1,14 @@
-import type {ReplayPicture} from './instant-replay.js';
 import {applyScopePose} from './periscope.js';
 import {lampLit,lampRange,stationLamp} from './worker-readings.ts';
 import {surfaceShip,isShipClass} from './surface-ship.js';
 import {makeCarrier} from './carrier-model.js';
 import {damageWreck} from './wrecks.js';
-import {founderingPose,wreckVisible} from './foundering.js';
 import * as T from './vendor/three.module.js';
-import {bottom,rad} from './mechanics.js';
-import {feedActive,cameraEuler,droneCameraPitch,orbitVerticalFov} from './controls.js';
-import {environmentAt,wavePhaseAt,surfaceHeight,scopePosition,boatSurfacePose,hash01} from './environment.js';
-import {SEA_SAMPLE_GLSL,waterColumnLight} from './sea-shading.js';
+import {rad} from './mechanics.js';
+import {chartFor} from './coast.js';
+import {feedActive,droneCameraPitch} from './controls.js';
+import {environmentAt,wavePhaseAt,surfaceHeight,boatSurfacePose} from './environment.js';
+import {SEA_SAMPLE_GLSL} from './sea-shading.js';
 import {FloodBubbles} from './flood-bubbles.js';
 import {SternSpray} from './stern-spray.js';
 import {Atmosphere} from './atmosphere.js';
@@ -20,17 +19,20 @@ import {SUB_DESIGN as D} from './page-catalog.js';
 import {CombatScene} from './combat-scene.js';
 import {tetherPoints} from './tether.js';
 import {makeRov} from './rov-model.js';
-import type {Environment} from './environment.js';
-import type {World} from './patrol-world.ts';
+import {renderMath,sceneLighting,sceneVessels,paintTerrain,stretchWaterCoordinate,driftingBubbles} from './render-math-elm.js';
 
-type Triple = [number, number, number];
-type Uniform<V> = {value: V};
-type Disposable = T.Object3D & {geometry?: T.BufferGeometry; material?: T.Material};
-type Leak = Parameters<FloodBubbles['update']>[1][number];
 // The orbit camera: distance, pitch and yaw around a focus, which defaults to the sub.
-export interface Orbit {distance: number; pitch: number; yaw: number; focus?: {x: number; y: number; depth: number}}
-export type ShipSpec = {kind: string; side?: string; wreck?: boolean};
-const unknownVessel = (kind: string) => new Error('No model for vessel kind ' + kind);
+
+const unknownVessel = kind => new Error('No model for vessel kind ' + kind);
+/** @typedef {{distance:number,pitch:number,yaw:number,focus?:{x:number,y:number,depth:number}}} Orbit */
+/** @typedef {{kind:string,side?:string,wreck?:boolean}} ShipSpec */
+/** @typedef {import('./patrol-world.ts').World} World */
+/** @typedef {import('./instant-replay.js').ReplayPicture} ReplayPicture */
+/** @typedef {import('./environment.js').Environment} Environment */
+/** @typedef {T.Object3D & {geometry?:T.BufferGeometry,material?:T.Material}} Disposable */
+const terrain = (kind, values = {}) => renderMath({operation:'sceneTerrain',kind,...values});
+const fittings = (kind, values) => renderMath({operation:'sceneFittings',kind,...values});
+const seeds = terrain('seeds');
 const ROV_LAMP_INTENSITY=1100;
 const waterVertex=`
 uniform float time;uniform vec2 origin;uniform float waveScale;uniform float wavePhase;
@@ -78,26 +80,24 @@ vec3 underside(vec3 view,vec3 normal){
  return color+vec3(.05,.13,.24)*flash;
 }
 void main(){vec3 V=normalize(cameraPosition-vWorld);vec3 N=normalize(vNormal);N.x+=sin(vWorld.x*.16+time*1.6)*.035+noise(vWorld.xz*.18+time*.1)*.06;N.z+=sin(vWorld.z*.23-time*1.4)*.045;N=normalize(N);if(underwater>.5){gl_FragColor=linearToOutputTexel(vec4(underside(V,N),1.));return;}float fres=pow(1.-max(dot(V,N),0.),3.);float spec=pow(max(dot(reflect(-sunDir,N),V),0.),90.);vec3 deep=mix(vec3(.005,.014,.026),mix(vec3(.025,.16,.23),vec3(.035,.10,.13),cloud),daylight);vec3 reflection=mix(vec3(.025,.05,.085),mix(vec3(.43,.60,.72),vec3(.27,.34,.39),cloud),daylight);vec3 col=mix(deep,reflection,fres*.85);col+=vec3(1.,.69,.35)*spec*daylight*clearLight*step(0.,sunDir.y);float silver=pow(max(dot(reflect(-moonDir,N),V),0.),78.);col+=vec3(.62,.72,.96)*silver*moonLight;col+=vec3(.2,.075,.025)*twilight*pow(fres,2.)*.4;float band=sin(vWorld.x*.051+vWorld.z*.032+time)*sin(vWorld.z*.08-time*.7);float foam=smoothstep(1.2,1.9,vWorld.y/max(waveScale,.1))*smoothstep(.7,1.,band);col=mix(col,mix(vec3(.07,.11,.14),vec3(.65,.74,.77),daylight),foam*.6);float dist=length(cameraPosition-vWorld);col=mix(col,fogColor,1.-exp(-pow(dist*fogDensity,2.)));col+=vec3(.32,.43,.6)*flash;gl_FragColor=vec4(col,1.);}`;
-export class OceanScene{
- THREE: typeof T; canvas: HTMLCanvasElement; renderer: T.WebGLRenderer; scene: T.Scene; camera: T.PerspectiveCamera;
- hemi: T.HemisphereLight; sun: T.DirectionalLight; moon: T.DirectionalLight;
- waterUniforms: {time: Uniform<number>; origin: Uniform<T.Vector2>; sunDir: Uniform<T.Vector3>; underwater: Uniform<number>; underwaterSun: Uniform<number>;
-  moonLight: Uniform<number>; clearLight: Uniform<number>; moonDir: Uniform<T.Vector3>; waveScale: Uniform<number>; wavePhase: Uniform<number>; daylight: Uniform<number>;
-  cloud: Uniform<number>; twilight: Uniform<number>; fogColor: Uniform<T.Color>; fogDensity: Uniform<number>; flash: Uniform<number>};
- water: T.Mesh; atmosphere: Atmosphere; terrain: T.Mesh<T.PlaneGeometry, T.MeshStandardMaterial>;
- lampRay: T.Raycaster; lampPosition: T.Vector3; lampScreen: T.Vector3; ships: Map<string, T.Object3D>; own: T.Group; rov: T.Group;
- caustics: {causticTime: Uniform<number>; causticStrength: Uniform<number>}; life: UnderseaLife; combat: CombatScene; cable: T.Line;
- bubbleUniforms: {strength: Uniform<number>; clock: Uniform<number>; trailLength: Uniform<number>; radius: Uniform<number>; stern: Uniform<number>};
- bubbles: T.Points; floodStreams: WeakMap<object, FloodBubbles>; leakAnchor: T.Vector3; leakMist: T.Points; sternSpray: SternSpray;
- spray: T.Points<T.BufferGeometry, T.ShaderMaterial>; light: T.SpotLight; particles: T.Points; driftingBubbles: T.Points;
- glow?: T.CanvasTexture; currentFloodStream?: FloodBubbles; terrainSeed?: number; terrainEast?: number; terrainNorth?: number;
- lampView?: string; lampSource?: string | null; motionState?: World|ReplayPicture; motionTime?: number; listener?: {view: string; depth: number}; boltVisible?: boolean;
- constructor(canvas: HTMLCanvasElement){
+export class OceanScene {
+ /** @type {boolean|undefined} */
+ boltVisible;
+ /** @param {HTMLCanvasElement} canvas */
+ constructor(canvas){
   this.THREE=T;this.canvas=canvas;this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1));this.renderer.setClearColor(0x687a78);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;
   this.scene=new T.Scene();this.scene.fog=new T.FogExp2(0x627475,.00015);this.camera=new T.PerspectiveCamera(38,1,.5,23000);
   this.hemi=new T.HemisphereLight(0xd4d9c8,0x18353e,2);this.scene.add(this.hemi);this.sun=new T.DirectionalLight(0xffd6a0,2.7);this.scene.add(this.sun);this.moon=new T.DirectionalLight(0xb8d3ff,.2);this.scene.add(this.moon);
   this.waterUniforms={time:{value:0},origin:{value:new T.Vector2()},sunDir:{value:new T.Vector3(-.5,.12,-1).normalize()},underwater:{value:0},underwaterSun:{value:0},moonLight:{value:0},clearLight:{value:1},moonDir:{value:new T.Vector3()},waveScale:{value:1},wavePhase:{value:0},daylight:{value:1},cloud:{value:0},twilight:{value:0},fogColor:{value:new T.Color()},fogDensity:{value:.0002},flash:{value:0}};
-  const geo=new T.PlaneGeometry(30000,30000,256,256);const wp=geo.attributes.position;for(let i=0;i<wp.count;i++){for(const axis of ['X','Y']){const u=(axis==='X'?wp.getX(i):wp.getY(i))/15000,stretched=Math.sign(u)*15000*Math.pow(Math.abs(u),2.4);if(axis==='X')wp.setX(i,stretched);else wp.setY(i,stretched);}}this.water=new T.Mesh(geo,new T.ShaderMaterial({uniforms:this.waterUniforms,vertexShader:waterVertex,fragmentShader:waterFragment,side:T.DoubleSide}));this.water.rotation.x=-Math.PI/2;this.scene.add(this.water);
+  const geo=new T.PlaneGeometry(30000,30000,256,256);
+  const waterPositions=geo.attributes.position;
+  for(let i=0;i<waterPositions.count;i++){
+   waterPositions.setX(i,stretchWaterCoordinate(waterPositions.getX(i)));
+   waterPositions.setY(i,stretchWaterCoordinate(waterPositions.getY(i)));
+  }
+  this.water=new T.Mesh(geo,new T.ShaderMaterial({uniforms:this.waterUniforms,vertexShader:waterVertex,fragmentShader:waterFragment,side:T.DoubleSide}));
+  this.water.rotation.x=-Math.PI/2;
+  this.scene.add(this.water);
   this.atmosphere=new Atmosphere(this.scene,this.glowTexture());
   const terrainGeo=new T.PlaneGeometry(FLOOR_WIDTH,FLOOR_WIDTH,FLOOR_SEGMENTS,FLOOR_SEGMENTS);
   terrainGeo.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(terrainGeo.attributes.position.count*3),3));
@@ -116,7 +116,7 @@ export class OceanScene{
   this.rov=makeRov(T);this.rov.visible=false;this.scene.add(this.rov);
   this.caustics={causticTime:{value:0},causticStrength:{value:0}};
   this.own.traverse(part=>{
-   const material=(part as {material?: T.Material & {isMeshStandardMaterial?: boolean}}).material;
+   const material=(part).material;
    if(!material?.isMeshStandardMaterial)return;
    material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,this.caustics);
@@ -133,9 +133,8 @@ export class OceanScene{
   });
   this.life=new UnderseaLife(this.scene,()=>this.makeSub(),ship=>this.makeShip(ship));
   this.combat=new CombatScene(this.scene,this.glowTexture());const cableGeo=new T.BufferGeometry();cableGeo.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(48*3),3));this.cable=new T.Line(cableGeo,new T.LineBasicMaterial({color:0x879183,transparent:true,opacity:.8}));this.scene.add(this.cable);
-  const bubbles=new T.BufferGeometry(),seeds: number[]=[];
-  for(let i=0;i<256;i++)seeds.push(hash01(13,i),hash01(19,i),hash01(23,i));
-  bubbles.setAttribute('position',new T.Float32BufferAttribute(seeds,3));
+  const bubbles=new T.BufferGeometry();
+  bubbles.setAttribute('position',new T.Float32BufferAttribute(seeds.cavitation,3));
   this.bubbleUniforms={strength:{value:0},clock:{value:0},trailLength:{value:0},radius:{value:D.propellerRadius},stern:{value:D.propellerZ}};
   this.bubbles=new T.Points(bubbles,new T.ShaderMaterial({
    transparent:true,depthWrite:false,uniforms:this.bubbleUniforms,
@@ -186,42 +185,46 @@ export class OceanScene{
   }));
   this.spray.frustumCulled=false;this.scene.add(this.spray);
   this.light=new T.SpotLight(0xd5e5ea,ROV_LAMP_INTENSITY,240,Math.PI/3,.8,2);this.scene.add(this.light,this.light.target);
-  const particles=new T.BufferGeometry(),pts: number[]=[];for(let i=0;i<800;i++)pts.push((hash01(904,i)-.5)*600,(hash01(905,i)-.5)*220,(hash01(906,i)-.5)*600);particles.setAttribute('position',new T.Float32BufferAttribute(pts,3));this.particles=new T.Points(particles,new T.PointsMaterial({size:.4,color:0x9fc6b2,transparent:true,opacity:.35}));this.scene.add(this.particles);
-  const drifting=new T.BufferGeometry();drifting.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(72*3),3));
+  const particles=new T.BufferGeometry();
+  particles.setAttribute('position',new T.Float32BufferAttribute(seeds.dust,3));
+  this.particles=new T.Points(particles,new T.PointsMaterial({size:.4,color:0x9fc6b2,transparent:true,opacity:.35}));
+  this.scene.add(this.particles);
+  const drifting=new T.BufferGeometry();
+  drifting.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(seeds.driftCount*3),3));
   this.driftingBubbles=new T.Points(drifting,new T.PointsMaterial({map:this.glowTexture(),size:.55,color:0xc2eaf4,transparent:true,opacity:.55,depthWrite:false}));
   this.driftingBubbles.frustumCulled=false;this.scene.add(this.driftingBubbles);
  }
- mat(color: number){return new T.MeshStandardMaterial({color,roughness:.86,metalness:.12});}
- box(g: T.Object3D,size: Triple,pos: Triple,mat: T.Material){const m=new T.Mesh(new T.BoxGeometry(...size),mat);m.position.set(...pos);g.add(m);return m;}
- glowTexture(): T.CanvasTexture {if(this.glow)return this.glow;const canvas=document.createElement('canvas');canvas.width=canvas.height=32;const c=canvas.getContext('2d');if(!c)throw new Error('Glow canvas is unavailable');const gradient=c.createRadialGradient(16,16,0,16,16,16);gradient.addColorStop(0,'#ffffff');gradient.addColorStop(.12,'#ffffffe0');gradient.addColorStop(.4,'#ffffff44');gradient.addColorStop(1,'#ffffff00');c.fillStyle=gradient;c.fillRect(0,0,32,32);this.glow=new T.CanvasTexture(canvas);return this.glow;}
- updateTubeDoors(model: T.Object3D,shots: World['projectiles'],launcher: string | null){
-  for(const [i,tube] of model.userData.tubes.entries()){
-   const side=i*2-1,shot=shots.find(p=>p.tubeSide===side&&p.age<1.8&&(launcher===null?p.owner==='player':p.launcher===launcher));
-   tube.rotation.y=shot?-side*1.5*Math.min(1,(1.8-shot.age)*4):0;
-  }
+ glowTexture(){if(this.glow)return this.glow;const canvas=document.createElement('canvas');canvas.width=canvas.height=32;const c=canvas.getContext('2d');if(!c)throw new Error('Glow canvas is unavailable');const gradient=c.createRadialGradient(16,16,0,16,16,16);gradient.addColorStop(0,'#ffffff');gradient.addColorStop(.12,'#ffffffe0');gradient.addColorStop(.4,'#ffffff44');gradient.addColorStop(1,'#ffffff00');c.fillStyle=gradient;c.fillRect(0,0,32,32);this.glow=new T.CanvasTexture(canvas);return this.glow;}
+ /** @param {T.Object3D} model @param {World['projectiles']} shots @param {string|null} launcher */
+ updateTubeDoors(model,shots,launcher){
+  const doors=fittings('doors',{launcher,shots});
+  for(const [i,tube] of model.userData.tubes.entries())tube.rotation.y=doors[i];
  }
- makeShip(ship: ShipSpec): T.Object3D {
+ /** @param {ShipSpec} ship @returns {T.Object3D} */
+ makeShip(ship){
   if(ship.kind==='carrier')return makeCarrier(T);
   if(ship.kind==='sub')return this.makeSub();
   if(!isShipClass(ship.kind))throw unknownVessel(ship.kind);
   const root=surfaceShip(T,ship.kind),{body:g,lights,flagAt,signalAt,bridgeAt}=root.userData;
   if(ship.side){
-   const friendly=ship.side==='friendly',pennant=new T.BufferGeometry();
-   const points=friendly?[0,3,0, 1,3,10, .5,0,6, 0,3,0, .5,0,6, 0,-2,0, 0,-2,0, .5,0,6, 1,-2,10]
-                        :[0,3,0, 1,.5,10, 0,-2,0];
-   pennant.setAttribute('position',new T.Float32BufferAttribute(points,3));pennant.computeVertexNormals();
-   const flag=new T.Mesh(pennant,new T.MeshStandardMaterial({color:friendly?0x679acf:0xd98c43,side:T.DoubleSide}));
-   flag.position.set(...(flagAt as Triple));g.add(flag);
+   const plan=fittings('pennant',{side:ship.side}),pennant=new T.BufferGeometry();
+   pennant.setAttribute('position',new T.Float32BufferAttribute(plan.positions,3));
+   pennant.computeVertexNormals();
+   const flag=new T.Mesh(pennant,new T.MeshStandardMaterial({color:plan.color,side:T.DoubleSide}));
+   flag.position.set(...flagAt);
+   g.add(flag);
   }
-  const [beam,y,z]=bridgeAt,[,mastY,mastZ]=signalAt;
-  for(const [x,h,along,color,size] of [[-beam,y,z,0xff5c43,28],[beam,y,z,0x6cff9c,28],[0,mastY+4,mastZ,0xffdda5,36],[0,y+2,z+8,0xffd493,25]]){
-   const sprite=new T.Sprite(new T.SpriteMaterial({map:this.glowTexture(),color,transparent:true,depthWrite:false,fog:false,toneMapped:false,blending:T.AdditiveBlending}));
-   sprite.position.set(x,h,along);sprite.scale.set(size,size,1);lights.add(sprite);
+  for(const lamp of fittings('shipLights',{bridge:bridgeAt,signal:signalAt})){
+   const sprite=new T.Sprite(new T.SpriteMaterial({map:this.glowTexture(),color:lamp.color,transparent:true,depthWrite:false,fog:false,toneMapped:false,blending:T.AdditiveBlending}));
+   sprite.position.set(...lamp.position);
+   sprite.scale.set(lamp.size,lamp.size,1);
+   lights.add(sprite);
   }
   if(ship.wreck){damageWreck(T,root,false);lights.visible=false;}
   return root;
  }
- updateFloodBubbles(s: World|ReplayPicture,time: number,env: Environment){
+ /** @param {World|ReplayPicture} s @param {number} time @param {Environment} env */
+ updateFloodBubbles(s,time,env){
   let stream=this.floodStreams.get(s);
   if(!stream){stream=new FloodBubbles();this.floodStreams.set(s,stream);}
   const geo=this.leakMist.geometry;
@@ -231,12 +234,12 @@ export class OceanScene{
    geo.setAttribute('width',new T.BufferAttribute(stream.sizes,1).setUsage(T.DynamicDrawUsage));
    this.currentFloodStream=stream;
   }
-  const leaks: Leak[]=[];
-  const addLeak=(id: string,mesh: T.Object3D | null | undefined,rate: number)=>{
+  const leaks=[];
+  const addLeak=(id,mesh,rate)=>{
    if(!mesh||!(rate>0)||mesh.position.distanceToSquared(this.camera.position)>450**2)return;
    // The breach is on the outer plating, below the surfaced waterline.
-   const side=id.length%2?1:-1,z=-12+id.length%5*3;
-   const p=mesh.localToWorld(this.leakAnchor.set(side*4.98,.65,z));
+   const local=fittings('breach',{units:id.length});
+   const p=mesh.localToWorld(this.leakAnchor.set(...local));
    leaks.push({id,rate,x:p.x,y:p.y,z:p.z});
   };
   if(!s.imploded)addLeak('player',this.own,s.flood);
@@ -246,26 +249,27 @@ export class OceanScene{
   geo.setDrawRange(0,count);this.leakMist.visible=count>0;
   if(count){geo.attributes.position.needsUpdate=true;geo.attributes.width.needsUpdate=true;}
  }
- updateTerrain(x: number,y: number,seed?: number){
-  const tile=FLOOR_WIDTH/2,east=Math.round(x/tile)*tile,north=Math.round(y/tile)*tile;
+ /** @param {number} x @param {number} y @param {number|undefined} seed */
+ updateTerrain(x,y,seed){
+  const {east,north}=terrain('tile',{x,y});
   if(this.terrainSeed===seed&&this.terrainEast===east&&this.terrainNorth===north)return;
   this.terrainSeed=seed;this.terrainEast=east;this.terrainNorth=north;
   const g=this.terrain.geometry,p=g.attributes.position,colors=g.attributes.color,color=new T.Color();
-  for(let i=0;i<p.count;i++){
-   const x=east+p.getX(i),y=north+p.getY(i),depth=bottom(x,y,seed);
-   const patch=Math.sin(x/95+Math.cos(y/140))*Math.cos(y/81+x/300);
-   p.setZ(i,-depth);color.setHex(depth<0?0x81917d:0x9eb1a7).multiplyScalar(.88+.12*patch);
-   colors.setXYZ(i,color.r,color.g,color.b);
-  }
+  paintTerrain(chartFor(seed),east,north,p,(index,height,base,shade)=>{
+   p.setZ(index,height);
+   color.setHex(base).multiplyScalar(shade);
+   colors.setXYZ(index,color.r,color.g,color.b);
+  });
   p.needsUpdate=true;colors.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
   this.terrain.position.set(east,0,-north);
  }
  makeSub(){return createSubmarine(T);}
- resize(w: number,h: number){if(this.canvas.width!==Math.floor(w*this.renderer.getPixelRatio())||this.canvas.height!==Math.floor(h*this.renderer.getPixelRatio())){this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}}
+ /** @param {number} w @param {number} h */
+ resize(w,h){if(this.canvas.width!==Math.floor(w*this.renderer.getPixelRatio())||this.canvas.height!==Math.floor(h*this.renderer.getPixelRatio())){this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}}
  clear(){this.renderer.setClearColor(0x0a171b);this.renderer.clear();}
- render(s:ReplayPicture,view:'replay',zoom:number,time:number,orbit:Orbit|null|undefined,frameSeconds?:number):void;
- render(s:World,view:string,zoom:number,time:number,orbit:Orbit|null|undefined,frameSeconds?:number):void;
- render(s:World|ReplayPicture,view:string,zoom:number,time:number,orbit:Orbit|null|undefined,frameSeconds=time){
+
+ /** @param {World|ReplayPicture} s @param {string} view @param {number} zoom @param {number} time @param {Orbit|null|undefined} orbit @param {number} frameSeconds */
+ render(s,view,zoom,time,orbit,frameSeconds=time){
   this.lampView=view;this.lampSource=null;
   // Only live patrols carry a save version and can supply gameplay readings.
   const liveWorld='version' in s?s:null;
@@ -282,129 +286,98 @@ export class OceanScene{
   const hull=boatSurfacePose(s,e,time),hullY=-hull.depth;
   const motionDt=this.motionState===s&&this.motionTime!==undefined?time-this.motionTime:0;
   this.motionState=s;this.motionTime=time;
-  if(orbiting){
-   const orbit=orbitAt(),focus=orbit.focus??{x:s.x,y:s.y,depth:hull.depth};
-   const offset=orbit.distance*Math.cos(orbit.pitch),x=focus.x+offset*Math.sin(orbit.yaw),y=focus.y+offset*Math.cos(orbit.yaw);
-   let elevation=-focus.depth+orbit.distance*Math.sin(orbit.pitch);
-   elevation=Math.max(-bottom(x,y,s.environment.chartSeed)+1,elevation);
-   this.camera.position.set(x,elevation,-y);this.camera.lookAt(focus.x,-focus.depth,-focus.y);
-   this.camera.fov=orbitVerticalFov(this.camera.aspect);
-   this.light.position.copy(this.camera.position);this.light.target.position.set(focus.x,-focus.depth,-focus.y);this.particles.position.copy(this.camera.position);
+  const mount=renderMath({operation:'sceneCamera',view,zoom,state:s,hull,aspect:this.camera.aspect,orbit,seed:s.environment.chartSeed});
+  this.own.visible=drone||tower||gun||orbiting;
+  this.own.position.set(s.x,hullY,-s.y);
+  this.own.rotation.set(hull.pitch,-rad(s.heading),hull.roll,'YXZ');
+  this.camera.position.set(...mount.position);
+  if(mount.local)this.own.localToWorld(this.camera.position);
+  if(mount.look)this.camera.lookAt(...mount.look);
+  else{
+   this.camera.rotation.set(...mount.rotation,'YXZ');
+   if(!drone)this.camera.quaternion.premultiply(this.own.quaternion);
   }
-  // Keep the virtual orbit light readable as the camera moves away from the hull.
-  this.light.distance=view==='replay'?Math.max(240,orbitAt().distance*3):240;
-  this.light.intensity=orbiting?2.8*orbitAt().distance**2:ROV_LAMP_INTENSITY;
-  this.own.visible=drone||tower||gun||orbiting;this.own.position.set(s.x,hullY,-s.y);this.own.rotation.set(hull.pitch,-rad(s.heading),hull.roll,'YXZ');
-  let pose;
-  if(drone){
-   const d=s.drone,a=rad(d.heading),pitch=droneCameraPitch(d.verticalSpeed,d.nosePitch),reach=100*Math.cos(pitch);
-   this.camera.position.set(d.x,d.depth<.5?.8:-d.depth,-d.y);
-   pose=cameraEuler(d.heading,pitch);
+  this.camera.fov=mount.fov;
+  this.light.distance=mount.lightRange;
+  this.light.intensity=mount.light;
+  if(mount.lightTarget){
    this.light.position.copy(this.camera.position);
-   this.light.target.position.set(d.x+Math.sin(a)*reach,this.camera.position.y+100*Math.sin(pitch),-d.y-Math.cos(a)*reach);
+   this.light.target.position.set(...mount.lightTarget);
    this.particles.position.copy(this.camera.position);
-   this.camera.fov=65;
   }
-  else if(!orbiting){
-   let yaw: number,pitch: number;
-   if(tower){
-    this.own.localToWorld(this.camera.position.set(0,D.bridgeEye,D.bridgeZ));
-    yaw=s.towerAngle;pitch=s.towerPitch;this.camera.fov=65/zoom;
-   }else if(gun){
-    this.own.localToWorld(this.camera.position.set(0,6,-16));
-    yaw=s.gun.angle;pitch=rad(s.gun.elevation);this.camera.fov=55/zoom;
-   }else{
-    const eye=scopePosition(hull,s);this.camera.position.set(eye.x,-eye.depth,-eye.y);
-    yaw=s.scopeAngle;pitch=0;this.camera.fov=38/zoom;
-   }
-   this.camera.rotation.set(pitch,-rad(yaw),0,'YXZ');
-   this.camera.quaternion.premultiply(this.own.quaternion);
-  }
-  if(pose)this.camera.rotation.set(pose.x,pose.y,pose.z,pose.order);
-  const camera=this.camera.position;
-  const cameraDepth=surfaceHeight(camera.x,-camera.z,time,e)-camera.y;
-  this.listener={view,depth:cameraDepth};
-  const underwater=view==='scope'?cameraDepth>=-.15:cameraDepth>0;
-  const light=underwater?waterColumnLight(cameraDepth,e):null;
-  const sceneFog=this.scene.fog as T.FogExp2,fog=sceneFog.color;
-  let ambient: number,direct: number;
-  if(light){
-   fog.setHex(0x040b1c);
-   fog.r+=light.red*.025;
-   fog.g+=light.green*.24;
-   fog.b+=light.blue*.43;
-   ambient=.025+.8*(light.red+light.green+2*light.blue)/4;
-   direct=.52*light.blue*(1-e.cloud*.8);
+  const lighting=sceneLighting({view,camera:this.camera.position,depth:s.depth,sea:e,time,distance:orbit?.distance});
+  const {underwater}=lighting;
+  this.listener={view,depth:lighting.depth};
+  const sceneFog=this.scene.fog,fog=sceneFog.color,paint=lighting.fog;
+  fog.setHex(paint.base);
+  if(underwater){
+   fog.r+=paint.add[0];fog.g+=paint.add[1];fog.b+=paint.add[2];
   }else{
-   fog.setHex(0x061022).lerp(new T.Color(e.cloud>.6?0x526373:0x98b9ce),e.daylight);
-   if(e.fog>0)fog.lerp(new T.Color(0xa4afac),e.fog*.85);
-   ambient=.15+1.8*e.daylight;
-   direct=2.7*e.daylight*(1-e.cloud*.7);
+   fog.lerp(new T.Color(paint.tint),paint.tintWeight);
+   if(paint.mistWeight>0)fog.lerp(new T.Color(0xa4afac),paint.mistWeight);
   }
-  this.caustics.causticTime.value=time*(.7+e.waveScale*.2);
-  this.caustics.causticStrength.value=(light?.direct??0)*.63*Math.exp(-Math.max(0,s.depth)/37);
+  this.caustics.causticTime.value=lighting.causticTime;
+  this.caustics.causticStrength.value=lighting.causticStrength;
   this.water.position.set(viewOrigin.x,0,-viewOrigin.y);
   const water=this.waterUniforms;
   water.time.value=time;water.wavePhase.value=wavePhaseAt(time,e);
   water.underwater.value=underwater?1:0;
-  water.underwaterSun.value=light?.direct??0;
+  water.underwaterSun.value=lighting.beam;
   water.origin.value.set(viewOrigin.x,viewOrigin.y);
-  for(const k of ['waveScale','daylight','cloud','twilight'] as const)water[k].value=e[k];
+  for(const k of ['waveScale','daylight','cloud','twilight'])water[k].value=e[k];
   water.fogColor.value.copy(fog);
-  water.fogDensity.value=sceneFog.density=underwater?(view==='replay'?Math.min(.006,.60/orbitAt().distance):.009):1.1/e.opticalRange;
+  water.fogDensity.value=sceneFog.density=paint.density;
   water.sunDir.value.set(e.sunDirection.x,e.sunDirection.y,e.sunDirection.z).normalize();
   this.renderer.setClearColor(fog);
-  this.hemi.intensity=(view==='replay'&&underwater?Math.max(.52,ambient):ambient)+e.flash*(underwater?.2:2);
-  this.sun.intensity=direct;
-  this.sun.color.setHex(underwater?0x9ac9ff:0xffd6a0);
-  this.hemi.color.setHex(underwater?0xa2c9f0:0xd4d9c8);
+  this.hemi.intensity=lighting.ambient;
+  this.sun.intensity=lighting.sun;
+  this.sun.color.setHex(lighting.sunColor);
+  this.hemi.color.setHex(lighting.ambientColor);
   this.sun.position.set(e.sunDirection.x*5000,e.sunDirection.y*5000,e.sunDirection.z*5000);
   water.moonDir.value.set(e.moonDirection.x,e.moonDirection.y,e.moonDirection.z).normalize();
   water.moonLight.value=e.moonLight;water.clearLight.value=e.clearLight;
   this.moon.position.copy(water.moonDir.value).multiplyScalar(5000);
-  this.moon.intensity=e.moonLight*(underwater?.025:.28);
+  this.moon.intensity=lighting.moon;
   this.particles.visible=underwater;this.light.visible=underwater;
-  const liveShipIds=new Set(s.ships.map(v=>v.id));for(const [id,mesh] of this.ships)if(!liveShipIds.has(id)){this.scene.remove(mesh);mesh.traverse(node=>{const o=node as Disposable;o.geometry?.dispose();if(o.material)o.material.dispose();});this.ships.delete(id);}
-  for(const ship of s.ships){
-   const sub=ship.kind==='sub',sunk=ship.hull<=0,wreck=wreckVisible(ship,time);
+  const liveShipIds=new Set(s.ships.map(v=>v.id));for(const [id,mesh] of this.ships)if(!liveShipIds.has(id)){this.scene.remove(mesh);mesh.traverse(node=>{const o=node;o.geometry?.dispose();if(o.material)o.material.dispose();});this.ships.delete(id);}
+  const message=liveWorld&&s.ships.length?stationLamp(liveWorld):null;
+  const plans=sceneVessels({
+   time,origin:viewOrigin,underwater,seeSubs:drone||orbiting,sea:e,ships:s.ships,support:s.airSupport,
+   sender:message?.estimate.sender??null,lampRange:message?lampRange(s):0,
+  });
+  for(const [index,ship] of s.ships.entries()){
+   const plan=plans[index];
    let mesh=this.ships.get(ship.id);
-   if(mesh?.userData.wreck&&!wreck){this.scene.remove(mesh);mesh.traverse(node=>{const o=node as Disposable;o.geometry?.dispose();o.material?.dispose();});mesh=undefined;}
+   if(mesh?.userData.wreck&&!plan.wreck){
+    this.scene.remove(mesh);
+    mesh.traverse(node=>{node.geometry?.dispose();node.material?.dispose();});
+    mesh=undefined;
+   }
    if(!mesh){mesh=this.makeShip(ship);this.ships.set(ship.id,mesh);this.scene.add(mesh);}
    if(mesh.userData.parked){
-    const launched=s.airSupport.status==='airborne'||s.airSupport.status==='spent';
-    const vacant=launched&&s.airSupport.launchAt!==null?ship.fighterCount??0:0;
-    mesh.userData.parked.children.forEach((plane: T.Object3D,i: number)=>plane.visible=!wreck&&i>=vacant);
+    mesh.userData.parked.children.forEach((plane,i)=>{plane.visible=!plan.wreck&&i>=plan.vacant;});
    }
-   if(wreck&&!mesh.userData.wreck)damageWreck(T,mesh,sub);
-   const d=Math.hypot(viewOrigin.x-ship.x,viewOrigin.y-ship.y),drop=ship.sinkDepth||0;
-   mesh.visible=(drone||orbiting||!sub)&&d<(underwater?350:e.opticalRange);
-   if(mesh.userData.lights)mesh.userData.lights.visible=!sunk&&!underwater&&e.navigationLights&&ship.lights!==false&&!ship.blackout&&d<e.lightRange;
-   if(!underwater&&!sunk&&!sub&&d<e.lightRange&&mesh.userData.body){mesh.visible=true;mesh.userData.body.visible=d<e.opticalRange;}
-   else if(mesh.userData.body)mesh.userData.body.visible=true;
-   const message=view==='replay'||!liveWorld?null:stationLamp(liveWorld);
-   if(message&&ship.id===message.estimate.sender&&!sunk&&!underwater&&d<=lampRange(s)){
+   if(plan.wreck&&!mesh.userData.wreck)damageWreck(T,mesh,plan.sub);
+   const {body,lights}=mesh.userData;
+   mesh.visible=plan.normalVisible||!!(body&&plan.revealLights)||plan.signal;
+   if(lights)lights.visible=plan.navigation;
+   if(body)body.visible=plan.showBody;
+   if(plan.signal){
     let lamp=mesh.userData.signalLamp;
     if(!lamp){
      lamp=new T.Sprite(new T.SpriteMaterial({map:this.glowTexture(),color:0xfff1bd,fog:false,transparent:true,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending}));
-     lamp.position.set(...mesh.userData.signalAt);lamp.scale.setScalar(46);mesh.add(lamp);mesh.userData.signalLamp=lamp;
+     lamp.position.set(...mesh.userData.signalAt);
+     lamp.scale.setScalar(46);
+     mesh.add(lamp);
+     mesh.userData.signalLamp=lamp;
     }
-    mesh.visible=true;lamp.visible=lampLit(s);
+    lamp.visible=lampLit(s);
    }else if(mesh.userData.signalLamp)mesh.userData.signalLamp.visible=false;
-   mesh.rotation.order='YXZ';mesh.rotation.y=-rad(ship.heading);
-   const swellRoll=Math.sin(time*.8+ship.x)*.012*e.waveScale,swellPitch=Math.sin(time*.55+ship.y)*.008*e.waveScale;
-   if(sub){
-    mesh.position.set(ship.x,-ship.depth-drop,-ship.y);
-    mesh.rotation.z=sunk?Math.min(1.38,.18+drop*.018):swellRoll+Math.min(.35,(ship.flood||0)*.012);
-    mesh.rotation.x=sunk?.06:swellPitch;
-   }else{
-    const {roll,pitch,wave}=founderingPose(ship.kind,drop);
-    mesh.position.set(ship.x,wave*surfaceHeight(ship.x,ship.y,time,e)*.65-drop,-ship.y);
-    mesh.rotation.z=roll+wave*swellRoll;mesh.rotation.x=pitch+wave*swellPitch;
-   }
-   if(mesh.userData.prop)mesh.userData.prop.rotation.z=time*ship.speed*.8;
-   if(sub){
-    const crush=ship.collapsedAt===undefined?0:Math.min(1,Math.max(0,(time-ship.collapsedAt)*5));
-    mesh.scale.set(1-.48*crush,1-.67*crush,1-.12*crush);
+   mesh.position.set(...plan.position);
+   mesh.rotation.set(...plan.rotation,'YXZ');
+   if(mesh.userData.prop)mesh.userData.prop.rotation.z=plan.screw;
+   if(plan.scale){
+    mesh.scale.set(...plan.scale);
     this.updateTubeDoors(mesh,s.projectiles,ship.id);
    }
   }
@@ -416,16 +389,22 @@ export class OceanScene{
   this.spray.geometry.setDrawRange(0,drops);
   if(this.spray.visible){
    for(const attribute of Object.values(this.spray.geometry.attributes))attribute.needsUpdate=true;
-   this.spray.material.uniforms.brightness.value=.2+.8*e.daylight+e.flash;
+   this.spray.material.uniforms.brightness.value=lighting.sprayBrightness;
   }
-  this.own.userData.foreplanes.rotation.x=-s.planes;this.own.userData.aftplanes.rotation.x=s.planes;this.own.userData.rudder.rotation.y=s.rudder*.5;
-  applyScopePose(this.own.userData.mast,s);
-  this.own.userData.gun.visible=!gun;this.own.userData.gun.rotation.y=-rad(s.gun.angle);this.own.userData.gunElevation.rotation.x=rad(s.gun.elevation);
+  const parts=fittings('hull',{state:s}),own=this.own.userData;
+  own.foreplanes.rotation.x=-parts.planes;
+  own.aftplanes.rotation.x=parts.planes;
+  own.rudder.rotation.y=parts.rudder;
+  applyScopePose(own.mast,s);
+  own.gun.visible=!gun;
+  own.gun.rotation.y=parts.yaw;
+  own.gunElevation.rotation.x=parts.elevation;
   this.updateTubeDoors(this.own,s.projectiles,null);
-  this.own.userData.rescueHatch.rotation.z=s.mission==='undersea-rescue'&&s.operation?.active?1.1:0;
-  const cavitation=s.cavitation??0;
-  this.bubbles.visible=cavitation>.01;this.bubbleUniforms.strength.value=cavitation;
-  this.bubbleUniforms.clock.value=time;this.bubbleUniforms.trailLength.value=Math.abs(s.speed)*1.4;
+  own.rescueHatch.rotation.z=parts.hatch;
+  this.bubbles.visible=parts.bubbling;
+  this.bubbleUniforms.strength.value=parts.cavitation;
+  this.bubbleUniforms.clock.value=time;
+  this.bubbleUniforms.trailLength.value=parts.trailLength;
   this.life.update(s,e);this.updateFloodBubbles(s,time,e);this.combat.update(s,e,orbiting,time);
   const cable=tetherPoints(s,time,48,hull);this.cable.visible=!!cable.length;if(cable.length){const p=this.cable.geometry.attributes.position;cable.forEach((v,i)=>p.setXYZ(i,v.x,-v.depth,-v.y));p.needsUpdate=true;this.cable.geometry.setDrawRange(0,cable.length);this.cable.geometry.computeBoundingSphere();}
   this.rov.visible=this.cable.visible&&!drone;
@@ -438,19 +417,15 @@ export class OceanScene{
   this.driftingBubbles.visible=underwater;
   if(underwater){
    const positions=this.driftingBubbles.geometry.attributes.position;
-   const origin=[this.camera.position.x,this.camera.position.y,this.camera.position.z].map(value=>Math.floor(value/80)*80);
-   let count=0;
-   for(let i=0;i<72;i++){
-    const seed=s.patrol.seed+i,cycle=hash01(seed,732)*28,age=(time+cycle)%28;
-    if(age>18)continue;
-    const x=origin[0]+(hash01(seed,733)-.25)*160+Math.sin(time*.8+i)*.7;
-    const y=origin[1]+(hash01(seed,734)-.25)*95+age*.45;
-    const z=origin[2]+(hash01(seed,735)-.25)*160+Math.cos(time*.75+i)*.7;
-    if(y<surfaceHeight(x,-z,time,e)&&y>-bottom(x,-z,s.environment.chartSeed))positions.setXYZ(count++,x,y,z);
-   }
-   positions.needsUpdate=true;this.driftingBubbles.geometry.setDrawRange(0,count);
+   const count=driftingBubbles(chartFor(s.environment.chartSeed),
+    {seed:s.patrol.seed,time,camera:this.camera.position,sea:e},positions);
+   positions.needsUpdate=true;
+   this.driftingBubbles.geometry.setDrawRange(0,count);
   }
-  this.camera.updateProjectionMatrix();const blastFlash=this.atmosphere.update(s,e,this.camera,underwater,frameSeconds);this.waterUniforms.flash.value=Math.max(blastFlash*.45,e.flash*(underwater?.05:.35));this.renderer.render(this.scene,this.camera);
+  this.camera.updateProjectionMatrix();
+  const blast=this.atmosphere.update(s,e,this.camera,underwater,frameSeconds);
+  this.waterUniforms.flash.value=fittings('waterFlash',{underwater,blast,flash:e.flash});
+  this.renderer.render(this.scene,this.camera);
   const signal=(view==='scope'||view==='tower')&&!underwater&&liveWorld?stationLamp(liveWorld):null;
   if(signal){
    const id=signal.estimate.sender,mesh=this.ships.get(id),lamp=mesh?.userData.signalLamp;
@@ -466,6 +441,6 @@ export class OceanScene{
     }
    }
   }
-  const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse));this.boltVisible=[...this.atmosphere.strikes.values()].some(group=>group.visible&&(group.children[1] as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>).material.opacity>.2&&frustum.intersectsObject(group.children[1]));
+  const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse));this.boltVisible=[...this.atmosphere.strikes.values()].some(group=>group.visible&&(group.children[1]).material.opacity>.2&&frustum.intersectsObject(group.children[1]));
  }
 }

@@ -1,4 +1,4 @@
-module SeaShading exposing (lightDecoder, shader)
+module SeaShading exposing (ColumnLight, columnLight, lightDecoder, shader)
 
 {-| Surface wave constants and attenuation used to shade render cameras.
 -}
@@ -19,8 +19,12 @@ lightDecoder =
         (D.at [ "environment", "sunAltitude" ] D.float)
 
 
-light : Float -> Float -> Float -> Float -> E.Value
-light depth daylight cloud sunAltitude =
+type alias ColumnLight =
+    { red : Float, green : Float, blue : Float, direct : Float }
+
+
+columnLight : Float -> Float -> Float -> Float -> ColumnLight
+columnLight depth daylight cloud sunAltitude =
     let
         meters : Float
         meters =
@@ -30,11 +34,25 @@ light depth daylight cloud sunAltitude =
         diffuse =
             daylight * (1 - 0.52 * cloud)
     in
+    ColumnLight
+        (diffuse * M.exp (-0.12 * meters))
+        (diffuse * M.exp (-0.045 * meters))
+        (diffuse * M.exp (-0.023 * meters))
+        (daylight * sqrt (M.max 0 sunAltitude) * (1 - cloud) ^ 2)
+
+
+light : Float -> Float -> Float -> Float -> E.Value
+light depth daylight cloud sunAltitude =
+    let
+        color : ColumnLight
+        color =
+            columnLight depth daylight cloud sunAltitude
+    in
     E.object
-        [ ( "red", E.float (diffuse * M.exp (-0.12 * meters)) )
-        , ( "green", E.float (diffuse * M.exp (-0.045 * meters)) )
-        , ( "blue", E.float (diffuse * M.exp (-0.023 * meters)) )
-        , ( "direct", E.float (daylight * sqrt (M.max 0 sunAltitude) * (1 - cloud) ^ 2) )
+        [ ( "red", E.float color.red )
+        , ( "green", E.float color.green )
+        , ( "blue", E.float color.blue )
+        , ( "direct", E.float color.direct )
         ]
 
 

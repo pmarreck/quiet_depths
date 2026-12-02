@@ -43,6 +43,11 @@ import ReplayPasses
 import ReplayTimeline
 import RescuePresentation
 import RovModel
+import SceneCamera
+import SceneFittings
+import SceneLighting
+import SceneTerrain
+import SceneVessels
 import SchoolFish
 import ScopeModel
 import SeaShading
@@ -390,6 +395,21 @@ operation =
 
                     "combatFrame" ->
                         D.map (CombatPresentation.frame M.exp) D.value
+
+                    "sceneCamera" ->
+                        SceneCamera.decoder
+
+                    "sceneFittings" ->
+                        SceneFittings.decoder
+
+                    "sceneLight" ->
+                        D.map (SceneLighting.frame M.exp) D.value
+
+                    "sceneTerrain" ->
+                        SceneTerrain.decoder
+
+                    "sceneVessels" ->
+                        D.map (SceneVessels.frame M.hypot2) D.value
 
                     "underseaFrameCount" ->
                         UnderseaMotion.frameCount

@@ -48,7 +48,7 @@ export function contactPanelInput(s,selected,handled){
  *   propulsionOrders: Record<'engine'|'silent'|'dieselMode', Command>,
  *   dieselModeOptions: {value:string,label:string}[],
  *   follow: {follow:number|null},
- *   scene: Pick<import('./scene.ts').OceanScene,'clear'|'boltVisible'>|null,
+ *   scene: Pick<import('./scene.js').OceanScene,'clear'|'boltVisible'>|null,
  *   zoom: number,
  *   periscopeOrders: Record<'center'|'mast'|'photo'|'zoomIn'|'zoomOut',Command>,
  *   gunToolOrders: Record<'aim',Command>,

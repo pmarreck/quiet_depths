@@ -24,7 +24,7 @@ import {distance,clamp} from './mechanics.js';
 import {createGame,restore,ping,useElmSimulation,recordPlay} from './simulation.ts';
 import {playRecorder} from './play-recording.js';
 import {startPatrolWorker} from './patrol-worker-boot.js';
-import {OceanScene} from './scene.ts';
+import {OceanScene} from './scene.js';
 import {HeldInput} from './input.js';
 import {mountSoundToggle} from './page-sound.js';
 import {canIssue,setHelmOrder,applyHelmKeys,initialOrbit} from './controls.js';
@@ -111,7 +111,7 @@ function currentPaper(mode=instrument,profile){
 }
 const maximumSonarRange=SONAR_RANGES.at(-1);if(maximumSonarRange===undefined)throw new Error('Missing sonar ranges.');
 let sonarRange=maximumSonarRange;
-/** @type {import('./scene.ts').Orbit|null} */
+/** @type {import('./scene.js').Orbit|null} */
 let orbit=null;
 /** @type {ReplayRecorder|null} */
 let recorder=null;

@@ -1,4 +1,4 @@
-module StationGeometry exposing (decoder, opticalZoomLimit, orbitLimits)
+module StationGeometry exposing (decoder, opticalZoomLimit, orbitFov, orbitLimits)
 
 {-| Chart coordinates and camera geometry shared by station controls,
 saved preferences and the renderer.
@@ -183,6 +183,11 @@ encodeOrbit orbit =
     E.object [ ( "yaw", E.float orbit.yaw ), ( "pitch", E.float orbit.pitch ), ( "distance", E.float orbit.distance ) ]
 
 
+orbitFov : Float -> Float
+orbitFov aspect =
+    2 * atan (tan (rad 28) / M.min 1 aspect) / rad 1
+
+
 decoder : D.Decoder E.Value
 decoder =
     D.field "mode" D.string
@@ -218,7 +223,7 @@ decoder =
                         D.map (\heading -> encodeOrbit { yaw = rad (heading + 146), pitch = -0.08, distance = 72 }) (D.field "heading" D.float)
 
                     "orbitFov" ->
-                        D.map (\aspect -> E.float (2 * atan (tan (rad 28) / M.min 1 aspect) / rad 1)) (D.field "aspect" D.float)
+                        D.map (E.float << orbitFov) (D.field "aspect" D.float)
 
                     "orbitDrag" ->
                         D.map2

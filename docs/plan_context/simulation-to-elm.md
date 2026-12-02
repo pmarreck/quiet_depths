@@ -4809,6 +4809,10 @@ Elm supplies the visible combat poses, torpedo trails, gunfire tracers,
 and impact effects. The renderer applies those values to its live objects
 and writes the existing particle buffers.
 
+Elm plans the main scene camera, waterline lighting, seabed colors,
+particle locations, ship visibility and hull fittings. The renderer
+applies those values to its Three.js objects and buffers.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

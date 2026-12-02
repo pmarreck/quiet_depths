@@ -1,1 +1,1 @@
-export * from '../typescript/scene.ts';
+export * from '../typescript/scene.js';

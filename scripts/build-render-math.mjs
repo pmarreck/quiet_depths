@@ -23,6 +23,7 @@ const scalar = {
   tetherDeployed: '$author$project$TetherMesh$deployed',
   rad: '$author$project$Sim$Mechanics$rad',
   interiorStation: '$author$project$StationSound$interior',
+  stretchWaterCoordinate: '$author$project$SceneTerrain$stretch',
 };
 const opacity = '$author$project$InstrumentDamage$signalOpacity';
 const sonarRange = '$author$project$SonarPlot$rangeFraction';
@@ -69,6 +70,10 @@ const wreckSkin = '$author$project$WreckPresentation$deform';
 const underseaMotion = '$author$project$UnderseaMotion$advance';
 const combatFrame = '$author$project$CombatPresentation$frame';
 const torpedoTrail = '$author$project$TorpedoPresentation$trace';
+const seaLighting = '$author$project$SceneLighting$frame';
+const seaVessels = '$author$project$SceneVessels$frame';
+const seaTerrain = '$author$project$SceneTerrain$paintMesh';
+const seaDrift = '$author$project$SceneTerrain$driftBuffer';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -118,6 +123,10 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + underseaMotion + ' = F8(') ||
   !source.includes('var ' + combatFrame + ' = F2(') ||
   !source.includes('var ' + torpedoTrail + ' = F5(') ||
+  !source.includes('var ' + seaLighting + ' = F2(') ||
+  !source.includes('var ' + seaVessels + ' = F2(') ||
+  !source.includes('var ' + seaTerrain + ' = F7(') ||
+  !source.includes('var ' + seaDrift + ' = F4(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -156,6 +165,24 @@ scope.advanceUndersea = (input, bottom, scene) => {
   if (result.a === undefined) throw new Error('Invalid undersea frame');
 };
 scope.combatFrame = input => _Json_unwrap(A2(${combatFrame}, Math.exp, _Json_wrap(input)));
+scope.sceneLighting = input => _Json_unwrap(A2(${seaLighting}, Math.exp, _Json_wrap(input)));
+scope.sceneVessels = input => _Json_unwrap(A2(${seaVessels}, planarHypot, _Json_wrap(input)));
+const readTerrainVertex = F3((index, east, data) => east ? data.positions.getX(index) : data.positions.getY(index));
+const writeTerrainVertex = F5((index, height, color, shade, data) => {
+  data.write(index, height, color, shade);
+  return data;
+});
+scope.paintTerrain = (chart, east, north, positions, write) =>
+  A7(${seaTerrain}, readTerrainVertex, writeTerrainVertex, chart, east, north, positions.count, {positions, write});
+const writeDriftingBubble = F5((index, x, y, z, positions) => {
+  positions.setXYZ(index, x, y, z);
+  return positions;
+});
+scope.driftingBubbles = (chart, input, positions) => {
+  const result = A4(${seaDrift}, writeDriftingBubble, chart, _Json_wrap(input), positions);
+  if (result.a < 0) throw new Error('Invalid underwater particle frame');
+  return result.a;
+};
 const writeTorpedoPoint = F6((bubble, index, x, y, z, buffers) => {
   (bubble ? buffers.bubbles : buffers.foam).setXYZ(index, x, y, z);
   return buffers;
@@ -327,11 +354,14 @@ export const {fillSkyClouds, weatherEffects} = render;
 export const {replayDigest, replaySampled} = render;
 export const {renderScrewAngle, deformWreckSkin, advanceUndersea} = render;
 export const {writeTorpedoTrail} = render;
+export const {paintTerrain, stretchWaterCoordinate, driftingBubbles} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;
 }
 export const renderMath = input => answer(render.calculate(input));
 export const combatFrame = input => answer(render.combatFrame(input));
+export const sceneLighting = input => answer(render.sceneLighting(input));
+export const sceneVessels = input => answer(render.sceneVessels(input));
 export const tetherPath = input => answer(render.tetherPath(input));
 `);

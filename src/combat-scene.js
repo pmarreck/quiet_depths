@@ -1,1 +1,1 @@
-export * from '../typescript/combat-scene.ts';
+export * from '../typescript/combat-scene.js';
