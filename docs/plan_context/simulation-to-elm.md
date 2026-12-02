@@ -4490,6 +4490,31 @@ catalog. The browser check chooses dusk and rain with weather fronts off,
 verifies those starting conditions in the save, and restores them with Use
 this setup.
 
+Elm chooses autosave feedback, carries service record and backup checks, and
+draws the pressure-hull loss panel. The browser checks quota errors and later
+saves, restored service records, and loss while visiting different stations.
+The report and patrol calendar now read existing Elm values directly.
+
+The Elm worker now supplies the hull and ROV soundings from the same geometry
+as the watch warning. All 1,024 previous readings matched, including older
+chart seeds and pitched hulls. Five trials of the packaged worker advanced
+240 frames at each of 1× and 20× on one and twelve CPUs. The new readings
+preserved the patrol digests and sounding checksums. Mean round-trip frame
+times were 4.5–6.3% lower in the four measured cases.
+
+Elm interprets typed throttle and dragged stop detents, formats the helm
+status, and identifies the contacts eligible for the deck-gun list. A pending
+order sheet reply checks the current axis and vehicle before applying its
+value. Chromium verifies that typing 2% keeps the slow throttle order and
+dragging near zero engages the stop detent. The old TypeScript throttle,
+equipment, and systems adapters are removed.
+
+The chart and reconnaissance controls share the worker's phase classification.
+Preparing a later square leaves the active task on the chart. The previous
+252 recon readings matched, and the browser exercised the current task and
+placement flow. Local source and package verification reached 118 tracked
+TypeScript files at `2e9db52` with 1,044 Node tests and eight Chromium checks.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.
