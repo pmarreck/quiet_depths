@@ -283,7 +283,6 @@ seedEntry.ports.seedOrder.subscribe(({kind,text,seq,seed})=>{
  else if(kind==='renew')newSeed(seed);
 });
 newSeed(null);
-const conditionChoices=(catalog:Record<string,{name:string}>)=>Object.entries(catalog).map(([id,{name}])=>({id,name}));
 const {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,visualAircraft,askEndMission,launchSelected,changeZoom,beginReconArea,settlePhotos,captureEvidence,stepNotices,reconState,openOrder,periscopeOrders,sonarCommands,rovOrders,chartOrders,boatOrders,propulsionOrders,gunToolOrders,gunOrders,torpedoOrders,operationOrders,reconRequest}=pageActions({
  zooms,
  get state(){return state;},
@@ -365,7 +364,6 @@ const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,reques
  beginReconArea,
  start,
  get shortcuts(){return shortcuts;},
- conditionChoices,
  get gunTarget(){return gunTarget;},set gunTarget(value){gunTarget=value;},
  get gunHandled(){return gunHandled;},set gunHandled(value){gunHandled=value;},
  get contactsHandled(){return contactsHandled;},set contactsHandled(value){contactsHandled=value;},

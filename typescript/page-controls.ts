@@ -6,7 +6,6 @@ import {attachCompassSteering} from "./compass-steering.ts";
 import {equipmentOutput} from "./equipment.ts";
 import {emergency,endPatrolEarly} from "./simulation.ts";
 import {maxRun} from "./combat.ts";
-import {WEATHER,TIMES} from "./environment.ts";
 import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,throttleDetent,applyHelmKeys,zoomChart} from "./controls.ts";
 import {electricalStatus} from './worker-readings.ts';
 import {SONAR_RANGES} from "./ui.ts";
@@ -27,7 +26,7 @@ export interface ControlsPage extends Pick<Actions,'reconState'|'doPing'|'assign
  updateUI():void;orderAxis:'heading'|'depth'|'speed'|null;orderSheetHandled:number;pilotEnabled():boolean;
  order(axis:'heading'|'depth'|'speed',value:number):boolean;closeDrawer():void;readonly rate:number;setRate(rate:number):void;
  start(request:MissionPicker_PatrolRequest):void;readonly shortcuts:{label(key:string):string};
- conditionChoices(catalog:Record<string,{name:string}>):{id:string;name:string}[];gunTarget:string;gunHandled:number;contactsHandled:number;torpedoHandled:number;selected:string|null;
+ gunTarget:string;gunHandled:number;contactsHandled:number;torpedoHandled:number;selected:string|null;
  readonly sound:{update():void};changeOrbit():void;togglePause():void;readonly orbit:Orbit|null;zoomOrbit(factor:number):void;followDigit(digit:number):void;
 }
 type StationIntent =
@@ -220,7 +219,7 @@ let difficulty:unknown=null;
 try{difficulty=JSON.parse(localStorage.getItem(difficultyKey)??'null');}catch{}
 const missionPicker=globalThis.Elm.MissionPicker.init({
  node:$('patrol-briefing-controls'),
- flags:{selected:page.state.mission,pauseKey:page.shortcuts.label('Escape'),difficulty,times:page.conditionChoices(TIMES),weather:page.conditionChoices(WEATHER)}
+ flags:{selected:page.state.mission,pauseKey:page.shortcuts.label('Escape'),difficulty}
 });
 missionPicker.ports.difficultyChanged.subscribe(settings=>{
  try{localStorage.setItem(difficultyKey,JSON.stringify(settings));}catch{}

@@ -8,14 +8,13 @@ import Json.Decode as Decode
 import PatrolDifficulty
 import PatrolMission exposing (Mission)
 import Sim.Difficulty as Difficulty exposing (Difficulty)
+import Sim.Environment as Environment
 
 
 type alias Flags =
     { selected : String
     , difficulty : Decode.Value
     , pauseKey : String
-    , times : List Choice
-    , weather : List Choice
     }
 
 
@@ -44,7 +43,7 @@ type alias Slots =
 
 
 type alias Model =
-    { selected : Mission, pauseKey : String, difficulty : Difficulty, slots : Slots, confirm : Maybe Slot, busy : Bool, times : List Choice, weather : List Choice, conditions : Conditions }
+    { selected : Mission, pauseKey : String, difficulty : Difficulty, slots : Slots, confirm : Maybe Slot, busy : Bool, conditions : Conditions }
 
 
 type Msg
@@ -98,7 +97,7 @@ port transferFile : { action : String, id : Int, revision : String, setup : Setu
 main : Program Flags Model Msg
 main =
     Browser.element
-        { init = \flags -> ( { selected = PatrolMission.fromId flags.selected |> Maybe.withDefault PatrolMission.Recon, pauseKey = flags.pauseKey, difficulty = Difficulty.decode flags.difficulty, slots = { entries = [], canSave = False, message = "" }, confirm = Nothing, busy = False, times = flags.times, weather = flags.weather, conditions = { timeOfDay = "random", weather = "random", changing = True } }, Cmd.none )
+        { init = \flags -> ( { selected = PatrolMission.fromId flags.selected |> Maybe.withDefault PatrolMission.Recon, pauseKey = flags.pauseKey, difficulty = Difficulty.decode flags.difficulty, slots = { entries = [], canSave = False, message = "" }, confirm = Nothing, busy = False, conditions = { timeOfDay = "random", weather = "random", changing = True } }, Cmd.none )
         , update = update
         , subscriptions = \_ -> Sub.batch [ beginPatrol (\() -> BeginPatrol), showSlots Refresh, selectSetup SelectSetup, showDifficulty ShowDifficulty, showPauseKey ShowPauseKey ]
         , view = view
@@ -207,8 +206,8 @@ view model =
             ]
         , fieldset [ class "patrol-conditions" ]
             [ legend [] [ text "PATROL CONDITIONS" ]
-            , conditionMenu "Time of day" "patrol-time" "Patrol time of day" model.times model.conditions.timeOfDay SetTime
-            , conditionMenu "Weather" "patrol-weather" "Patrol starting weather" model.weather model.conditions.weather SetWeather
+            , conditionMenu "Time of day" "patrol-time" "Patrol time of day" timeChoices model.conditions.timeOfDay SetTime
+            , conditionMenu "Weather" "patrol-weather" "Patrol starting weather" weatherChoices model.conditions.weather SetWeather
             , label [ class "weather-fronts" ]
                 [ input [ id "changing-weather", type_ "checkbox", checked model.conditions.changing, onCheck SetChanging ] []
                 , text " Changing weather fronts"
@@ -217,6 +216,16 @@ view model =
             ]
         , Html.map ChangeDifficulty (PatrolDifficulty.view (PatrolMission.estimatedMinutes model.difficulty.longPatrol selectedMission) model.difficulty)
         ]
+
+
+timeChoices : List Choice
+timeChoices =
+    List.filterMap (\time -> Environment.timeHours time |> Maybe.map (\entry -> Choice time entry.name)) Environment.timeIds
+
+
+weatherChoices : List Choice
+weatherChoices =
+    List.map (\id -> Choice (Environment.weatherIdName id) (Environment.weather id).name) Environment.weatherIds
 
 
 conditionMenu : String -> String -> String -> List Choice -> String -> (String -> Msg) -> Html Msg

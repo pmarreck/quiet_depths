@@ -17,7 +17,7 @@ test('station orders read the current patrol and retain command, name and sequen
  const command={enabled:()=>enabled,run:()=>commands.push('photo')};
  const page={state:original,view:'scope',context:()=>({view:page.view,paused:page.paused,modal:false}),paused:false,pilotEnabled:()=>true,
  hasScene:()=>true,canOrbit:()=>false,stationChanged:change=>{page.view=change.view;},
- shortcuts:{label:()=> 'Esc'},difficulty:{},conditionChoices:()=>[],updateUI(){},currentPaper:()=>({clear(){},showLive(){}}),
+ shortcuts:{label:()=> 'Esc'},updateUI(){},currentPaper:()=>({clear(){},showLive(){}}),
  periscopeOrders:{photo:command},selectedProfiles:{scribbler:'survey',painter:'survey'},instrument:'bearings',sonarRange:6000,
  order:(axis,value)=>{orders.push([axis,value]);return true;},orderSheetHandled:0,gunHandled:0,contactsHandled:0,torpedoHandled:0,timeHandled:0,
  assignDamageControl(){},beginReconArea(){},start(){},setRate(){},openBriefing(){},openOrder(){},sendTime(){},sound:{update(){}},

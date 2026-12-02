@@ -54,6 +54,17 @@ const difficulty = () => page.evaluate(`(() => {
     saved: JSON.parse(localStorage.getItem('${difficultyKey}'))
   };
 })()`);
+const conditions = () => page.evaluate(`(() => {
+  const time = document.getElementById('patrol-time'), weather = document.getElementById('patrol-weather');
+  const choices = select => [...select.options].map(option => [option.value, option.label]);
+  return {time: time.value, weather: weather.value, changing: document.getElementById('changing-weather').checked,
+    times: choices(time), skies: choices(weather)};
+})()`);
+const chooseCondition = (id, value) => page.evaluate(`(() => {
+  const select = document.getElementById(${JSON.stringify(id)});
+  select.value = ${JSON.stringify(value)};
+  select.dispatchEvent(new Event('input', {bubbles: true}));
+})()`);
 await page.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
 await page.clear(url);
 const preferences = {damage: 2, pursuit: '2', instantReplay: false, enemyReplay: true, orbitCamera: false};
@@ -72,6 +83,13 @@ const fresh = show('fresh briefing', await eventually(briefing, b => {
   assert.equal(b.record, `Captain ${b.placeholder} · 0 completed · 0 succeeded · 0 failed`);
   assert.equal(b.stars, 'First service star at 5 successes.');
   assert.equal(b.fleet, 'All captains · 6 completed · 5 succeeded · 1 failed');
+}));
+show('starting conditions', await eventually(conditions, current => {
+  assert.deepEqual(current, {
+    time: 'random', weather: 'random', changing: true,
+    times: [['random', 'Random'], ['dawn', 'Dawn'], ['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']],
+    skies: [['random', 'Random'], ['clear', 'Clear'], ['cloudy', 'Cloudy'], ['rain', 'Rain'], ['storm', 'Storm']],
+  });
 }));
 await click('.patrol-difficulty summary');
 const expectedDifficulty = {damage: 1, pursuit: 1, replay: false, enemy: [true, true], orbit: false, camera: [true, true]};
@@ -118,9 +136,13 @@ show('begin refused', await eventually(briefing, b => assert.deepEqual([b.open, 
 // A seed chosen: typing clears the refusal, and the patrol begins with it.
 await typeInto('patrol-seed', '424242');
 show('seed chosen', await eventually(briefing, b => assert.deepEqual([b.seed, b.seedInvalid], ['424242', ''])));
+await chooseCondition('patrol-time', 'dusk');
+await chooseCondition('patrol-weather', 'rain');
+await click('#changing-weather');
 await click('#start');
 await page.until(`!document.getElementById('briefing').open`, 60000);
-const patrolDifficulty = await page.evaluate("JSON.parse(localStorage.getItem('quiet-depths-v1')).difficulty");
+const {difficulty: patrolDifficulty, environment: patrolEnvironment} = await page.evaluate("JSON.parse(localStorage.getItem('quiet-depths-v1'))");
+assert.deepEqual([patrolEnvironment.startHour, patrolEnvironment.startWeather, patrolEnvironment.changing], [18, 'rain', false]);
 assert.deepEqual(
   [patrolDifficulty.damage, patrolDifficulty.pursuit, patrolDifficulty.instantReplay, patrolDifficulty.enemyReplay, patrolDifficulty.orbitCamera, patrolDifficulty.torpedoCam],
   [1, 1, false, true, false, true],
@@ -141,8 +163,14 @@ show('current seed copied', await eventually(briefing, b => assert.equal(b.curre
 await click(difficultyField('instantReplay'));
 await click(difficultyField('orbitCamera'));
 await eventually(difficulty, current => assert.deepEqual([current.replay, current.orbit, current.camera], [true, true, [true, false]]));
+await chooseCondition('patrol-time', 'day');
+await chooseCondition('patrol-weather', 'storm');
+await click('#changing-weather');
 await click('#reuse-patrol');
 show('setup reused', await eventually(briefing, b => assert.deepEqual([b.seed, b.currentStatus], ['424242', 'Original setup selected. Choose Begin Mission to replay.'])));
+show('reused starting conditions', await eventually(conditions, current => {
+  assert.deepEqual([current.time, current.weather, current.changing], ['dusk', 'rain', false]);
+}));
 show('reused difficulty, including disabled choices', await eventually(difficulty, ({saved, ...current}) => {
   assert.deepEqual(current, expectedDifficulty);
   assert.deepEqual([saved.instantReplay, saved.orbitCamera], [true, true], 'reusing a setup leaves saved preferences alone');
