@@ -4326,3 +4326,9 @@ marks, labels, relative bearings, lamp-fix ages, and the last-heard line.
 The port matched 1,600 prior compiled readings covering 7,992 contacts and
 3,149 torpedo rows. An identified contact in a legacy save can omit its name.
 Its row now displays its label alone. The old build appended `undefined`.
+
+The offline service worker now uses a small JavaScript adapter for browser
+events and Cache Storage. The Nix build supplies the asset manifest and
+no longer needs a second TypeScript compiler pass or worker configuration.
+The installed-package checks exercise asset integrity, scoped activation
+cleanup, cached requests, and fallback to the original network request.

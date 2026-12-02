@@ -43,14 +43,32 @@ const files=(await readdir(root,{recursive:true,withFileTypes:true})).filter(f=>
  .map(f=>relative(root,join(f.parentPath,f.name)));
 const scope='https://example.invalid/game/';
 const handlers=new Map();
+const retiredCache='quiet-depths:'+scope+':previous';
+const foreignCache='quiet-depths:https://example.invalid/other/:previous';
+const activationEffects=[], matches=[], network=[];
+const cachedResponse={}, fetchedResponse={};
+let cacheName, cached=cachedResponse;
 let requested,finishCache,activated=false,failInstall=false;
 vm.runInNewContext(await read('service-worker.js'),{
- self:{registration:{scope},skipWaiting:async()=>{activated=true;},addEventListener:(event,handler)=>handlers.set(event,handler)},
- URL,Request,caches:{open:async()=>({addAll:requests=>{
-  requested=Array.from(requests);
-  if(failInstall)throw Error('incomplete download');
-  return new Promise(resolve=>{finishCache=resolve;});
- }})}
+ self:{registration:{scope},skipWaiting:async()=>{activated=true;},
+  clients:{claim:async()=>{activationEffects.push('claim');}},addEventListener:(event,handler)=>handlers.set(event,handler)},
+ URL,Request,fetch:async request=>{network.push(request);return fetchedResponse;},
+ caches:{
+  open:async name=>{
+   cacheName??=name;
+   assert.equal(name,cacheName,'one revision owns every cache operation');
+   return {
+    addAll:requests=>{
+     requested=Array.from(requests);
+     if(failInstall)throw Error('incomplete download');
+     return new Promise(resolve=>{finishCache=resolve;});
+    },
+    match:async url=>{matches.push(url);return cached;},
+   };
+  },
+  keys:async()=>[cacheName,retiredCache,foreignCache],
+  delete:async name=>{activationEffects.push(name);return true;},
+ }
 });
 let install;
 handlers.get('install')({waitUntil:result=>{install=result;}});
@@ -70,6 +88,29 @@ for(const request of requested){
  const bytes=await readFile(join(root,file));
  assert.equal(request.integrity,'sha256-'+createHash('sha256').update(bytes).digest('base64'),file);
 }
+let activation;
+handlers.get('activate')({waitUntil:result=>{activation=result;}});
+await activation;
+assert.deepEqual(activationEffects,[retiredCache,'claim'],'claim clients after removing only older caches in this scope');
+
+function fetchThroughWorker(request) {
+ let response;
+ handlers.get('fetch')({request,respondWith:result=>{response=result;}});
+ return response;
+}
+const appUrl=scope+'app.js';
+const versioned=new Request(appUrl+'?revision=new');
+assert.equal(await fetchThroughWorker(versioned),cachedResponse);
+assert.deepEqual(matches,[appUrl],'query strings do not change the installed asset key');
+assert.deepEqual(network,[],'a cached asset needs no network');
+cached=undefined;
+assert.equal(await fetchThroughWorker(versioned),fetchedResponse);
+assert.deepEqual(network,[versioned],'a cache miss forwards the original request');
+assert.equal(fetchThroughWorker(new Request(scope+'missing.js')),undefined);
+assert.equal(fetchThroughWorker(new Request('https://example.invalid/other/app.js')),undefined);
+assert.equal(fetchThroughWorker(new Request(appUrl,{method:'POST'})),undefined);
+assert.deepEqual(matches,[appUrl,appUrl],'only eligible installed assets read the cache');
+
 for(const name of ['mission-picker.js','app.js','wreck-plates.js','manifest.webmanifest','LICENSE'])assert.ok(files.includes(name),name);
 for(const entry of await readdir(new URL('../typescript/',import.meta.url))){
  // Declarations describe generated runtime modules and emit no JavaScript.

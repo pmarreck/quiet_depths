@@ -1,16 +1,14 @@
 // The offline build prepends the exact installed files and their digests.
-declare const revision: string;
-declare const assets: [string, string][];
-const worker = self as unknown as ServiceWorkerGlobalScope;
+const worker = self;
 const scope = worker.registration.scope;
-const cachePrefix = `quiet-depths:${scope}:`;
+const cachePrefix = 'quiet-depths:' + scope + ':';
 const cacheName = cachePrefix + revision;
 const urls = new Map(assets.map(([path, integrity]) => [new URL(path, scope).href, integrity]));
 
 worker.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
-    await cache.addAll(Array.from(urls, ([url, integrity]) => new Request(url, { cache: 'reload', integrity })));
+    await cache.addAll(Array.from(urls, ([url, integrity]) => new Request(url, {cache: 'reload', integrity})));
     await worker.skipWaiting();
   })());
 });
