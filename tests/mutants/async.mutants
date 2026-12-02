@@ -1,4 +1,4 @@
-T="tests/elm-simulation.test.mjs tests/elm-simulation-orders.test.mjs tests/persistence.test.mjs"; ES=typescript/elm-simulation.js; SM=typescript/simulation.js; PT="typescript/patrol-transfer.js"; WS=scripts/sim-worker-script.mjs
+T="tests/elm-simulation.test.mjs tests/elm-simulation-orders.test.mjs tests/persistence.test.mjs"; ES=src/elm-simulation.js; SM=src/simulation.js; PT="src/patrol-transfer.js"; WS=scripts/sim-worker-script.mjs
 m $ES 's/    const run = tail.then\(\(\) => job\(exchange\)\);/    const run = Promise.resolve().then(() => job(exchange));/' es-queue-wait "$T"
 m $ES 's/if \(reply\.error\) reject/if (false) reject/' es-refusal "$T"
 m $ES 's/    if \(!deliver\) throw new Error\(.The Elm simulation replied to no command.\);\n//' es-unasked "$T"

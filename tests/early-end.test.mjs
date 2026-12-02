@@ -144,7 +144,7 @@ test('partial successes are their own tally and count half toward service stars'
 });
 
 test('the end-mission dialog asks in Elm, opens on its heading and sends only its two answers',async()=>{
- const [elm,app,page,flake,stepNotices,noticeAdapter]=await Promise.all([read('elm/EndMission.elm'),pageSource(),read('src/index.html'),read('flake.nix'),read('elm/StepNotices.elm'),read('typescript/step-notices.js')]);
+ const [elm,app,page,flake,stepNotices,noticeAdapter]=await Promise.all([read('elm/EndMission.elm'),pageSource(),read('src/index.html'),read('flake.nix'),read('elm/StepNotices.elm'),read('src/step-notices.js')]);
  assert.match(page,/<dialog id="end-mission-dialog" aria-labelledby="end-mission-title"><div id="end-mission-root"><\/div><\/dialog>/);
  assert.match(flake,/ elm\/EndMission\.elm /);
  assert.deepEqual([...elm.matchAll(/Answer "(\w+)"/g)].map(m=>m[1]),['end','continue']);

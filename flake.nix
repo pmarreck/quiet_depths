@@ -67,20 +67,6 @@
         '';
         installPhase = "touch $out";
       };
-      # Type declarations for the vendored Three r170 and the WebXR types they
-      # reference, pinned to releases from November 2024. Only the type check
-      # reads them; nothing from them reaches the site.
-      threeTypes = pkgs.runCommand "quiet-depths-three-types-0.170.0" { } ''
-        mkdir -p "$out/node_modules/@types/three" "$out/node_modules/@types/webxr"
-        tar -xzf ${pkgs.fetchurl {
-          url = "https://registry.npmjs.org/@types/three/-/three-0.170.0.tgz";
-          hash = "sha512-CUm2uckq+zkCY7ZbFpviRttY+6f9fvwm6YqSqPfA5K22s9w7R4VnA3rzJse8kHVvuzLcTx+CjNCs2NYe0QFAyg==";
-        }} -C "$out/node_modules/@types/three" --strip-components=1
-        tar -xzf ${pkgs.fetchurl {
-          url = "https://registry.npmjs.org/@types/webxr/-/webxr-0.5.20.tgz";
-          hash = "sha512-JGpU6qiIJQKUuVSKx1GtQnHJGxRjtfGIhzO2ilq43VZZS//f1h1Sgexbdk+Lq+7569a6EYhOWrUpIruR/1Enmg==";
-        }} -C "$out/node_modules/@types/webxr" --strip-components=1
-      '';
       patrolCatalog = pkgs.runCommand "quiet-depths-patrol-catalog.js" {
         nativeBuildInputs = [ elm pkgs.nodejs ];
       } ''
@@ -125,22 +111,24 @@
         version = releaseVersion;
         src = self;
         strictDeps = true;
-        nativeBuildInputs = [ pkgs.nodejs elm pkgs.typescript ];
+        nativeBuildInputs = [ pkgs.nodejs elm ];
         preBuild = elmInputs;
         buildPhase = ''
           runHook preBuild
-          diff -u typescript/mission-catalog.js ${patrolCatalog} || {
-            echo "Refresh typescript/mission-catalog.js from nix build .#patrol-catalog" >&2
+          diff -u src/mission-catalog.js ${patrolCatalog} || {
+            echo "Refresh src/mission-catalog.js from nix build .#patrol-catalog" >&2
             exit 1
           }
-          diff -u typescript/page-catalog.js ${pageCatalog} || {
-            echo "Refresh typescript/page-catalog.js from nix build .#page-catalog" >&2
+          diff -u src/page-catalog.js ${pageCatalog} || {
+            echo "Refresh src/page-catalog.js from nix build .#page-catalog" >&2
             exit 1
           }
-          node scripts/elm-port-types.mjs --check
-          ln -s ${threeTypes}/node_modules node_modules
-          tsc --project tsconfig.json --noEmit false --outDir "$TMPDIR/typed-game"
-          cp "$TMPDIR/typed-game/"*.js src/
+          typedSources=$(find . -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.mts' -o -name '*.cts' \) -print)
+          if [ -n "$typedSources" ]; then
+            printf 'TypeScript sources are no longer part of the build.\n%s\n' "$typedSources" >&2
+            exit 1
+          fi
+          node scripts/elm-port-contracts.mjs --check
           elm make elm/MissionPicker.elm elm/SonarTabs.elm elm/EngineTelegraph.elm elm/HelmCompass.elm elm/HelmPropulsion.elm elm/HelmAxis.elm elm/Soundings.elm elm/BoatCondition.elm elm/DroneBay.elm elm/StationNav.elm elm/StationStrip.elm elm/HelmCaption.elm elm/CaptainsLog.elm elm/MissionBlock.elm elm/OperationCard.elm elm/FooterStatus.elm elm/ResourcePanel.elm elm/TorpedoControl.elm elm/GunControl.elm elm/ContactsPanel.elm elm/ViewHeader.elm elm/ViewHints.elm elm/TimeControls.elm elm/RedBeacon.elm elm/StatusTicker.elm elm/PressureWarning.elm elm/Toast.elm elm/LossLayer.elm elm/MobileVitals.elm elm/MobileHelm.elm elm/MobileFooter.elm elm/MobileBoatActions.elm elm/PatrolReport.elm elm/WatchStrip.elm elm/PeriscopeTools.elm elm/SonarTools.elm elm/RovTools.elm elm/GunTools.elm elm/ChartTools.elm elm/OrderSheet.elm elm/SettingsPanel.elm elm/SoundToggle.elm elm/SeedEntry.elm elm/CaptainEntry.elm elm/CurrentPatrol.elm elm/TransferPrompt.elm elm/OrbitTools.elm elm/ReconPanel.elm elm/PhotoGallery.elm elm/PhotoDialog.elm elm/StatusLines.elm elm/PingButton.elm elm/EndMission.elm elm/DeviceProfile.elm --optimize --output=mission-picker.js
           node scripts/check-elm-port-surface.mjs mission-picker.js
           node scripts/build-sim-worker.mjs sim-worker.js
@@ -220,12 +208,11 @@
       page-catalog = pageCatalog;
       profiling-harness = profilingHarness;
       tooling = build { tooling = true; };
-      three-types = threeTypes;
       elm-checks = elmChecks;
     });
     checks = each (system: { site = self.packages.${system}.default; elm = self.packages.${system}.elm-checks; });
     devShells = each (system: let pkgs = nixpkgs.legacyPackages.${system}; in {
-      default = pkgs.mkShell { packages = [ pkgs.nodejs elm-compiler.packages.${system}.elm pkgs.elmPackages.elm-format pkgs.elmPackages.elm-review pkgs.elm2nix pkgs.typescript ]; };
+      default = pkgs.mkShell { packages = [ pkgs.nodejs elm-compiler.packages.${system}.elm pkgs.elmPackages.elm-format pkgs.elmPackages.elm-review pkgs.elm2nix ]; };
       profiling = pkgs.mkShell { packages = [ pkgs.nodejs performance-profile.packages.${system}.default ]; };
     });
   };

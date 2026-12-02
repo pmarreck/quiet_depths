@@ -113,11 +113,13 @@ assert.deepEqual(matches,[appUrl,appUrl],'only eligible installed assets read th
 
 for(const name of ['mission-picker.js','app.js','page-catalog.js','mission-catalog.js','render-math-elm.js','wreck-plates.js','manifest.webmanifest','LICENSE'])assert.ok(files.includes(name),name);
 for(const name of ['page-catalog.js','mission-catalog.js'])assert.match(await read(name),/^\/\/ Generated from elm/i);
-for(const entry of await readdir(new URL('../typescript/',import.meta.url))){
- // Declarations describe generated runtime modules and emit no JavaScript.
- if(!entry.endsWith('.ts')||entry.endsWith('.d.ts'))continue;
- assert.ok(files.includes(entry.replace(/\.ts$/,'.js')),'Pages must serve compiled JavaScript for '+entry);
+const browserSource = new URL('../src/', import.meta.url);
+for (const entry of await readdir(browserSource)) {
+ if (!entry.endsWith('.js')) continue;
+ assert.ok(files.includes(entry), 'Pages must serve browser module ' + entry);
+ assert.equal(await read(entry), await readFile(new URL(entry, browserSource), 'utf8'), entry + ' ships unchanged');
 }
+assert.ok(files.every(file => !/\.[cm]?tsx?$/i.test(file)), 'the site contains only browser-ready assets');
 for(const file of files.filter(file=>!file.includes('/')&&file.endsWith('.js'))){
  assert.doesNotMatch(await read(file),/\bfrom\s*['"][^'"]*\.ts['"]/,'Pages must serve browser JavaScript for '+file);
 }

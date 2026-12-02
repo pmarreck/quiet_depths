@@ -5,5 +5,5 @@ m elm/Sim/DroneOrders.elm 's/InvalidNumber.report "damageDrone" given s/InvalidN
 m elm/Sim/Systems.elm 's/InvalidNumber.report "emitSound power" e\.power start/InvalidNumber.report "emitSound power" 0 start/' elm-sound-wrong-value "$T tests/environment.test.mjs"
 m elm/Sim/Systems.elm 's/e\.power < 0 then/e.power < -1 then/' elm-sound-negative "$T tests/environment.test.mjs"
 m elm/Sim/Systems.elm 's/e\.power < 0 then/e.power <= 0 then/' elm-zero-power-reported tests/environment.test.mjs
-m typescript/invalid-numbers.js 's/let reporter = throwOnInvalidNumber;/let reporter = warnOnInvalidNumber;/' host-default-warns tests/invalid-numbers.test.mjs
-m typescript/app.js 's/^setInvalidNumberReporter\(warnOnInvalidNumber\);\n//m' game-never-warns tests/invalid-numbers.test.mjs
+m src/invalid-numbers.js 's/let reporter = throwOnInvalidNumber;/let reporter = warnOnInvalidNumber;/' host-default-warns tests/invalid-numbers.test.mjs
+m src/app.js 's/^setInvalidNumberReporter\(warnOnInvalidNumber\);\n//m' game-never-warns tests/invalid-numbers.test.mjs

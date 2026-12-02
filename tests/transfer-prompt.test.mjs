@@ -9,7 +9,7 @@ import {readFile} from 'node:fs/promises';
 import {call} from './elm-sim.mjs';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake, saves, presentation] = await Promise.all(['src/index.html', 'src/app.js', 'elm/TransferPrompt.elm', 'flake.nix', 'typescript/page-saves.js', 'elm/TransferPresentation.elm'].map(path=>path==="src/app.js"?pageSource():read(path)));
+const [page, app, elm, flake, saves, presentation] = await Promise.all(['src/index.html', 'src/app.js', 'elm/TransferPrompt.elm', 'flake.nix', 'src/page-saves.js', 'elm/TransferPresentation.elm'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the notice and the question are drawn by their Elm view where the page drew them', () => {
   assert.match(page, /<input id="transfer-input" type="file" hidden>\n<div id="transfer-root"><\/div>\n<div id="seed-root"><\/div><button id="start"/);

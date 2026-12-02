@@ -1,6 +1,6 @@
 // Adds to each recording the oracle for this engine's math, replaying it
 // through Elm after the cutover. A newly added oracle is Elm-derived; existing
-// TypeScript-verified oracles are preserved (typescript/play-recording.js). Refuses a recording whose replay throws
+// TypeScript-verified oracles are preserved (src/play-recording.js). Refuses a recording whose replay throws
 // where the page's did not.
 //   scripts/run-reading-probe scripts/add-replay-oracle.mjs tests/recordings/NAME.json.gz...
 import {readFileSync, writeFileSync} from 'node:fs';

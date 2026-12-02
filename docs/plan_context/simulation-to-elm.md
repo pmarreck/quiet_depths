@@ -4821,6 +4821,11 @@ Elm reconciles changed and queued orders against the worker’s last
 reply. The browser owns transport, reply delivery, and the live mirrors.
 The transport clears a failed send and preserves literal number tags.
 
+The browser modules now live directly in `src/`. The build generates the
+Elm bundles and verifies their port names, directions and payload contracts.
+Node and Chromium exercise the same browser modules that ship, including
+the worker transport, offline cache, historical saves and recorded patrols.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

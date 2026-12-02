@@ -1,4 +1,4 @@
-// The play recorder (typescript/play-recording.js) through the page's own
+// The play recorder (src/play-recording.js) through the page's own
 // simulation module: a session recorded in Node replays to the recorded
 // worlds through the Elm worker, both ways,
 // orders removed and set included; a restore's save is kept without the

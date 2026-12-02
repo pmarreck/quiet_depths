@@ -1,1 +1,1 @@
-export * from '../typescript/orbit-settings.js';
+export {orbitLimits,stationOrbit} from './station-geometry.js';

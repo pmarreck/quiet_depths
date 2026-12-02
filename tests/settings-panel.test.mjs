@@ -1,6 +1,6 @@
 import {pageSource} from './page-source.mjs';
 // The settings dialog's contents are drawn by elm/SettingsPanel.elm;
-// typescript/page-keys.js listens for the replacement key and forwards Elm's
+// src/page-keys.js listens for the replacement key and forwards Elm's
 // binding rows and assignment response (worked in tests/page-keys.test.mjs).
 // scripts/browser-settings-check.mjs works it in a real browser.
 import {test} from 'node:test';
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake, keys] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SettingsPanel.elm', 'flake.nix', 'typescript/page-keys.js'].map(path=>path==="src/app.js"?pageSource():read(path)));
+const [page, app, elm, flake, keys] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SettingsPanel.elm', 'flake.nix', 'src/page-keys.js'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the dialog is a mount for its Elm view, and the page no longer builds its contents', () => {
   assert.match(page, /<dialog id="settings-dialog" aria-labelledby="settings-title"><div id="settings-root"><\/div><\/dialog>/);

@@ -10,7 +10,7 @@ const validate = v => checkStation(v,()=>{},snapshot=>call('stationSave.problem'
 
 // Evaluate the actual entry functions with explicit host state. This keeps the
 // regression tied to the writer, importer and patrol switch used by the page.
-const source=readFileSync(new URL('../typescript/app.js',import.meta.url),'utf8');
+const source=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
 function entry(names,page){const bodies=names.map(name=>{const match=source.match(new RegExp('(?:async )?function '+name+'\\([^]*?\\n}'));assert.ok(match,name+' exists');return match[0];});
  return new Function('page','with(page){'+bodies.join('\n')+';return{'+names.join(',')+'};}')(page);}
 const station=distance=>({view:'orbit',previousView:'scope',zooms:{scope:1,tower:1,gun:1},rate:1,paused:false,sound:true,selected:null,

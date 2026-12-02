@@ -1,4 +1,4 @@
-// The patrol as the page reads it (typescript/page-world.ts) against what the Elm worker sends.
+// The patrol as the page reads it (elm/PatrolViewSchema.elm) against what the Elm worker sends.
 // Saves are restored through the worker, each a real patrol with fields set to one of the
 // values the worker can write; the worker's restore rejects what a real save could not hold
 // (each value below met its checks), so every world here is one the page can be sent. Each
@@ -121,9 +121,22 @@ test('a shape reads own fields on records with missing or shadowed prototypes', 
   ]);
 });
 
-test('the canvases are typed against the page\'s world', () => {
-  const canvas = readFileSync(new URL('../typescript/page-canvas.js', import.meta.url), 'utf8');
-  assert.match(canvas, /@typedef \{import\('\.\/page-world\.ts'\)\.PageWorld\} PageWorld/);
-  assert.match(canvas, /^ \*   state: PageWorld,$/m);
-  assert.doesNotMatch(canvas, /from '\.\/(sim|patrol-world)\.ts'/, 'not against the TypeScript simulation\'s World');
+test('the worker checks the chart and sonar fields before adopting a patrol', async () => {
+  const source = transport();
+  let corrupt = true;
+  const adapter = await elmSimulation({
+    send: source.send,
+    listen(listener) {
+      source.listen(reply => {
+        if (corrupt && reply.world) {
+          reply.world.contacts[0] = {id: 'incomplete', range: 'unknown'};
+          corrupt = false;
+        }
+        listener(reply);
+      });
+    },
+  });
+  await assert.rejects(adapter.create('recon', 21), /Invalid patrol snapshot: .*contacts\[\]\.range: expected a number/);
+  const patrol = await adapter.create('recon', 22);
+  assert.deepEqual(validate(pageWorldShape, patrol).problems, []);
 });

@@ -1,4 +1,4 @@
-T="--test-name-pattern=versioned.transfer.workflows tests/persistence.test.mjs"; PT=typescript/patrol-transfer.js
+T="--test-name-pattern=versioned.transfer.workflows tests/persistence.test.mjs"; PT=src/patrol-transfer.js
 m "$PT" 's/const patrol=await restore\(JSON.stringify\(entry.patrol\)\);/const patrol=restore(JSON.stringify(entry.patrol));/' pt-read-await "$T"
 m "$PT" 's/      acceptResult\(transfer\(.autosave.,\{status:patrol\?\.status\?\?null\}\)\);\n//' pt-autosave "$T"
 m "$PT" 's/  await checkStorage\(backup.localStorage,restore,validate\);/  checkStorage(backup.localStorage,restore,validate).catch(()=>{});/' pt-storage-await "$T"

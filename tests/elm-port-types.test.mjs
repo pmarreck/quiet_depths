@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {generatePortTypes} from '../scripts/elm-port-types.mjs';
+import {generatePortContracts} from '../scripts/elm-port-contracts.mjs';
 import {checkPortSurface} from '../scripts/check-elm-port-surface.mjs';
 const sample=`port module Sample exposing (main)
 import Browser
@@ -21,24 +21,39 @@ const shared=`module Shared exposing (Flags)
 type alias Flags =
     { seed : Int }
 `;
-const generate=(source=sample)=>generatePortTypes(['Sample'],name=>{
+const generate=(source=sample)=>generatePortContracts(['Sample'],name=>{
  if(name==='Sample')return source;if(name==='Shared')return shared;throw Error('Unknown fixture module '+name);
 });
 
-test('port types preserve records, imported flags, opaque JSON and nullable lists',()=>{
+const readContract = output => import('data:text/javascript;base64,' + Buffer.from(output).toString('base64'));
+
+test('port contracts preserve records, imported flags, opaque JSON and nullable lists',async()=>{
  const output=generate();
  assert.equal(generate(sample.replace('Maybe (List String)','Maybe{- first -}(List{- nested {- comment -} -}String)')),output,'comments separate type tokens');
- assert.ok(output.includes('export type Sample_Payload = {enabled: boolean; optional: (Array<string> | null); raw: unknown; nested: {value: number}};'));
- assert.ok(output.includes('export type Shared_Flags = {seed: number};'));
- assert.ok(output.includes('flags: Shared_Flags'));
- assert.ok(output.includes('receive: Incoming<Sample_Payload>'));
- assert.ok(output.includes('choose: Outgoing<{id: number; selected: boolean}>'));
- assert.doesNotMatch(output,/\bany\b/);
+ const {ELM_BROWSER_TYPES:types,ELM_BROWSER_CONTRACTS:contracts}=await readContract(output);
+ const number={kind:'number'}, boolean={kind:'boolean'};
+ assert.deepEqual(types.Sample_Payload,{kind:'record',fields:{
+  enabled:boolean,
+  optional:{kind:'nullable',item:{kind:'list',item:{kind:'string'}}},
+  raw:{kind:'json'},
+  nested:{kind:'record',fields:{value:number}},
+ }});
+ assert.deepEqual(types.Shared_Flags,{kind:'record',fields:{seed:number}});
+ assert.deepEqual(contracts.Sample,{
+  flags:{kind:'alias',name:'Shared_Flags'},optionalFlags:false,ports:{
+   receive:{kind:'alias',name:'Sample_Payload'},
+   choose:{kind:'record',fields:{id:number,selected:boolean}},
+  },
+ });
 });
-test('unit and scalar flags and both port directions remain distinct',()=>{
- const unit=generate(sample.replace('Program S.Flags','Program ()'));
- assert.ok(unit.includes('flags?: null'));assert.ok(unit.includes('"incoming":["receive"],"outgoing":["choose"]'));
- assert.ok(generate(sample.replace('Program S.Flags','Program Float')).includes('flags: number'));
+test('unit and scalar flags and both port directions remain distinct',async()=>{
+ const unit=await readContract(generate(sample.replace('Program S.Flags','Program ()')));
+ assert.deepEqual(unit.ELM_BROWSER_CONTRACTS.Sample.flags,{kind:'unit'});
+ assert.equal(unit.ELM_BROWSER_CONTRACTS.Sample.optionalFlags,true);
+ assert.deepEqual(unit.ELM_BROWSER_PORTS.Sample,{incoming:['receive'],outgoing:['choose']});
+ const scalar=await readContract(generate(sample.replace('Program S.Flags','Program Float')));
+ assert.deepEqual(scalar.ELM_BROWSER_CONTRACTS.Sample.flags,{kind:'number'});
+ assert.equal(scalar.ELM_BROWSER_CONTRACTS.Sample.optionalFlags,false);
 });
 test('unsupported, unresolved and recursive types fail instead of widening a port',()=>{
  for(const type of ['Missing','Dict String String','{ row | field : Int }','List String String'])assert.throws(()=>generate(sample.replace('Maybe (List String)',type)));
@@ -46,10 +61,10 @@ test('unsupported, unresolved and recursive types fail instead of widening a por
  assert.throws(()=>generate(sample.replace('-> Cmd msg','-> Task msg')),/Unsupported Elm port/);
  assert.throws(()=>generate(sample+'\n{- unclosed'),/Unclosed Elm comment/);
 });
-test('tracked browser bindings are exactly regenerated from current Elm declarations',()=>{
+test('tracked browser contracts are exactly regenerated from current Elm declarations',()=>{
  const base=new URL('../elm/',import.meta.url),names=readdirSync(base).filter(n=>n.endsWith('.elm')).map(n=>n.slice(0,-4));
- const output=generatePortTypes(names,name=>readFileSync(new URL(name.replaceAll('.','/')+'.elm',base),'utf8'));
- assert.equal(readFileSync(new URL('../typescript/elm-ports.ts',import.meta.url),'utf8'),output);
+ const output=generatePortContracts(names,name=>readFileSync(new URL(name.replaceAll('.','/')+'.elm',base),'utf8'));
+ assert.equal(readFileSync(new URL('../src/elm-ports.js',import.meta.url),'utf8'),output);
 });
 
 const bundle=`this.Elm={Sample:{init:function(){}}};

@@ -1,4 +1,4 @@
-T="tests/play-recording.test.mjs tests/play-replay.test.mjs"; PR=typescript/play-recording.js; SM=typescript/simulation.js; ES=typescript/elm-simulation.js; CODEC=typescript/exact-json.js
+T="tests/play-recording.test.mjs tests/play-replay.test.mjs"; PR=src/play-recording.js; SM=src/simulation.js; ES=src/elm-simulation.js; CODEC=src/exact-json.js
 m $CODEC 's/\(Object.is\(part, -0\) \|\| !Number.isFinite\(part\)\)/!Number.isFinite(part)/' pr-negzero "$T"
 m $CODEC 's/\? codec\(\{kind: .parse., text: part\}\) : part/? part : part/' pr-revive "$T"
 m $CODEC 's/    if \(typeof part === .string. && part.startsWith\(marker\)\) return marker \+ part;\n//' pr-literal-tags 'tests/play-recording.test.mjs --test-name-pattern=literal.number.tags'

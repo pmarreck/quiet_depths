@@ -21,9 +21,9 @@ test('every mission picker port has a browser adapter in the declared direction'
   assert.ok(type,'unrecognized port signature for '+name);
   return name+'.'+(type[1]==='Cmd'?'subscribe':'send');
  });
- // The page uses some ports itself, and hands the rest to typescript/page-saves.js (slots and
- // transfers) and typescript/page-keys.js (the pause key).
- const saves=(await Promise.all(['page-saves.js','page-keys.js'].map(file=>readFile(new URL('../typescript/'+file,import.meta.url),'utf8')))).join('\n');
+ // The page uses some ports itself, and hands the rest to src/page-saves.js (slots and
+ // transfers) and src/page-keys.js (the pause key).
+ const saves=(await Promise.all(['page-saves.js','page-keys.js'].map(file=>readFile(new URL('../src/'+file,import.meta.url),'utf8')))).join('\n');
  const handed=[...js.matchAll(/\b(\w+):missionPicker\.ports\.(\w+)\b/g)].flatMap(([,key,name])=>{
   assert.equal(key,name,'handed under its own name');
   const actions=[...saves.matchAll(new RegExp('\\bports\\.'+name+'\\.(\\w+)\\(','g'))].map(m=>name+'.'+m[1]);

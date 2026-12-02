@@ -1,4 +1,4 @@
-T="tests/scenario-saves.test.mjs tests/elm-simulation.test.mjs tests/elm-simulation-orders.test.mjs"; PT="elm/Sim/Patrol.elm"; PC=elm/Sim/PatrolCommand.elm; PO=elm/Sim/PatrolOrders.elm; SW=elm/SimWorker.elm; WM=typescript/world-mirror.js; ES=typescript/elm-simulation.js; SM=typescript/simulation.js
+T="tests/scenario-saves.test.mjs tests/elm-simulation.test.mjs tests/elm-simulation-orders.test.mjs"; PT="elm/Sim/Patrol.elm"; PC=elm/Sim/PatrolCommand.elm; PO=elm/Sim/PatrolOrders.elm; SW=elm/SimWorker.elm; WM=src/world-mirror.js; ES=src/elm-simulation.js; SM=src/simulation.js
 m $PT 's/ \|\| input.paused \|\| / || /' pt-paused "$T"
 m $PT 's/ticks input \(M.min dt 60\)/ticks input (M.min dt 30)/' pt-cap "$T"
 m $PT 's/M.min 0.25 left/M.min 0.5 left/' pt-tick-size "$T"
@@ -40,7 +40,7 @@ m $SW 's/D\.field "world" WorldDecoder\.decoder \|> D\.map \(\\s -> \( Just s,/D
 m $WM 's/if \(isRecord\(n\) && n.id !== undefined\) \{/if (false) {/' wm-by-id "$T"
 m $WM 's/return same\?.length \? same.shift\(\) : n;/return n;/' wm-reuse "$T"
 m $WM 's/if \(!\(k in next\) && !keep.includes\(k\)\) delete old\[k\];/if (false) delete old[k];/' wm-delete "$T"
-m typescript/exact-json.js 's/\(Object\.is\(part, -0\) \|\| !Number\.isFinite\(part\)\)/!Number.isFinite(part)/' wm-key-zero "$T"
+m src/exact-json.js 's/\(Object\.is\(part, -0\) \|\| !Number\.isFinite\(part\)\)/!Number.isFinite(part)/' wm-key-zero "$T"
 m $ES 's/    if \(s === held\) return;\n    const world/    return;\n    const world/' es-hold "$T"
 m $ES 's/markReplay\(s, m.time, m.event\)/markReplay(s, 0, m.event)/' es-mark-time "$T"
 m $ES 's/announce\(s, ticks\[i\]\); afterTick\?\.\(s\);/announce(s, ticks[i]);/' es-after-tick "$T"

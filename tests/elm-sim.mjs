@@ -4,9 +4,9 @@
 // world, calls a function and reads the world, as it did: each call sends
 // the world as it stands to the Elm harness (elm/SimHarness.elm) and merges
 // the reply back into the same object with the page's own merge
-// (typescript/world-mirror.js), so records and lists keep their identity.
+// (src/world-mirror.js), so records and lists keep their identity.
 // Replay events and invalid numbers are passed on as the page's adapter
-// passes them (typescript/elm-simulation.js), so a test that meets an
+// passes them (src/elm-simulation.js), so a test that meets an
 // invalid number still fails where it happened.
 //
 // Calls are synchronous. Elm's outgoing-port manager sleeps one event-loop
@@ -120,7 +120,7 @@ export const decoy = s => act(s, {kind: 'decoy'});
 export const deployDrone = s => act(s, {kind: 'deployDrone'});
 export const recallDrone = s => { act(s, {kind: 'recallDrone'}); };
 // src/sim.js's log was the plain function on any record with events and a
-// time (typescript/mechanics.ts), not the page's log action.
+// time (src/mechanics.ts), not the page's log action.
 export const log = (s, text, kind = 'info') => { refreshChanged(s, {events: call('mechanics.log', {events: s.events, time: s.time}, text, kind)}, []); };
 export const fireDeckGun = (s, {bearing, elevation}) => act(s, {kind: 'fireDeckGun', bearing, elevation});
 export const aimGunAt = (s, point) => act(s, {kind: 'aimGunAt', ...point});

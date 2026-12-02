@@ -135,12 +135,11 @@ test('the carrier settles and sinks according to the catalog’s fatal hits, not
  assert.equal(carrierDescentFactor({directHits:4},3),2);assert.equal(carrierDescentFactor({directHits:1},3),1);
  // The simulation must ask the carrier rules rather than restate the threshold.
  const {readdir}=await import('node:fs/promises');
- for(const dir of ['src','typescript']){
-  const files=(await readdir(new URL('../'+dir+'/',import.meta.url))).filter(f=>/\.(js|ts)$/.test(f)&&!/^carrier\.(js|ts)$/.test(f));
-  assert.ok(files.length>10,dir+' sources found');
-  for(const file of files){
-   const source=await readFile(new URL('../'+dir+'/'+file,import.meta.url),'utf8');
-   assert.doesNotMatch(source,/directHits[^;\n]{0,24}?(>=|<=|<|>|-)\s*\d/,dir+'/'+file+' restates the fatal hit count');
-  }
+ const directory=new URL('../src/',import.meta.url);
+ const files=(await readdir(directory)).filter(name=>name.endsWith('.js')&&name!=='carrier.js');
+ assert.ok(files.length>10,'browser sources found');
+ for(const file of files){
+  const source=await readFile(new URL(file,directory),'utf8');
+  assert.doesNotMatch(source,/directHits[^;\n]{0,24}?(>=|<=|<|>|-)\s*\d/,'src/'+file+' restates the fatal hit count');
  }
 });

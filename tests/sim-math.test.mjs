@@ -195,15 +195,15 @@ test('each qualified simulation module has an Elm source and its TypeScript impl
       const [elm, ...oldModules] = retiredPage.get(prefix);
       readFileSync(new URL(`../elm/${elm}.elm`, import.meta.url));
       for (const old of oldModules) {
-        assert.equal(existsSync(new URL(`../typescript/${old}.ts`, import.meta.url)), false, old + ': the retired page module must stay absent');
+        assert.equal(existsSync(new URL(`../src/${old}.ts`, import.meta.url)), false, old + ': the retired page module must stay absent');
       }
       continue;
     }
     const [file, elm] = renamed[prefix] ?? [prefix.replace(/[A-Z]/g, c => '-' + c.toLowerCase()), prefix[0].toUpperCase() + prefix.slice(1)];
-    const source = new URL(`../typescript/${file}.ts`, import.meta.url);
+    const source = new URL(`../src/${file}.ts`, import.meta.url);
     readFileSync(new URL(`../elm/Sim/${elm}.elm`, import.meta.url));
     if (retired.has(prefix)) {
-      if (prefix === 'powerPlant') assert.equal(existsSync(new URL('../typescript/throttle.ts', import.meta.url)), false, 'the retired throttle conversion must stay absent');
+      if (prefix === 'powerPlant') assert.equal(existsSync(new URL('../src/throttle.ts', import.meta.url)), false, 'the retired throttle conversion must stay absent');
       assert.equal(existsSync(source), false, file + ': the retired engine must stay absent');
       continue;
     }
@@ -216,8 +216,8 @@ test('each qualified simulation module has an Elm source and its TypeScript impl
     const runtime=await import(new URL(`../src/${file}.js`,import.meta.url));
     assert.equal(Object.hasOwn(runtime,name),false,file+': the retired simulation export stays absent');
   }
-  assert.equal(existsSync(new URL('../typescript/replay-events.ts',import.meta.url)),false,'the TypeScript replay protocol stays retired');
-  const delivery = readFileSync(new URL('../typescript/replay-events.js',import.meta.url),'utf8');
+  assert.equal(existsSync(new URL('../src/replay-events.ts',import.meta.url)),false,'the TypeScript replay protocol stays retired');
+  const delivery = readFileSync(new URL('../src/replay-events.js',import.meta.url),'utf8');
   assert.match(delivery,/elm\/Sim\/ReplayEvents\.elm/);
   assert.match(delivery,/listeners\.get\(world\)\?\.mark\(time, event\)/);
   assert.ok(prefixes.size > 20, 'the harness mirrors the ported modules');
