@@ -16,7 +16,7 @@ import type {PagePatrol} from './page-patrol.ts';
 import type {pageActions} from './page-actions.ts';
 import type {pagePointer} from './page-pointer.ts';
 import type {PointerChart} from './page-pointer.ts';
-import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_Setup,SeedEntry_Parsed,StationNav_Change} from './elm-ports.ts';
+import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_Setup,OrbitTools_FollowDecision,OrbitTools_Shot,SeedEntry_Parsed,StationNav_Change} from './elm-ports.ts';
 import type {Instrument,Profile} from './sonar-transmitters.ts';
 import type {Orbit} from './scene.ts';
 import type {TransferValidationStage} from './patrol-transfer.ts';
@@ -224,6 +224,10 @@ missionPicker.ports.patrolRequested.subscribe(page.start);
 // in orbit; the page words them and acts on each order. Elm keeps each follow button's element
 // while the torpedoes in the water change, so a press is never lost.
 const orbitViews=[['open','orbit-open-root'],['tools','orbit-tools-root']].map(([group,root])=>globalThis.Elm.OrbitTools.init({node:$(root),flags:group}));
+const orbitPorts=orbitViews[1].ports;
+const requestOrbitFollow=portRead<{digit:number;shots:OrbitTools_Shot[]},OrbitTools_FollowDecision>(
+ (id,input)=>orbitPorts.chooseOrbitFollow.send({id,...input}),
+ read=>orbitPorts.orbitFollowChosen.subscribe(decision=>read(decision.id,decision)));
 for(const tools of orbitViews)tools.ports.orbitOrder.subscribe(({kind,digit})=>{
  if(kind==='toggle')page.changeOrbit();
  else if(kind==='pause')page.togglePause();
@@ -282,5 +286,5 @@ galleryView.ports.galleryOpen.subscribe(id=>{
  requestAnimationFrame(()=>{$('photo-dialog').showModal();page.updateUI();page.sound.update();});
 });
 photoView.ports.photoClose.subscribe(()=>$('photo-dialog').close());
-return {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis};
+return {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,requestOrbitFollow,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis};
 }

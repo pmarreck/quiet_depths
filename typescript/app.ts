@@ -34,7 +34,7 @@ import {dieselModes} from './power-plant.ts';
 import {bindBriefingNavigation} from './briefing-navigation.ts';
 import {ReplayRecorder,ReplayPlayback,replayLabels} from './instant-replay.ts';
 
-import {followForDigit,torpedoCamActive} from './torpedo-cam.ts';
+import {torpedoCamActive} from './torpedo-cam.ts';
 
 import {distance,clamp} from './mechanics.ts';
 import {MISSIONS} from './missions.ts';
@@ -158,11 +158,13 @@ const setPaused=(p:boolean)=>requestStation({action:'pause',paused:p});
 const setView=(v:string)=>requestStation({action:'select',view:v});
 function togglePause(){void requestStation({action:'toggle-pause'});}
 function changeOrbit(){void requestStation({action:'orbit'});}
-function followDigit(digit:number){
- const target=followForDigit(digit,state.projectiles);
- if(target===undefined)return;
- if(target!==null&&follow.follow===null&&orbit)orbit.distance=Math.min(orbit.distance,18);
- follow={follow:target,last:null,lostAt:null};updateUI();
+async function followDigit(digit:number){
+ const camera=orbit,patrol=state;
+ if(!camera||view!=='orbit')return;
+ const decision=await requestOrbitFollow({digit,shots:patrol.projectiles});
+ if(!decision.change||camera!==orbit||patrol!==state||view!=='orbit')return;
+ if(decision.target!==null&&follow.follow===null)camera.distance=Math.min(camera.distance,18);
+ follow={follow:decision.target,last:null,lostAt:null};updateUI();
 }
 // A torpedo is small, so following one allows a much closer camera than the sub.
 const orbitMinimum=()=>follow.follow===null?orbitLimits.minimum:orbitLimits.followingMinimum;
@@ -323,7 +325,7 @@ const {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,
  get orderAxis(){return orderAxis;},set orderAxis(value){orderAxis=value;}
 });
 
-const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis}=pageControls({
+const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,requestOrbitFollow,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis}=pageControls({
  openBriefing,
  openOrder,
  get timeHandled(){return timeHandled;},set timeHandled(value){timeHandled=value;},

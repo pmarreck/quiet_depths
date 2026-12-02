@@ -4389,3 +4389,15 @@ setup, and slot numbers before the browser prepares a restore. The import
 preserves the accepted return values and validation order across 2,600
 documents. It also rejects two malformed backup settings that the prior
 build coerced from arrays into weather or time-of-day names.
+
+The page now consumes the Elm worker's torpedo warnings directly and drops
+the TypeScript watch wrapper. The notice adapter passes a copy of the
+incoming torpedo ID and ETA, preserving isolation from the worker cache.
+An import for a briefing that has since closed cannot replace its next
+message, even if file reading fails late.
+
+Elm selects TorpedoCam's follow target from the same launch order shown on
+its buttons. The page applies the choice only to the camera and patrol
+that requested it. The ticker also preserves legacy clock values beyond
+signed 32-bit milliseconds. The previous Elm build displayed 22:57 for a
+saved clock whose torpedo ETA was 16:00.

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {createGame} from './elm-sim.mjs';
+import {createGame,restore} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
 import {transport,SOURCES,strict} from './elm-simulation-harness.mjs';
@@ -21,6 +21,18 @@ test('notice assembly selects cached facts, preserves order and isolates returne
  world.difficulty.showSuspicion=false;world.difficulty.airSupport=false;assert.deepEqual(read().map(n=>n.id),['hazard','damage','fleet','signal-watch','telegram','report']);
  for(const invalid of [{...notices,air:{id:'air',text:'bad',critical:'yes'}},{hazards:[],damage:[],fleet:null,hail:false,telegram:null,air:null,reports:[]}])assert.throws(()=>rememberReadings(world,fixtureReadings({notices:invalid})),/notices/);
  world.status='lost';assert.deepEqual(read(),[]);
+});
+
+test('a long saved clock retains the torpedo ETA beyond signed 32-bit milliseconds',()=>{
+ const initial=createGame('recon',31);
+ for(const hour of [1000,-1000.5]){
+  const world=restore(JSON.stringify({...initial,environment:{...initial.environment,startHour:hour}}));
+  assert.ok(world);
+  rememberReadings(world,{...readingsOf(world),watch:{suspicion:'Searching',
+   threats:[{id:3,time:0,x:0,y:10,depth:10,speed:42,inboundRun:true,arrival:0,fixes:2,activeAt:0,activeX:0,activeY:10,course:180}]}});
+  const clock=new Date(3600000*hour).toISOString().slice(11,16);
+  assert.match(patrolNotices(world,false,false,'sonar')[0].text,new RegExp('ETA '+clock+' ship'));
+ }
 });
 for(const [how,via] of SOURCES)test('patrol notices retain 2,946 complete independent context answers, '+how,async()=>{
  assert.equal(fixtures.cases.length,491);assert.equal(fixtures.contexts.length,6);

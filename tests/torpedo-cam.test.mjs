@@ -1,9 +1,9 @@
-import {createGame,save,restore} from './elm-sim.mjs';
+import {call,createGame,save,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {difficultyControls,patrolDifficulty} from '../src/difficulty.js';
-import {HOLD_SECONDS,followFocus,followForDigit,playerTorpedoes,torpedoCamActive} from '../src/torpedo-cam.js';
+import {HOLD_SECONDS,followFocus,torpedoCamActive} from '../src/torpedo-cam.js';
 
 const shot=(id,owner,x=0)=>({id,owner,x,y:id*10,depth:3});
 
@@ -24,12 +24,13 @@ test('TorpedoCam is an Orbit option, on by default, and only active with Orbit',
 
 test('number keys pick your torpedoes in launch order and 0 returns to the sub',()=>{
  const water=[shot(9,'player'),shot(4,'enemy'),shot(7,'player'),shot(12,'player')];
- assert.deepEqual(playerTorpedoes(water).map(p=>p.id),[7,9,12],'enemy shots are never offered');
- assert.equal(followForDigit(1,water),7);
- assert.equal(followForDigit(3,water),12);
- assert.equal(followForDigit(0,water),null);
- assert.equal(followForDigit(4,water),undefined,'a digit without a torpedo changes nothing');
- assert.equal(followForDigit(1,[]),undefined);
+ const choice=(digit,shots=water)=>call('torpedoCamera.choose',digit,shots);
+ assert.deepEqual(call('torpedoCamera.playerShots',water),[7,9,12],'enemy shots are never offered');
+ assert.deepEqual(choice(1),{change:true,target:7});
+ assert.deepEqual(choice(3),{change:true,target:12});
+ assert.deepEqual(choice(0),{change:true,target:null});
+ assert.deepEqual(choice(4),{change:false,target:null},'a digit without a torpedo changes nothing');
+ assert.deepEqual(choice(1,[]),{change:false,target:null});
 });
 
 test('the camera follows a torpedo, holds on its last position briefly, then returns to the sub',()=>{

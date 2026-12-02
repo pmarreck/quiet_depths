@@ -12,6 +12,7 @@ import Browser
 import Html exposing (Html, button, div, kbd, span, text)
 import Html.Attributes exposing (attribute, class, classList, hidden, id, title, type_)
 import Html.Events exposing (onClick)
+import TorpedoCamera exposing (Choice(..))
 
 
 type Group
@@ -50,10 +51,24 @@ type alias Order =
     { kind : String, digit : Int }
 
 
+type alias FollowRequest =
+    { id : Int, digit : Int, shots : List Shot }
+
+
+type alias FollowDecision =
+    { id : Int, change : Bool, target : Maybe Int }
+
+
 port orbitReading : (Reading -> msg) -> Sub msg
 
 
 port orbitOrder : Order -> Cmd msg
+
+
+port chooseOrbitFollow : (FollowRequest -> msg) -> Sub msg
+
+
+port orbitFollowChosen : FollowDecision -> Cmd msg
 
 
 type alias Model =
@@ -63,6 +78,7 @@ type alias Model =
 type Msg
     = Read Reading
     | Give String Int
+    | ChooseFollow FollowRequest
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -74,6 +90,17 @@ update msg model =
         Give kind digit ->
             ( model, orbitOrder { kind = kind, digit = digit } )
 
+        ChooseFollow request ->
+            case TorpedoCamera.choose request.digit request.shots of
+                Unchanged ->
+                    ( model, orbitFollowChosen { id = request.id, change = False, target = Nothing } )
+
+                Submarine ->
+                    ( model, orbitFollowChosen { id = request.id, change = True, target = Nothing } )
+
+                Torpedo target ->
+                    ( model, orbitFollowChosen { id = request.id, change = True, target = Just target } )
+
 
 describe : Reading -> Display
 describe r =
@@ -81,7 +108,7 @@ describe r =
         shots : List Shot
         shots =
             if r.inOrbit && r.orbitAllowed && r.torpedoCamAllowed then
-                r.shots |> List.filter (\shot -> shot.owner == "player") |> List.sortBy .id
+                TorpedoCamera.playerShots r.shots
 
             else
                 []
@@ -171,5 +198,5 @@ main =
                 )
         , update = update
         , view = view
-        , subscriptions = \_ -> orbitReading Read
+        , subscriptions = \_ -> Sub.batch [ orbitReading Read, chooseOrbitFollow ChooseFollow ]
         }

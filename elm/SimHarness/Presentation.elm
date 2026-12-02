@@ -15,6 +15,7 @@ import SimHarness.Codec exposing (andMap, call1, call2, maybe, wholeNumber)
 import StationNav
 import StationSave
 import StatusLines
+import TorpedoCamera exposing (Choice(..))
 import TransferSave
 import UiNavigation
 import UiText
@@ -32,9 +33,29 @@ orbitReading =
         |> andMap (D.field "inOrbit" D.bool)
         |> andMap (D.field "paused" D.bool)
         |> andMap (D.field "follow" (D.nullable D.int))
-        |> andMap (D.field "shots" (D.list (D.map2 OrbitTools.Shot (D.field "id" D.int) (D.field "owner" D.string))))
+        |> andMap (D.field "shots" (D.list orbitShot))
         |> andMap (D.field "toggleKey" D.string)
         |> andMap (D.field "transmission" D.string)
+
+
+orbitShot : D.Decoder OrbitTools.Shot
+orbitShot =
+    D.map2 OrbitTools.Shot (D.field "id" D.int) (D.field "owner" D.string)
+
+
+encodeChoice : Choice -> E.Value
+encodeChoice choice =
+    E.object
+        [ ( "change", E.bool (choice /= Unchanged) )
+        , ( "target"
+          , case choice of
+                Torpedo id ->
+                    E.int id
+
+                _ ->
+                    E.null
+          )
+        ]
 
 
 encodeOrbitDisplay : OrbitTools.Display -> E.Value
@@ -380,6 +401,12 @@ function name =
 
         "transferSave.problem" ->
             Just (call2 D.string D.value (maybe E.string) TransferSave.problem)
+
+        "torpedoCamera.choose" ->
+            Just (call2 D.int (D.list orbitShot) encodeChoice TorpedoCamera.choose)
+
+        "torpedoCamera.playerShots" ->
+            Just (call1 (D.list orbitShot) (E.list (.id >> E.int)) TorpedoCamera.playerShots)
 
         "uiText.clock" ->
             Just (call1 D.float E.string UiText.clock)

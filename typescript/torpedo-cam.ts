@@ -1,6 +1,4 @@
-// TorpedoCam: in Orbit, number keys or on-screen buttons follow the player's
-// torpedoes in launch order, and 0 returns to the sub. After a followed shot
-// detonates or runs out, the camera holds on its last position briefly.
+// The camera holds briefly after a followed shot detonates or runs out.
 export const HOLD_SECONDS = 4;
 
 type Point = {x: number; y: number; depth: number};
@@ -12,16 +10,6 @@ export interface FollowState {
 }
 
 export const torpedoCamActive = (d: {orbitCamera: boolean; torpedoCam: boolean}) => d.orbitCamera && d.torpedoCam;
-
-export function playerTorpedoes<T extends Shot>(projectiles: readonly T[]): T[] {
-  return projectiles.filter(p => p.owner === 'player').sort((a, b) => a.id - b.id);
-}
-
-// Returns the torpedo to follow, null for the sub, or undefined to change nothing.
-export function followForDigit(digit: number, projectiles: readonly Shot[]): number | null | undefined {
-  if (digit === 0) return null;
-  return playerTorpedoes(projectiles)[digit - 1]?.id;
-}
 
 export function followFocus(state: FollowState, projectiles: readonly Shot[], time: number): {state: FollowState; focus: Point | null} {
   if (state.follow === null) return {state, focus: null};

@@ -4,7 +4,6 @@ import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {orbitLimits,stationOrbit} from '../src/orbit-settings.js';
 import {checkStation} from '../src/patrol-transfer.js';
-import {followForDigit} from '../src/torpedo-cam.js';
 import {call,createGame} from './elm-sim.mjs';
 const validate = v => checkStation(v,()=>{},snapshot=>call('stationSave.problem',snapshot));
 
@@ -29,12 +28,26 @@ function patrolPage(state){
 
 test('following a torpedo produces an importable station without changing its live close camera',async()=>{
  const page={...station(90),state:{projectiles:[{id:1,owner:'player',x:0,y:0,depth:0}]},follow:{follow:null,last:null,lostAt:null},
- sound:{on:true},zoom:1,selectedProfiles:{scribbler:'survey',painter:'survey'},paperPatrol:null,imagerPapers:new Map(),followForDigit,stationOrbit,updateUI(){}};
+ sound:{on:true},zoom:1,selectedProfiles:{scribbler:'survey',painter:'survey'},paperPatrol:null,imagerPapers:new Map(),
+ requestOrbitFollow:({digit,shots})=>call('torpedoCamera.choose',digit,shots),stationOrbit,updateUI(){}};
  page.orbit.focus={x:5,y:6,depth:7};
- const api=entry(['followDigit','stationSnapshot'],page);api.followDigit(1);assert.equal(page.orbit.distance,18);assert.equal(page.follow.follow,1);
+ const api=entry(['followDigit','stationSnapshot'],page);await api.followDigit(1);assert.equal(page.orbit.distance,18);assert.equal(page.follow.follow,1);
  const saved=api.stationSnapshot();assert.equal(await validate(saved),saved);assert.equal(saved.orbit.distance,37);
  assert.deepEqual(saved.orbit,{yaw:2,pitch:-.3,distance:37});assert.equal(page.orbit.distance,18);assert.deepEqual(page.orbit.focus,{x:5,y:6,depth:7});
  assert.equal(stationOrbit(null),null);
+});
+
+test('an orbit follow reply for a previous camera leaves the current camera alone',async()=>{
+ let reply;
+ const {page}=patrolPage(createGame('recon',31));
+ page.follow={follow:null,last:null,lostAt:null};
+ page.requestOrbitFollow=()=>new Promise(resolve=>{reply=resolve;});
+ const choose=entry(['followDigit'],page).followDigit(1);
+ page.orbit={yaw:0,pitch:0,distance:90};
+ reply({change:true,target:1});
+ await choose;
+ assert.equal(page.orbit.distance,90);
+ assert.equal(page.follow.follow,null);
 });
 
 test('legacy close-camera snapshots restore as a safe free orbit and malformed distances stay rejected',async()=>{

@@ -106,9 +106,17 @@ etaText arrival now rate paused =
 shipTime : Float -> Float -> String
 shipTime startHour arrival =
     let
+        stamp : Float
+        stamp =
+            1000 * (startHour * 3600 + Math.remainder arrival daySeconds * 86400 / daySeconds)
+
         millis : Int
         millis =
-            truncate (1000 * (startHour * 3600 + Math.remainder arrival daySeconds * 86400 / daySeconds))
+            if stamp < 0 then
+                ceiling stamp
+
+            else
+                floor stamp
 
         minutes : Int
         minutes =
