@@ -7,6 +7,7 @@ captures.
 
 import CaptainStorage
 import ChartTiles
+import FramePlan
 import HelmOrders
 import InstrumentDamage
 import Json.Decode as D
@@ -285,6 +286,9 @@ operation =
 
                     "chartTile" ->
                         ChartTiles.decoder
+
+                    "framePlan" ->
+                        FramePlan.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

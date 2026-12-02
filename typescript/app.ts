@@ -19,7 +19,7 @@ import type {Photo} from './photos.ts';
 type ViewInstrument=Instrument|'bearings';
 declare global {interface Window {quietDepthsRecording?:ReturnType<typeof playRecorder>;quietDepthsTestClock?:ReturnType<typeof pageLoop>['testClock'];}}
 import {pagePanels} from './page-panels.ts';
-import {pageLoop} from './page-loop.ts';
+import {pageLoop} from './page-loop.js';
 import {setInvalidNumberReporter,warnOnInvalidNumber} from './invalid-numbers.js';
 // In play, a number the simulation refuses is logged rather than thrown. Imports
 // are hoisted, so this runs before any other statement here.

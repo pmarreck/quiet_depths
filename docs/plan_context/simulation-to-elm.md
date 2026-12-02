@@ -4684,6 +4684,10 @@ the contour pixels. The Canvas adapter retains its image cache and writes
 the packed pixels to native buffers. Recorded pixels, placement and cache
 eviction checked against the previous packaged chart.
 
+Elm selects the frame's observation, firing request, shock offsets and
+refresh times. It also decides when to play the loss cue and reveal the
+result. The browser owns animation requests and worker reply ordering.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

@@ -15,7 +15,7 @@ import type {PagePatrol} from './page-patrol.js';
 import type {PointerChart} from './page-pointer.js';
 import type {SoundSystem} from './audio.ts';
 import type {OceanScene} from './scene.ts';
-import type {StepReadings} from './page-loop.ts';
+import type {StepReadings} from './page-loop.js';
 import {stepEffects} from './step-notices.js';
 import type {ElmRegistry} from './elm-ports.ts';
 
