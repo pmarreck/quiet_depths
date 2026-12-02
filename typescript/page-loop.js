@@ -1,7 +1,7 @@
 import { step, fireDeckGun } from './simulation.ts';
 import { instruments } from './page-catalog.js';
 import { canIssue, applyHelmKeys, feedActive } from './controls.js';
-import { drawSonar, drawScope, drawGun, drawChart, drawHydrophones } from './page-canvas.ts';
+import { drawSonar, drawScope, drawGun, drawChart, drawHydrophones } from './page-canvas.js';
 import { stepReadings } from './step-notices.js';
 export { stepReadings };
 import { electricalStatus, equipmentOutput } from './worker-readings.ts';
@@ -17,7 +17,7 @@ import { frameElapsed, renderMath } from './render-math-elm.js';
 /** @typedef {import('./sonar-imager.ts').ImagerPaper} ImagerPaper */
 /** @typedef {import('./sonar-imager.ts').Instrument} Instrument */
 /** @typedef {import('./sonar-imager.ts').Profile} Profile */
-/** @typedef {import('./page-canvas.ts').CanvasScene} CanvasScene */
+/** @typedef {import('./page-canvas.js').CanvasScene} CanvasScene */
 /** @typedef {import('./elm-ports.ts').TorpedoCamera_Track} Track */
 /** @typedef {import('./elm-ports.ts').TorpedoCamera_Focus} Focus */
 /** @typedef {Omit<import('./elm-ports.ts').OrbitTools_FocusRequest,'id'>} FocusRequest */

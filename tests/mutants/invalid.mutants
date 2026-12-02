@@ -2,7 +2,7 @@ T="tests/equipment.test.mjs tests/seabed-rest.test.mjs tests/vehicle-recovery.te
 m elm/Sim/Systems.elm 's/InvalidNumber.report "hurt" given start/start/' elm-hurt-silent "$T"
 m elm/Sim/Systems.elm 's/InvalidNumber.report "damageSystem" amount s/s/' elm-system-silent "$T"
 m elm/Sim/DroneOrders.elm 's/InvalidNumber.report "damageDrone" given s/InvalidNumber.report "damageDrone" 0 s/' elm-drone-wrong-value "$T"
-m elm/Sim/Systems.elm 's/InvalidNumber.report "emitSound power" e\.power start/start/' elm-sound-silent "$T tests/environment.test.mjs"
+m elm/Sim/Systems.elm 's/InvalidNumber.report "emitSound power" e\.power start/InvalidNumber.report "emitSound power" 0 start/' elm-sound-wrong-value "$T tests/environment.test.mjs"
 m elm/Sim/Systems.elm 's/e\.power < 0 then/e.power < -1 then/' elm-sound-negative "$T tests/environment.test.mjs"
 m elm/Sim/Systems.elm 's/e\.power < 0 then/e.power <= 0 then/' elm-zero-power-reported tests/environment.test.mjs
 m typescript/invalid-numbers.js 's/let reporter = throwOnInvalidNumber;/let reporter = warnOnInvalidNumber;/' host-default-warns tests/invalid-numbers.test.mjs

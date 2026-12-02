@@ -7,6 +7,7 @@ captures.
 
 import AlarmSound
 import BoatActions
+import CanvasPresentation
 import CaptainStorage
 import ChartTiles
 import ControllerAudio
@@ -344,6 +345,9 @@ operation =
 
                     "crewSound" ->
                         CrewSound.decoder
+
+                    "canvasPresentation" ->
+                        CanvasPresentation.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

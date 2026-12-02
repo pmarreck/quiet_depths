@@ -4736,6 +4736,10 @@ The crew's routine, chatter, damage reports and breathing sample now use
 Elm. The browser owns decoded clips and applies cues in order, including
 when a cue depends on a previous clip actually starting.
 
+Elm prepares the periscope and gun reticles, scopes the nearest named
+contact, and lays out the sonar dial and chart grid. The Canvas adapter
+applies the paths, colors and labels in their original order.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

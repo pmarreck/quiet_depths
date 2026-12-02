@@ -109,8 +109,8 @@ test('a shape reports a wrong type, a missing field and an unknown word by path,
 });
 
 test('the canvases are typed against the page\'s world', () => {
-  const canvas = readFileSync(new URL('../typescript/page-canvas.ts', import.meta.url), 'utf8');
-  assert.match(canvas, /import type \{PageContact, PageWorld, PageTorpedoTrack\} from '\.\/page-world\.ts';/);
-  assert.match(canvas, /^ {2}state: PageWorld;$/m);
+  const canvas = readFileSync(new URL('../typescript/page-canvas.js', import.meta.url), 'utf8');
+  assert.match(canvas, /@typedef \{import\('\.\/page-world\.ts'\)\.PageWorld\} PageWorld/);
+  assert.match(canvas, /^ \*   state: PageWorld,$/m);
   assert.doesNotMatch(canvas, /from '\.\/(sim|patrol-world)\.ts'/, 'not against the TypeScript simulation\'s World');
 });

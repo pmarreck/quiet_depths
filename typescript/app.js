@@ -542,7 +542,7 @@ function updateUI(){
  panels.update();
 }
 
-// What the canvases read of the page, once a frame (typescript/page-canvas.ts); the recon's
+// What the canvases read of the page, once a frame (typescript/page-canvas.js); the recon's
 // status only when the chart asks, as it does for a recon square.
 function canvasScene(){return{state,chart,zoom,selected,instrument,sonarRange,presentationSeconds:loop.presentationSeconds,reducedMotion:reducedMotion.matches,imagerDisplay,paper:currentPaper,reconPlacement,
  get recon(){return reconChart(state,reconState().area,chart.reconArea);}};}
