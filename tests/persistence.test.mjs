@@ -125,6 +125,30 @@ test('plain JSON transfers preserve the seeded simulation and reject invalid bac
  for(const shortcuts of [[],{unknown:'KeyO'},{KeyF:'F5'},{KeyF:'Numpad٠'}]){
   await assert.rejects(()=>decode(storageWithShortcuts(shortcuts),'state'),/Invalid shortcuts/);
  }
+ const outcomeKey='quiet-depths-patrol-outcome-v1:'+'a'.repeat(32);
+ const settings={
+  [outcomeKey]:{captain:'Nell Haddock',won:false,partial:true},
+  'quiet-depths-service-record-v1:legacy':{ships:Number.MAX_SAFE_INTEGER,submarines:2},
+  'quiet-depths-captain-v1':'',
+  'quiet-depths-invert-rov-pitch':false,
+  'quiet-depths-difficulty-v1':{detection:1.8,showSuspicion:false,toString:'a future setting'},
+  'quiet-depths-radio-history-v1':[1,8],
+  'quiet-depths-future-data':{keep:true},
+ };
+ assert.deepEqual((await decode({...file,localStorage:settings},'state')).localStorage,settings);
+ for(const [key,value,message] of [
+  [outcomeKey,{captain:'Nell Haddock',won:true,partial:true},'captain record'],
+  [outcomeKey,{captain:'Nell Haddock',won:false,partial:null},'captain record'],
+  [outcomeKey.toUpperCase(),{captain:'Nell Haddock',won:false},'storage key'],
+  ['quiet-depths-patrol-outcome-v1:'+'A'.repeat(32),{captain:'Nell Haddock',won:false},'captain record'],
+  ['quiet-depths-service-record-v1:legacy',{ships:Number.MAX_SAFE_INTEGER+1,submarines:2},'service record'],
+  ['quiet-depths-captain-v1',' Captain Nell Haddock ','captain name'],
+  ['quiet-depths-invert-rov-pitch','false','ROV settings'],
+  ['quiet-depths-difficulty-v1',{detection:1.80001},'difficulty settings'],
+  ['quiet-depths-radio-history-v1',[1,4,8],'radio history'],
+ ]){
+  await assert.rejects(()=>decode({...file,localStorage:{[key]:value}},'state'),new RegExp('Invalid '+message));
+ }
  for(const patch of [{timeOfDay:['dusk']},{weather:['rain']}]){
   await assert.rejects(()=>decode({...file,setup:{...setup,conditions:{...setup.conditions,...patch}}},'state'),/Invalid mission setup/);
  }

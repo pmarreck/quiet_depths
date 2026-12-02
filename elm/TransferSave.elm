@@ -5,13 +5,16 @@ The browser validates storage contents and restores patrols through the
 simulation after these checks succeed.
 -}
 
+import Dict
 import ImageData
 import Json.Decode as D
 import PatrolMission
 import PhotoArchive
 import Shortcuts
+import Sim.Difficulty as Difficulty
 import Sim.Environment as Environment
-import Sim.SaveCodec exposing (checked, object, require)
+import Sim.SaveCodec exposing (checked, object, optional, require)
+import Sim.SaveFields as SaveFields
 
 
 oneOf : List String -> D.Decoder String
@@ -81,6 +84,110 @@ invalid part =
     failure ("Invalid " ++ part ++ ". No changes made.")
 
 
+captainOutcome : String -> D.Decoder Bool
+captainOutcome canonical =
+    D.map2 (\won partial -> not (won && partial == Just True))
+        (D.field "won" D.bool)
+        (optional "partial" D.bool)
+        |> checked identity
+        |> require (D.field "captain" (checked (\name -> name /= "" && name == canonical) D.string))
+        |> require object
+
+
+savedCount : D.Decoder Float
+savedCount =
+    checked (\n -> n >= 0 && SaveFields.safeInteger n) D.float
+
+
+serviceRecord : D.Decoder Float
+serviceRecord =
+    D.field "ships" savedCount
+        |> require (D.field "submarines" savedCount)
+        |> require object
+
+
+savedDifficulty : D.Value -> Bool
+savedDifficulty value =
+    let
+        canonical : Dict.Dict String D.Value
+        canonical =
+            Difficulty.decode value
+                |> Difficulty.encode
+                |> D.decodeValue (D.dict D.value)
+                |> Result.withDefault Dict.empty
+
+        valid : ( String, D.Value ) -> Bool
+        valid ( key, given ) =
+            case Dict.get key canonical of
+                Just expected ->
+                    case D.decodeValue D.float expected of
+                        Ok number ->
+                            D.decodeValue D.float given == Ok number
+
+                        Err _ ->
+                            D.decodeValue D.bool given == D.decodeValue D.bool expected
+
+                Nothing ->
+                    True
+    in
+    D.decodeValue object value |> Result.map (List.all valid) |> Result.withDefault False
+
+
+outcomePrefix : String
+outcomePrefix =
+    "quiet-depths-patrol-outcome-v1:"
+
+
+outcomeKey : String -> Bool
+outcomeKey key =
+    let
+        id : String
+        id =
+            String.dropLeft (String.length outcomePrefix) key
+    in
+    String.length id == 32 && String.all (\c -> Char.isDigit c || ('a' <= c && c <= 'f')) id
+
+
+storageEntry : String -> D.Value -> String -> Maybe String
+storageEntry key value canonical =
+    if not (String.startsWith "quiet-depths-" key) then
+        Just "Invalid storage key. No changes made."
+
+    else if String.startsWith outcomePrefix key then
+        invalid "captain record" (captainOutcome canonical |> checked (\_ -> outcomeKey key)) value
+
+    else if String.startsWith "quiet-depths-service-record-v1:" key then
+        invalid "service record" serviceRecord value
+
+    else
+        case key of
+            "quiet-depths-photos-v1" ->
+                invalid "photo archive" (checked PhotoArchive.validLibrary D.value) value
+
+            "quiet-depths-captain-v1" ->
+                invalid "captain name" (oneOf [ canonical ]) value
+
+            "quiet-depths-invert-rov-pitch" ->
+                invalid "ROV settings" D.bool value
+
+            "quiet-depths-shortcuts-v1" ->
+                invalid "shortcuts" (checked Shortcuts.validSaved D.value) value
+
+            "quiet-depths-difficulty-v1" ->
+                invalid "difficulty settings" (checked savedDifficulty D.value) value
+
+            "quiet-depths-radio-history-v1" ->
+                invalid "radio history" (checked (\items -> List.length items <= 2) (D.list (checked (\n -> 1 <= n && n <= 8) D.int))) value
+
+            _ ->
+                Nothing
+
+
+storage : D.Decoder (Maybe String)
+storage =
+    D.map3 storageEntry (D.field "key" D.string) (D.field "value" D.value) (D.field "canonical" D.string)
+
+
 problem : String -> D.Value -> Maybe String
 problem stage value =
     case stage of
@@ -102,15 +209,8 @@ problem stage value =
         "slot" ->
             invalid "save slot" slot value
 
-        "photos" ->
-            if PhotoArchive.validLibrary value then
-                Nothing
-
-            else
-                Just "Invalid photo archive. No changes made."
-
-        "shortcuts" ->
-            invalid "shortcuts" (checked Shortcuts.validSaved D.value) value
+        "storage" ->
+            D.decodeValue storage value |> Result.withDefault (Just "Invalid storage entry. No changes made.")
 
         _ ->
             Just "Unknown saved-file validation check."

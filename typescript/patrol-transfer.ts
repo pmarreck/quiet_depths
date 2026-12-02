@@ -1,7 +1,6 @@
 import {serializeSaved} from './serialize-saved.ts';
 // Versioned plain JSON. The patrol decoder is shared with the normal Continue path.
-import {captainName,captainPreference,outcomePrefix,validOutcome} from './captain.ts';
-import {difficultyControls} from './difficulty.ts';
+import {captainName,captainPreference,outcomePrefix} from './captain.ts';
 
 export const slotCount=6;
 export const transferVersion=1;
@@ -11,7 +10,7 @@ type Patrol={status:string;mission:string;patrol:{seed:number};captain?:string};
 // The simulation's restore, which answers asynchronously.
 type Decoder=(raw:string)=>Promise<Patrol|null>;
 type SessionDecoder=(session:unknown)=>void|Promise<unknown>;
-export type TransferValidationStage='patrol'|'state'|'entry'|'setup'|'backup'|'slot'|'photos'|'shortcuts';
+export type TransferValidationStage='patrol'|'state'|'entry'|'setup'|'backup'|'slot'|'storage';
 export type TransferValidator=(stage:TransferValidationStage,value:unknown)=>Promise<string|null>|string|null;
 export interface PortablePatrol {patrol:Patrol;station:unknown;image:string;label:string}
 export interface SlotFile extends PortablePatrol {id:number}
@@ -32,7 +31,6 @@ async function readPatrol(value:unknown,restore:Decoder,checkStation:SessionDeco
   if(entry.station!==null)await checkStation(entry.station);
   return {patrol,station:entry.station,image:entry.image,label:entry.label};
 }
-const safeCount=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const owned=(key:string)=>key.startsWith('quiet-depths-');
 export function readStorage(storage:Storage):Record<string,Json>{
   const entries:Record<string,Json>={};
@@ -53,16 +51,12 @@ export function replaceStorage(storage:Storage,entries:Record<string,Json>){
 }
 async function checkStorage(entries:Record<string,unknown>,restore:Decoder,validate:TransferValidator){
   for(const [k,v] of Object.entries(entries)){
-    if(!owned(k))bad('storage key');
-    if(k==='quiet-depths-v1'&&(await restore(JSON.stringify(v)))?.status!=='patrol')bad('autosave');
-    if(k==='quiet-depths-photos-v1')await accept(validate,'photos',v);
-    if(k.startsWith(outcomePrefix)&&(!/^[0-9a-f]{32}$/.test(k.slice(outcomePrefix.length))||!validOutcome(v)))bad('captain record');
-    if(k.startsWith('quiet-depths-service-record-v1:')&&(!object(v)||!safeCount(v.ships)||!safeCount(v.submarines)))bad('service record');
-    if(k===captainPreference&&(typeof v!=='string'||v!==captainName(v)))bad('captain name');
-    if(k==='quiet-depths-invert-rov-pitch'&&typeof v!=='boolean')bad('ROV settings');
-    if(k==='quiet-depths-shortcuts-v1')await accept(validate,'shortcuts',v);
-    if(k==='quiet-depths-difficulty-v1'&&(!object(v)||!difficultyControls.every(c=>!(c.id in v)||('min' in c?typeof v[c.id]==='number'&&Number(v[c.id])>=c.min&&Number(v[c.id])<=c.max:typeof v[c.id]==='boolean'))))bad('difficulty settings');
-    if(k==='quiet-depths-radio-history-v1'&&(!Array.isArray(v)||v.length>2||!v.every(n=>Number.isInteger(n)&&n>=1&&n<=8)))bad('radio history');
+    if(k==='quiet-depths-v1'){
+      if((await restore(JSON.stringify(v)))?.status!=='patrol')bad('autosave');
+      continue;
+    }
+    const canonical=k===captainPreference?captainName(v):k.startsWith(outcomePrefix)&&object(v)?captainName(v.captain):'';
+    await accept(validate,'storage',{key:k,value:v,canonical});
   }
 }
 export async function decodeFile(text:string,kind:'patrol'|'state',restore:Decoder,checkStation:SessionDecoder,validate:TransferValidator){

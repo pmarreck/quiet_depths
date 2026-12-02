@@ -4463,6 +4463,12 @@ replies in key order. The first accepted key wins, and a reset discards
 any older reply. All 1,801 prior layouts, remaps, and backup verdicts
 matched, including the fallback when every spare key is occupied.
 
+Elm also validates browser storage entries in whole-game backups. That
+includes service records, radio history, difficulty ranges, and the names
+and outcomes of past captains. The browser supplies Unicode-normalized
+names and restores autosaves through the usual worker. All 3,532 backup
+verdicts and autosave validation sequences matched the previous build.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.
