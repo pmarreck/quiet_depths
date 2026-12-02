@@ -4756,6 +4756,10 @@ Elm lays out the wake's foam crests from the saved trail and live bow
 crossing. The renderer receives their positions, opacity, and triangle
 indices in the existing typed buffers.
 
+Elm supplies fixed blast particles and samples cloud and flash
+parameters by event age. Three.js owns the shader, buffer, and light
+objects used in the live scene and in replay.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

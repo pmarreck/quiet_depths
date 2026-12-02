@@ -1,4 +1,4 @@
-import {blastCloud,animateCloud,detonationFlash} from './blast-cloud.ts';
+import {blastCloud,animateCloud,detonationFlash} from './blast-cloud.js';
 import * as T from './vendor/three.module.js';
 import {WakeRibbons} from './wake-ribbons.js';
 import {hash01,surfaceHeight} from './environment.ts';

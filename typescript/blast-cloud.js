@@ -1,6 +1,9 @@
 // Immutable particle paths sampled by event age. Replay can seek without
 // advancing an emitter or consuming the patrol's random stream.
-import type * as Three from './vendor/three.module.js';
+import {blastFlash, blastUniforms, renderMath} from './render-math-elm.js';
+
+/** @typedef {typeof import('./vendor/three.module.js')} Three */
+/** @typedef {import('./vendor/three.module.js').Points<import('./vendor/three.module.js').BufferGeometry, import('./vendor/three.module.js').ShaderMaterial>} Cloud */
 const vertex = `
  uniform float age, extent, spray, seed;
  attribute float grain;
@@ -47,13 +50,10 @@ const fragment = `
    #include <colorspace_fragment>
  }`;
 
-export type Cloud = Three.Points<Three.BufferGeometry, Three.ShaderMaterial>;
+const {positions, grain} = renderMath({operation: 'blastPresentation', kind: 'seeds'});
 
-export function blastCloud(T: typeof Three): Cloud {
-  const count=240,positions:number[]=[],grain:number[]=[];
-  let rng=2791;
-  const next=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
-  for(let i=0;i<count;i++){positions.push(next(),next(),next());grain.push(next());}
+/** @param {Three} T @returns {Cloud} */
+export function blastCloud(T) {
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   geo.setAttribute('grain',new T.Float32BufferAttribute(grain,1));
@@ -63,23 +63,20 @@ export function blastCloud(T: typeof Three): Cloud {
   return cloud;
 }
 
-export function animateCloud(cloud: Cloud, age:number, extent:number, spray:boolean, seed:number, ignited=false){
-  const u=cloud.material.uniforms;
-  cloud.visible=age>=0&&age<3;
-  u.age.value=age;u.extent.value=extent;u.spray.value=spray?1:0;u.seed.value=seed*2.39996;
-  u.ignition.value=ignited?Math.max(0,Math.min(1,(.95-age)/.53)):0;
+/** @param {Cloud} cloud @param {number} age @param {number} extent @param {boolean} spray @param {number} seed */
+export function animateCloud(cloud, age, extent, spray, seed, ignited = false) {
+  const frame = blastUniforms(age, extent, spray, seed, ignited);
+  cloud.visible = frame.visible;
+  const uniforms = cloud.material.uniforms;
+  uniforms.age.value = frame.age;
+  uniforms.extent.value = frame.extent;
+  uniforms.spray.value = frame.spray;
+  uniforms.seed.value = frame.seed;
+  uniforms.ignition.value = frame.ignition;
 }
 
 // Sample from the detonation time so a paused frame or replay sees the same light.
-export function detonationFlash(age:number, depth:number, underwater:boolean) {
-  const duration=1.15;
-  if(age<0||age>=duration)return null;
-  const transmission=underwater?1:Math.max(0,1-Math.max(0,depth)/16)**2;
-  if(transmission===0)return null;
-  const fade=Math.max(0,(age-.12)/(duration-.12));
-  return {
-    diameter:12+86*(1-Math.exp(-age*3.7)),
-    intensity:transmission*(1-fade*fade*(3-2*fade)),
-    lift:underwater||depth<0?0:depth+.8
-  };
+/** @param {number} age @param {number} depth @param {boolean} underwater */
+export function detonationFlash(age, depth, underwater) {
+  return blastFlash(age, depth, underwater);
 }

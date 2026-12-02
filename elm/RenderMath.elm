@@ -6,6 +6,7 @@ captures.
 -}
 
 import AlarmSound
+import BlastPresentation
 import BoatActions
 import CanvasPresentation
 import CaptainStorage
@@ -368,6 +369,9 @@ operation =
 
                     "wakeRibbons" ->
                         WakeRibbons.decoder
+
+                    "blastPresentation" ->
+                        BlastPresentation.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

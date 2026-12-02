@@ -1,5 +1,6 @@
 import {createGame} from './elm-sim.mjs';
 import {test} from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as THREE from '../vendor/three.module.js';
@@ -17,6 +18,26 @@ async function browserModule(file){
 const {UnderseaLife}=await browserModule('undersea.js');
 const {CombatScene}=await browserModule('combat-scene.js');
 const {Atmosphere}=await browserModule('atmosphere.js');
+const {blastCloud,animateCloud,detonationFlash}=await browserModule('blast-cloud.js');
+
+test('visual blast seeds stay fixed and independent across clouds and replay ages',()=>{
+ const first=blastCloud(THREE),second=blastCloud(THREE);
+ const hash=createHash('sha256');
+ for(const name of ['position','grain']){
+  const a=first.geometry.attributes[name].array,b=second.geometry.attributes[name].array;
+  assert.deepEqual(a,b);assert.notEqual(a.buffer,b.buffer);
+  hash.update(Buffer.from(a.buffer));
+ }
+ assert.equal(hash.digest('hex'),'4ad5279fa6e11996e95ce22a06165953d53b93bcc5b0a37dd06a492f9306722c');
+ animateCloud(first,2.99,25,true,-10,true);
+ assert.equal(first.visible,true);assert.equal(first.material.uniforms.ignition.value,0);
+ animateCloud(first,3,25,true,-10,true);assert.equal(first.visible,false);
+ animateCloud(first,0,25,false,-10,true);assert.equal(first.visible,true);
+ assert.equal(first.material.uniforms.ignition.value,1);
+ assert.equal(detonationFlash(0,16,false),null);
+ assert.deepEqual(detonationFlash(0,8,false),{diameter:12,intensity:.25,lift:8.8});
+ assert.equal(detonationFlash(1.15,0,true),null);
+});
 
 test('torpedoes and depth charges bloom at the impact, fade, and rewind with the patrol clock',()=>{
  const world=new Atmosphere(new THREE.Scene()),camera=new THREE.PerspectiveCamera(),s=createGame('recon',42);

@@ -1,1 +1,1 @@
-export * from '../typescript/blast-cloud.ts';
+export * from '../typescript/blast-cloud.js';

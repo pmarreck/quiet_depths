@@ -52,6 +52,8 @@ const floodEmpty = '$author$project$FloodParticles$empty';
 const sternAdvance = '$author$project$SternParticles$advance';
 const sternEmpty = '$author$project$SternParticles$empty';
 const wakeRibbons = '$author$project$WakeRibbons$advance';
+const blastUniforms = '$author$project$BlastPresentation$cloud';
+const blastFlash = '$author$project$BlastPresentation$flash';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -84,6 +86,8 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + sternAdvance + ' = F6(') ||
   !source.includes('var ' + sternEmpty + ' = ') ||
   !source.includes('var ' + wakeRibbons + ' = F5(') ||
+  !source.includes('var ' + blastUniforms + ' = F5(') ||
+  !source.includes('var ' + blastFlash + ' = F4(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -175,6 +179,10 @@ const writeWakeIndices = F8((index, a, b, c, d, e, f, buffers) => {
 });
 scope.fillWakeRibbons = (boat, sea, buffers) =>
   A5(${wakeRibbons}, writeWakeVertex, writeWakeIndices, _Json_wrap(boat), _Json_wrap(sea), buffers);
+scope.blastUniforms = (age, extent, spray, seed, ignited) =>
+  _Json_unwrap(A5(${blastUniforms}, age, extent, spray, seed, ignited));
+scope.blastFlash = (age, depth, underwater) =>
+  _Json_unwrap(A4(${blastFlash}, Math.exp, age, depth, underwater));
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
@@ -190,6 +198,7 @@ export const {fillCrewSnore} = render;
 export const {advanceFloodParticles, emptyFloodParticles} = render;
 export const {advanceSternParticles, emptySternParticles} = render;
 export const {fillWakeRibbons} = render;
+export const {blastUniforms, blastFlash} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;
