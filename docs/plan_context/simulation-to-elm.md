@@ -4289,3 +4289,10 @@ The views choose and format the labels. The original compiled TypeScript
 matched 1,600 cases each for pause, resources, service record, offline
 message, and ping, for 8,000 exact comparisons. The worker's original
 recorded power and offline-message answers remain in the required tests.
+
+The station-tools increment retires `station-tools-readings.ts`. The four
+Elm views now choose the periscope and binocular readouts, chart route labels,
+gun-sight readout and trigger availability, and the phone's diesel controls.
+The page sends current equipment and command facts. The four views matched
+6,400 results from the prior compiled TypeScript, including scope and tower
+zoom boundaries, route phases, disabled commands, and unavailable equipment.

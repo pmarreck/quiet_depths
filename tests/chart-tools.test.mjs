@@ -1,9 +1,6 @@
 import {pageSource} from './page-source.mjs';
-import {chartToolsReading} from '../src/station-tools-readings.js';
-import {createGame} from './elm-sim.mjs';
-// The chart's tools are an Elm view; the page words the home button, says
-// what may be used, and checks the commands when they arrive, while zoom and
-// centering move only the chart's view.
+import {call} from './elm-sim.mjs';
+// Elm labels the chart's tools and the page checks each command on arrival.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -26,5 +23,10 @@ test('clearing, plotting home and the recon area are checked as commands; zoom a
   assert.ok(app.includes("home:{enabled:()=>!page.state.convoy&&(page.state.mission!=='tiebreaker'||page.state.phase==='extract'),run:()=>{page.state.route={...page.state.home};"));
   assert.ok(app.includes("recon:{enabled:()=>!!page.state.difficulty.satellite,run:beginReconArea}"));
   assert.ok(app.includes("zoomChart(page.chart,kind==='zoomIn'?1.4:1/1.4,r.width/2,r.height/2,r.width,r.height,page.state);}\n else if(kind==='center')page.chart.follow=true;"));
- const s=createGame('recon',31),c={view:'chart',extract:false,clearEnabled:false,homeEnabled:false,reconEnabled:false};s.mission='sneaky-seamen';assert.equal(chartToolsReading(s,c).home.label,'PLOT GATE B');s.mission='tiebreaker';assert.equal(chartToolsReading(s,c).home.label,'AWAIT FLEET CLEARANCE');assert.equal(chartToolsReading(s,{...c,extract:true}).home.label,'PLOT EXTRACTION');assert.equal(chartToolsReading(s,c).home.enabled,false);
+  const c = {view:'chart', extracting:false, convoy:false, clearEnabled:false, homeEnabled:false, recon:true, reconEnabled:false};
+  const home = fields => call('chartTools.describe', {...c, ...fields}).home;
+  assert.equal(home({mission:'sneaky-seamen'}).label, 'PLOT GATE B');
+  assert.equal(home({mission:'tiebreaker'}).label, 'AWAIT FLEET CLEARANCE');
+  assert.equal(home({mission:'tiebreaker', extracting:true}).label, 'PLOT EXTRACTION');
+  assert.equal(home({mission:'tiebreaker'}).enabled, false);
 });

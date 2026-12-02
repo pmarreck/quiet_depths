@@ -31,7 +31,6 @@ import {patrolNotices} from './ui.ts';
 import {photoArchive} from './photos.ts';
 import {contactsPanelReading} from './page-readings.ts';
 import {sonarToolsReading,mobileVitalsReading,rovReading,mobileHelmReading} from './extras-readings.ts';
-import {periscopeReading,chartToolsReading,subActionsReading,gunToolsReading} from './station-tools-readings.ts';
 import {lossPresentation} from './loss.ts';
 import {electricalStatus,readingsOf} from './worker-readings.ts';
 type PanelWorld=PagePatrol;
@@ -152,15 +151,20 @@ function updateUI(){
  $('tactical').style.display=page.view==='sonar'||page.view==='chart'?'block':'none';$('scope-overlay').style.display=(page.view==='scope'||gun)&&active?'block':'none';$('scope-overlay').style.opacity='1';
  page.status.message={view:page.view,shown:optical&&!active,mastKey:page.shortcuts.label('KeyP'),messages:viewMessages};
  {const able=(command:Command)=>canIssue(s,page.context())&&command.enabled();
-  const reading=periscopeReading(s,{view:page.view,zoom:page.zoom,tower,active,mastKey:page.shortcuts.label('KeyP'),photoKey:page.shortcuts.label('KeyF'),alignEnabled:able(page.periscopeOrders.center),mastEnabled:able(page.periscopeOrders.mast),photoEnabled:able(page.periscopeOrders.photo),zoomInEnabled:able(page.periscopeOrders.zoomIn),zoomOutEnabled:able(page.periscopeOrders.zoomOut)});
+  const reading={view:page.view,active,alignEnabled:able(page.periscopeOrders.center),
+   mast:{raised:!!s.scope,key:page.shortcuts.label('KeyP'),enabled:able(page.periscopeOrders.mast),photoKey:page.shortcuts.label('KeyF'),photoEnabled:able(page.periscopeOrders.photo)},
+   zoom:{factor:page.zoom,inEnabled:able(page.periscopeOrders.zoomIn),outEnabled:able(page.periscopeOrders.zoomOut)}};
   for(const tools of page.periscopeTools)tools.ports.periscopeReading.send(reading);}
- page.gunTools.ports.gunToolsReading.send(gunToolsReading(s,{gun,active,fireKey:page.shortcuts.label('KeyJ'),canIssue:canIssue(s,page.context()),held:page.keys.has('KeyJ'),aimEnabled:canIssue(s,page.context())&&page.gunToolOrders.aim.enabled()}));
+ {const issue=canIssue(s,page.context());
+  page.gunTools.ports.gunToolsReading.send({gun,active,fireKey:page.shortcuts.label('KeyJ'),canIssue:issue,held:page.keys.has('KeyJ'),
+   aimEnabled:issue&&page.gunToolOrders.aim.enabled(),ammo:s.gun.ammo,elevation:s.gun.elevation,output:equipmentOutput(s,'deckgun')});}
  const batteryAlert=power.critical,alertOn=!blackout&&(batteryAlert||s.pressureAlarm>0||seriousRepairs(s)||threats(s).length>0);
  page.redBeacon.ports.beaconReading.send({lit:alertOn,label:batteryAlert?'Red alert · Critical battery':alertOn?'Red alert':'Red alert off'});
  updateTicker(blackout?[]:patrolNotices(s,optical&&active,page.sound.on,page.view,page.rate,page.paused));
  $('hydrophones').hidden=blackout||page.view!=='sonar'||page.instrument!=='bearings'||!equipmentOutput(s,'sonar');
  {const able=(command:Command)=>canIssue(s,page.context())&&command.enabled();
-  page.chartTools.ports.chartToolsReading.send(chartToolsReading(s,{view:page.view,extract,clearEnabled:able(page.chartOrders.clear),homeEnabled:able(page.chartOrders.home),reconEnabled:able(page.chartOrders.recon)}));}
+  page.chartTools.ports.chartToolsReading.send({view:page.view,mission:s.mission,extracting:extract,convoy:!!s.convoy,
+   clearEnabled:able(page.chartOrders.clear),homeEnabled:able(page.chartOrders.home),recon:!!s.difficulty.satellite,reconEnabled:able(page.chartOrders.recon)});}
  page.watchStrip.ports.watchReading.send({date:env.date,hour:env.hour,patrolSeconds:s.time,depthLimit:limit});
  page.stationStrip.ports.stationReading.send(stationReading(s,env));
  $('viewport').dataset.weather=env.weatherId;$('viewport').dataset.dayPhase=env.phase;$('viewport').dataset.lightningActive=String(env.flash>.1);$('viewport').dataset.simSeconds=s.time.toFixed(2);
@@ -177,7 +181,8 @@ function updateUI(){
   const wanted=page.gunTarget||page.selected||'';page.gunTarget=options.some(o=>o.id===wanted)?wanted:'';
   page.gunControl.ports.gunReading.send({ammo:String(s.gun.ammo),decoys:s.decoys+' LEFT',targets:options,target:page.gunTarget,openEnabled:able(page.gunOrders.open.enabled),decoyEnabled:able(page.gunOrders.decoy.enabled),handled:page.gunHandled});}
  {const able=(command:Command)=>canIssue(s,page.context())&&command.enabled();
-  page.mobileBoat.ports.subActionsReading.send(subActionsReading(s,{engine:able(page.boatOrders.engine),silent:able(page.boatOrders.silent),stop:able(page.boatOrders.stop),decoy:able(page.boatOrders.decoy),repair:able(page.boatOrders.repair),diesel:able(page.boatOrders.dieselMode)},page.dieselModeOptions));}
+  page.mobileBoat.ports.subActionsReading.send({engine:s.engine,silent:s.silent,dieselMode:s.dieselMode,dieselModes:page.dieselModeOptions,
+   enabled:{engine:able(page.boatOrders.engine),silent:able(page.boatOrders.silent),stop:able(page.boatOrders.stop),decoy:able(page.boatOrders.decoy),repair:able(page.boatOrders.repair),diesel:able(page.boatOrders.dieselMode)}});}
  page.sendFooter();
  page.resourcePanel.ports.resourceReading.send(resourceReading(s));
  page.footerStatus.ports.footerReading.send(footerReading(s,getSoundings(s).belowKeel));

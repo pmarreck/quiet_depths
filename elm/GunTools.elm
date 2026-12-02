@@ -1,20 +1,49 @@
-port module GunTools exposing (Model, Msg, Reading, main)
+port module GunTools exposing (Display, Model, Msg, Reading, describe, main)
 
 {-| The deck gun's tools over its sight: the trigger, which fires while
 held, the aim at the selected target, and the sight's status. The page's
 own listeners work the trigger, which captures the pointer as a held
-control; JavaScript words the rest, says what may be used, and checks the
-aim as a command when it arrives.
+control. Elm words the sight and the page checks each aim order on arrival.
 -}
 
 import Browser
 import Html exposing (Html, button, div, kbd, span, text)
 import Html.Attributes exposing (attribute, class, classList, disabled, id)
 import Html.Events exposing (onClick)
+import Sim.Text exposing (toFixed)
 
 
 type alias Reading =
+    { gun : Bool
+    , active : Bool
+    , fireKey : String
+    , canIssue : Bool
+    , held : Bool
+    , aimEnabled : Bool
+    , ammo : Int
+    , elevation : Float
+    , output : Float
+    }
+
+
+type alias Display =
     { shown : Bool, fireKey : String, triggerEnabled : Bool, held : Bool, aimEnabled : Bool, sight : String }
+
+
+describe : Reading -> Display
+describe r =
+    { shown = r.gun
+    , fireKey = r.fireKey
+    , triggerEnabled = r.canIssue && r.gun && r.active && r.ammo > 0 && r.output > 0
+    , held = r.held
+    , aimEnabled = r.canIssue && r.aimEnabled
+    , sight =
+        if r.output == 0 then
+            "DECK GUN OFFLINE"
+
+        else
+            String.fromInt r.ammo ++ " ROUNDS · ELEV " ++ toFixed 1 r.elevation ++ "°"
+    }
 
 
 port gunToolsReading : (Reading -> msg) -> Sub msg
@@ -45,7 +74,12 @@ update msg model =
 
 
 view : Model -> Html Msg
-view r =
+view model =
+    let
+        r : Display
+        r =
+            describe model
+    in
     div [ id "gun-tools", class "gun-tools", classList [ ( "hidden", not r.shown ) ] ]
         [ button
             [ id "gun-trigger"
@@ -64,7 +98,7 @@ view r =
 main : Program () Model Msg
 main =
     Browser.element
-        { init = \_ -> ( { shown = False, fireKey = "J", triggerEnabled = False, held = False, aimEnabled = False, sight = "" }, Cmd.none )
+        { init = \_ -> ( { gun = False, active = False, fireKey = "J", canIssue = False, held = False, aimEnabled = False, ammo = 0, elevation = 0, output = 0 }, Cmd.none )
         , update = update
         , view = view
         , subscriptions = \_ -> gunToolsReading Read

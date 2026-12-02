@@ -1,9 +1,8 @@
-port module MobileBoatActions exposing (Enabled, Model, Msg, Option, Order, Reading, main)
+port module MobileBoatActions exposing (Display, Enabled, Model, Msg, Option, Order, Reading, describe, main)
 
 {-| The phone's sub drawer actions: the engine, rigging for silent running,
 all stop, a noisemaker, damage control, and, on diesel, where its power
-goes. JavaScript words the engine, says which actions may be used now, and
-checks each order as the command it is when it arrives.
+goes. Elm labels the engine, and the page checks each order on arrival.
 -}
 
 import Browser
@@ -22,7 +21,22 @@ type alias Enabled =
 
 
 type alias Reading =
+    { engine : String, silent : Bool, dieselMode : String, dieselModes : List Option, enabled : Enabled }
+
+
+type alias Display =
     { engine : String, silent : Bool, diesel : Bool, dieselMode : String, dieselModes : List Option, enabled : Enabled }
+
+
+describe : Reading -> Display
+describe r =
+    { engine = String.toUpper r.engine
+    , silent = r.silent
+    , diesel = r.engine == "diesel"
+    , dieselMode = r.dieselMode
+    , dieselModes = r.dieselModes
+    , enabled = r.enabled
+    }
 
 
 type alias Order =
@@ -55,7 +69,12 @@ update msg model =
 
 
 view : Model -> Html Msg
-view r =
+view model =
+    let
+        r : Display
+        r =
+            describe model
+    in
     div [ class "mobile-boat-actions" ]
         [ button [ id "mobile-engine", disabled (not r.enabled.engine), onClick (Give "engine" "") ] [ text r.engine ]
         , button [ id "mobile-silent", classList [ ( "active", r.silent ) ], disabled (not r.enabled.silent), onClick (Give "silent" "") ] [ text "SILENT" ]
@@ -75,7 +94,7 @@ main =
     Browser.element
         { init =
             \_ ->
-                ( { engine = "ELECTRIC", silent = False, diesel = False, dieselMode = "", dieselModes = [], enabled = { engine = False, silent = False, stop = False, decoy = False, repair = False, diesel = False } }
+                ( { engine = "electric", silent = False, dieselMode = "", dieselModes = [], enabled = { engine = False, silent = False, stop = False, decoy = False, repair = False, diesel = False } }
                 , Cmd.none
                 )
         , update = update

@@ -1,6 +1,5 @@
 import {pageSource} from './page-source.mjs';
-import {gunToolsReading} from '../src/station-tools-readings.js';
-import {createGame} from './elm-sim.mjs';
+import {call, createGame} from './elm-sim.mjs';
 // The deck gun's tools over its sight are an Elm view; the page's own
 // listeners work the trigger as a held control, and the aim is checked as
 // a command when it arrives.
@@ -19,11 +18,19 @@ test('the deck gun\'s tools are drawn by their Elm view, the trigger showing its
   assert.match(elm, /\[ id "gun-trigger"\n\s+, attribute "data-key" "KeyJ"/, 'the trigger is a held control the page\'s listeners find');
   assert.match(elm, /\[ text "HOLD TO FIRE ", kbd \[\] \[ text r\.fireKey \] \]/);
   assert.ok(app.includes("fireKey:page.shortcuts.label('KeyJ')"), 'the trigger shows the key bound to Fire deck gun');
- const s=createGame('recon',31),c={gun:true,active:true,fireKey:'J',canIssue:false,held:true,aimEnabled:true};assert.equal(gunToolsReading(s,c).triggerEnabled,false);assert.equal(gunToolsReading(s,c).held,true);assert.equal(gunToolsReading(s,c).aimEnabled,false);s.gun.ammo=0;assert.equal(gunToolsReading(s,{...c,canIssue:true}).triggerEnabled,false);assert.equal(gunToolsReading(s,{...c,canIssue:true}).aimEnabled,true);
+  const s = createGame('recon',31);
+  const c = {gun:true, active:true, fireKey:'J', canIssue:false, held:true, aimEnabled:true, ammo:s.gun.ammo, elevation:s.gun.elevation, output:1};
+  const limited = call('gunTools.describe', c);
+  assert.equal(limited.triggerEnabled, false);
+  assert.equal(limited.held, true);
+  assert.equal(limited.aimEnabled, false);
+  const empty = call('gunTools.describe', {...c, canIssue:true, ammo:0});
+  assert.equal(empty.triggerEnabled, false);
+  assert.equal(empty.aimEnabled, true);
   assert.match(elm, /classList \[ \( "held", r\.triggerEnabled && r\.held \) \]/, 'a disabled trigger never shows held');
 });
 
 test('the aim is checked as the command it was', () => {
   assert.ok(app.includes("gunTools.ports.gunToolsOrder.subscribe(kind=>{const command=ownKey(page.gunToolOrders,kind)?page.gunToolOrders[kind]:undefined;if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run();page.updateUI();});"));
-  assert.ok(app.includes("aimEnabled:canIssue(s,page.context())&&page.gunToolOrders.aim.enabled()"));
+  assert.ok(app.includes("aimEnabled:issue&&page.gunToolOrders.aim.enabled()"));
 });

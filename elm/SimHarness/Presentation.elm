@@ -3,9 +3,13 @@ module SimHarness.Presentation exposing (function)
 {-| Test harness entries for page presentation rules shared with Elm views.
 -}
 
+import ChartTools
+import GunTools
 import Json.Decode as D
 import Json.Encode as E
+import MobileBoatActions
 import OrbitTools
+import PeriscopeTools
 import PingButton
 import SimHarness.Codec exposing (andMap, call1, call2, wholeNumber)
 import StatusLines
@@ -156,6 +160,127 @@ pingReading =
     D.map3 PingButton.Reading (D.field "cooldown" D.float) (D.field "key" D.string) (D.field "enabled" D.bool)
 
 
+periscopeReading : D.Decoder PeriscopeTools.Reading
+periscopeReading =
+    D.map5 PeriscopeTools.Reading
+        (D.field "view" D.string)
+        (D.field "active" D.bool)
+        (D.field "alignEnabled" D.bool)
+        (D.field "mast"
+            (D.map5 PeriscopeTools.Mast (D.field "raised" D.bool) (D.field "key" D.string) (D.field "enabled" D.bool) (D.field "photoKey" D.string) (D.field "photoEnabled" D.bool))
+        )
+        (D.field "zoom" (D.map3 PeriscopeTools.Zoom (D.field "factor" D.float) (D.field "inEnabled" D.bool) (D.field "outEnabled" D.bool)))
+
+
+encodePeriscope : PeriscopeTools.Reading -> E.Value
+encodePeriscope r =
+    let
+        z : PeriscopeTools.ZoomDisplay
+        z =
+            PeriscopeTools.zoomDisplay r
+
+        m : PeriscopeTools.Mast
+        m =
+            r.mast
+    in
+    E.object
+        [ ( "atScope", E.bool (PeriscopeTools.atScope r) )
+        , ( "alignEnabled", E.bool r.alignEnabled )
+        , ( "mast", E.object [ ( "raised", E.bool m.raised ), ( "key", E.string m.key ), ( "enabled", E.bool m.enabled ), ( "photoKey", E.string m.photoKey ), ( "photoEnabled", E.bool m.photoEnabled ) ] )
+        , ( "zoom", E.object [ ( "shown", E.bool z.shown ), ( "readout", E.string z.readout ), ( "inEnabled", E.bool z.inEnabled ), ( "outEnabled", E.bool z.outEnabled ), ( "binoculars", E.bool z.binoculars ) ] )
+        ]
+
+
+chartReading : D.Decoder ChartTools.Reading
+chartReading =
+    D.succeed ChartTools.Reading
+        |> andMap (D.field "view" D.string)
+        |> andMap (D.field "mission" D.string)
+        |> andMap (D.field "extracting" D.bool)
+        |> andMap (D.field "convoy" D.bool)
+        |> andMap (D.field "clearEnabled" D.bool)
+        |> andMap (D.field "homeEnabled" D.bool)
+        |> andMap (D.field "recon" D.bool)
+        |> andMap (D.field "reconEnabled" D.bool)
+
+
+encodeChart : ChartTools.Display -> E.Value
+encodeChart r =
+    E.object
+        [ ( "shown", E.bool r.shown )
+        , ( "clearEnabled", E.bool r.clearEnabled )
+        , ( "home", E.object [ ( "shown", E.bool r.home.shown ), ( "label", E.string r.home.label ), ( "enabled", E.bool r.home.enabled ) ] )
+        , ( "recon", E.bool r.recon )
+        , ( "reconEnabled", E.bool r.reconEnabled )
+        ]
+
+
+gunReading : D.Decoder GunTools.Reading
+gunReading =
+    D.succeed GunTools.Reading
+        |> andMap (D.field "gun" D.bool)
+        |> andMap (D.field "active" D.bool)
+        |> andMap (D.field "fireKey" D.string)
+        |> andMap (D.field "canIssue" D.bool)
+        |> andMap (D.field "held" D.bool)
+        |> andMap (D.field "aimEnabled" D.bool)
+        |> andMap (D.field "ammo" D.int)
+        |> andMap (D.field "elevation" D.float)
+        |> andMap (D.field "output" D.float)
+
+
+encodeGun : GunTools.Display -> E.Value
+encodeGun r =
+    E.object
+        [ ( "shown", E.bool r.shown )
+        , ( "fireKey", E.string r.fireKey )
+        , ( "triggerEnabled", E.bool r.triggerEnabled )
+        , ( "held", E.bool r.held )
+        , ( "aimEnabled", E.bool r.aimEnabled )
+        , ( "sight", E.string r.sight )
+        ]
+
+
+boatActionsReading : D.Decoder MobileBoatActions.Reading
+boatActionsReading =
+    D.map5 MobileBoatActions.Reading
+        (D.field "engine" D.string)
+        (D.field "silent" D.bool)
+        (D.field "dieselMode" D.string)
+        (D.field "dieselModes" (D.list (D.map2 MobileBoatActions.Option (D.field "value" D.string) (D.field "label" D.string))))
+        (D.field "enabled"
+            (D.map6 MobileBoatActions.Enabled
+                (D.field "engine" D.bool)
+                (D.field "silent" D.bool)
+                (D.field "stop" D.bool)
+                (D.field "decoy" D.bool)
+                (D.field "repair" D.bool)
+                (D.field "diesel" D.bool)
+            )
+        )
+
+
+encodeBoatActions : MobileBoatActions.Display -> E.Value
+encodeBoatActions r =
+    E.object
+        [ ( "engine", E.string r.engine )
+        , ( "silent", E.bool r.silent )
+        , ( "diesel", E.bool r.diesel )
+        , ( "dieselMode", E.string r.dieselMode )
+        , ( "dieselModes", E.list (\o -> E.object [ ( "value", E.string o.value ), ( "label", E.string o.label ) ]) r.dieselModes )
+        , ( "enabled"
+          , E.object
+                [ ( "engine", E.bool r.enabled.engine )
+                , ( "silent", E.bool r.enabled.silent )
+                , ( "stop", E.bool r.enabled.stop )
+                , ( "decoy", E.bool r.enabled.decoy )
+                , ( "repair", E.bool r.enabled.repair )
+                , ( "diesel", E.bool r.enabled.diesel )
+                ]
+          )
+        ]
+
+
 function : String -> Maybe (D.Decoder E.Value)
 function name =
     case name of
@@ -188,6 +313,18 @@ function name =
 
         "pingButton.describe" ->
             Just (call1 pingReading (\r -> E.object [ ( "face", E.string r.face ), ( "key", E.string r.key ), ( "enabled", E.bool r.enabled ) ]) PingButton.describe)
+
+        "periscopeTools.describe" ->
+            Just (call1 periscopeReading identity encodePeriscope)
+
+        "chartTools.describe" ->
+            Just (call1 chartReading encodeChart ChartTools.describe)
+
+        "gunTools.describe" ->
+            Just (call1 gunReading encodeGun GunTools.describe)
+
+        "mobileBoatActions.describe" ->
+            Just (call1 boatActionsReading encodeBoatActions MobileBoatActions.describe)
 
         "uiText.clock" ->
             Just (call1 D.float E.string UiText.clock)

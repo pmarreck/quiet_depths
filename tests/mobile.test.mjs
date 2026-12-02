@@ -1,6 +1,5 @@
 import {pageSource} from './page-source.mjs';
 import {mobileVitalsReading,mobileHelmReading} from '../src/extras-readings.js';
-import {subActionsReading} from '../src/station-tools-readings.js';
 import {call,createGame} from './elm-sim.mjs';
 import {droneStatus} from '../src/vehicle-status.js';
 import {test} from 'node:test';
@@ -68,7 +67,10 @@ test('the phone\'s drawer tabs, time rate and sub actions are drawn by Elm views
  assert.ok(app.includes("const command=ownKey(page.boatOrders,kind)?page.boatOrders[kind]:undefined;if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run(value);"));
  assert.ok(app.includes("decoy:{enabled:()=>page.state.decoys>0,"));
  assert.ok(app.includes("dieselMode:{enabled:()=>page.state.engine==='diesel',run:(mode:string)=>routeDieselPower(mode)}"));
- const enabled={engine:false,silent:true,stop:false,decoy:true,repair:false,diesel:true};assert.deepEqual(subActionsReading(createGame('recon',31),enabled,[]).enabled,enabled);assert.ok(app.includes("subActionsReading(s,{engine:able(page.boatOrders.engine)"));
+ const enabled={engine:false,silent:true,stop:false,decoy:true,repair:false,diesel:true};
+ const {engine,silent,dieselMode}=createGame('recon',31);
+ assert.deepEqual(call('mobileBoatActions.describe',{engine,silent,dieselMode,dieselModes:[],enabled}).enabled,enabled);
+ assert.ok(app.includes("enabled:{engine:able(page.boatOrders.engine)"));
  assert.ok(app.includes("mobileFooter.ports.mobileDrawerChanged.subscribe(panel=>{"),'the page projects Elm’s selection onto the drawer layout');
  assert.ok(app.includes("function openDrawer(next:string){mobileFooter.ports.mobileDrawerRequest.send(next);}"));
 });
