@@ -5,7 +5,7 @@ import {scopeExtension} from './periscope.ts';
 // The recorder owns only pictures of the renderable world. Neither playback
 // nor its camera can advance a patrol, expend ammunition or write a game save.
 import {activeVolleys} from './fleet-action.js';
-import {replayCamera,replayMetadata,replayPasses} from './replay-camera.js';
+import {replayCamera,replayCapture,replayMark,replayMetadata,replayPasses,replayReady} from './replay-camera.js';
 export {replayCamera};
 import {listenForReplayEvents,type ReplayEvent} from './replay-events.ts';
 export type {ReplayEvent};
@@ -32,7 +32,7 @@ function picture(s:World){
   carryEnvironment(s, frame);
   return frame;
 }
-const {delay:waitTime,lead,aftermath}=replayMetadata;
+const {lead,aftermath}=replayMetadata;
 export const replayLabels=replayMetadata.labels;
 export class ReplayRecorder {
   history:Frame[]=[];pending:Clip[]=[];
@@ -43,30 +43,25 @@ export class ReplayRecorder {
     if(world.difficulty.instantReplay){listenForReplayEvents(world,this);this.capture(world);}
   }
   mark(time:number,event:ReplayEvent){
-    const latest=this.history.at(-1);
-    if(!latest)return;
-    if(event.kind==='torpedo'){
-      if(event.shot!==undefined)this.passes.delete(event.shot);
-      this.pending=this.pending.filter(c=>!(c.event.kind==='near-miss'&&c.event.shot===event.shot&&time-c.event.time<3));
+    const difficulty=this.history.at(-1)?.difficulty;
+    const latest=difficulty?{instantReplay:!!difficulty.instantReplay,enemyReplay:!!difficulty.enemyReplay}:null;
+    const pending=this.pending.map(clip=>({time:clip.event.time,event:clip.event}));
+    const plan=replayMark(latest,this.history.map(frame=>frame.time),pending,{time,event});
+    if(plan.clearPass!==null)this.passes.delete(plan.clearPass);
+    if(plan.pendingOrder!==null)this.pending=plan.pendingOrder.map(index=>this.pending[index]);
+    if(plan.evict!==null)this.pending.splice(plan.evict,1);
+    if(plan.frames!==null){
+      this.pending.push({event:{...event,time},wall:this.clock(),frames:plan.frames.map(index=>this.history[index])});
     }
-    if(event.enemy&&!latest.difficulty.enemyReplay)return;
-    if(!latest.difficulty.instantReplay)return;
-    if(this.pending.some(c=>c.event.kind===event.kind&&c.event.target===event.target&&c.event.shot===event.shot&&Math.abs(c.event.time-time)<1&&Math.hypot(c.event.point.x-event.point.x,c.event.point.y-event.point.y)<.5))return;
-    // Simultaneous impacts share snapshots. Bound the pending queue even on a
-    // crowded patrol, giving events concerning the player's boat first place.
-    if(this.pending.length>=8){
-      const i=this.pending.findIndex(c=>c.event.enemy);if(i<0||event.enemy)return;
-      this.pending.splice(i,1);
-    }
-    this.pending.push({event:{...event,time},wall:this.clock(),frames:this.history.filter(f=>f.time>=time-lead-.26&&f.time<=time+aftermath)});
   }
   capture(s:World){
     this.nearMisses(s);
-    const last=this.history.at(-1);
-    if(last&&s.time-last.time<.1-1e-6&&!this.pending.some(c=>c.event.time===s.time&&last.time!==s.time))return;
+    const pending=this.pending.map(clip=>({time:clip.event.time,last:clip.frames.at(-1)?.time??-1}));
+    const plan=replayCapture(s.time,this.history.map(frame=>frame.time),pending);
+    if(!plan)return;
     const frame=picture(s);this.history.push(frame);
-    while(this.history.length>1 && this.history[1].time<s.time-lead-.26)this.history.shift();
-    for(const clip of this.pending)if((clip.frames.at(-1)?.time??-1)<s.time && s.time<=clip.event.time+aftermath+.25)clip.frames.push(frame);
+    this.history.splice(0,plan.dropHistory);
+    for(const index of plan.append)this.pending[index].frames.push(frame);
   }
   private nearMisses(s:World){
     if(!s.projectiles.length&&!this.passes.size)return;
@@ -78,8 +73,7 @@ export class ReplayRecorder {
   }
   take(time:number,ended:boolean,tail:(event:TimedEvent)=>boolean){
     const c=this.pending[0];if(!c)return null;
-    const delay=waitTime[c.event.kind];
-    if(this.clock()-c.wall<delay || (!ended&&time<c.event.time+Math.max(delay,aftermath)) || tail(c.event))return null;
+    if(!replayReady(this.clock()-c.wall,time,ended,c.event.time,c.event.kind)||tail(c.event))return null;
     this.pending.shift();return c;
   }
 }

@@ -1,4 +1,4 @@
-module ReplayCamera exposing (decoder, metadata)
+module ReplayCamera exposing (aftermath, decoder, delay, lead, metadata)
 
 {-| Position an instant replay camera from the current picture and the event
 that opened the replay. The renderer can still orbit, pan and zoom.
@@ -23,7 +23,7 @@ type alias View =
 
 
 type alias Event =
-    { kind : Kind, point : Point, target : Maybe String, heading : Maybe Float, shot : Maybe Float }
+    Replay.ReplayEvent
 
 
 type alias Ship =
@@ -296,16 +296,6 @@ pictureDecoder event =
         (D.maybe (D.at [ "battle", "volleys" ] (D.list Saves.volley)))
 
 
-eventDecoder : D.Decoder Event
-eventDecoder =
-    D.map5 Event
-        (D.field "kind" Replay.kindDecoder)
-        (D.field "point" pointDecoder)
-        (D.maybe (D.field "target" D.string))
-        (D.maybe (D.field "heading" D.float))
-        (D.maybe (D.field "shot" D.float))
-
-
 encode : View -> E.Value
 encode camera =
     E.object
@@ -318,7 +308,7 @@ encode camera =
 
 decoder : D.Decoder E.Value
 decoder =
-    D.field "event" eventDecoder
+    D.field "event" Replay.decoder
         |> D.andThen
             (\event ->
                 D.map2 (\picture rotation -> view event picture rotation |> encode)
@@ -381,7 +371,16 @@ metadata : E.Value
 metadata =
     E.object
         [ ( "labels", E.object (List.map (\kind -> ( Replay.kindName kind, E.string (label kind) )) Replay.kinds) )
-        , ( "delay", E.object (List.map (\kind -> ( Replay.kindName kind, E.float (delay kind) )) Replay.kinds) )
-        , ( "lead", E.float 5 )
-        , ( "aftermath", E.float 1.2 )
+        , ( "lead", E.float lead )
+        , ( "aftermath", E.float aftermath )
         ]
+
+
+lead : Float
+lead =
+    5
+
+
+aftermath : Float
+aftermath =
+    1.2

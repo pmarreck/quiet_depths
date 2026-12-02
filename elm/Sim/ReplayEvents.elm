@@ -1,4 +1,4 @@
-module Sim.ReplayEvents exposing (Kind(..), Marked, ReplayEvent, at, kindDecoder, kindName, kinds, mark)
+module Sim.ReplayEvents exposing (Kind(..), Marked, ReplayEvent, at, decoder, kindDecoder, kindName, kinds, mark)
 
 {-| Moments worth an instant replay. The patrol queues these with their
 patrol time in the outbox, and the replay camera uses the same event names.
@@ -97,6 +97,17 @@ type alias ReplayEvent =
     , shot : Maybe Float
     , enemy : Maybe Bool
     }
+
+
+decoder : D.Decoder ReplayEvent
+decoder =
+    D.map6 ReplayEvent
+        (D.field "kind" kindDecoder)
+        (D.field "point" (D.map3 Point (D.field "x" D.float) (D.field "y" D.float) (D.field "depth" D.float)))
+        (D.maybe (D.field "heading" D.float))
+        (D.maybe (D.field "target" D.string))
+        (D.maybe (D.field "shot" D.float))
+        (D.maybe (D.field "enemy" D.bool))
 
 
 {-| An event with only a kind and a place, as most announcements are.

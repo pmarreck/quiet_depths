@@ -10,6 +10,7 @@ import Json.Encode as E
 import ReplayCamera
 import ReplayEnvironment
 import ReplayPasses
+import ReplayTimeline
 import Sim.FleetVolleys as Volleys
 import Sim.Foundering as Foundering
 import Sim.RovFlight as Rov
@@ -124,6 +125,15 @@ operation =
 
                     "replayPasses" ->
                         ReplayPasses.decoder
+
+                    "replayMark" ->
+                        ReplayTimeline.mark
+
+                    "replayCapture" ->
+                        ReplayTimeline.capture
+
+                    "replayReady" ->
+                        ReplayTimeline.ready
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

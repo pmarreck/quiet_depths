@@ -8,6 +8,7 @@ import {createHash} from 'node:crypto';
 import {seeded} from './sim-harness.mjs';
 import {exactJson} from '../src/play-recording.js';
 import {boatPoint} from '../src/surface-motion.js';
+import {rememberEnvironment} from '../src/environment-readings.js';
 import {markReplay} from '../src/replay-events.js';
 import {readingsOf} from '../src/worker-readings.js';
 import {patrolNotices} from './notice-reading-fixture.mjs';
@@ -144,6 +145,42 @@ test('the compiled miss recorder preserves passing, hitting and departing torped
   assert.equal(answers.flat().length,5000);
   assert.equal(confirmed,709);
   assert.equal(createHash('sha256').update(exactJson(answers)).digest('hex'),'09db235636f51e366a4e7dae17534fd3d6f85e671b7d1ef4917abd500e7ccebc');
+});
+
+const kinds=['ground','collision','blast','torpedo','near-miss','collapse','sinking'];
+const environment={sunDirection:{x:1,y:0,z:0},moonDirection:{x:-1,y:0,z:0}};
+function replayTimelineTrace(Recorder,rememberEnvironment,random) {
+  return Array.from({length:150},(_,set)=>{
+    let wall=0,tails=0;
+    const world={x:5,y:0,depth:30,time:0,heading:0,pitch:0,scope:false,difficulty:{instantReplay:set%3!==0,enemyReplay:set%4!==0},
+      drone:{},gun:{},systems:{},site:null,operation:null,airSupport:{},ships:[],aircraft:[],projectiles:[],
+      impacts:[],lightning:[],blasts:[],shells:[],gunRounds:[]};
+    rememberEnvironment(world,environment);
+    const recorder=new Recorder(world,()=>wall),baseTime=set%9+.3;
+    return Array.from({length:108},(_,i)=>{
+      const time=baseTime+Math.floor(i/3)*.13+[0,.06,.10][i%3];
+      world.time=time;world.x=(i%5)*.2;
+      if(i===12||i===44)world.difficulty={instantReplay:i===12||set%9===0,enemyReplay:set%6>1};
+      wall+=.026+(i%17===0?1.1:0);
+      const kind=kinds[(set+i*5)%kinds.length],point={x:Math.floor(random()*8)/4,y:Math.floor(random()*8)/4,depth:20};
+      const event={kind,point,...(i%3===0?{shot:i%5}:{}) ,...(i%4===0?{target:'escort-'+i%3}:{}) ,...(i%5===0?{enemy:true}:{})};
+      if(i%7!==0)recorder.mark(time,event);
+      if(i%11===0)recorder.mark(time,{...event,point:{...point}});
+      recorder.capture(world);
+      const got=i%4===0?recorder.take(time,i%8===0,()=>{tails++;return i%5===0;}):null;
+      return {history:recorder.history.map(f=>f.time),pending:recorder.pending.map(c=>[c.event,c.wall,c.frames.map(f=>f.time)]),
+        shown:got&&[got.event,got.wall,got.frames.map(f=>f.time)],tails};
+    });
+  });
+}
+
+test('the replay timeline preserves snapshot windows, queue limits and delayed playback',()=>{
+  const trace=replayTimelineTrace(ReplayRecorder,rememberEnvironment,seeded(601));
+  const frames=trace.flat();
+  assert.equal(frames.length,16200);
+  assert.equal(Math.max(...frames.map(frame=>frame.pending.length)),8);
+  assert.equal(frames.filter(frame=>frame.shown).length,1133);
+  assert.equal(createHash('sha256').update(exactJson(trace)).digest('hex'),'a4eb7a152543edd969d9f9f7d61fe934e3e9b0c1db2ead0c1a3b3de498883c2b');
 });
 
 test('active contacts keep separate fixes through passive pulses and lose stale ETA warnings',()=>{
