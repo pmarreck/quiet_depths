@@ -14,6 +14,7 @@ import InstrumentDamage
 import Json.Decode as D
 import Json.Encode as E
 import NoticeInput
+import PanelPresentation
 import PatrolStorage
 import ReconEvidence
 import RenderMechanics
@@ -305,6 +306,9 @@ operation =
 
                     "stationControl" ->
                         StationControl.decoder
+
+                    "panel" ->
+                        PanelPresentation.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

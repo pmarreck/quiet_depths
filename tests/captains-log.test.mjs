@@ -18,7 +18,7 @@ test('the captain’s log is drawn only by its Elm view, as a keyed list',()=>{
 });
 
 test('the page sends the log only when it changes and keeps a reader at the top there',()=>{
- const fn=app.match(/function updatePatrolLog\(events:World\['events'\]\)\{\n([\s\S]*?)\n\}/)[1].split('\n').filter(l=>!l.trim().startsWith('//'));
+ const fn=app.match(/function updatePatrolLog\(events\)\{\n([\s\S]*?)\n\}/)[1].split('\n').filter(l=>!l.trim().startsWith('//'));
  assert.deepEqual(fn,[
   ' if(events[0]===lastLogHead&&events.length===lastLogCount)return;',
   ' lastLogHead=events[0];lastLogCount=events.length;',
@@ -26,5 +26,5 @@ test('the page sends the log only when it changes and keeps a reader at the top 
   " page.captainsLog.ports.logReading.send(events.map(e=>({key:String(logKey(e)),kind:String(e.kind),seconds:e.t,text:String(e.text??'')})));",
   " if(atTop)requestAnimationFrame(()=>{$('log').scrollTop=0;});",
  ]);
- assert.ok(app.includes('const logKey=(event:object)=>{const prior=logKeys.get(event);if(prior!==undefined)return prior;const key=++logSequence;logKeys.set(event,key);return key;};'));
+ assert.ok(app.includes('const logKey=event=>{const prior=logKeys.get(event);if(prior!==undefined)return prior;const key=++logSequence;logKeys.set(event,key);return key;};'));
 });

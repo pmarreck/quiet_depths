@@ -8,7 +8,7 @@ function requiredQuery(selector:string){const el=document.querySelector<HTMLElem
 import type {Station} from './patrol-transfer.js';
 import type {AudioStatus} from './audio.ts';
 import type {PointerChart} from './page-pointer.js';
-import type {PanelPage} from './page-panels.ts';
+import type {PanelPage} from './page-panels.js';
 import type {CaptainService_Outcome,CurrentPatrol_Setup,MissionPicker_PatrolRequest,StatusLines_Reading,TorpedoCamera_Track} from './elm-ports.ts';
 import type {Clip} from './instant-replay.js';
 import {maybeElement} from './page-dom.js';
@@ -18,7 +18,7 @@ import type {Orbit} from './scene.ts';
 import type {Photo} from './photos.ts';
 type ViewInstrument=Instrument|'bearings';
 declare global {interface Window {quietDepthsRecording?:ReturnType<typeof playRecorder>;quietDepthsTestClock?:ReturnType<typeof pageLoop>['testClock'];}}
-import {pagePanels} from './page-panels.ts';
+import {pagePanels} from './page-panels.js';
 import {pageLoop} from './page-loop.js';
 import {setInvalidNumberReporter,warnOnInvalidNumber} from './invalid-numbers.js';
 // In play, a number the simulation refuses is logged rather than thrown. Imports

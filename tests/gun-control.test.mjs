@@ -36,7 +36,7 @@ test('every deck gun order has the rule its control had, and the target is the p
  assert.ok(app.includes("aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&!!page.gunTarget,run:aimSelected}"));
  assert.match(app,/function aimSelected\(\)\{\n const id=page\.gunTarget;/);
  assert.match(app,new RegExp("contactsPanel\\.ports\\.contactOrder\\.subscribe\\(\\(\\{id,seq\\}\\)=>\\{page\\.contactsHandled=Math\\.max\\(page\\.contactsHandled,seq\\);page\\.selected=id;page\\.gunTarget=page\\.selected;",""));
- assert.ok(app.includes("const wanted=page.gunTarget||page.selected||'';page.gunTarget=gunTargets.some(target=>target.id===wanted)?wanted:'';"));
+ assert.ok(app.includes("page.gunTarget=renderMath({operation:'panel',kind:'gunSelection',target:page.gunTarget,selected:page.selected,targets:gunTargets});"));
  // A chosen target is held until handled; opening the sight and deploying claim no new sequence number.
  assert.match(elm,/if reading\.handled >= model\.seq then/);
  assert.match(elm,/gunOrder \{ kind = "target", target = chosen, seq = model\.seq \+ 1 \}/);

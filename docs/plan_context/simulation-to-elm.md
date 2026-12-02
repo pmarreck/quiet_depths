@@ -4702,6 +4702,10 @@ The station controls use Elm to interpret sonar and chart tools, check
 which helm order sheet is active, and apply the telegraph's quiet setting.
 The two footers and saved settings share the same time compression rates.
 
+Elm prepares the panel's blackout, lens and damage presentation,
+available power caption and the visible target selection. The browser
+applies the styles and sends the live panel readings.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.
@@ -4709,7 +4713,10 @@ The OpenAI Sites manifest points to that directory. The active Sites version
 was published on November 19 from `09545dc`, with the old simulation and
 briefing. The Nix preview and Pages workflow build the current source into
 a verified artifact. The owner was asked whether to keep Sites in sync,
-use GitHub Pages alone, or retain Sites as an archive.
+use GitHub Pages alone, or retain Sites as an archive. On December 2, the
+owner chose GitHub Pages and requested deleting the separate Sites
+publication. The Sites copy is owner-only and deletion awaits access to
+the Sites sidebar. Retain the tracked snapshot while removal is pending.
 
 The last Sites deployment's simulation generated 54 test saves across its
 six missions. The previous Elm worker accepted 36 and refused all 18
