@@ -27,6 +27,8 @@ const sonarRange = '$author$project$SonarPlot$rangeFraction';
 const hydrophoneStrength = '$author$project$SonarPlot$strength';
 const hydrophoneTrace = '$author$project$SonarPlot$trace';
 const tetherPath = '$author$project$TetherMesh$plan';
+const surfaceHeight = '$author$project$RenderSurface$height';
+const surfaceHash = '$author$project$Sim$SurfaceMotion$hash01';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -36,6 +38,8 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + hydrophoneStrength + ' = F3(') ||
   !source.includes('var ' + hydrophoneTrace + ' = F5(') ||
   !source.includes('var ' + tetherPath + ' = F3(') ||
+  !source.includes('var ' + surfaceHeight + ' = F8(') ||
+  !source.includes('var ' + surfaceHash + ' = F2(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -60,9 +64,13 @@ scope.hydrophoneStrength = (angles, bearing) => A3(${hydrophoneStrength}, Math.e
 scope.hydrophoneTrace = (angles, width, height, time) => _List_toArray(A5(${hydrophoneTrace}, Math.exp, _List_fromArray(angles), width, height, time));
 const nativeHypot = F3(Math.hypot);
 scope.tetherPath = input => _Json_unwrap(A3(${tetherPath}, Math.exp, nativeHypot, _Json_wrap(input)));
+scope.surfaceHeight = (x, y, time, scale, speed, phased, phase, sampledAt) =>
+  A8(${surfaceHeight}, x, y, time, scale, speed, phased, phase, sampledAt);
+scope.surfaceHash = (seed, draw) => A2(${surfaceHash}, seed, draw);
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
+export const {surfaceHeight, surfaceHash} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

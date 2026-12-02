@@ -1,6 +1,6 @@
 // Spray thrown up by a propeller breaking the surface, for the renderer.
 import {SUB_DESIGN} from './page-catalog.js';
-import {boatPoint,hash01,surfaceHeight,surfaceMotion} from './surface-motion.ts';
+import {boatPoint,hash01,surfaceHeight,surfaceMotion} from './surface-motion.js';
 
 type Hull = Parameters<typeof surfaceMotion>[0];
 type Sea = Parameters<typeof surfaceMotion>[1];

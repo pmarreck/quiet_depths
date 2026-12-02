@@ -6,8 +6,9 @@ The line pays out with shallow droop and underwater flutter.
 
 import Json.Decode as D
 import Json.Encode as E
+import RenderSurface exposing (encodePoint, pointDecoder, poseDecoder)
 import Sim.Math as M
-import Sim.SurfaceMotion exposing (Point, Pose)
+import Sim.SurfaceMotion exposing (Point)
 import Sim.VehicleStatus as Vehicle
 
 
@@ -18,28 +19,7 @@ deployed mode =
 
 attachmentDecoder : D.Decoder E.Value
 attachmentDecoder =
-    D.field "pose" pose |> D.map (Vehicle.tetherAttachment >> pointValue)
-
-
-pose : D.Decoder Pose
-pose =
-    D.map6 Pose
-        (D.field "x" D.float)
-        (D.field "y" D.float)
-        (D.field "heading" D.float)
-        (D.field "depth" D.float)
-        (D.field "pitch" D.float)
-        (D.maybe (D.field "roll" D.float) |> D.map (Maybe.withDefault 0))
-
-
-point : D.Decoder Point
-point =
-    D.map3 Point (D.field "x" D.float) (D.field "y" D.float) (D.field "depth" D.float)
-
-
-pointValue : Point -> E.Value
-pointValue p =
-    E.object [ ( "x", E.float p.x ), ( "y", E.float p.y ), ( "depth", E.float p.depth ) ]
+    D.field "pose" poseDecoder |> D.map (Vehicle.tetherAttachment >> encodePoint)
 
 
 {-| Preserve the host's scalar exponential and hypotenuse in this display
@@ -51,8 +31,8 @@ plan exponential hypot input =
         decoder : D.Decoder E.Value
         decoder =
             D.map5 (line exponential hypot)
-                (D.field "a" point)
-                (D.field "b" point)
+                (D.field "a" pointDecoder)
+                (D.field "b" pointDecoder)
                 (D.field "time" D.float)
                 (D.field "count" D.float)
                 (D.field "waveScale" D.float)
@@ -101,7 +81,7 @@ line exponential hypot a b time count scale =
             }
     in
     if isNaN count || count < 1 then
-        E.list pointValue []
+        E.list encodePoint []
 
     else
-        E.list (sample >> pointValue) (List.range 0 (floor count - 1))
+        E.list (sample >> encodePoint) (List.range 0 (floor count - 1))

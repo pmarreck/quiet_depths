@@ -1,4 +1,4 @@
-import {hash01} from './surface-motion.ts';
+import {hash01} from './surface-motion.js';
 
 type Point={x:number;y:number;z:number};
 export type Leak=Point & {id:string;rate:number};

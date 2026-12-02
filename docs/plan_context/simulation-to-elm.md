@@ -4666,6 +4666,11 @@ Elm calculates camera light attenuation and both the reel attachment and
 the live or replay cable curve. The tether keeps the native scalar
 exponential and hypotenuse used by the renderer.
 
+The renderer links to the simulation's wave and hull-axis calculations.
+Its surface height sampler and seeded draws use scalar calls so particle
+and wake loops avoid decoder setup. Reference formulas in the tests check
+both the renderer and the worker.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

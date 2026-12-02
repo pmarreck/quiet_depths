@@ -12,6 +12,7 @@ import Json.Decode as D
 import Json.Encode as E
 import NoticeInput
 import PatrolStorage
+import RenderSurface
 import ReplayCamera
 import ReplayEnvironment
 import ReplayGestures
@@ -265,6 +266,9 @@ operation =
 
                     "tetherPath" ->
                         D.map (TetherMesh.plan M.exp M.hypot3) D.value
+
+                    "surfaceGeometry" ->
+                        RenderSurface.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

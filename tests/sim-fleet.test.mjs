@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {call} from './elm-sim.mjs';
 import {exactJson} from '../src/play-recording.js';
-import {hash01} from '../src/surface-motion.js';
+import {hash01} from './surface-reference.mjs';
 import {elm, sameResults, seeded, exact} from './sim-harness.mjs';
 
 

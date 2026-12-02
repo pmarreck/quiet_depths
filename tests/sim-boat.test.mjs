@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {dieselModes,surfaceKnots,electricKnots} from '../src/page-catalog.js';
 import {isDieselMode} from '../src/page-actions.js';
 import {exactJson} from '../src/play-recording.js';
+import * as surfaceReference from './surface-reference.mjs';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
 test('the page plant constants and diesel-mode guard match the canonical definitions', async () => {
@@ -20,10 +21,16 @@ test('the Elm throttle lever preserves the original page conversion', async () =
   sameResults(await elm('powerPlant.throttleOrder', percents), percents.map(([v]) => v * (v < 0 ? 4 : 17) / 100));
 });
 
-test('the Elm sea surface, hull motion, boat axes and seeded hash match the TypeScript', async () => {
+test('the worker and renderer preserve the original sea, hull and seed calculations', async () => {
   const motion = await import('../src/surface-motion.js'), random = seeded(63);
   const [constants] = await elm('surfaceMotion.constants');
   assert.deepEqual(constants, {periscopeDepth: motion.periscopeDepth, WAVE_COMPONENTS: motion.WAVE_COMPONENTS.map(w => ({...w}))});
+  assert.deepEqual(constants, {periscopeDepth: surfaceReference.periscopeDepth, WAVE_COMPONENTS: surfaceReference.WAVE_COMPONENTS});
+  const preserve = async (name, cases) => {
+    const expected = cases.map(args => surfaceReference[name](...args));
+    sameResults(await elm('surfaceMotion.' + name, cases), expected);
+    sameResults(cases.map(args => motion[name](...args)), expected);
+  };
   const sea = () => {
     const s = {waveScale: random() * 2.5, waveSpeed: .4 + random() * 1.2};
     if (random() < .5) s.wavePhase = random() * 900;
@@ -31,15 +38,15 @@ test('the Elm sea surface, hull motion, boat axes and seeded hash match the Type
     return s;
   };
   const phases = Array.from({length: 600}, () => [random() * 900, sea()]);
-  sameResults(await elm('surfaceMotion.wavePhaseAt', phases), phases.map(([t, s]) => motion.wavePhaseAt(t, s)));
+  await preserve('wavePhaseAt', phases);
   const heights = Array.from({length: 3000}, () => [(random() - .5) * 20000, (random() - .5) * 20000, random() * 900, sea()]);
-  sameResults(await elm('surfaceMotion.surfaceHeight', heights), heights.map(([x, y, t, s]) => motion.surfaceHeight(x, y, t, s)));
+  await preserve('surfaceHeight', heights);
   // Depths across the periscope depth where the sea stops moving the hull.
   const hulls = [];
   for (const depth of [-2, 0, 3, 14.999, 15, 15.001, 40]) for (let i = 0; i < 40; i++)
     hulls.push([{x: (random() - .5) * 8000, y: (random() - .5) * 8000, heading: random() * 360, depth, pitch: (random() - .5) * .2}, sea(), random() * 900]);
   for (let i = 0; i < 2000; i++) hulls.push([{x: (random() - .5) * 8000, y: (random() - .5) * 8000, heading: random() * 360, depth: random() * 18 - 1, pitch: (random() - .5) * .3}, sea(), random() * 900]);
-  sameResults(await elm('surfaceMotion.surfaceMotion', hulls), hulls.map(([b, s, t]) => motion.surfaceMotion(b, s, t)));
+  await preserve('surfaceMotion', hulls);
   const boat = () => {
     const b = {x: (random() - .5) * 4000, y: (random() - .5) * 4000, heading: random() * 360, depth: random() * 200, pitch: random() < .05 ? NaN : (random() - .5) * .6};
     if (random() < .8) b.roll = random() < .05 ? NaN : (random() - .5) * .8;
@@ -50,12 +57,14 @@ test('the Elm sea surface, hull motion, boat axes and seeded hash match the Type
     for (const key of ['side', 'forward', 'down']) if (random() < .8) o[key] = (random() - .5) * 60;
     return [boat(), o];
   });
-  sameResults(await elm('surfaceMotion.boatPoint', offsets), offsets.map(([b, o]) => motion.boatPoint(b, o)));
+  await preserve('boatPoint', offsets);
   const locals = Array.from({length: 3000}, () => [boat(), {x: (random() - .5) * 4000, y: (random() - .5) * 4000, depth: random() * 300}]);
-  sameResults(await elm('surfaceMotion.boatLocal', locals), locals.map(([b, p]) => motion.boatLocal(b, p)));
+  await preserve('boatLocal', locals);
   const draws = [[0, 0], [1, 0], [-1, 0], [2 ** 31, 7], [2 ** 32 + 3, 7], [-(2 ** 40), 3], [1.5, 2.5], [NaN, 1], [42, -1], [42, 2 ** 31], [42, 1e12]];
   for (let i = 0; i < 20000; i++) draws.push([Math.floor(random() * 2 ** 32), Math.floor(random() * 5000)]);
-  same(await elm('surfaceMotion.hash01', draws), draws.map(([seed, n]) => motion.hash01(seed, n)));
+  const hashes = draws.map(args => surfaceReference.hash01(...args));
+  same(await elm('surfaceMotion.hash01', draws), hashes);
+  same(draws.map(args => motion.hash01(...args)), hashes);
 });
 
 function same(actual, expected) {
