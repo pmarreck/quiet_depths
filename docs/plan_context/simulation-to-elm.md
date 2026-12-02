@@ -4748,6 +4748,10 @@ Elm advances flood bubbles and their leak emitters. The scene supplies
 the water-surface sample and applies particle positions and sizes to
 the existing native buffers.
 
+Elm emits stern spray on the patrol clock and advances its world-space
+droplets. The scene supplies the water sample and writes the positions,
+opacity, and sizes to the native buffers.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

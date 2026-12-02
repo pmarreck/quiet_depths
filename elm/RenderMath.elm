@@ -57,6 +57,7 @@ import StationGestures
 import StationInput
 import StationSound
 import StepNotices
+import SternParticles
 import SurfaceHull
 import TetherMesh
 import TransferPresentation
@@ -360,6 +361,9 @@ operation =
 
                     "floodParticles" ->
                         FloodParticles.decoder
+
+                    "sternParticles" ->
+                        SternParticles.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

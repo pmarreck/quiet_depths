@@ -98,6 +98,24 @@ test('a surface-piercing screw throws more spray at higher RPM and leaves its dr
  assert.equal(spray.update(patrol,3,pose,0,flat),0);
  assert.equal(spray.update({},0,pose,0,flat),0);
 });
+test('stern spray keeps its positions, opacity and widths across waves and patrol clock changes',()=>{
+ const spray=new SternSpray(),patrols=[{},{}],hash=createHash('sha256');
+ let time=0,visible=0;
+ for(let i=0;i<320;i++){
+  time+=i%73===72?1.5:i%53===52?1.51:i%79===78?-2:[0,1/16,.022,.045,.12,.3][i%6];
+  const water={waveScale:.9,waveSpeed:1+.9/6,...(i%3===0?{wavePhase:time*.8+2.3,sampledAt:time+.4}:{})};
+  const pose={x:37+i*.78,y:-65-i*.18,depth:i%61<40?2+Math.sin(i*.15)*3:30,
+   heading:(i*13.16)%360,pitch:Math.sin(i*.28)*.04,roll:Math.cos(i*.13)*.103};
+  const rpm=i%48<24?220:i%48<33?-177:i%4===0?0:55;
+  const count=spray.update(patrols[i%123<72?0:1],time,pose,rpm,water);
+  visible+=count;
+  hash.update(String(count)+'\n');
+  for(const buffer of [spray.positions,spray.opacity,spray.widths])hash.update(Buffer.from(buffer.buffer));
+ }
+ assert.equal(visible,10908);
+ assert.equal(hash.digest('hex'),'185f559de6684260a8aa64e02751e64977ff276af5b01c6dc34a87e4c763599a');
+});
+
 test('daylight fades with depth and blue outlasts green and red',()=>{
  const clear={daylight:1,cloud:0,sunAltitude:1};
  assert.deepEqual(waterColumnLight(-1,clear),{red:1,green:1,blue:1,direct:1});

@@ -1,1 +1,1 @@
-export * from '../typescript/stern-spray.ts';
+export * from '../typescript/stern-spray.js';

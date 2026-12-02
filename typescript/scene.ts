@@ -11,7 +11,7 @@ import {feedActive,cameraEuler,droneCameraPitch,orbitVerticalFov} from './contro
 import {environmentAt,wavePhaseAt,surfaceHeight,scopePosition,boatSurfacePose,hash01} from './environment.ts';
 import {SEA_SAMPLE_GLSL,waterColumnLight} from './sea-shading.js';
 import {FloodBubbles} from './flood-bubbles.js';
-import {SternSpray} from './stern-spray.ts';
+import {SternSpray} from './stern-spray.js';
 import {Atmosphere} from './atmosphere.ts';
 import {UnderseaLife} from './undersea.ts';
 import {FLOOR_WIDTH,FLOOR_SEGMENTS} from './seafloor.js';
