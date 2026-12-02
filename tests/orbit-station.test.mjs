@@ -1,16 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {stripTypeScriptTypes} from 'node:module';
 import {orbitLimits,stationOrbit} from '../src/orbit-settings.js';
 import {checkStation} from '../src/patrol-transfer.js';
 import {readingsOf} from '../src/worker-readings.js';
+import {renderMath} from '../src/render-math-elm.js';
 import {call,createGame} from './elm-sim.mjs';
 const validate = v => checkStation(v,()=>{},snapshot=>call('stationSave.problem',snapshot));
 
 // Evaluate the actual entry functions with explicit host state. This keeps the
 // regression tied to the writer, importer and patrol switch used by the page.
-const source=stripTypeScriptTypes(readFileSync(new URL('../typescript/app.ts',import.meta.url),'utf8'));
+const source=readFileSync(new URL('../typescript/app.js',import.meta.url),'utf8');
 function entry(names,page){const bodies=names.map(name=>{const match=source.match(new RegExp('(?:async )?function '+name+'\\([^]*?\\n}'));assert.ok(match,name+' exists');return match[0];});
  return new Function('page','with(page){'+bodies.join('\n')+';return{'+names.join(',')+'};}')(page);}
 const station=distance=>({view:'orbit',previousView:'scope',zooms:{scope:1,tower:1,gun:1},rate:1,paused:false,sound:true,selected:null,
@@ -23,6 +23,7 @@ function patrolPage(state){
   patrolCaptain:()=> 'Captain',legacyPatrolId:()=> 'legacy-id',library:[],photoArchive:s=>s.photoArchive??[],settlePhotos:async()=>{},galleryKey:'old',reconPlacement:true,
   chart:{},zoom:1,resultShown:true,lastToast:'old',toastSeq:0,toastView:{ports:{toastReading:{send(){}}}},view:'orbit',paused:true,
   reconState:()=>page.state.recon,setRate(){},readingsOf,setPaused(){},persist(){},updateUI(){},sound:{update(){}},
+  patrolLaunch:(kind,fields)=>renderMath({operation:'patrolLaunch',kind,...fields}),
   readLossStatus(status){assert.equal(status,'patrol');},
   async requestStation({action,surfaced}){assert.equal(action,'begin');assert.equal(surfaced,readingsOf(page.state).feeds.tower);assert.equal(node.open,true);}};
  return {page,node};

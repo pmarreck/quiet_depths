@@ -1,1 +1,1 @@
-import '../typescript/app.ts';
+import '../typescript/app.js';

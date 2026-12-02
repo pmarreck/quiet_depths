@@ -42,6 +42,7 @@ const chartGrid = '$author$project$ChartTiles$sampleGrid';
 const chartPixel = '$author$project$ChartTiles$pixel';
 const frameElapsed = '$author$project$FramePlan$elapsed';
 const reconEligible = '$author$project$ReconEvidence$eligible';
+const replayWheelScale = '$author$project$ReplayGestures$wheelScale';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -65,6 +66,7 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + chartPixel + ' = F3(') ||
   !source.includes('var ' + frameElapsed + ' = F2(') ||
   !source.includes('var ' + reconEligible + ' = F4(') ||
+  !source.includes('var ' + replayWheelScale + ' = F2(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -104,6 +106,7 @@ scope.chartGrid = (chart, column, row, scale) => _List_toArray(A4(${chartGrid}, 
 scope.chartPixel = (get, x, y) => A3(${chartPixel}, get, x, y);
 scope.frameElapsed = (now, previous) => A2(${frameElapsed}, now, previous);
 scope.reconEligible = (phase, packet, sequence, archived) => A4(${reconEligible}, phase, packet, sequence, archived);
+scope.replayWheelScale = delta => A2(${replayWheelScale}, Math.exp, delta);
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
@@ -113,6 +116,7 @@ export const {chartContext, chartDepth, floorSample} = render;
 export const {chartGrid, chartPixel} = render;
 export const {frameElapsed} = render;
 export const {reconEligible} = render;
+export const {replayWheelScale} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

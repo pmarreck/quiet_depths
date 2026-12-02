@@ -72,7 +72,8 @@ test('the page sends the lines once a frame, and at once when the service record
   assert.ok(app.includes(" page.status.resources={fuel:s.fuel,fuelTank:s.systems.fuelTank,battery:s.battery,batteryBank:s.systems.batteryBank,oxygen:s.oxygen,ahead:plantDisplay.availableSpeed};"));
   assert.match(elm, /Maybe.map \(resourcesText reading.engine\) reading.resources/);
   assert.ok(app.includes(" try{statusViews.get('service')?.ports.serviceHistory.send(serviceEntries(localStorage));}catch{}"));
-  assert.ok(app.includes('status.replay=replayLabels[clip.event.kind];sendStatus();'));
+  assert.ok(app.includes('setStatus:label=>{status.replay=label;sendStatus();}'));
+  assert.ok(app.includes('page.setStatus(replayLabels[clip.event.kind]);'));
   assert.ok(app.includes('for(const line of statusViews.values())line.ports.statusPause.subscribe(togglePause);'));
 });
 

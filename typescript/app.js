@@ -1,44 +1,32 @@
 import {orbitLimits,stationOrbit} from './orbit-settings.js';
-import {pageElement as $} from './page-dom.js';
+import {bindPageLayout,pageElement as $,maybeElement} from './page-dom.js';
 import {pageControls,seedParser,transferLabeler,transferValidator} from './page-controls.js';
 import {pageActions} from './page-actions.js';
 setInvalidNumberReporter(warnOnInvalidNumber);
 
-function requiredQuery(selector:string){const el=document.querySelector<HTMLElement>(selector);if(!el)throw new Error('Missing page element: '+selector);return el;}
-import type {Station} from './patrol-transfer.js';
-import type {AudioStatus} from './audio.ts';
-import type {PointerChart} from './page-pointer.js';
-import type {PanelPage} from './page-panels.js';
-import type {CaptainService_Outcome,CurrentPatrol_Setup,MissionPicker_PatrolRequest,StatusLines_Reading,TorpedoCamera_Track} from './elm-ports.ts';
-import type {Clip} from './instant-replay.js';
-import {maybeElement} from './page-dom.js';
-import type {World} from './patrol-world.ts';
-import type {PagePatrol} from './page-patrol.js';
-import type {Orbit} from './scene.ts';
-import type {Photo} from './photos.ts';
-type ViewInstrument=Instrument|'bearings';
-declare global {interface Window {quietDepthsRecording?:ReturnType<typeof playRecorder>;quietDepthsTestClock?:ReturnType<typeof pageLoop>['testClock'];}}
+/** @param {string} selector */
+function requiredQuery(selector){const el=document.querySelector(selector);if(!el)throw new Error('Missing page element: '+selector);return el;}
 import {pagePanels} from './page-panels.js';
 import {pageLoop} from './page-loop.js';
 import {setInvalidNumberReporter,warnOnInvalidNumber} from './invalid-numbers.js';
 // In play, a number the simulation refuses is logged rather than thrown. Imports
 // are hoisted, so this runs before any other statement here.
-import {bindTwoFinger} from './view-gestures.js';
-import {ImagerPaper,ImagerDisplay,type Instrument,type Profile} from './sonar-imager.ts';
+import {bindPageReplay} from './page-replay.js';
+import {ImagerPaper,ImagerDisplay} from './sonar-imager.ts';
 
 import {wreckPlates} from './wreck-plates.js';
 import {dieselModes,instruments} from './page-catalog.js';
 import {bindBriefingNavigation} from './briefing-navigation.js';
-import {ReplayRecorder,ReplayPlayback,replayLabels} from './instant-replay.js';
+import {ReplayRecorder} from './instant-replay.js';
 
 import {distance,clamp} from './mechanics.js';
 
 import {createGame,restore,ping,useElmSimulation,recordPlay} from './simulation.ts';
 import {playRecorder} from './play-recording.ts';
-import {elmSimulation,workerTransport,type ElmSimulation} from './elm-simulation.ts';
+import {startPatrolWorker} from './patrol-worker-boot.js';
 import {OceanScene} from './scene.ts';
 import {HeldInput} from './input.js';
-import {SoundSystem} from './audio.ts';
+import {mountSoundToggle} from './page-sound.js';
 import {canIssue,setHelmOrder,applyHelmKeys,initialOrbit} from './controls.js';
 import {SONAR_RANGES} from './ui.js';
 import {photoArchive,photoArchiveWriter,restorePhotoLibrary} from './photos.ts';
@@ -52,14 +40,24 @@ import {captainName,humorousName,patrolCaptain,legacyPatrolId,readCaptainOutcome
 import {checkStation} from './patrol-transfer.js';
 import {serviceEntries} from './service-record.js';
 import {patrolReport,reconChart,reconFootprint,readingsOf} from './worker-readings.ts';
-const all=(q:string)=>[...document.querySelectorAll<HTMLElement>(q)];
+import {patrolLaunch} from './patrol-launch.js';
+/** @typedef {import('./sonar-imager.ts').Instrument} Instrument */
+/** @typedef {import('./sonar-imager.ts').Profile} Profile */
+/** @typedef {Instrument|'bearings'} ViewInstrument */
+/** @typedef {import('./page-patrol.js').PagePatrol} PagePatrol */
+/** @typedef {import('./elm-ports.ts').MissionPicker_PatrolRequest} PatrolRequest */
+/** @typedef {{data: import('./patrol-transfer.js').Station,papers: ImagerPaper[]}} LoadedStation */
+/** @typedef {'heading'|'depth'|'speed'} OrderAxis */
+/** @param {string} selector */
+const all=selector=>[...document.querySelectorAll(selector)];
 const launchQuery=new URLSearchParams(location.search);
 // The brief message at the foot of the screen, an Elm view that hides it after 4.5 seconds
 // (a check shortens that with ?toast-ms=); started first, since the page may need it at once.
 const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:launchQuery.get('toast-ms')});let toastSeq=0;
 const lossLayer=globalThis.Elm.LossLayer.init({node:$('loss-layer-root')});
 let lastLossStatus='patrol';
-function readLossStatus(status:string){
+/** @param {string} status */
+function readLossStatus(status){
  if(status===lastLossStatus)return;
  lastLossStatus=status;lossLayer.ports.lossStatus.send(status);
 }
@@ -69,28 +67,41 @@ function readLossStatus(status:string){
 const playRecording=launchQuery.has('record')?playRecorder(navigator.userAgent.match(/(Firefox|Chrome|Safari)\/\d+/)?.[0]??'a browser'):null;
 if(playRecording){recordPlay(playRecording);window.quietDepthsRecording=playRecording;console.info('Recording play for the replay tests: quietDepthsRecording.save() downloads it.');}
 // The Elm worker owns every patrol. Recordings hear its orders and replies.
-let patrolWorker:ElmSimulation;
-{
- const worker=new Worker('sim-worker.js');
- const failed=new Promise<never>((_,reject)=>worker.addEventListener('error',e=>reject(new Error(e.message||'the worker did not load')),{once:true}));
- // A field the page writes outside the orders would be lost; say which.
- try{patrolWorker=await Promise.race([elmSimulation(workerTransport(worker),{reports:playRecording??undefined,onStray:fields=>console.warn('Elm simulation: the page wrote '+fields.join(', ')+', which only the simulation changes; the write is lost.')}),failed]);}
- catch(e){worker.terminate();toast('The patrol could not start. Reload to try again.');throw e;}
-}
+const patrolWorker=await startPatrolWorker(playRecording,toast);
 useElmSimulation(patrolWorker);
 // Every simulation call resolves once its effect is on the patrol object; see simulation.ts.
-let state=await createGame(),view='scope',zoom=1,rate=1,paused=false,selected:string|null=null,lastToast='',resultShown=false;
+let state=await createGame(),view='scope',zoom=1,rate=1,paused=false,lastToast='',resultShown=false;
+/** @type {string|null} */
+let selected=null;
 const photoWrites=photoArchiveWriter(patrolWorker.photoInsertion);
-let chart:PointerChart={x:0,y:0,zoom:1,follow:true,reconArea:null},saved:PagePatrol|null=null,patrolStarted=false;
+/** @type {import('./page-pointer.js').PointerChart} */
+let chart={x:0,y:0,zoom:1,follow:true,reconArea:null};
+/** @type {PagePatrol|null} */
+let saved=null;
+let patrolStarted=false;
 // The save slots and transfers (typescript/page-saves.js), made where the briefing's views exist.
-let saves:ReturnType<typeof pageSaves>|null=null;
-let orderAxis:'heading'|'depth'|'speed'|null=null,reconPlacement=false,galleryKey='';const zooms:Partial<Record<string,number>>={scope:1,tower:1,gun:1};let library:Photo[]=[];
+/** @type {ReturnType<typeof pageSaves>|null} */
+let saves=null;
+/** @type {OrderAxis|null} */
+let orderAxis=null;
+let reconPlacement=false,galleryKey='';
+/** @type {Partial<Record<string,number>>} */
+const zooms={scope:1,tower:1,gun:1};
+/** @type {import('./photos.ts').Photo[]} */
+let library=[];
 let previousView='scope';
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let instrument:ViewInstrument='bearings',paperPatrol:World|null=null;
-const selectedProfiles:Record<Instrument,Profile>={scribbler:'survey',painter:'survey'};
-const imagerPapers=new Map<string,ImagerPaper>(),imagerDisplay=new ImagerDisplay();
-function currentPaper(mode:ViewInstrument=instrument,profile?:Profile){
+/** @type {ViewInstrument} */
+let instrument='bearings';
+/** @type {import('./patrol-world.ts').World|null} */
+let paperPatrol=null;
+/** @type {Record<Instrument,Profile>} */
+const selectedProfiles={scribbler:'survey',painter:'survey'};
+/** @type {Map<string,ImagerPaper>} */
+const imagerPapers=new Map();
+const imagerDisplay=new ImagerDisplay();
+/** @param {ViewInstrument} mode @param {Profile} [profile] */
+function currentPaper(mode=instrument,profile){
  if(mode==='bearings')throw new Error('The bearing display has no imager paper.');
  profile??=selectedProfiles[mode];
  if(paperPatrol!==state){imagerPapers.clear();paperPatrol=state;}
@@ -99,31 +110,40 @@ function currentPaper(mode:ViewInstrument=instrument,profile?:Profile){
  return paper;
 }
 const maximumSonarRange=SONAR_RANGES.at(-1);if(maximumSonarRange===undefined)throw new Error('Missing sonar ranges.');
-let sonarRange:number=maximumSonarRange;
-let orbit:Orbit|null=null,recorder:ReplayRecorder|null=null,replay:ReplayPlayback|null=null,returnFocus:HTMLElement|null=null,lossSoundPlayed=false,extractionArmed=true;
-const NO_FOLLOW:TorpedoCamera_Track={follow:null,last:null,lostAt:null};
+let sonarRange=maximumSonarRange;
+/** @type {import('./scene.ts').Orbit|null} */
+let orbit=null;
+/** @type {ReplayRecorder|null} */
+let recorder=null;
+/** @type {import('./instant-replay.js').ReplayPlayback|null} */
+let replay=null;
+let lossSoundPlayed=false,extractionArmed=true;
+/** @type {import('./elm-ports.ts').TorpedoCamera_Track} */
+const NO_FOLLOW={follow:null,last:null,lostAt:null};
 let follow=NO_FOLLOW;
 // The player's shortcut bindings and the drone's pitch inversion (typescript/page-keys.js).
 const shortcuts=await shortcutSettings(localStorage,patrolWorker);
 try{library=await restorePhotoLibrary(JSON.parse(localStorage.getItem('quiet-depths-photos-v1')||'[]'),patrolWorker.photoLibrary);}catch{}
 state.photoArchive=library;
 try{saved=resumablePatrol(await restore(localStorage.getItem('quiet-depths-v1')),undefined);}catch{}
-let scene:OceanScene|null=null;
+/** @type {OceanScene|null} */
+let scene=null;
 try{scene=new OceanScene($('world'));}catch(e){console.warn('WebGL unavailable',e);toast('WebGL unavailable. Sonar and chart are available.');view='sonar';}
-const held=new HeldInput(),keys=held.keys,commandControls:PanelPage['commandControls']=[];
+const held=new HeldInput(),keys=held.keys;
+/** @type {import('./page-panels.js').PanelPage['commandControls']} */
+const commandControls=[];
 const context=()=>({view,cameraDepth:scene?.listener?.view===view?scene.listener.depth:undefined,invertRovPitch:shortcuts.inverted(),paused:!patrolStarted||paused||!!replay,modal:!!document.querySelector('dialog[open]')});
 const pilotEnabled=()=>view!=='orbit'&&(view!=='drone'||state.drone.mode==='remote');
 const compactLayout=matchMedia('(max-width:1100px)');
-// The sound toggle is an Elm view; the page keeps the latest audio status for it.
-const soundToggle=globalThis.Elm.SoundToggle.init({node:$('sound-root')});let audioStatus:AudioStatus|null=null;
-soundToggle.ports.soundOrder.subscribe(kind=>{if(kind==='toggle'){sound.toggle();renderSound();}});
-const sound=new SoundSystem(()=>state,context,status=>{audioStatus=status;renderSound();});
-function toast(text:string){toastView.ports.toastReading.send({text,seq:++toastSeq,show:true});}
+const {sound,renderSound}=mountSoundToggle($('sound-root'),()=>state,context);
+/** @param {string} text */
+function toast(text){toastView.ports.toastReading.send({text,seq:++toastSeq,show:true});}
 // The status lines are an Elm view started per group; the page keeps their latest words here and
 // sends them once a frame, or at once when the service record or the replay's event changes.
 const statusViews=new Map([['pause','status-pause-root'],['engine','status-engine-root'],['helm','status-helm-root'],['resources','status-resources-root'],
- ['service','status-service-root'],['replay','status-replay-root'],['message','status-message-root']].map(([group,node])=>[group,globalThis.Elm.StatusLines.init({node:$(node),flags:group})] as const));
-const status:StatusLines_Reading={pause:{paused:false,key:'Esc'},engine:'RUNNING ON BATTERIES',helm:null,resources:null,replay:'',message:null};
+ ['service','status-service-root'],['replay','status-replay-root'],['message','status-message-root']].map(([group,node])=>[group,globalThis.Elm.StatusLines.init({node:$(node),flags:group})]));
+/** @type {import('./elm-ports.ts').StatusLines_Reading} */
+const status={pause:{paused:false,key:'Esc'},engine:'RUNNING ON BATTERIES',helm:null,resources:null,replay:'',message:null};
 function sendStatus(){for(const line of statusViews.values())line.ports.statusReading.send(status);}
 for(const line of statusViews.values())line.ports.statusPause.subscribe(togglePause);
 let timeHandled=0;
@@ -135,18 +155,23 @@ function persist(){
   timeControls.ports.autosaveReading.send({patrol:true,photos:result.photosSaved,record:result.recordSaved});
  }catch{timeControls.ports.autosaveReading.send({patrol:false,photos:false,record:false});}
 }
-function order(axis:'heading'|'depth'|'speed',value:number){return setHelmOrder(state,context(),axis,value);}
+/** @param {OrderAxis} axis @param {number} value */
+function order(axis,value){return setHelmOrder(state,context(),axis,value);}
 function closeDrawer(){mobileFooter.ports.mobileDrawerRequest.send(null);}
-function setRate(r:number){rate=r;sendTime();}
+/** @param {number} r */
+function setRate(r){rate=r;sendTime();}
 // The phone's footer shows which drawer is open and the time rate.
 function sendFooter(){mobileFooter.ports.mobileFooterReading.send({rate,timeEnabled:canIssue(state,context())});}
 // The Elm time controls show the rate, whether it may change now, and the autosave.
 function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(state,context()),handled:timeHandled});sendFooter();}
-const setPaused=(p:boolean)=>requestStation({action:'pause',paused:p});
-const setView=(v:string)=>requestStation({action:'select',view:v});
+/** @param {boolean} p */
+const setPaused=p=>requestStation({action:'pause',paused:p});
+/** @param {string} v */
+const setView=v=>requestStation({action:'select',view:v});
 function togglePause(){void requestStation({action:'toggle-pause'});}
 function changeOrbit(){void requestStation({action:'orbit'});}
-async function followDigit(digit:number){
+/** @param {number} digit */
+async function followDigit(digit){
  const camera=orbit,patrol=state;
  if(!camera||view!=='orbit')return;
  const decision=await requestOrbitFollow({digit,shots:patrol.projectiles});
@@ -156,14 +181,16 @@ async function followDigit(digit:number){
 }
 // A torpedo is small, so following one allows a much closer camera than the sub.
 const orbitMinimum=()=>follow.follow===null?orbitLimits.minimum:orbitLimits.followingMinimum;
-function zoomOrbit(factor:number){if(!orbit)return;orbit.distance=clamp(orbit.distance*factor,orbitMinimum(),orbitLimits.maximum);}
+/** @param {number} factor */
+function zoomOrbit(factor){if(!orbit)return;orbit.distance=clamp(orbit.distance*factor,orbitMinimum(),orbitLimits.maximum);}
 function renderServiceRecord(){
  try{statusViews.get('service')?.ports.serviceHistory.send(serviceEntries(localStorage));}catch{}
  renderCaptainRecords();
 }
 // The briefing asks Elm to read the captain's service record from stored outcomes.
 const captainEntry=globalThis.Elm.CaptainEntry.init({node:$('captain-root')});
-let captainOutcomes:CaptainService_Outcome[]=[];
+/** @type {import('./elm-ports.ts').CaptainService_Outcome[]} */
+let captainOutcomes=[];
 let captainText='',captainPlaceholder='',captainHandled=0;
 function showCaptainRecord(){
  const name=captainName(captainText)||captainPlaceholder;
@@ -184,7 +211,8 @@ function showCurrentPatrol(){
   startHour:current.environment.startHour,startWeather:current.environment.startWeather,changing:current.environment.changing}}:null;
  currentPatrolView.ports.currentPatrolReading.send({patrol,status:currentStatus});
 }
-const reportCurrent=(text:string)=>{currentStatus=text;showCurrentPatrol();};
+/** @param {string} text */
+const reportCurrent=text=>{currentStatus=text;showCurrentPatrol();};
 currentPatrolView.ports.currentPatrolOrder.subscribe(kind=>{
  const current=briefingPatrol();
  if(kind==='copy'&&current)copySeed(current.patrol.seed,reportCurrent);
@@ -200,8 +228,12 @@ function openBriefing(){
  refreshSlots();sound.update();
 }
 let starting=false;
-type LoadedStation={data:Station;papers:ImagerPaper[]};
-async function start(request:MissionPicker_PatrolRequest|null=null,snapshot:PagePatrol|null=null,station:unknown=null){
+/**
+ * @param {PatrolRequest|null} request
+ * @param {PagePatrol|null} snapshot
+ * @param {unknown} station
+ */
+async function start(request=null,snapshot=null,station=null){
  if(!$('briefing').open||starting)return;
  starting=true;
  try{
@@ -210,7 +242,12 @@ async function start(request:MissionPicker_PatrolRequest|null=null,snapshot:Page
   if($('briefing').open)await beginPatrol(request,snapshot,checked);
  }finally{starting=false;}
 }
-async function beginPatrol(request:MissionPicker_PatrolRequest|null,snapshot:PagePatrol|null,station:LoadedStation|null){
+/**
+ * @param {PatrolRequest|null} request
+ * @param {PagePatrol|null} snapshot
+ * @param {LoadedStation|null} station
+ */
+async function beginPatrol(request,snapshot,station){
  const previousPatrol=state;
  if(request===null){
   const resumed=snapshot||resumablePatrol(saved,patrolStarted?state:null);
@@ -247,7 +284,8 @@ async function beginPatrol(request:MissionPicker_PatrolRequest|null,snapshot:Pag
   if(addition.length){const combined={photoArchive:library};for(const p of addition)await photoWrites.record(combined,p);}
  }
  state.photoArchive=library.length?library:photoArchive(state);galleryKey='';reconPlacement=false;document.body.classList.remove('loss');readLossStatus('patrol');
- chart={x:state.x,y:state.y,zoom:state.search&&!state.search.located?.4:1,follow:true,reconArea:reconState().area};saved=null;resultShown=false;lastToast='';toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});setRate(1);
+ chart=patrolLaunch('chart',{x:state.x,y:state.y,search:state.search??null,area:reconState().area});
+ saved=null;resultShown=false;lastToast='';toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});setRate(1);
  await requestStation({action:'begin',surfaced:readingsOf(state).feeds.tower});await setPaused(false);persist();
  if(station)await applyStation(station);
  $('briefing').close();updateUI();sound.update();
@@ -259,12 +297,15 @@ const seedEntry=globalThis.Elm.SeedEntry.init({node:$('seed-root')}),seedField=(
 const readSeed=seedParser(seedEntry.ports);
 let seedText='',seedStatus='',seedHandled=0;
 function showSeed(){seedEntry.ports.seedReading.send({text:seedText,status:seedStatus,handled:seedHandled});}
-const reportSeed=(text:string)=>{seedStatus=text;showSeed();};
-function newSeed(previous:number|null){
- let next=randomSeed();if(next===previous)next=(next+1)>>>0;
+/** @param {string} text */
+const reportSeed=text=>{seedStatus=text;showSeed();};
+/** @param {number|null} previous */
+function newSeed(previous){
+ const next=patrolLaunch('seed',{fresh:randomSeed(),previous});
  seedText=String(next);seedField()?.setCustomValidity('');reportSeed('');
 }
-async function copySeed(value:number|null|undefined,report=reportSeed){
+/** @param {number|null|undefined} value */
+async function copySeed(value,report=reportSeed){
  if(!Number.isInteger(value)){report('Enter a valid seed to copy.');return;}
  try{await navigator.clipboard.writeText(String(value));report('Copied seed '+value+'.');}
  catch{report('Select the number to copy it. '+value);}
@@ -397,7 +438,8 @@ const dieselModeOptions=Object.entries(dieselModes).map(([value,label])=>({value
 
 let engineHint='';
 
-function reusePatrol({seed,mission,conditions}:CurrentPatrol_Setup){
+/** @param {import('./elm-ports.ts').CurrentPatrol_Setup} setup */
+function reusePatrol({seed,mission,conditions}){
  const current=briefingPatrol();if(starting||!current||current.mission!==mission||current.patrol.seed!==seed||!$('briefing').open)return;
  missionPicker.ports.selectSetup.send({mission,conditions});
  seedText=String(seed);seedField()?.setCustomValidity('');showSeed();
@@ -408,12 +450,15 @@ function stationSnapshot(){
  return {view,previousView,zooms:{...zooms,[view]:zoom},rate,paused,sound:sound.on,selected,chart:{...chart},orbit:stationOrbit(orbit),
   instrument,sonarRange,profiles:{...selectedProfiles},papers:paperPatrol===state?Array.from(imagerPapers.values(),p=>p.snapshot()):[]};
 }
-async function validateStation(snapshot:unknown):Promise<LoadedStation>{
- const papers:ImagerPaper[]=[];
+/** @param {unknown} snapshot @returns {Promise<LoadedStation>} */
+async function validateStation(snapshot){
+ /** @type {ImagerPaper[]} */
+ const papers=[];
  const data=await checkStation(snapshot,sheet=>papers.push(ImagerPaper.fromSnapshot(sheet,wreckPlates)),validateStationSettings);
  return {data,papers};
 }
-async function applyStation({data,papers}:LoadedStation){
+/** @param {LoadedStation} station */
+async function applyStation({data,papers}){
  paperPatrol=state;imagerPapers.clear();
  for(const paper of papers)imagerPapers.set(paper.mode+'-'+paper.profile,paper);
  Object.assign(selectedProfiles,data.profiles);instrument=data.instrument;sonarPanel.ports.restoreSonarTab.send(instrument);
@@ -440,9 +485,11 @@ const {refreshSlots,resumeImportedBackup}=saves;
 $('briefing').addEventListener('close',()=>{if(!$('briefing').open)saves.briefingClosed();});
 
 bindBriefingNavigation($('briefing'),()=>missionPicker.ports.beginPatrol.send(null),()=>{
- if(!patrolStarted)$('choose-mission').focus();
- else if(resultShown)$('result-dialog').showModal();
- else if(state.status!=='patrol')showResult();
+ switch(patrolLaunch('briefingClosed',{started:patrolStarted,resultShown,status:state.status})){
+  case 'focus':$('choose-mission').focus();break;
+  case 'reopen':$('result-dialog').showModal();break;
+  case 'report':showResult();break;
+ }
 });
 $('choose-mission').onclick=openBriefing;
 
@@ -462,35 +509,12 @@ let torpedoHandled=0;
 $('drawer-backdrop').onclick=closeDrawer;
 
 const vp=$('viewport');
-const replayOverlay=$('replay-overlay');
-const replayGesture=bindTwoFinger(replayOverlay,()=>!!replay,()=>replay?.resetPointers(),g=>replay?.zoomBy(1/g.factor));
-function beginReplay(clip:Clip){
- replay=new ReplayPlayback(clip);returnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
- held.clear();pointer.cancelDrag();sound.update();persist();
- document.body.classList.add('orbiting','replaying');
- replayOverlay.hidden=false;status.replay=replayLabels[clip.event.kind];sendStatus();
- $('world').setAttribute('aria-hidden','false');$('replay-exit').focus({preventScroll:true});
-}
-function exitReplay(){
- if(!replay)return;
- replay=null;replayOverlay.hidden=true;
- document.body.classList.remove('replaying');document.body.classList.toggle('orbiting',view==='orbit');
- loop.resetClock();updateUI();sound.update();
- if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
- returnFocus=null;
-}
-$('replay-exit').onclick=exitReplay;
-for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'] as const){
- replayOverlay.addEventListener(type,e=>{
-  e.stopPropagation();if(!replay||replayGesture()||e.target instanceof Element&&e.target.closest('button'))return;
-  if(type==='pointerdown'){e.preventDefault();replayOverlay.setPointerCapture(e.pointerId);replay.press(e.pointerId,e.clientX,e.clientY);}
-  else if(type==='pointermove')replay.move(e.pointerId,e.clientX,e.clientY);
-  else replay.release(e.pointerId);
- });
-}
-replayOverlay.addEventListener('wheel',e=>{
- if(!replay)return;e.preventDefault();e.stopPropagation();replay.zoomBy(Math.exp(e.deltaY*.001));
-},{passive:false});
+const {beginReplay,exitReplay}=bindPageReplay({
+ overlay:$('replay-overlay'),world:$('world'),exit:$('replay-exit'),
+ playback:()=>replay,setPlayback:next=>{replay=next;},view:()=>view,
+ suspendInput:()=>{held.clear();pointer.cancelDrag();},resetClock:()=>loop.resetClock(),
+ setStatus:label=>{status.replay=label;sendStatus();},updateUI,updateSound:()=>sound.update(),persist,
+});
 
 // Pointer input on the station (typescript/page-pointer.js), given what it reads and does of the page.
 const pointer=pagePointer({
@@ -511,7 +535,7 @@ $('open-settings').onclick=openSettings;$('briefing-settings').onclick=openSetti
 
 let scopeFallback=false;
 function updateUI(){
- if(patrolStarted&&!replay&&view==='scope'&&state.systems.periscope===0){
+ if(patrolLaunch('scopeFallback',{started:patrolStarted,replaying:!!replay,view,health:state.systems.periscope})){
   if(!scopeFallback){scopeFallback=true;void requestStation({action:'scope-lost'}).finally(()=>{scopeFallback=false;});}
   return;
  }
@@ -543,7 +567,8 @@ const loop=pageLoop({
 });
 if(launchQuery.has('test-clock'))window.quietDepthsTestClock=loop.testClock;
 
-function stepFailed(error:unknown){
+/** @param {unknown} error */
+function stepFailed(error){
  console.error('Patrol simulation stopped',error);
  patrolStarted=false;
  loop.suspend();
@@ -555,27 +580,8 @@ function stepFailed(error:unknown){
 $('patrol-interrupted').addEventListener('cancel',event=>event.preventDefault());
 $('reload-patrol').addEventListener('click',()=>location.reload());
 
-function openDrawer(next:string){mobileFooter.ports.mobileDrawerRequest.send(next);}
-function renderSound(){
- const last=audioStatus?.last;
- const status=audioStatus?{context:audioStatus.context,engines:audioStatus.engines,effects:audioStatus.effects,
-  last:last?{kind:last.type??null,delay:last.delay,gain:last.gain,cutoff:last.cutoff,
-   currentGain:last.currentGain??null,currentCutoff:last.currentCutoff??null}:null}:null;
- soundToggle.ports.soundReading.send({on:sound.on,status});
-}
-
-function responsiveTools(){
- const presets=$('speed-presets'),speedHost=$(compactLayout.matches?'speed-sheet-presets':'speed-helm-presets');
- if(presets.parentElement!==speedHost)speedHost.appendChild(presets);
- const host=compactLayout.matches?$('station-actions'):$('viewport');
- for(const id of ['scope-tools','scope-alignment','chart-tools','drone-tools','gun-tools','zoom-tools'])if($(id).parentElement!==host)host.appendChild($(id));
-}
-
-function initializeExtras(){
- renderSound();responsiveTools();window.addEventListener('resize',()=>{held.clear();pointer.cancelDrag();responsiveTools();updateUI();});
- all('[data-close-drawer]').forEach(b=>b.onclick=closeDrawer);all('[data-order]').forEach(b=>b.onclick=()=>openOrder(b.dataset.order));
-}
-
+/** @param {string} next */
+function openDrawer(next){mobileFooter.ports.mobileDrawerRequest.send(next);}
 // Panel updates read the current page; command handlers stay with their views.
 const panels=pagePanels({
  get state(){return state;},get patrolStarted(){return patrolStarted;},get replay(){return replay;},
@@ -610,6 +616,6 @@ const panels=pagePanels({
  galleryView,
 });
 
-initializeExtras();
+bindPageLayout({compactLayout,renderSound,suspendInput:()=>{held.clear();pointer.cancelDrag();},updateUI,closeDrawer,openOrder});
 openBriefing();
 resumeImportedBackup();

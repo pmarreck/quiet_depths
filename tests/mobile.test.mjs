@@ -75,7 +75,7 @@ test('the phone\'s drawer tabs, time rate and sub actions are drawn by Elm views
  assert.deepEqual(call('mobileBoatActions.describe',{engine,silent,dieselMode,dieselModes:[],enabled}).enabled,enabled);
  assert.ok(app.includes("enabled:{engine:able(page.boatOrders.engine)"));
  assert.ok(app.includes("mobileFooter.ports.mobileDrawerChanged.subscribe(panel=>{"),'the page projects Elm’s selection onto the drawer layout');
- assert.ok(app.includes("function openDrawer(next:string){mobileFooter.ports.mobileDrawerRequest.send(next);}"));
+ assert.ok(app.includes("function openDrawer(next){mobileFooter.ports.mobileDrawerRequest.send(next);}"));
 });
 
 test('the phone\'s watch strip formats and renders its clock and depth limit in Elm',async()=>{

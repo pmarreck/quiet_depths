@@ -22,7 +22,7 @@ test('the footer\'s time controls are drawn only by their Elm view',()=>{
 test('a chosen rate is checked as a command was, and the page reports rate, permission and autosave',()=>{
  assert.ok(app.includes("timeControls.ports.timeOrder.subscribe(({rate:chosen,seq})=>{page.timeHandled=Math.max(page.timeHandled,seq);if(page.view!=='orbit'&&canIssue(page.state,page.context()))page.setRate(chosen);page.sendTime();page.updateUI();});"));
  assert.ok(app.includes("function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(state,context()),handled:timeHandled});sendFooter();}"));
- assert.ok(app.includes("function setRate(r:number){rate=r;sendTime();}"));
+ assert.ok(app.includes("function setRate(r){rate=r;sendTime();}"));
  assert.ok(app.includes("function sendFooter(){mobileFooter.ports.mobileFooterReading.send({rate,timeEnabled:canIssue(state,context())});}"));
  assert.ok(app.includes("mobileFooter.ports.mobileTimeStep.subscribe(()=>{\n if(page.view!=='orbit'&&canIssue(page.state,page.context()))page.setRate(stationControl('cycleTime',{rate:page.rate}));"),'the phone\'s rate steps are checked as a command');
  assert.ok(app.includes('timeControls.ports.autosaveReading.send({patrol:true,photos:result.photosSaved,record:result.recordSaved});'));

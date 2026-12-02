@@ -32,7 +32,7 @@ test('Elm chooses the alerts from live facts, and the toast hides itself',()=>{
  const hull={station:'orbit',status:'patrol',level:2,limit:220};
  assert.deepEqual(call('pressureWarning.describe',hull),{shown:true,critical:true,text:'CRITICAL · IMPLOSION RISK · Rise above 220 m'});
  assert.equal(call('pressureWarning.describe',{...hull,station:'chart'}).shown,false);
- assert.ok(app.includes("function toast(text:string){toastView.ports.toastReading.send({text,seq:++toastSeq,show:true});}"));
+ assert.ok(app.includes("function toast(text){toastView.ports.toastReading.send({text,seq:++toastSeq,show:true});}"));
  assert.ok(app.includes("toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});"),'a new patrol clears the toast');
  // The toast's view starts before the page's first possible toast.
  const toastMount=app.indexOf("const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:launchQuery.get('toast-ms')});let toastSeq=0;");

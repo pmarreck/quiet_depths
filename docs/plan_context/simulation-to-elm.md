@@ -4706,6 +4706,15 @@ Elm prepares the panel's blackout, lens and damage presentation,
 available power caption and the visible target selection. The browser
 applies the styles and sends the live panel readings.
 
+The patrol launch chart, repeat seed wraparound, briefing exit and
+broken periscope recovery read a decision from Elm. The browser still
+loads the patrol, provides entropy and applies native focus and dialog
+effects.
+
+The browser entry point is JavaScript. Its worker bootstrap, responsive
+layout and replay overlay use the browser APIs. Elm provides the replay
+wheel scale while pointer capture stays with the overlay.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

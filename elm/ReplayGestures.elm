@@ -1,4 +1,4 @@
-module ReplayGestures exposing (move, zoom)
+module ReplayGestures exposing (move, wheel, zoom)
 
 {-| Update the replay camera from a drag, a pinch, or a zoom order.
 The browser tracks pointer positions and dispatches the gestures.
@@ -80,3 +80,13 @@ move =
 zoom : D.Decoder E.Value
 zoom =
     D.map2 (\factor value -> E.float (zoomBy factor value)) (D.field "factor" D.float) (D.field "zoom" D.float)
+
+
+wheel : D.Decoder E.Value
+wheel =
+    D.field "delta" D.float |> D.map (wheelScale M.exp >> E.float)
+
+
+wheelScale : (Float -> Float) -> Float -> Float
+wheelScale exponential delta =
+    exponential (delta * 0.001)

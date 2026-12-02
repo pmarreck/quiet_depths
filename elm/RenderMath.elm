@@ -15,6 +15,7 @@ import Json.Decode as D
 import Json.Encode as E
 import NoticeInput
 import PanelPresentation
+import PatrolLaunch
 import PatrolStorage
 import ReconEvidence
 import RenderMechanics
@@ -182,6 +183,9 @@ operation =
                     "replayZoom" ->
                         ReplayGestures.zoom
 
+                    "replayWheel" ->
+                        ReplayGestures.wheel
+
                     "stationGeometry" ->
                         StationGeometry.decoder
 
@@ -309,6 +313,9 @@ operation =
 
                     "panel" ->
                         PanelPresentation.decoder
+
+                    "patrolLaunch" ->
+                        PatrolLaunch.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)
