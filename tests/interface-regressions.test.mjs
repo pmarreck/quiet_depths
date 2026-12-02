@@ -65,6 +65,28 @@ test('hydrophone peaks wrap across the bow and stay inside the trace',()=>{
  assert.equal(level([90,90],90),1);
 });
 
+test('compiled hydrophone traces preserve the native peaks and every canvas sample',()=>{
+ const wraps=(angle,bearing)=>(angle-bearing+540)%360-180;
+ const original=(angles,bearing)=>Math.min(1,angles.reduce((sum,angle)=>
+  sum+Math.exp(-((wraps(angle,bearing)/4.5)**2)),0));
+ const angles=Array.from({length:46},(_,i)=>i*63.157%360-180);
+ angles.push(-540,-360,-180,-1e-12,0,360-1e-12,360,540,720);
+ for(const contacts of [[],angles.slice(0,1),angles.slice(0,12),angles,[NaN],[Infinity,-Infinity]]){
+  for(const bearing of [-180,0,1e-12,90,359.99,360])
+   assert.equal(uiGeometry.hydrophoneStrength(contacts,bearing),original(contacts,bearing));
+  for(const [width,height,time] of [[2,2,0],[169.5,34,138.2],[393,107,-1],[800,290.5,371],[1920,100,0]]){
+   const expect=[];
+   for(let x=0;x<=width;x+=2){
+    const noise=Math.sin(x*1.53+time*3)*Math.sin(x*.31+time*1.4);
+    expect.push(height*(.78+.1*noise-.68*original(contacts,x/width*360)));
+   }
+   assert.deepEqual(uiGeometry.hydrophoneTrace(contacts,width,height,time),expect);
+  }
+ }
+ for(const angle of [-123-1e-12,-123,-123+1e-12,123-1e-12,123,123+1e-12])
+  assert.equal(uiGeometry.hydrophoneStrength([angle],0),original([angle],0));
+});
+
 test('patrol notices reflect simultaneous current conditions and retire individually',()=>{
  const s=createGame('recon',341);
  Object.assign(s,{time:60,depth:270,alert:70,repair:5,flood:2,lightning:[{x:s.x,y:s.y+1000,time:57}]});

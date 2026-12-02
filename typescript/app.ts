@@ -40,7 +40,7 @@ import {OceanScene} from './scene.ts';
 import {HeldInput} from './input.js';
 import {SoundSystem} from './audio.ts';
 import {canIssue,setHelmOrder,applyHelmKeys,initialOrbit} from './controls.js';
-import {SONAR_RANGES} from './ui.ts';
+import {SONAR_RANGES} from './ui.js';
 import {photoArchive,photoArchiveWriter,restorePhotoLibrary} from './photos.ts';
 import {captureSlotPortrait} from './photo-capture.ts';
 import {pageSaves} from './page-saves.js';

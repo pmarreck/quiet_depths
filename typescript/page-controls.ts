@@ -6,7 +6,7 @@ import {emergency,endPatrolEarly} from "./simulation.ts";
 import {maxRun} from "./combat.ts";
 import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,applyHelmKeys,zoomChart} from "./controls.js";
 import {electricalStatus,equipmentOutput} from './worker-readings.ts';
-import {SONAR_RANGES} from "./ui.ts";
+import {SONAR_RANGES} from "./ui.js";
 import {photoArchive,photoInput} from "./photos.ts";
 import type {PagePatrol} from './page-patrol.ts';
 import type {pageActions} from './page-actions.ts';

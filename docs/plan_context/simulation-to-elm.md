@@ -4648,6 +4648,11 @@ Canvas adapter scales and strokes the resulting fracture paths. Invalid
 number reports still originate in the Elm simulation and the host chooses
 whether to log or throw them with a stack.
 
+Elm lays out the sonar plot and builds the hydrophone trace as one
+batch per canvas. The linker passes the native exponential into that
+batch to preserve the previous peak strength. Elm also assembles the
+ticker's context and facts from the current station and worker readings.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

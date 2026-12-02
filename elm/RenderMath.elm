@@ -10,6 +10,7 @@ import HelmOrders
 import InstrumentDamage
 import Json.Decode as D
 import Json.Encode as E
+import NoticeInput
 import PatrolStorage
 import ReplayCamera
 import ReplayEnvironment
@@ -27,6 +28,7 @@ import Sim.SaveParts as Saves
 import Sim.SurfaceMotion as Motion
 import Sim.SurfaceWake as Wake
 import Sim.Vessel as Vessel exposing (Kind(..))
+import SonarPlot
 import StationGeometry
 import StationGestures
 import StationInput
@@ -211,6 +213,33 @@ operation =
                             (D.field "phase" D.float)
                             (D.field "seconds" D.float)
                             (D.field "reducedMotion" D.bool)
+
+                    "sonarLayout" ->
+                        SonarPlot.layoutDecoder
+
+                    "sonarRangeFraction" ->
+                        D.map2
+                            (\range scale ->
+                                case range of
+                                    Nothing ->
+                                        SonarPlot.rangeFraction False 0 scale
+
+                                    Just distance ->
+                                        SonarPlot.rangeFraction True distance scale
+                            )
+                            (D.field "range" (D.nullable D.float))
+                            (D.field "scale" D.float)
+
+                    "hydrophoneTrace" ->
+                        D.map4
+                            (\angles width height time -> SonarPlot.trace M.exp angles width height time |> E.list E.float)
+                            (D.field "angles" (D.list D.float))
+                            (D.field "width" D.float)
+                            (D.field "height" D.float)
+                            (D.field "time" D.float)
+
+                    "noticeInput" ->
+                        NoticeInput.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

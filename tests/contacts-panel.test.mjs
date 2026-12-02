@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,elm,ui]=await Promise.all([read('src/index.html'),pageSource(),read('elm/ContactsPanel.elm'),read('typescript/ui.ts')]);
+const [page,app,elm,ui]=await Promise.all([read('src/index.html'),pageSource(),read('elm/ContactsPanel.elm'),read('typescript/ui.js')]);
 
 test('the contacts panel is drawn only by its Elm view, in place in the right panel',()=>{
  assert.match(page,/<div id="contacts-panel-root"><\/div>/);

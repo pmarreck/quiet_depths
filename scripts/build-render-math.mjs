@@ -22,11 +22,19 @@ const scalar = {
   lensFilter: '$author$project$InstrumentDamage$lensFilter',
 };
 const opacity = '$author$project$InstrumentDamage$signalOpacity';
+const sonarRange = '$author$project$SonarPlot$rangeFraction';
+const hydrophoneStrength = '$author$project$SonarPlot$strength';
+const hydrophoneTrace = '$author$project$SonarPlot$trace';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
   !source.includes('var ' + calculate + ' = function (') ||
   !source.includes('var ' + opacity + ' = F4(') ||
+  !source.includes('var ' + sonarRange + ' = F3(') ||
+  !source.includes('var ' + hydrophoneStrength + ' = F3(') ||
+  !source.includes('var ' + hydrophoneTrace + ' = F5(') ||
+  !source.includes('function _List_fromArray(') ||
+  !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
   !source.includes('function _Json_unwrap(')) {
   throw new Error('Unexpected optimized Elm format for the render calculation');
@@ -44,8 +52,12 @@ writeFileSync(output, 'const render = {};\n' + body + `
 scope.calculate = input => _Json_unwrap(${calculate}(_Json_wrap(input)));
 ${assignments}
 scope.signalOpacity = (health, phase, seconds, reducedMotion) => A4(${opacity}, health, phase, seconds, reducedMotion);
+scope.sonarRangeFraction = (range, scale) => _Json_unwrap(A3(${sonarRange}, range !== null, range ?? 0, scale));
+scope.hydrophoneStrength = (angles, bearing) => A3(${hydrophoneStrength}, Math.exp, _List_fromArray(angles), bearing);
+scope.hydrophoneTrace = (angles, width, height, time) => _List_toArray(A5(${hydrophoneTrace}, Math.exp, _List_fromArray(angles), width, height, time));
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity} = render;
+export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
 export function renderMath(input) {
   const result = render.calculate(input);
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);

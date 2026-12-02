@@ -1,7 +1,7 @@
 // The page's canvases: the sonar display (and its mini copy), the hydrophone trace, the chart,
 // the periscope's reticle and the deck gun's sight. Moved from app.js unchanged but for the page
 // state each reads, which now comes in a CanvasScene rather than from the page's globals.
-import {SONAR_RANGES, hydrophoneStrength, sonarLayout, sonarRangeFraction} from './ui.ts';
+import {SONAR_RANGES, hydrophoneTrace, sonarLayout, sonarRangeFraction} from './ui.js';
 import {affiliation} from './fleet-action.js';
 import {chartContacts,contactEstimate,sonarContact} from './contact-display-cache.ts';
 import {chartTransform, chartWorldAt, relativeBearing, scopeBearing, wrapHeading} from './controls.js';
@@ -89,9 +89,9 @@ export function drawHydrophones(canvas: HTMLCanvasElement, time: number, scene: 
  c.clearRect(0,0,w,h);
  const angles=state.contacts.map(q=>relativeBearing(q.bearing,state.heading));
  c.beginPath();
- for(let x=0;x<=w;x+=2){
-  const noise=Math.sin(x*1.53+time*3)*Math.sin(x*.31+time*1.4);
-  const y=h*(.78+.1*noise-.68*hydrophoneStrength(angles,x/w*360));
+ const levels: number[]=hydrophoneTrace(angles,w,h,time);
+ for(const [index,y] of levels.entries()){
+  const x=index*2;
   if(x===0)c.moveTo(x,y);else c.lineTo(x,y);
  }
  c.globalAlpha=signalOpacity(state.systems.sonar,0,presentationSeconds,reducedMotion);c.strokeStyle='#a5b678';c.lineWidth=1;c.stroke();c.globalAlpha=1;

@@ -14,7 +14,7 @@ import {bearing,distance,separation} from './mechanics.ts';
 import {environmentAt,scopeWashed} from './environment.ts';
 import {wrapHeading,scopeBearing,canIssue,feedActive,helmFor} from './controls.js';
 import {firingBearing} from './combat.ts';
-import {noticeInput,SONAR_RANGES} from './ui.ts';
+import {noticeInput,SONAR_RANGES} from './ui.js';
 import {photoArchive,photoInput} from './photos.ts';
 import {contactAffiliation,sonarContact} from './contact-display-cache.ts';
 import {copyPercent,depthLimit,droneStatus,electricalStatus,equipmentOutput,getSoundings,matchingBearing,objectiveState,pressureLevel,propulsion,readingsOf,reconStatus,stationLamp,transmissionNotice} from './worker-readings.ts';
