@@ -4768,6 +4768,10 @@ Elm samples sonar returns from the chart and nearby objects, advances
 the write heads, validates restored paper, and lays out the display.
 The page stores the raster and archived rows in native typed buffers.
 
+Elm validates frozen photo subjects, plans the camera, lighting and
+cloud apertures, and computes the film exposure. Canvas and WebGL provide
+pixel buffers and encode the archive image.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

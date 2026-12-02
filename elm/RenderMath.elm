@@ -24,6 +24,7 @@ import NoticeInput
 import PanelPresentation
 import PatrolLaunch
 import PatrolStorage
+import PhotoCapture
 import RadioProgram
 import ReconEvidence
 import RenderMechanics
@@ -388,6 +389,9 @@ operation =
 
                     "sonarPaperDisplay" ->
                         SonarPaperDisplay.decoder
+
+                    "photoCapture" ->
+                        PhotoCapture.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

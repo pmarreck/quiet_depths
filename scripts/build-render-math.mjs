@@ -58,6 +58,8 @@ const wreckPrint = '$author$project$SonarStrip$printWreck';
 const sonarScan = '$author$project$SonarImaging$scanLine';
 const sonarRocks = '$author$project$SonarImaging$acousticRocks';
 const sonarPaper = '$author$project$SonarPaper$validate';
+const photoRows = '$author$project$PhotoCapture$flipRows';
+const filmExposure = '$author$project$PhotoCapture$expose';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -96,6 +98,8 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + sonarScan + ' = F9(') ||
   !source.includes('var ' + sonarRocks + ' = F3(') ||
   !source.includes('var ' + sonarPaper + ' = F3(') ||
+  !source.includes('var ' + photoRows + ' = F5(') ||
+  !source.includes('var ' + filmExposure + ' = F7(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -215,6 +219,27 @@ const checkPaperTimes = F2((length, raw) => {
   return Array.isArray(times) && times.length === length && times.every(Number.isFinite);
 });
 scope.validateSonarPaper = input => A3(${sonarPaper}, checkPaperBytes, checkPaperTimes, _Json_wrap(input));
+const copyPhotoRow = F4((source, destination, stride, buffers) => {
+  buffers.result ??= new Uint8ClampedArray(buffers.input.length);
+  buffers.result.set(buffers.input.subarray(source, source + stride), destination);
+  return buffers;
+});
+scope.flipPhotoRows = (input, width, height) => {
+  const flipped = A5(${photoRows}, copyPhotoRow, width, height, input.length, {input, result: null});
+  if (!flipped.a) throw new RangeError('Invalid photographic pixel buffer');
+  return flipped.b.result;
+};
+const readFilm = F2((index, pixels) => (pixels[index] << 16) | (pixels[index + 1] << 8) | pixels[index + 2]);
+const writeFilm = F5((index, r, g, b, pixels) => {
+  pixels[index] = r;
+  pixels[index + 1] = g;
+  pixels[index + 2] = b;
+  pixels[index + 3] = 255;
+  return pixels;
+});
+const multiplyFilm = F2(Math.imul);
+scope.exposePhoto = (pixels, seed, gray) =>
+  A7(${filmExposure}, multiplyFilm, readFilm, writeFilm, seed, gray, pixels.length, pixels);
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
@@ -234,6 +259,7 @@ export const {blastUniforms, blastFlash} = render;
 export const {printSonarWreck} = render;
 export const {scanSonarLine, sonarRocks} = render;
 export const {validateSonarPaper} = render;
+export const {flipPhotoRows, exposePhoto} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

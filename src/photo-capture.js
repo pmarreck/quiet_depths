@@ -1,1 +1,1 @@
-export * from '../typescript/photo-capture.ts';
+export * from '../typescript/photo-capture.js';

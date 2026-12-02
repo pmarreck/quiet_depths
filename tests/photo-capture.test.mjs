@@ -85,3 +85,15 @@ test('optical capture uses the worker availability flag before probing the rende
  assert.equal(captureOptics(rig,{condition:100,online:false}),null);
  assert.throws(()=>captureOptics(rig,{condition:0,online:true}),/probed online lens/);
 });
+
+test('a successful optical exposure keeps exact clamped RGB and writes opaque alpha',t=>{
+ const previous=globalThis.document;
+ t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;});
+ const data=Uint8ClampedArray.of(128,255,0,0,0,0,0,15,255,255,255,160,1,128,255,64);
+ let written;
+ const context={filter:'none',drawImage(){},getImageData(){return{data};},putImageData(image){written=[...image.data];},strokeRect(){}};
+ globalThis.document={createElement:()=>({getContext:()=>context,toDataURL:()=> 'data:image/jpeg;base64,QQ=='})};
+ const rig={renderer:{getContext:()=>({isContextLost:()=>false})},canvas:{width:2,height:2}};
+ assert.equal(captureOptics(rig),'data:image/jpeg;base64,QQ==');
+ assert.deepEqual(written,[153,239,66,255,0,0,0,255,255,255,255,255,34,120,206,255]);
+});

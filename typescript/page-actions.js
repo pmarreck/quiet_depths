@@ -6,7 +6,7 @@ import {maxRun} from "./combat.ts";
 import {scopeWashed} from "./environment.ts";
 import {scopeBearing,alignScope,canIssue,feedActive,setHelmOrder,opticalZoomLimit} from "./controls.js";
 import {photoArchive} from "./photos.ts";
-import {captureOptics,captureSatellite} from "./photo-capture.ts";
+import {captureOptics,captureSatellite} from "./photo-capture.js";
 import {contactEstimate} from "./contact-display-cache.ts";
 import {batteryOutput,droneDeployReason,electricalStatus,equipmentOutput,generatorOutput,operationApproach,operationConditions,opticCondition,partialCredit,readingsOf,reconSettled,reconStatus,torpedoTubes} from "./worker-readings.ts";
 import {stepEffects} from './step-notices.js';

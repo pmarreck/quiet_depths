@@ -30,7 +30,7 @@ import {mountSoundToggle} from './page-sound.js';
 import {canIssue,setHelmOrder,applyHelmKeys,initialOrbit} from './controls.js';
 import {SONAR_RANGES} from './ui.js';
 import {photoArchive,photoArchiveWriter,restorePhotoLibrary} from './photos.ts';
-import {captureSlotPortrait} from './photo-capture.ts';
+import {captureSlotPortrait} from './photo-capture.js';
 import {pageSaves} from './page-saves.js';
 import {pagePointer} from './page-pointer.js';
 import {pageKeys,shortcutSettings} from './page-keys.js';
