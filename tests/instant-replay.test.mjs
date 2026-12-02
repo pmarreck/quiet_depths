@@ -3,7 +3,10 @@ import * as elmModules from './elm-modules.mjs';
 const {observeTorpedo,gameEcho}=elmModules.torpedoWatch;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ReplayRecorder,ReplayPlayback} from '../src/instant-replay.js';
+import {ReplayRecorder,ReplayPlayback,replayCamera,replayLabels} from '../src/instant-replay.js';
+import {createHash} from 'node:crypto';
+import {seeded} from './sim-harness.mjs';
+import {exactJson} from '../src/play-recording.js';
 import {markReplay} from '../src/replay-events.js';
 import {readingsOf} from '../src/worker-readings.js';
 import {patrolNotices} from './notice-reading-fixture.mjs';
@@ -66,6 +69,46 @@ test('master and enemy-event switches apply independently of orbit and wait for 
   wall=10;assert.equal(rec.take(10,false,()=>true),null);
   assert.ok(rec.take(10,false,()=>false));
  }
+});
+
+function replayCameraCases(random) {
+  const result = [];
+  const point = () => ({x:(random()-.5)*4000,y:(random()-.5)*4000,depth:random()*130});
+  for (const kind of ['ground','collision','blast','torpedo','near-miss','collapse','sinking']) {
+    for (const target of [undefined,'','vessel','missing']) {
+      for (const follow of ['missing','projectile','volley','surface-volley']) {
+        for (let i=0;i<20;i++) {
+          const boat=point(),where=point(),from=point(),to=point();
+          const launched=60,arrives=92,time=[57,60,75,92,97][i%5];
+          const vessel={id:'vessel',kind:['merchant','carrier','sub'][i%3],
+            x:from.x,y:from.y,heading:i%4===0?undefined:random()*360,
+            depth:i%6===0?undefined:12,sinkDepth:i%7===0?undefined:i%4*32};
+          const projectile={...point(),id:7,heading:i%5===0?undefined:random()*360};
+          const volley={id:7,underwater:follow==='volley',from:{x:from.x,y:from.y,altitude:-from.depth},
+            to:{x:to.x,y:to.y,altitude:-to.depth},source:'fleet-a',target:'vessel',launched,arrives,damage:18};
+          const frame={...boat,time,heading:random()*360,ships:[vessel],
+            projectiles:follow==='missing'?[]:[projectile],
+            battle:follow.endsWith('volley')?{volleys:[volley]}:undefined};
+          const event={kind,target,point:i%8===0?{...boat}:where,time:75,shot:i%7===0?undefined:7,
+            heading:i%4===0?undefined:random()*360};
+          const rotation={yaw:(random()-.5)*Math.PI*2,pitch:(random()-.5)*2.56,zoom:[.45,.8,1,1.5,2.4][i%5]};
+          result.push([frame,event,rotation]);
+        }
+      }
+    }
+  }
+  return result;
+}
+
+test('the replay camera preserves its positions and captions for shots, sinks and grounding',()=>{
+ const cases=replayCameraCases(seeded(193));
+ assert.equal(cases.length,2240);
+ const views=cases.map(args=>replayCamera(...args));
+ assert.equal(createHash('sha256').update(exactJson(views)).digest('hex'),'b12a028566311849281214b631f780872dd987c26676f30f432a80e25231eaaf');
+ assert.deepEqual(replayLabels,{
+  ground:'Seafloor contact',collision:'Hull collision',blast:'Underwater blast',torpedo:'Torpedo impact',
+  'near-miss':'Torpedo near miss',collapse:'Hull implosion',sinking:'Ship slipping below the surface'
+ });
 });
 
 test('active contacts keep separate fixes through passive pulses and lose stale ETA warnings',()=>{

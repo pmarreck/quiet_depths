@@ -7,6 +7,7 @@ captures.
 
 import Json.Decode as D
 import Json.Encode as E
+import ReplayCamera
 import Sim.FleetVolleys as Volleys
 import Sim.Foundering as Foundering
 import Sim.RovFlight as Rov
@@ -109,6 +110,12 @@ operation =
                         D.map2 (\volley time -> Volleys.fleetShotPose volley time |> Volleys.encodeShotPose)
                             (D.field "volley" Saves.volley)
                             (D.field "time" D.float)
+
+                    "replayCamera" ->
+                        ReplayCamera.decoder
+
+                    "replayMetadata" ->
+                        D.succeed ReplayCamera.metadata
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

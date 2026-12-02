@@ -5,7 +5,9 @@ import {scopeExtension} from './periscope.ts';
 import {boatLocal} from './surface-motion.ts';
 // The recorder owns only pictures of the renderable world. Neither playback
 // nor its camera can advance a patrol, expend ammunition or write a game save.
-import {activeVolleys,fleetShotPose} from './fleet-action.js';
+import {activeVolleys} from './fleet-action.js';
+import {replayCamera,replayMetadata} from './replay-camera.js';
+export {replayCamera};
 import {listenForReplayEvents,type ReplayEvent} from './replay-events.ts';
 export type {ReplayEvent};
 type Point={x:number;y:number;depth:number};
@@ -31,8 +33,8 @@ function picture(s:World){
   carryEnvironment(s, frame);
   return frame;
 }
-const waitTime={ground:1.2,collision:1.2,blast:5,torpedo:3,'near-miss':.15,collapse:2,sinking:1};
-const lead=5, aftermath=1.2;
+const {delay:waitTime,lead,aftermath}=replayMetadata;
+export const replayLabels=replayMetadata.labels;
 export class ReplayRecorder {
   history:Frame[]=[];pending:Clip[]=[];
   passes=new Map<number,{gap:number;point:Point}>();
@@ -117,37 +119,6 @@ export function replayPicture(clip:Clip,time:number){
   interpolateEnvironment(a, b, frame, f);
   return frame;
 }
-export function replayCamera(frame:Frame,event:TimedEvent,rotation:{yaw:number;pitch:number;zoom:number}){
-  const volley=frame.battle?.volleys.find(p=>p.id===event.shot&&p.underwater);
-  const shot=volley?fleetShotPose(volley,frame.time):frame.projectiles.find(p=>p.id===event.shot),v=frame.ships.find(p=>p.id===event.target);
-  const vessel=v?{x:v.x,y:v.y,depth:(v.depth??0)+(v.sinkDepth||0)}:event.point;
-  const boat={x:frame.x,y:frame.y,depth:frame.depth};
-  let focus=boat, yaw=frame.heading*Math.PI/180+1.7, pitch=.19, distance=84;
-  if(event.kind==='torpedo'&&event.target){
-    const p=shot??event.point;
-    const heading=shot?.heading??event.heading??0;
-    const ahead=Math.min(12,Math.hypot(event.point.x-p.x,event.point.y-p.y));
-    focus={x:p.x+Math.sin(heading*Math.PI/180)*ahead,y:p.y+Math.cos(heading*Math.PI/180)*ahead,depth:p.depth};
-    yaw=(heading+180)*Math.PI/180;pitch=.27;distance=shot?48:78;
-  }else if(event.kind==='sinking'||event.kind==='collapse'){
-    focus=event.kind==='sinking'?{...vessel,depth:2}:vessel;yaw=(v?.heading??0)*Math.PI/180+1.25;distance=v?.kind==='carrier'?250:v?.kind==='sub'?85:145;pitch=event.kind==='sinking'?.14:.12;
-  }else if(event.kind!=='ground'){
-    const p=shot??(event.kind==='collision'&&v?vessel:event.point),dx=p.x-boat.x,dy=p.y-boat.y,dz=p.depth-boat.depth;
-    focus={x:(boat.x+p.x)/2,y:(boat.y+p.y)/2,depth:(boat.depth+p.depth)/2};
-    if(Math.hypot(dx,dy)>1)yaw=Math.atan2(dx,dy)+Math.PI/2;
-    if(event.kind==='near-miss')yaw=frame.heading*Math.PI/180+1.08;
-    distance=78+1.10*Math.hypot(dx,dy,dz);
-
-  }
-  if(focus.depth>2)pitch=Math.min(pitch,Math.asin(Math.min(1,Math.max(0,focus.depth-1.5)/(distance*rotation.zoom))));
-  return {focus,yaw:yaw+rotation.yaw,pitch:Math.max(-1.28,Math.min(1.28,pitch+rotation.pitch)),distance:distance*rotation.zoom};
-}
-
-export const replayLabels:Record<ReplayEvent['kind'],string>={
-  ground:'Seafloor contact',collision:'Hull collision',blast:'Underwater blast',torpedo:'Torpedo impact',
-  'near-miss':'Torpedo near miss',collapse:'Hull implosion',sinking:'Ship slipping below the surface'
-};
-
 export class ReplayPlayback {
   readonly clip:Clip;
   readonly world:Frame;

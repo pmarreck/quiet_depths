@@ -1,13 +1,10 @@
-module Sim.ReplayEvents exposing (Kind(..), Marked, ReplayEvent, at, kindName, mark)
+module Sim.ReplayEvents exposing (Kind(..), Marked, ReplayEvent, at, kindDecoder, kindName, kinds, mark)
 
-{-| Moments worth an instant replay. The TypeScript announces each to a
-listener found by the patrol object's identity, stamped with the patrol's
-time; the Elm patrol keeps them, stamped the same way, in an outbox the game
-drains each frame. The TypeScript also announces torpedoes, near misses,
-collapses and sinkings; those kinds arrive with the modules that announce
-them.
+{-| Moments worth an instant replay. The patrol queues these with their
+patrol time in the outbox, and the replay camera uses the same event names.
 -}
 
+import Json.Decode as D
 import Sim.SurfaceMotion exposing (Point)
 
 
@@ -16,6 +13,7 @@ type Kind
     | Collision
     | Blast
     | Torpedo
+    | NearMiss
     | Sinking
     | Collapse
 
@@ -35,11 +33,60 @@ kindName kind =
         Torpedo ->
             "torpedo"
 
+        NearMiss ->
+            "near-miss"
+
         Sinking ->
             "sinking"
 
         Collapse ->
             "collapse"
+
+
+kinds : List Kind
+kinds =
+    let
+        after : Kind -> List Kind
+        after kind =
+            kind
+                :: (case kind of
+                        Ground ->
+                            after Collision
+
+                        Collision ->
+                            after Blast
+
+                        Blast ->
+                            after Torpedo
+
+                        Torpedo ->
+                            after NearMiss
+
+                        NearMiss ->
+                            after Collapse
+
+                        Collapse ->
+                            after Sinking
+
+                        Sinking ->
+                            []
+                   )
+    in
+    after Ground
+
+
+kindDecoder : D.Decoder Kind
+kindDecoder =
+    D.string
+        |> D.andThen
+            (\name ->
+                case List.filter (\kind -> kindName kind == name) kinds |> List.head of
+                    Just kind ->
+                        D.succeed kind
+
+                    Nothing ->
+                        D.fail ("Unknown replay event " ++ name)
+            )
 
 
 type alias ReplayEvent =
