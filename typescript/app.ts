@@ -1,5 +1,5 @@
 import {orbitLimits,stationOrbit} from './orbit-settings.js';
-import {pageElement as $} from './page-dom.ts';
+import {pageElement as $} from './page-dom.js';
 import {pageControls,seedParser,transferLabeler,transferValidator} from './page-controls.ts';
 import {pageActions} from './page-actions.ts';
 setInvalidNumberReporter(warnOnInvalidNumber);
@@ -11,7 +11,7 @@ import type {PointerChart} from './page-pointer.js';
 import type {PanelPage} from './page-panels.ts';
 import type {CaptainService_Outcome,CurrentPatrol_Setup,MissionPicker_PatrolRequest,StatusLines_Reading,TorpedoCamera_Track} from './elm-ports.ts';
 import type {Clip} from './instant-replay.js';
-import {maybeElement} from './page-dom.ts';
+import {maybeElement} from './page-dom.js';
 import type {World} from './patrol-world.ts';
 import type {PagePatrol} from './page-patrol.ts';
 import type {Orbit} from './scene.ts';
@@ -28,7 +28,7 @@ import {ImagerPaper,ImagerDisplay,type Instrument,type Profile} from './sonar-im
 
 import {wreckPlates} from './wreck-plates.js';
 import {dieselModes,instruments} from './page-catalog.js';
-import {bindBriefingNavigation} from './briefing-navigation.ts';
+import {bindBriefingNavigation} from './briefing-navigation.js';
 import {ReplayRecorder,ReplayPlayback,replayLabels} from './instant-replay.js';
 
 import {distance,clamp} from './mechanics.ts';

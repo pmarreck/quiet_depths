@@ -4633,6 +4633,11 @@ the pinned Elm harnesses from the same Nix build phase as the game.
 This keeps their normal invocations working as runtime TypeScript files
 are removed.
 
+The briefing, DOM lookups, initial script-error recovery and service
+worker update entry points now use JavaScript browser adapters. The
+initial failure handler still runs as the first classic script so it
+can recover when an Elm or browser module fails to load.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

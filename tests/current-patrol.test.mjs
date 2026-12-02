@@ -7,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 import {call} from './elm-sim.mjs';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake, navigation] = await Promise.all(['src/index.html', 'src/app.js', 'elm/CurrentPatrol.elm', 'flake.nix', 'typescript/briefing-navigation.ts'].map(path=>path==="src/app.js"?pageSource():read(path)));
+const [page, app, elm, flake, navigation] = await Promise.all(['src/index.html', 'src/app.js', 'elm/CurrentPatrol.elm', 'flake.nix', 'typescript/briefing-navigation.js'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the current patrol is drawn by its Elm view where the page drew it', () => {
   assert.match(page, /<div id="current-patrol-root"><\/div>\n<div id="captain-root"><\/div>/);

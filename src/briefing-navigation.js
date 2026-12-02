@@ -1,1 +1,1 @@
-export * from '../typescript/briefing-navigation.ts';
+export * from '../typescript/briefing-navigation.js';

@@ -1,1 +1,1 @@
-export * from '../typescript/page-dom.ts';
+export * from '../typescript/page-dom.js';

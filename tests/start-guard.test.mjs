@@ -1,13 +1,12 @@
-// The start guard (typescript/start-guard.ts) loads the page once more when
+// The start guard (src/start-guard.js) loads the page once more when
 // the game's scripts fail to load, and never loops. Its own source runs here,
-// types stripped, against stand-ins for the page.
+// against stand-ins for the page.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {stripTypeScriptTypes} from 'node:module';
 import vm from 'node:vm';
 
-const source = stripTypeScriptTypes(readFileSync(new URL('../typescript/start-guard.ts', import.meta.url), 'utf8'));
+const source = readFileSync(new URL('../src/start-guard.js', import.meta.url), 'utf8');
 const page = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
 
 // A page with the guard loaded: its storage (or a throwing one), its reloads and its notices.

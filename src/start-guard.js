@@ -13,7 +13,7 @@
   addEventListener('error', event => {
     const script = event.target;
     if (!(script instanceof HTMLScriptElement) || !scripts.has(script.getAttribute('src') ?? '')) return;
-    let last: number | null;
+    let last;
     try { last = Number(sessionStorage.getItem(key)) || 0; } catch { last = null; }
     if (last !== null && Date.now() - last > 30000) {
       try {

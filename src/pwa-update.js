@@ -1,7 +1,7 @@
-function waitForActivation(worker: ServiceWorker): Promise<void> {
+function waitForActivation(worker) {
   return new Promise((resolve, reject) => {
     const timeout = window.setTimeout(() => finish(false), 60000);
-    function finish(success: boolean) {
+    function finish(success) {
       clearTimeout(timeout);
       worker.removeEventListener('statechange', changed);
       if (success) resolve();
@@ -17,7 +17,7 @@ function waitForActivation(worker: ServiceWorker): Promise<void> {
 }
 
 async function reopenGame() {
-  const message = document.querySelector<HTMLElement>('#update-status')!;
+  const message = document.querySelector('#update-status');
   if (!('serviceWorker' in navigator)) {
     message.textContent = 'Offline installation is unavailable in this browser. Open the game to play online.';
     return;
@@ -31,9 +31,9 @@ async function reopenGame() {
     location.replace('./');
   } catch {
     message.textContent = 'Couldn’t finish checking for an update. Reconnect and retry, or open your installed game.';
-    document.querySelector<HTMLButtonElement>('#retry-update')!.hidden = false;
+    document.querySelector('#retry-update').hidden = false;
   }
 }
 
-document.querySelector<HTMLButtonElement>('#retry-update')!.addEventListener('click', () => location.reload());
+document.querySelector('#retry-update').addEventListener('click', () => location.reload());
 void reopenGame();
