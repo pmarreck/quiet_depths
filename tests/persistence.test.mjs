@@ -119,6 +119,12 @@ test('plain JSON transfers preserve the seeded simulation and reject invalid bac
  for(const photos of [null,Array(25).fill(oldPhoto),[{...oldPhoto,image:'data:image/png;base64,'}],[{...oldPhoto,source:'unknown'}]]){
   await assert.rejects(()=>decode(storageWithPhotos(photos),'state'),/Invalid photo archive/);
  }
+ const storageWithShortcuts=shortcuts=>({...file,localStorage:{...file.localStorage,'quiet-depths-shortcuts-v1':shortcuts}});
+ const shortcutSetup={KeyF:'ArrowUp',rovFaster:'KeyI'};
+ assert.deepEqual((await decode(storageWithShortcuts(shortcutSetup),'state')).localStorage['quiet-depths-shortcuts-v1'],shortcutSetup);
+ for(const shortcuts of [[],{unknown:'KeyO'},{KeyF:'F5'},{KeyF:'Numpad٠'}]){
+  await assert.rejects(()=>decode(storageWithShortcuts(shortcuts),'state'),/Invalid shortcuts/);
+ }
  for(const patch of [{timeOfDay:['dusk']},{weather:['rain']}]){
   await assert.rejects(()=>decode({...file,setup:{...setup,conditions:{...setup.conditions,...patch}}},'state'),/Invalid mission setup/);
  }

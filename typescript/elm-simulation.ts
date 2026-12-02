@@ -32,6 +32,7 @@ import type {Instrument, Profile} from './sonar-transmitters.ts';
 import type {World} from './patrol-world.ts';
 import type {CallReports} from './play-recording.ts';
 import type {InsertionPlan, LibraryPlan, PhotoInsertion} from './photos.ts';
+import type {ShortcutAssignment, ShortcutChoice, ShortcutSetup} from './page-keys.ts';
 
 type Fields = Record<string, unknown>;
 type Announced = {replay: {time: number; event: ReplayEvent}[]; invalid: InvalidNumber[]};
@@ -71,6 +72,8 @@ export interface ElmSimulation {
   restore(raw: string | null): Promise<PagePatrol | null>;
   photoLibrary(photos: unknown): Promise<LibraryPlan>;
   photoInsertion(exposure: PhotoInsertion): Promise<InsertionPlan | null>;
+  shortcutSettings(preferences: unknown): Promise<ShortcutSetup>;
+  shortcutAssignment(assignment: ShortcutAssignment): Promise<ShortcutChoice>;
   step(s: World, dt: number, input?: FrameInput): Promise<void>;
   act(s: World, action: Action): Promise<unknown>;
 }
@@ -285,6 +288,8 @@ function ready(jobs: Queue, fields: {boat: string[]; gun: string[]; drone: strin
     }),
     photoLibrary: photos => jobs(async exchange => (await exchange({kind: 'photoLibrary', photos})).result as LibraryPlan),
     photoInsertion: exposure => jobs(async exchange => (await exchange({kind: 'photoInsertion', exposure})).result as InsertionPlan | null),
+    shortcutSettings: preferences => jobs(async exchange => (await exchange({kind: 'shortcutSettings', preferences})).result as ShortcutSetup),
+    shortcutAssignment: assignment => jobs(async exchange => (await exchange({kind: 'shortcutAssignment', assignment})).result as ShortcutChoice),
     step: (s, dt, input = {}) => call(s, async (exchange, t, own) => {
       const {afterTick, beforeTicks, ...frame} = input;
       await holding(s, exchange);

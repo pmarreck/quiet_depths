@@ -2,7 +2,7 @@
 import type {PagePatrol} from './page-patrol.ts';
 import type {World} from './patrol-world.ts';
 import type {ElmRegistry,HelmAxis_Reading,HelmReadout_Helm,StatusLines_Reading} from './elm-ports.ts';
-import type {shortcutSettings} from './page-keys.ts';
+import type {ShortcutSettings} from './page-keys.ts';
 import type {OceanScene} from './scene.ts';
 import type {Environment} from './environment-readings.ts';
 import type {ImagerPaper} from './sonar-imager.ts';
@@ -33,7 +33,7 @@ type AxisPort={send(reading:Omit<HelmAxis_Reading,'handled'>):void};
 type Instrument='bearings'|'scribbler'|'painter';
 export interface PanelPage {
  readonly state:PanelWorld;readonly patrolStarted:boolean;readonly replay:object|null;readonly view:string;readonly paused:boolean;
- status:StatusLines_Reading;readonly shortcuts:ReturnType<typeof shortcutSettings>;context():Parameters<typeof canIssue>[1];
+ status:StatusLines_Reading;readonly shortcuts:ShortcutSettings;context():Parameters<typeof canIssue>[1];
  readonly operationOrders:Record<'start-rescue'|'approach'|'hold',Command>;readonly propulsionOrders:Record<'engine'|'silent'|'dieselMode',Command>;
  engineHint:string;readonly dieselModeOptions:{value:string;label:string}[];pilotEnabled():boolean;readonly follow:{follow:number|null};
  readonly scene:Pick<OceanScene,'clear'|'boltVisible'>|null;readonly zoom:number;readonly periscopeOrders:Record<'center'|'mast'|'photo'|'zoomIn'|'zoomOut',Command>;

@@ -4,7 +4,7 @@ port module SettingsPanel exposing (Model, Msg, Order, Reading, Shortcut, main)
 to touch too, and the keyboard section (the status line, each shortcut with
 its key, and resetting them), which touch-only devices hide. The page opens
 and closes the dialog, listens for the replacement key while a shortcut is
-chosen, words the status, and sends the shortcuts with their keys.
+chosen, and forwards Elm's binding rows and response to the dialog.
 -}
 
 import Browser

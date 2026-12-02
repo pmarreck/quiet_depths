@@ -9,6 +9,7 @@ import ImageData
 import Json.Decode as D
 import PatrolMission
 import PhotoArchive
+import Shortcuts
 import Sim.Environment as Environment
 import Sim.SaveCodec exposing (checked, object, require)
 
@@ -107,6 +108,9 @@ problem stage value =
 
             else
                 Just "Invalid photo archive. No changes made."
+
+        "shortcuts" ->
+            invalid "shortcuts" (checked Shortcuts.validSaved D.value) value
 
         _ ->
             Just "Unknown saved-file validation check."

@@ -10,6 +10,8 @@ page to mirror, with what the command announced. Commands:
     when the save is refused.
   - `photoLibrary`: which stored photographs fit in the local library.
   - `photoInsertion`: whether a new exposure is stored and what it replaces.
+  - `shortcutSettings`: the keyboard tables for saved preferences.
+  - `shortcutAssignment`: resolve a requested shortcut change.
   - `load`: a patrol this worker sent earlier, held again in place of the
     current one, when the page goes back to it.
   - `step`: a frame of play, answered tick by tick.
@@ -21,6 +23,7 @@ page to mirror, with what the command announced. Commands:
 import Json.Decode as D
 import Json.Encode as E
 import PhotoArchive
+import Shortcuts
 import Sim.PageReadings as PageReadings
 import Sim.Patrol as Patrol
 import Sim.PatrolCommand as PatrolCommand
@@ -102,6 +105,14 @@ command model =
                     "photoInsertion" ->
                         D.field "exposure" D.value
                             |> D.map (\exposure -> ( model, E.object [ ( "result", PhotoArchive.insertion exposure ) ] ))
+
+                    "shortcutSettings" ->
+                        D.field "preferences" D.value
+                            |> D.map (\preferences -> ( model, E.object [ ( "result", Shortcuts.settings preferences ) ] ))
+
+                    "shortcutAssignment" ->
+                        D.field "assignment" D.value
+                            |> D.map (\assignment -> ( model, E.object [ ( "result", Shortcuts.assignment assignment ) ] ))
 
                     "load" ->
                         D.field "world" WorldDecoder.decoder |> D.map (\s -> ( Just s, E.object (( "world", WorldEncoder.encodeWorld s ) :: PageReadings.fields s) ))

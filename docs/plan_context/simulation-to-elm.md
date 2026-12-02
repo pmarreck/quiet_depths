@@ -4456,6 +4456,13 @@ and torpedo-tube readings through the existing Elm worker adapter. The four
 former TypeScript entry points and their shims are retired. Shared adapters
 still return independent copies of readings that callers can modify.
 
+Elm rebuilds keyboard bindings from saved preferences, validates backup
+shortcuts, and resolves remapping requests. The browser handles native key
+events immediately using its latest binding tables, and applies remapping
+replies in key order. The first accepted key wins, and a reset discards
+any older reply. All 1,801 prior layouts, remaps, and backup verdicts
+matched, including the fallback when every spare key is occupied.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

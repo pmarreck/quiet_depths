@@ -1,7 +1,6 @@
 import {serializeSaved} from './serialize-saved.ts';
 // Versioned plain JSON. The patrol decoder is shared with the normal Continue path.
 import {captainName,captainPreference,outcomePrefix,validOutcome} from './captain.ts';
-import {shortcutActions,allowedShortcut} from './shortcuts.ts';
 import {difficultyControls} from './difficulty.ts';
 
 export const slotCount=6;
@@ -12,7 +11,7 @@ type Patrol={status:string;mission:string;patrol:{seed:number};captain?:string};
 // The simulation's restore, which answers asynchronously.
 type Decoder=(raw:string)=>Promise<Patrol|null>;
 type SessionDecoder=(session:unknown)=>void|Promise<unknown>;
-export type TransferValidationStage='patrol'|'state'|'entry'|'setup'|'backup'|'slot'|'photos';
+export type TransferValidationStage='patrol'|'state'|'entry'|'setup'|'backup'|'slot'|'photos'|'shortcuts';
 export type TransferValidator=(stage:TransferValidationStage,value:unknown)=>Promise<string|null>|string|null;
 export interface PortablePatrol {patrol:Patrol;station:unknown;image:string;label:string}
 export interface SlotFile extends PortablePatrol {id:number}
@@ -61,7 +60,7 @@ async function checkStorage(entries:Record<string,unknown>,restore:Decoder,valid
     if(k.startsWith('quiet-depths-service-record-v1:')&&(!object(v)||!safeCount(v.ships)||!safeCount(v.submarines)))bad('service record');
     if(k===captainPreference&&(typeof v!=='string'||v!==captainName(v)))bad('captain name');
     if(k==='quiet-depths-invert-rov-pitch'&&typeof v!=='boolean')bad('ROV settings');
-    if(k==='quiet-depths-shortcuts-v1'&&(!object(v)||!Object.entries(v).every(([id,key])=>Object.hasOwn(shortcutActions,id)&&allowedShortcut(key))))bad('shortcuts');
+    if(k==='quiet-depths-shortcuts-v1')await accept(validate,'shortcuts',v);
     if(k==='quiet-depths-difficulty-v1'&&(!object(v)||!difficultyControls.every(c=>!(c.id in v)||('min' in c?typeof v[c.id]==='number'&&Number(v[c.id])>=c.min&&Number(v[c.id])<=c.max:typeof v[c.id]==='boolean'))))bad('difficulty settings');
     if(k==='quiet-depths-radio-history-v1'&&(!Array.isArray(v)||v.length>2||!v.every(n=>Number.isInteger(n)&&n>=1&&n<=8)))bad('radio history');
   }

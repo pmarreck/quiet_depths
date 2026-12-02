@@ -16,6 +16,7 @@ import PhotoGallery
 import ReconPanel
 import RovTools
 import SeedEntry
+import Shortcuts
 import SimHarness.Codec exposing (andMap, call1, call2, maybe)
 import SonarTools
 
@@ -464,6 +465,12 @@ function name =
 
         "currentPatrol.setup" ->
             Just (call1 setupFacts encodeSetup CurrentPatrol.setup)
+
+        "shortcuts.settings" ->
+            Just (call1 D.value identity Shortcuts.settings)
+
+        "shortcuts.assignment" ->
+            Just (call1 D.value identity Shortcuts.assignment)
 
         _ ->
             Nothing

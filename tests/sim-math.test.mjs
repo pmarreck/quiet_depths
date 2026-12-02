@@ -158,6 +158,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     ['captainsLog', ['CaptainsLog']],
     ['captainService', ['CaptainService']],
     ['currentPatrol', ['CurrentPatrol']],
+    ['shortcuts', ['Shortcuts', 'shortcuts']],
     ['soundToggle', ['SoundToggle']],
     ['helmReadout', ['HelmReadout']],
     ['orderSheet', ['OrderSheet']],

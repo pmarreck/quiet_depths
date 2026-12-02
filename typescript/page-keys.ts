@@ -3,38 +3,58 @@
 // the orbit camera, held helm keys and one-shot commands. Moved from app.js (stage 3 of "app.js
 // to strict TypeScript, in stages", docs/plan_context/simulation-to-elm.md). The page hands in
 // what these read and do (KeysPage).
-import {actionForKey, allowedShortcut, keyLabel, shortcutActions, shortcutBindings, shortcutConflict} from './shortcuts.ts';
-
-type Bindings = ReturnType<typeof shortcutBindings>;
-// A shortcut action's id, a key of shortcutActions.
-type Action = string;
+type ShortcutRow = {action: string; label: string; key: string};
+type Bindings = Record<string, string>;
+interface ShortcutTables {
+  bindings: Bindings;
+  sub: Bindings;
+  rov: Bindings;
+  shortcuts: ShortcutRow[];
+  normalHint: string;
+  invertedHint: string;
+}
+export interface ShortcutSetup {active: ShortcutTables; defaults: ShortcutTables}
+export interface ShortcutAssignment {action: string; key: string; bindings: {action: string; key: string}[]}
+export interface ShortcutChoice {changed: ShortcutTables | null; status: string}
+interface ShortcutWorker {
+  shortcutSettings(preferences: unknown): Promise<ShortcutSetup>;
+  shortcutAssignment(assignment: ShortcutAssignment): Promise<ShortcutChoice>;
+}
 const shortcutsKey = 'quiet-depths-shortcuts-v1', inversionKey = 'quiet-depths-invert-rov-pitch';
 
-// The bindings and the inversion, read from storage when the page starts.
-export function shortcutSettings(storage: Storage) {
-  let bindings: Bindings = shortcutBindings(), inverted = false;
+// Load the raw preferences and hold the tables Elm resolves for DOM key events.
+export async function shortcutSettings(storage: Storage, worker: ShortcutWorker) {
+  let raw: unknown = null, inverted = false;
   try { inverted = storage.getItem(inversionKey) === 'true'; } catch { /* Storage may be unavailable. */ }
-  try { bindings = shortcutBindings(JSON.parse(storage.getItem(shortcutsKey) as string)); } catch { /* Defaults stand. */ }
-  const label = (action: string) => keyLabel(bindings[action as Action]);
+  try { raw = JSON.parse(storage.getItem(shortcutsKey) as string); } catch { /* Defaults stand. */ }
+  const {active, defaults} = await worker.shortcutSettings(raw);
+  let tables = active, rows = new Map(tables.shortcuts.map(row => [row.action, row]));
+  const replace = (next: ShortcutTables) => { tables = next; rows = new Map(next.shortcuts.map(row => [row.action, row])); };
   return {
-    bindings: () => bindings,
     inverted: () => inverted,
-    // The key bound to an action, as the player sees it.
-    label,
-    rovKeyHint() {
-      const up = inverted ? 'rovPitchDown' : 'rovPitchUp', down = inverted ? 'rovPitchUp' : 'rovPitchDown';
-      return label(up) + '/' + label(down) + ' nose up/down · ' + label('rovLeft') + '/' + label('rovRight') + ' turn · ' + label('rovFaster') + '/' + label('rovSlower') + ' thrust · ' + label('rovStop') + ' all stop';
+    bindings: () => tables.bindings,
+    label: (action: string) => rows.get(action)?.key ?? '',
+    shortcut: (action: string) => rows.get(action),
+    rows: () => tables.shortcuts,
+    rovKeyHint: () => inverted ? tables.invertedHint : tables.normalHint,
+    actionForKey(code: string, view: string) {
+      const routes = view === 'drone' ? tables.rov : tables.sub;
+      return Object.hasOwn(routes, code) ? routes[code] : undefined;
     },
     setInversion(on: boolean) {
       inverted = on;
       try { storage.setItem(inversionKey, String(on)); } catch { /* Storage may be unavailable. */ }
     },
-    assign(action: Action, key: string) { bindings[action] = key; },
-    reset() { bindings = shortcutBindings(); },
-    save() { try { storage.setItem(shortcutsKey, JSON.stringify(bindings)); } catch { /* Storage may be unavailable. */ } },
+    propose(action: string, key: string) {
+      const bindings = Object.entries(tables.bindings).map(([name, current]) => ({action: name, key: current}));
+      return worker.shortcutAssignment({action, key, bindings});
+    },
+    replace,
+    reset() { replace(defaults); },
+    save() { try { storage.setItem(shortcutsKey, JSON.stringify(tables.bindings)); } catch { /* Storage may be unavailable. */ } },
   };
 }
-export type ShortcutSettings = ReturnType<typeof shortcutSettings>;
+export type ShortcutSettings = Awaited<ReturnType<typeof shortcutSettings>>;
 
 interface Send<T> { send(value: T): void }
 interface Subscribe<T> { subscribe(listener: (value: T) => void): void }
@@ -76,34 +96,44 @@ const stations: Record<string, string> = {Digit1: 'scope', Digit2: 'sonar', Digi
 
 export function pageKeys(page: KeysPage) {
   const {shortcuts, ports, held} = page;
-  let remapping: Action | null = null;
+  let remapping: string | null = null, change = 0;
+  let writing = Promise.resolve();
+  function clearRemap() { remapping = null; change++; writing = Promise.resolve(); }
   function saveShortcuts() { ports.showPauseKey.send(shortcuts.label('Escape')); shortcuts.save(); }
 
   // The settings dialog's contents are an Elm view; these keep the status, listen for the
   // replacement key while a shortcut is chosen, and send each shortcut with its key.
   let shortcutStatus = 'Select a shortcut, then press the replacement key.';
   function showShortcuts() {
-    ports.settingsReading.send({invert: shortcuts.inverted(), status: shortcutStatus,
-      shortcuts: Object.entries(shortcutActions).map(([action, label]) => ({action, label, key: shortcuts.label(action)}))});
+    ports.settingsReading.send({invert: shortcuts.inverted(), status: shortcutStatus, shortcuts: shortcuts.rows()});
   }
   function setShortcutStatus(text: string) { shortcutStatus = text; showShortcuts(); }
   ports.settingsOrder.subscribe(({kind, action, on}) => {
-    if (kind === 'choose' && shortcutActions[action as Action]) { remapping = action as Action; setShortcutStatus('Press a key for ' + shortcutActions[action as Action] + '.'); }
+    const row = shortcuts.shortcut(action);
+    if (kind === 'choose' && row) { clearRemap(); remapping = action; setShortcutStatus('Press a key for ' + row.label + '.'); }
     else if (kind === 'invert') { shortcuts.setInversion(on); showShortcuts(); page.updateUI(); }
-    else if (kind === 'reset') { remapping = null; shortcuts.reset(); shortcuts.setInversion(false); saveShortcuts(); setShortcutStatus('Default shortcuts restored.'); page.updateUI(); }
-    else if (kind === 'close') page.settingsDialog.close();
+    else if (kind === 'reset') { clearRemap(); shortcuts.reset(); shortcuts.setInversion(false); saveShortcuts(); setShortcutStatus('Default shortcuts restored.'); page.updateUI(); }
+    else if (kind === 'close') { clearRemap(); page.settingsDialog.close(); }
   });
-  function openSettings() { held.clear(); remapping = null; showShortcuts(); page.settingsDialog.showModal(); }
-  page.settingsDialog.addEventListener('keydown', event => {
+  function openSettings() { held.clear(); clearRemap(); showShortcuts(); page.settingsDialog.showModal(); }
+  page.settingsDialog.addEventListener('cancel', clearRemap);
+  page.settingsDialog.addEventListener('close', clearRemap);
+  page.settingsDialog.addEventListener('keydown', async event => {
     if (!remapping || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.code === 'Tab') return;
     event.preventDefault(); event.stopPropagation();
-    const key = event.code;
-    if (!allowedShortcut(key)) { setShortcutStatus('Choose a letter, number, arrow, Space, Esc, bracket, minus or equals.'); return; }
-    const other = shortcutConflict(shortcuts.bindings(), remapping, key);
-    if (other) { setShortcutStatus(keyLabel(key) + ' is already assigned to ' + shortcutActions[other as Action] + '.'); return; }
-    const action = remapping; shortcuts.assign(action, key); remapping = null; saveShortcuts(); showShortcuts(); page.updateUI();
-    (document.querySelector(`#shortcut-list [data-shortcut="${action}"]`) as HTMLElement).focus();
-    setShortcutStatus(shortcutActions[action] + ' set to ' + keyLabel(key) + '.');
+    const action = remapping, request = change, key = event.code;
+    writing = writing.then(async () => {
+      if (request !== change) return;
+      try {
+        const answer = await shortcuts.propose(action, key);
+        if (request !== change) return;
+        if (!answer.changed) { setShortcutStatus(answer.status); return; }
+        shortcuts.replace(answer.changed); clearRemap(); saveShortcuts(); showShortcuts(); page.updateUI();
+        document.querySelector<HTMLElement>(`#shortcut-list [data-shortcut="${action}"]`)?.focus();
+        setShortcutStatus(answer.status);
+      } catch { if (request === change) setShortcutStatus('Could not change the shortcut.'); }
+    });
+    await writing;
   });
 
   window.addEventListener('keydown', e => {
@@ -114,7 +144,7 @@ export function pageKeys(page: KeysPage) {
     }
     if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).matches('select,textarea,input:not([type="range"]),[contenteditable="true"]')) return;
     if (!page.patrolStarted() || page.modal()) return;
-    const view = page.view(), action = actionForKey(shortcuts.bindings(), e.code, view);
+    const view = page.view(), action = shortcuts.actionForKey(e.code, view);
     if (view === 'orbit') {
       if (e.code === 'Escape' || action === 'KeyV') { e.preventDefault(); if (!e.repeat) page.changeOrbit(); }
       else if (action === 'Escape') { e.preventDefault(); if (!e.repeat) page.togglePause(); }

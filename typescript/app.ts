@@ -105,7 +105,7 @@ let orbit:Orbit|null=null,recorder:ReplayRecorder|null=null,replay:ReplayPlaybac
 const NO_FOLLOW:TorpedoCamera_Track={follow:null,last:null,lostAt:null};
 let follow=NO_FOLLOW;
 // The player's shortcut bindings and the drone's pitch inversion (typescript/page-keys.ts).
-const shortcuts=shortcutSettings(localStorage);
+const shortcuts=await shortcutSettings(localStorage,patrolWorker);
 try{library=await restorePhotoLibrary(JSON.parse(localStorage.getItem('quiet-depths-photos-v1')||'[]'),patrolWorker.photoLibrary);}catch{}
 state.photoArchive=library;
 try{saved=resumablePatrol(await restore(localStorage.getItem('quiet-depths-v1')),undefined);}catch{}

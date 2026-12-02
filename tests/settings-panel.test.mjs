@@ -1,8 +1,7 @@
 import {pageSource} from './page-source.mjs';
 // The settings dialog's contents are drawn by elm/SettingsPanel.elm;
-// typescript/page-keys.ts keeps the status line's wording, listens for the
-// replacement key while a shortcut is chosen, and sends each shortcut with its
-// key (worked in tests/page-keys.test.mjs).
+// typescript/page-keys.ts listens for the replacement key and forwards Elm's
+// binding rows and assignment response (worked in tests/page-keys.test.mjs).
 // scripts/browser-settings-check.mjs works it in a real browser.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,25 +18,26 @@ test('the dialog is a mount for its Elm view, and the page no longer builds its 
 });
 
 test('each shortcut is sent with its label and its key as the player sees it', () => {
-  assert.ok(keys.includes("    ports.settingsReading.send({invert: shortcuts.inverted(), status: shortcutStatus,\n      shortcuts: Object.entries(shortcutActions).map(([action, label]) => ({action, label, key: shortcuts.label(action)}))});"));
+  assert.ok(keys.includes('ports.settingsReading.send({invert: shortcuts.inverted(), status: shortcutStatus, shortcuts: shortcuts.rows()});'));
   assert.ok(app.includes("ports:{settingsReading:settingsPanel.ports.settingsReading,settingsOrder:settingsPanel.ports.settingsOrder,"), 'the page hands the view\'s ports over');
   assert.match(elm, /button \[ type_ "button", attribute "data-shortcut" s\.action, onClick \(Give \{ kind = "choose", action = s\.action, on = False \}\) \] \[ span \[\] \[ text s\.label \], kbd \[\] \[ text s\.key \] \]/);
 });
 
 test('the view\'s orders do what the dialog\'s controls did', () => {
-  assert.ok(keys.includes("if (kind === 'choose' && shortcutActions[action as Action]) { remapping = action as Action; setShortcutStatus('Press a key for ' + shortcutActions[action as Action] + '.'); }"));
+  assert.ok(keys.includes("if (kind === 'choose' && row) { clearRemap(); remapping = action; setShortcutStatus('Press a key for ' + row.label + '.'); }"));
   assert.ok(keys.includes("else if (kind === 'invert') { shortcuts.setInversion(on); showShortcuts(); page.updateUI(); }"));
-  assert.ok(keys.includes("else if (kind === 'reset') { remapping = null; shortcuts.reset(); shortcuts.setInversion(false); saveShortcuts(); setShortcutStatus('Default shortcuts restored.'); page.updateUI(); }"));
-  assert.ok(keys.includes("else if (kind === 'close') page.settingsDialog.close();"));
+  assert.ok(keys.includes("else if (kind === 'reset') { clearRemap(); shortcuts.reset(); shortcuts.setInversion(false); saveShortcuts(); setShortcutStatus('Default shortcuts restored.'); page.updateUI(); }"));
+  assert.ok(keys.includes("else if (kind === 'close') { clearRemap(); page.settingsDialog.close(); }"));
 });
 
-test('every status the remap listener words reaches the view', () => {
+test('the remap listener presents the worker response and returns focus to the assigned shortcut', () => {
   const start = keys.indexOf("page.settingsDialog.addEventListener('keydown'"), listener = keys.slice(start, keys.indexOf('\n  });', start));
   assert.ok(listener.length > 0);
   assert.doesNotMatch(listener, /textContent/, 'the status line is the view\'s');
-  for (const status of ["setShortcutStatus('Choose a letter, number, arrow, Space, Esc, bracket, minus or equals.')", "setShortcutStatus(keyLabel(key) + ' is already assigned to ' + shortcutActions[other as Action] + '.')", "setShortcutStatus(shortcutActions[action] + ' set to ' + keyLabel(key) + '.')"])
-    assert.ok(listener.includes(status), status);
-  assert.ok(listener.includes('(document.querySelector(`#shortcut-list [data-shortcut="${action}"]`) as HTMLElement).focus();'), 'focus returns to the shortcut just set');
+  assert.ok(listener.includes('const answer = await shortcuts.propose(action, key);'));
+  assert.ok(listener.includes('if (!answer.changed) { setShortcutStatus(answer.status); return; }'));
+  assert.ok(listener.includes('document.querySelector<HTMLElement>(`#shortcut-list [data-shortcut="${action}"]`)?.focus();'));
+  assert.equal(listener.split('setShortcutStatus(answer.status)').length - 1, 2);
 });
 
 test('the inversion checkbox keeps its new state while the page\'s reading is on its way', () => {

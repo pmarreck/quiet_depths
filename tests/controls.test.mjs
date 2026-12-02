@@ -1,12 +1,13 @@
 import {controls as elmControls} from './elm-modules.mjs';
 const {feedActive}=elmControls;
-import {createGame,step,deployDrone,save,restore} from './elm-sim.mjs';
+import {call,createGame,step,deployDrone,save,restore} from './elm-sim.mjs';
 import {bearing} from '../src/mechanics.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
 import {relativeBearing,scopeBearing,setHelmOrder,applyHelmKeys,steerDrone,droneCameraPitch,cameraEuler,chartTransform,chartWorldAt,panChart,zoomChart} from '../src/controls.js';
-import {actionForKey,shortcutBindings,shortcutConflict} from '../src/shortcuts.js';
+const shortcutTable=input=>call('shortcuts.settings',input??null).active;
+const actionForKey=(table,code,view)=>(view==='drone'?table.rov:table.sub)[code];
 const live={view:'scope',paused:false,modal:false};
 test('submarine keyboard orders change requests, never teleport actual controls',()=>{
  const s=createGame(),before={heading:s.heading,depth:s.depth,speed:s.speed};
@@ -62,7 +63,7 @@ test('dragging the ROV feed steers only the ROV and keeps its separate speed ord
 test('ROV keyboard and swipes use the same inversion, hover attitude, thrust and all-stop',()=>{
  for(const inverted of [false,true]){
   const s=createGame('survey',47);s.speed=s.targetSpeed=0;assert.ok(deployDrone(s));
-  const d=s.drone,ctx={...live,view:'drone',invertRovPitch:inverted},keys=shortcutBindings();
+  const d=s.drone,ctx={...live,view:'drone',invertRovPitch:inverted},keys=shortcutTable();
   const press=(...codes)=>applyHelmKeys(s,ctx,new Set(codes.map(code=>actionForKey(keys,code,'drone'))),.5);
   const depth=d.depth,heading=d.heading,subOrders=[s.targetDepth,s.targetHeading,s.targetSpeed];
   press('KeyW','KeyA');const up=d.nosePitch;assert.ok(inverted?up<0:up>0);assert.equal(d.targetHeading,(heading+350)%360);
@@ -78,15 +79,16 @@ test('ROV keyboard and swipes use the same inversion, hover attitude, thrust and
  }
 });
 test('ROV shortcuts can be remapped independently and legacy shared choices survive',()=>{
- const base=shortcutBindings(),custom=shortcutBindings({...base,rovPitchUp:'KeyI',rovLeft:'KeyQ'});
+ const base=shortcutTable(),custom=shortcutTable({...base.bindings,rovPitchUp:'KeyI',rovLeft:'KeyQ'});
  assert.equal(actionForKey(custom,'KeyW','scope'),'KeyW');assert.equal(actionForKey(custom,'KeyW','drone'),undefined);
  assert.equal(actionForKey(custom,'KeyI','drone'),'rovPitchUp');assert.equal(actionForKey(custom,'KeyQ','drone'),'rovLeft');
- assert.equal(shortcutConflict(base,'rovFaster','KeyC'),undefined);
- assert.equal(shortcutConflict(base,'rovFaster','KeyF'),'KeyF');
- const migrated=shortcutBindings({KeyF:'ArrowUp',KeyW:'KeyI'});
+ const bindings=Object.entries(base.bindings).map(([action,key])=>({action,key}));
+ assert.ok(call('shortcuts.assignment',{bindings,action:'rovFaster',key:'KeyC'}).changed);
+ assert.deepEqual(call('shortcuts.assignment',{bindings,action:'rovFaster',key:'KeyF'}),{changed:null,status:'F is already assigned to Photograph.'});
+ const migrated=shortcutTable({KeyF:'ArrowUp',KeyW:'KeyI'});
  for(const view of ['scope','drone'])assert.equal(actionForKey(migrated,'ArrowUp',view),'KeyF');
- assert.equal(actionForKey(migrated,'KeyI','scope'),'KeyW');assert.equal(actionForKey(migrated,migrated.rovFaster,'drone'),'rovFaster');
- assert.deepEqual(shortcutBindings(migrated),migrated);
+ assert.equal(actionForKey(migrated,'KeyI','scope'),'KeyW');assert.equal(actionForKey(migrated,migrated.bindings.rovFaster,'drone'),'rovFaster');
+ assert.deepEqual(shortcutTable(migrated.bindings),migrated);
 });
 test('the ROV feed tilts in the direction of vertical movement and levels out when stopped',()=>{
  const level=droneCameraPitch(0);
