@@ -324,12 +324,24 @@ defaults f0 =
                 field "environment" (D.field "seed" D.value) f2
         in
         f2
+            |> initialShock
             |> fill "lightning" (E.list identity [])
             |> fill "acoustics" (E.list identity [])
             |> fill "nextLightningAt" (E.float (time f2 + 8))
             |> fill "soundSequence" (E.float 1)
             |> fill "patrol" (E.object (List.filterMap identity [ Maybe.map (Tuple.pair "seed") seed, Just ( "photoGoal", E.float 2 ), Just ( "trackGoal", E.float 180 ), Just ( "variant", E.float 0 ) ]))
             |> Just
+
+
+{-| Early version-one autosaves omitted shock until the first patrol tick.
+-}
+initialShock : Fields -> Fields
+initialShock fields =
+    if M.isZero (time fields) then
+        fill "shock" (E.float 0) fields
+
+    else
+        fields
 
 
 {-| An older save's sky, from its patrol seed or else its random state, with

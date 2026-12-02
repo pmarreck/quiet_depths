@@ -101,3 +101,14 @@ for(const [how,via]of SOURCES)test('a new exposure trims the oldest images again
  assert.equal(state.photoArchive,archive);assert.equal(state.photoSequence,13);
  assert.deepEqual(archive.map(v=>v.id),[8,9,10,11,12]);
 });
+
+for(const [how,via]of SOURCES)test('a version-one startup autosave can omit shock before its first tick, '+how,async()=>{
+ const sim=await elmSimulation(transport(via),strict);
+ const saved=await sim.create('recon',0);
+ delete saved.shock;
+ const patrol=await sim.restore(JSON.stringify(saved));
+ assert.ok(patrol);assert.equal(patrol.time,0);assert.equal(patrol.patrol.seed,0);assert.equal(patrol.shock,0);
+ await sim.step(patrol,.25);assert.equal(patrol.time,.25);
+ assert.equal(await sim.restore(JSON.stringify({...saved,time:.25})),null);
+ assert.equal(await sim.restore(JSON.stringify({...saved,shock:null})),null);
+});

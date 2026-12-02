@@ -4454,7 +4454,16 @@ short objectives, and the existing extraction and returns-home behavior.
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.
-It still has its older simulation and briefing. The Nix preview and Pages
-workflow build the current source into a separate verified artifact. Check
-whether a staging deployment still consumes `dist/` before retiring the
-tracked copy. Every active deployment needs the same tested build.
+The OpenAI Sites manifest points to that directory. The active Sites version
+was published on November 19 from `09545dc`, with the old simulation and
+briefing. The Nix preview and Pages workflow build the current source into
+a verified artifact. The owner was asked whether to keep Sites in sync,
+use GitHub Pages alone, or retain Sites as an archive.
+
+The last Sites deployment's simulation generated 54 test saves across its
+six missions. The previous Elm worker accepted 36 and refused all 18
+startup autosaves. An old startup save omitted the shock field until its
+first tick. Version-one restore now supplies zero when the field is absent
+at time zero. All 54 test saves now restore with their original mission,
+clock, and seed. The decoder refuses malformed shock and still requires it
+after time zero.
