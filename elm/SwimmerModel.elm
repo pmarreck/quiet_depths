@@ -6,8 +6,8 @@ sphere geometry for the markings.
 -}
 
 import Json.Encode as E
-import ModelPlan exposing (Point)
-import SwimmerMesh exposing (Station, point)
+import ModelPlan exposing (Point, coordinates)
+import SwimmerMesh exposing (Station)
 
 
 type alias Profile =
@@ -113,13 +113,13 @@ sphere dark radius whereAt =
         [ ( "kind", E.string "sphere" )
         , ( "dark", E.bool dark )
         , ( "radius", E.float radius )
-        , ( "position", E.list E.float (point whereAt) )
+        , ( "position", E.list E.float (coordinates whereAt) )
         ]
 
 
 mark : Float -> List Point -> E.Value
 mark width outline =
-    E.object [ ( "kind", E.string "mark" ), ( "width", E.float width ), ( "outline", E.list (E.list E.float << point) outline ) ]
+    E.object [ ( "kind", E.string "mark" ), ( "width", E.float width ), ( "outline", E.list (E.list E.float << coordinates) outline ) ]
 
 
 swimmerSide : Bool -> Profile -> Float -> List E.Value

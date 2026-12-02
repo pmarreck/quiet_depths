@@ -1,21 +1,16 @@
-module SwimmerMesh exposing (Station, encodeBody, encodeFin, point)
+module SwimmerMesh exposing (Station, encodeBody, encodeFin)
 
 {-| Indexed body rings and closed fins in local model coordinates.
 -}
 
 import Array
 import Json.Encode as E
-import ModelPlan exposing (Point)
+import ModelPlan exposing (Point, coordinates)
 import Sim.Math as M
 
 
 type alias Station =
     { z : Float, width : Float, height : Float, center : Float }
-
-
-point : Point -> List Float
-point ( x, y, z ) =
-    [ x, y, z ]
 
 
 sample : Float -> Float -> Float -> Float -> Float -> Float
@@ -186,6 +181,6 @@ encodeFin ( dx, dy, dz ) outline =
             in
             [ index, next, count, next, index, count + 1 ]
     in
-    [ ( "positions", E.list E.float (List.concatMap point outline ++ [ cx + dx, cy + dy, cz + dz, cx - dx, cy - dy, cz - dz ]) )
+    [ ( "positions", E.list E.float (List.concatMap coordinates outline ++ [ cx + dx, cy + dy, cz + dz, cx - dx, cy - dy, cz - dz ]) )
     , ( "indices", E.list E.int (List.concatMap indices (List.range 0 (count - 1))) )
     ]

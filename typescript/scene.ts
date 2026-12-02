@@ -13,7 +13,7 @@ import {SEA_SAMPLE_GLSL,waterColumnLight} from './sea-shading.js';
 import {FloodBubbles} from './flood-bubbles.js';
 import {SternSpray} from './stern-spray.js';
 import {Atmosphere} from './atmosphere.js';
-import {UnderseaLife} from './undersea.ts';
+import {UnderseaLife} from './undersea.js';
 import {FLOOR_WIDTH,FLOOR_SEGMENTS} from './seafloor.js';
 import {createSubmarine,renderedScrewAngle} from './submarine-model.js';
 import {SUB_DESIGN as D} from './page-catalog.js';

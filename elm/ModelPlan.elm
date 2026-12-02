@@ -1,4 +1,4 @@
-module ModelPlan exposing (Part, Point, Shape(..), encode, part, rotated, scaled)
+module ModelPlan exposing (Part, Point, Shape(..), coordinates, encode, part, rotated, scaled)
 
 {-| Statically planned parts that the native scene turns into meshes.
 -}
@@ -54,9 +54,14 @@ encode model =
         ]
 
 
+coordinates : Point -> List Float
+coordinates ( x, y, z ) =
+    [ x, y, z ]
+
+
 point : Point -> E.Value
-point ( x, y, z ) =
-    E.list E.float [ x, y, z ]
+point =
+    E.list E.float << coordinates
 
 
 shapeValue : Shape -> E.Value

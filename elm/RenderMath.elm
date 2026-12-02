@@ -29,6 +29,7 @@ import PhotoCapture
 import PhotoData
 import RadioProgram
 import ReconEvidence
+import ReefLayout
 import RenderMechanics
 import RenderSurface
 import RenderTerrain
@@ -39,6 +40,7 @@ import ReplayGestures
 import ReplayInterpolation
 import ReplayPasses
 import ReplayTimeline
+import RescuePresentation
 import RovModel
 import SchoolFish
 import ScopeModel
@@ -76,6 +78,7 @@ import SwimmerModel
 import TetherMesh
 import TransferPresentation
 import TransferWorkflow
+import UnderseaMotion
 import WakeRibbons
 import WeatherEffects
 import WeatherGeometry
@@ -373,6 +376,18 @@ operation =
 
                     "schoolFish" ->
                         D.succeed SchoolFish.shape
+
+                    "underseaPhases" ->
+                        D.succeed UnderseaMotion.beatPhases
+
+                    "underseaFrameCount" ->
+                        UnderseaMotion.frameCount
+
+                    "reefLayout" ->
+                        ReefLayout.decoder
+
+                    "rescuePresentation" ->
+                        RescuePresentation.decoder
 
                     "swimmerModel" ->
                         D.map SwimmerModel.model (D.field "whale" D.bool)

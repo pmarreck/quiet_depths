@@ -66,6 +66,7 @@ const replayDigest = '$author$project$ReplayCodec$digest';
 const replaySampled = '$author$project$ReplayCodec$sampled';
 const screwAngle = '$author$project$SubmarineGeometry$screwAngle';
 const wreckSkin = '$author$project$WreckPresentation$deform';
+const underseaMotion = '$author$project$UnderseaMotion$advance';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -112,6 +113,7 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + replaySampled + ' = F2(') ||
   !source.includes('var ' + screwAngle + ' = F4(') ||
   !source.includes('var ' + wreckSkin + ' = F6(') ||
+  !source.includes('var ' + underseaMotion + ' = F8(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -135,6 +137,20 @@ scope.sonarRangeFraction = (range, scale) => _Json_unwrap(A3(${sonarRange}, rang
 scope.hydrophoneStrength = (angles, bearing) => A3(${hydrophoneStrength}, Math.exp, _List_fromArray(angles), bearing);
 scope.hydrophoneTrace = (angles, width, height, time) => _List_toArray(A5(${hydrophoneTrace}, Math.exp, _List_fromArray(angles), width, height, time));
 const nativeHypot = F3(Math.hypot);
+const planarHypot = F2(Math.hypot);
+const readFishMotion = F3((index, component, scene) => scene.fishTracks[index * 5 + component]);
+const writeFishMotion = F9((index, x, y, z, pitch, yaw, roll, length, scene) => {
+  scene.writeFish(index, x, y, z, pitch, yaw, roll, length);
+  return scene;
+});
+const writeSwimmerMotion = F8((index, x, y, z, pitch, yaw, stroke, scene) => {
+  scene.writeSwimmer(index, x, y, z, pitch, yaw, stroke);
+  return scene;
+});
+scope.advanceUndersea = (input, bottom, scene) => {
+  const result = A8(${underseaMotion}, planarHypot, nativeHypot, readFishMotion, writeFishMotion, writeSwimmerMotion, _Json_wrap(input), bottom, scene);
+  if (result.a === undefined) throw new Error('Invalid undersea frame');
+};
 scope.tetherPath = input => _Json_unwrap(A3(${tetherPath}, Math.exp, nativeHypot, _Json_wrap(input)));
 scope.surfaceHeight = (x, y, time, scale, speed, phased, phase, sampledAt) =>
   A8(${surfaceHeight}, x, y, time, scale, speed, phased, phase, sampledAt);
@@ -294,7 +310,7 @@ export const {validateSonarPaper} = render;
 export const {flipPhotoRows, exposePhoto} = render;
 export const {fillSkyClouds, weatherEffects} = render;
 export const {replayDigest, replaySampled} = render;
-export const {renderScrewAngle, deformWreckSkin} = render;
+export const {renderScrewAngle, deformWreckSkin, advanceUndersea} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

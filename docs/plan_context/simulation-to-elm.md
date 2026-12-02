@@ -4801,6 +4801,10 @@ Three.js creates meshes, normals, and materials and applies those poses.
 Elm defines the shark and humpback profiles, body rings, fins, and
 markings. The renderer creates its own buffers, materials and skeleton.
 
+Elm places the reef and advances the fish schools, swimmers, and rescue
+crews. The renderer applies their transforms and holds the fish tracks
+in a typed buffer. The motion uses the same chart and hull as the patrol.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.
