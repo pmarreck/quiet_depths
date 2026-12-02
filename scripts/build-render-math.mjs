@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { linkCoreMath } from './link-core-math.mjs';
 
-const [output, raw] = process.argv.slice(2);
+const [output, raw, core] = process.argv.slice(2);
 if (!output || !raw) throw new Error('Usage: build-render-math.mjs MODULE.js COMPILER-OUTPUT.js');
 execFileSync('elm', ['make', 'elm/RenderMath.elm', '--optimize', '--output=' + raw], {stdio: 'inherit'});
 
@@ -148,7 +149,7 @@ for (const [name, symbol] of Object.entries(scalar)) {
 }
 const assignments = Object.entries(scalar).map(([name, symbol]) => `scope.${name} = ${symbol};`).join('\n');
 const body = source.slice(0, source.indexOf(exportStart));
-writeFileSync(output, 'const render = {};\n' + body + `
+const moduleText = "import {gameMath as Math} from './game-math.js';\nconst render = {};\n" + body + `
 scope.calculate = input => _Json_unwrap(${calculate}(_Json_wrap(input)));
 ${assignments}
 scope.signalOpacity = (health, phase, seconds, reducedMotion) => A4(${opacity}, health, phase, seconds, reducedMotion);
@@ -387,4 +388,6 @@ export const combatFrame = input => answer(render.combatFrame(input));
 export const sceneLighting = input => answer(render.sceneLighting(input));
 export const sceneVessels = input => answer(render.sceneVessels(input));
 export const tetherPath = input => answer(render.tetherPath(input));
-`);
+`;
+writeFileSync(output, moduleText);
+if (core) writeFileSync(core, linkCoreMath(moduleText));

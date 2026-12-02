@@ -84,7 +84,7 @@ const failed = [];
 for (const {script: check, args} of checks) {
   const log = join(logs, `${check.replace(/\.mjs$/, '')}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`);
   const t0 = Date.now();
-  const child = spawn(process.execPath, [join(here, check), cdp, siteUrl, ...args], {env: {...process.env, BROWSER_CHECK_LOG: log}, stdio: ['ignore', 'ignore', 'inherit']});
+  const child = spawn(process.execPath, [join(here, check), cdp, siteUrl, ...args], {env: {...process.env, BROWSER_CHECK_LOG: log, BROWSER_CHECK_SITE: resolve(site)}, stdio: ['ignore', 'ignore', 'inherit']});
   const timer = setTimeout(() => { console.error(`${check}: over ${LIMIT_MS / 60000} minutes, stopping it`); child.kill('SIGKILL'); }, LIMIT_MS);
   const code = await new Promise(ok => child.on('exit', (c, s) => ok(c ?? s)));
   clearTimeout(timer);

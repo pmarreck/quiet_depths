@@ -30,7 +30,7 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 		- [ ] Once the number rules make NaN and negative zero impossible, remove the simulation's emulations of JavaScript's NaN and signed-zero handling (Sim.Math's notLess, isZero, max, min, abs, truthy and their uses), returning to Elm's operators (owner 2026-11-29: "remove our workarounds"; the fork's fixes cover none of them; context: docs/plan_context/numerics.md, "Pinning the fork's 0.19.4 beta").
 	- [ ] The cutover (owner 2026-11-30 13:04 EST: "Let's do the cutover"; tests ported too), in five stages (context: docs/plan_context/simulation-to-elm.md, "The cutover"):
 		- [ ] Record the exact math provider in saves and recordings, dispatch to the recorded provider, and preserve historical replay oracles (context: docs/plan_context/core-math-wasm.md).
-		- [ ] Pin the upcoming CoreMath Wasm revision when its maintainer announces it, route game math through its deterministic kernels, and qualify worker failure handling, Safari and packaged offline play (owner 2026-12-02, context: docs/plan_context/core-math-wasm.md).
+		- [ ] Qualify the announced CoreMath Wasm pin f8a2fa3 for game math, worker failure handling, WebKit and packaged offline play (owner 2026-12-02, context: docs/plan_context/core-math-wasm.md).
 		- [ ] Deploy the verified CoreMath build and completed playtest fixes to GitHub Pages (owner 2026-12-02, context: docs/plan_context/core-math-wasm.md).
 
 

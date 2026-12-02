@@ -1,4 +1,5 @@
 // Keep the native installation prompt within the click gesture.
+await globalThis.quietDepthsElmReady;
 const touch = matchMedia('(hover: none) and (pointer: coarse)');
 const ports = globalThis.Elm?.DeviceProfile?.init({
   node: document.getElementById('install-root'),

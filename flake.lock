@@ -1,5 +1,44 @@
 {
   "nodes": {
+    "core-math": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796063837,
+        "narHash": "sha256-E5aNeIy3zis13JXYdGG+0vsoVwNYLWIs1CAfkZJacdo=",
+        "ref": "refs/heads/master",
+        "rev": "4531625f19bbc37c122cb3a6d3084c00db98a70a",
+        "shallow": true,
+        "type": "git",
+        "url": "https://gitlab.inria.fr/core-math/core-math.git"
+      },
+      "original": {
+        "rev": "4531625f19bbc37c122cb3a6d3084c00db98a70a",
+        "shallow": true,
+        "type": "git",
+        "url": "https://gitlab.inria.fr/core-math/core-math.git"
+      }
+    },
+    "core-math-wasm": {
+      "inputs": {
+        "core-math": "core-math",
+        "nixpkgs": "nixpkgs",
+        "profiling": "profiling"
+      },
+      "locked": {
+        "lastModified": 1796248220,
+        "narHash": "sha256-lKNctaPrXPG6zPZI9G+YmZxdaGLTlaakCv/WX+LJbuQ=",
+        "owner": "pmarreck",
+        "repo": "core_math_wasm",
+        "rev": "f8a2fa319c27b577a3bf7e7e4cde505257918e14",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pmarreck",
+        "repo": "core_math_wasm",
+        "rev": "f8a2fa319c27b577a3bf7e7e4cde505257918e14",
+        "type": "github"
+      }
+    },
     "dotfiles": {
       "flake": false,
       "locked": {
@@ -34,9 +73,26 @@
         "type": "github"
       }
     },
+    "dotfiles_3": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791990986,
+        "narHash": "sha256-GbBwcXyveAqPi8EtFqqOwj1UJ2xT1ZgMUbPMZ36rTWU=",
+        "owner": "pmarreck",
+        "repo": "dotfiles",
+        "rev": "20184a1fba9cc3fba49fa0ab6ff94431d1842ecc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pmarreck",
+        "repo": "dotfiles",
+        "rev": "20184a1fba9cc3fba49fa0ab6ff94431d1842ecc",
+        "type": "github"
+      }
+    },
     "elm-compiler": {
       "inputs": {
-        "nixpkgs": "nixpkgs",
+        "nixpkgs": "nixpkgs_2",
         "performance-profiling": "performance-profiling"
       },
       "locked": {
@@ -56,6 +112,22 @@
     },
     "nixpkgs": {
       "locked": {
+        "lastModified": 1795761588,
+        "narHash": "sha256-lyvlcjA/bJySrgwKiEoIYFNkDJM6aOck6/9gGRm9He4=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "78cc855faf4382e44b781c23bf9f456b924ef0e2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "78cc855faf4382e44b781c23bf9f456b924ef0e2",
+        "type": "github"
+      }
+    },
+    "nixpkgs_2": {
+      "locked": {
         "lastModified": 1795234589,
         "narHash": "sha256-f/VVvxf5RsQgWVhUtefoca5ktVg0DA2bnkMOcmSnozo=",
         "owner": "NixOS",
@@ -70,7 +142,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_2": {
+    "nixpkgs_3": {
       "locked": {
         "lastModified": 1792488032,
         "narHash": "sha256-RkAXQ3+a5rHMiP97Er7AawR1kvEXX9tK1mhiWedOPTc=",
@@ -86,7 +158,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_3": {
+    "nixpkgs_4": {
       "locked": {
         "lastModified": 1794750194,
         "narHash": "sha256-c6ZxSsG1c2luSrbESFfp9Jq2pSVhGst2to4aIzt2Nes=",
@@ -102,7 +174,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_4": {
+    "nixpkgs_5": {
       "locked": {
         "lastModified": 1792488032,
         "narHash": "sha256-RkAXQ3+a5rHMiP97Er7AawR1kvEXX9tK1mhiWedOPTc=",
@@ -120,9 +192,9 @@
     },
     "performance-profile": {
       "inputs": {
-        "dotfiles": "dotfiles_2",
-        "nixpkgs": "nixpkgs_4",
-        "printable-binary": "printable-binary_2"
+        "dotfiles": "dotfiles_3",
+        "nixpkgs": "nixpkgs_5",
+        "printable-binary": "printable-binary_3"
       },
       "locked": {
         "lastModified": 1792778527,
@@ -141,9 +213,9 @@
     },
     "performance-profiling": {
       "inputs": {
-        "dotfiles": "dotfiles",
-        "nixpkgs": "nixpkgs_2",
-        "printable-binary": "printable-binary"
+        "dotfiles": "dotfiles_2",
+        "nixpkgs": "nixpkgs_3",
+        "printable-binary": "printable-binary_2"
       },
       "locked": {
         "lastModified": 1792778527,
@@ -193,10 +265,52 @@
         "type": "github"
       }
     },
+    "printable-binary_3": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791825923,
+        "narHash": "sha256-oYMEwcN0+S4DeAAySJNB3SiDITCiKmQWzO2HOGGvZLM=",
+        "owner": "pmarreck",
+        "repo": "printable_binary",
+        "rev": "cdefa95e4590fa016967e0e6ccb3b96c19c44c7e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pmarreck",
+        "repo": "printable_binary",
+        "rev": "cdefa95e4590fa016967e0e6ccb3b96c19c44c7e",
+        "type": "github"
+      }
+    },
+    "profiling": {
+      "inputs": {
+        "dotfiles": "dotfiles",
+        "nixpkgs": [
+          "core-math-wasm",
+          "nixpkgs"
+        ],
+        "printable-binary": "printable-binary"
+      },
+      "locked": {
+        "lastModified": 1792778527,
+        "narHash": "sha256-zHBkJgHHAMaOrGk/+5loac7kH4YuJ/cd5o8Uzzhss/w=",
+        "owner": "pmarreck",
+        "repo": "performance_profiling",
+        "rev": "ecf713b81a74a51f76719bf9debc44fe23a0b331",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pmarreck",
+        "repo": "performance_profiling",
+        "rev": "ecf713b81a74a51f76719bf9debc44fe23a0b331",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
+        "core-math-wasm": "core-math-wasm",
         "elm-compiler": "elm-compiler",
-        "nixpkgs": "nixpkgs_3",
+        "nixpkgs": "nixpkgs_4",
         "performance-profile": "performance-profile"
       }
     }

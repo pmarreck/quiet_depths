@@ -133,7 +133,7 @@ await page.send('Page.addScriptToEvaluateOnNewDocument',{source:`
  window.Worker = class extends WorkerClass {
    constructor(url, ...options) {
      super(url, ...options);
-     if (!String(url).endsWith('sim-worker.js')) return;
+     if (!['sim-worker.js','sim-worker-core-math.js'].some(path => String(url).endsWith(path))) return;
      this.addEventListener('message', event => {
        const probe = window.stepProbe;
        if (!probe.armed || probe.refused || !event.data.ticks?.length) return;

@@ -1,6 +1,7 @@
 {
   description = "Quiet Depths browser submarine game";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  inputs.core-math-wasm.url = "github:pmarreck/core_math_wasm/f8a2fa319c27b577a3bf7e7e4cde505257918e14";
   inputs.performance-profile.url = "github:pmarreck/performance_profiling/ecf713b81a74a51f76719bf9debc44fe23a0b331";
   # The Elm compiler: the elm-compiler fork, upstream's 0.19.4 beta with its fixes (solver crashes
   # reported as type errors, the extensible-record unification that ran out of memory on this
@@ -8,7 +9,7 @@
   # in annotations that crashed the type checker, an import of a type and of an alias to it taken
   # as ambiguous). It reports 0.19.4.
   inputs.elm-compiler.url = "github:pmarreck/elm-compiler/6da8e0e1e528584a528f1a143fadfb4a6a601c61";
-  outputs = { self, nixpkgs, performance-profile, elm-compiler }: let
+  outputs = { self, nixpkgs, core-math-wasm, performance-profile, elm-compiler }: let
     systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
     each = nixpkgs.lib.genAttrs systems;
     releaseVersion = (builtins.fromJSON (builtins.readFile ./package.json)).version;
@@ -98,6 +99,13 @@
         elm make elm/SimHarness.elm --optimize --output="$out/SimHarness.js"
         elm make elm/ToastHarness.elm --optimize --output="$out/ToastHarness.js"
       '';
+      coreMathPackage = core-math-wasm.lib.mkScalar {
+        inherit system;
+        symbols = map (name: "cr_${name}") [
+          "acos" "asin" "atan" "atan2" "cbrt" "cos" "exp" "expm1" "hypot" "log" "log2" "log10"
+          "pow" "sin" "tan" "tanh"
+        ];
+      };
       build = { firstParentBase ? null, baseCommitCount ? null, mutationTests ? null, tooling ? false }: let
         hasRevision = self ? rev && firstParentBase != null && baseCommitCount != null;
         buildProvenance = {
@@ -132,7 +140,7 @@
           elm make elm/MissionPicker.elm elm/SonarTabs.elm elm/EngineTelegraph.elm elm/HelmCompass.elm elm/HelmPropulsion.elm elm/HelmAxis.elm elm/Soundings.elm elm/BoatCondition.elm elm/DroneBay.elm elm/StationNav.elm elm/StationStrip.elm elm/HelmCaption.elm elm/CaptainsLog.elm elm/MissionBlock.elm elm/OperationCard.elm elm/FooterStatus.elm elm/ResourcePanel.elm elm/TorpedoControl.elm elm/GunControl.elm elm/ContactsPanel.elm elm/ViewHeader.elm elm/ViewHints.elm elm/TimeControls.elm elm/RedBeacon.elm elm/StatusTicker.elm elm/PressureWarning.elm elm/Toast.elm elm/LossLayer.elm elm/MobileVitals.elm elm/MobileHelm.elm elm/MobileFooter.elm elm/MobileBoatActions.elm elm/PatrolReport.elm elm/WatchStrip.elm elm/PeriscopeTools.elm elm/SonarTools.elm elm/RovTools.elm elm/GunTools.elm elm/ChartTools.elm elm/OrderSheet.elm elm/SettingsPanel.elm elm/SoundToggle.elm elm/SeedEntry.elm elm/CaptainEntry.elm elm/CurrentPatrol.elm elm/TransferPrompt.elm elm/OrbitTools.elm elm/ReconPanel.elm elm/PhotoGallery.elm elm/PhotoDialog.elm elm/StatusLines.elm elm/PingButton.elm elm/EndMission.elm elm/DeviceProfile.elm --optimize --output=mission-picker.js
           node scripts/check-elm-port-surface.mjs mission-picker.js
           node scripts/build-sim-worker.mjs sim-worker.js
-          node scripts/build-render-math.mjs src/render-math-elm.js "$TMPDIR/render-math.stock.js"
+          node scripts/build-render-math.mjs src/render-math-elm.js "$TMPDIR/render-math.stock.js" "$TMPDIR/render-math-core.js"
           runHook postBuild
         '';
         doCheck = !tooling;
@@ -181,6 +189,7 @@
           cp mission-picker.js "$out/mission-picker.js"
           cp sim-worker.js "$out/sim-worker.js"
           ${installElmLicenses}
+          node scripts/package-core-math.mjs "$out" ${coreMathPackage} sim-worker.stock.js "$TMPDIR/render-math-core.js"
           node scripts/build-offline.mjs "$out" worker/service-worker.js
           runHook postInstall
         '';

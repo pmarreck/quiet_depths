@@ -545,3 +545,24 @@ module, selected export and source provenance, and the license notices.
 
 This provides a package for all three game build targets. Requalify
 the new pinned bytes in Quiet Depths before deployment.
+
+### Production integration ordered 2026-12-02
+
+The owner directed the game to use the pinned provider for all of its
+platform-dependent math and authorized GitHub Pages publication when
+verified. The library maintainer supplied revision
+`f8a2fa319c27b577a3bf7e7e4cde505257918e14`. Quiet Depths uses the public
+`lib.mkScalar` builder and ships its asset, inventory, provenance, and
+licenses. [Integration guide at the pinned revision](https://github.com/pmarreck/core_math_wasm/blob/f8a2fa319c27b577a3bf7e7e4cde505257918e14/docs/llm-integration.md)
+
+New patrols record the Wasm digest. Restoring an older untagged patrol
+uses the original native Elm worker. Tagged patrols require their exact
+provider. Recordings carry the provider on creation and restoration, so a
+session that opens patrols from different providers remains reproducible.
+
+The page, render calculations, and new patrol worker link the listed
+binary64 kernels. The three-argument norm composes binary64 `hypot` in
+argument order, and square root uses WebAssembly's `f64.sqrt` instruction.
+Ordinary IEEE arithmetic and integer operations keep their existing
+expressions. This leaves game rules in Elm while giving another language
+the same available numerical primitives and replay inputs.

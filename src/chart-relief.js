@@ -1,5 +1,6 @@
 import {chartFor} from './coast.js';
 import {renderMath, chartGrid, chartPixel} from './render-math-elm.js';
+import {gameMath as Math} from './game-math.js';
 
 /** @typedef {{column: number, row: number, left: number, top: number}} Placement */
 /** @type {{tileSize: number, cacheLimit: number}} */

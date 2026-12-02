@@ -51,6 +51,7 @@ import {patrolLaunch} from './patrol-launch.js';
 /** @param {string} selector */
 const all=selector=>[...document.querySelectorAll(selector)];
 const launchQuery=new URLSearchParams(location.search);
+await globalThis.quietDepthsElmReady;
 // The brief message at the foot of the screen, an Elm view that hides it after 4.5 seconds
 // (a check shortens that with ?toast-ms=); started first, since the page may need it at once.
 const toastView=globalThis.Elm.Toast.init({node:$('toast-root'),flags:launchQuery.get('toast-ms')});let toastSeq=0;

@@ -41,6 +41,19 @@ if(info.status==='verified'){
 
 const files=(await readdir(root,{recursive:true,withFileTypes:true})).filter(f=>f.isFile())
  .map(f=>relative(root,join(f.parentPath,f.name)));
+const mathOrigin=JSON.parse(await read('core-math-provenance.json'));
+const mathBytes=await readFile(join(root,'core-math.wasm'));
+const mathDigest=createHash('sha256').update(mathBytes).digest('hex');
+const mathLock=JSON.parse(await readFile(new URL('../flake.lock',import.meta.url),'utf8'));
+const mathInput=mathLock.nodes[mathLock.nodes.root.inputs['core-math-wasm']].locked;
+assert.equal(mathOrigin.commit,mathInput.rev,'the game ships the declared library revision');
+assert.equal(mathOrigin.sha256,mathDigest);
+assert.equal(mathOrigin.provider,'core-math-wasm/sha256:'+mathDigest);
+assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(mathBytes)),[]);
+assert.ok(files.includes('licenses/core-math/CORE-MATH.txt'));
+assert.match(await read('mission-picker.js'),/import\('\.\/game-math\.js'\)/);
+assert.match(await read('sim-worker-core-math.js'),/import\('\.\/game-math\.js'\)\.then\(\(\{gameMath:Math,mathUncertified\}/);
+assert.ok((await read('sim-worker-core-math.js')).includes(mathOrigin.provider));
 const scope='https://example.invalid/game/';
 const handlers=new Map();
 const retiredCache='quiet-depths:'+scope+':previous';
@@ -117,6 +130,18 @@ const browserSource = new URL('../src/', import.meta.url);
 for (const entry of await readdir(browserSource)) {
  if (!entry.endsWith('.js')) continue;
  assert.ok(files.includes(entry), 'Pages must serve browser module ' + entry);
+ if(entry==='game-math.js'){
+  const runtime=await read(entry);
+  assert.ok(runtime.includes(mathOrigin.provider));
+  assert.match(runtime,/await crypto\.subtle\.digest\('SHA-256',bytes\)/);
+  continue;
+ }
+ if(entry==='render-math-elm.js'){
+  const renderer=await read(entry);
+  assert.match(renderer,/^import \{gameMath as Math\}/);
+  assert.match(renderer,/\$Sim\$Math\$exp = Math\.exp;/);
+  continue;
+ }
  assert.equal(await read(entry), await readFile(new URL(entry, browserSource), 'utf8'), entry + ' ships unchanged');
 }
 assert.ok(files.every(file => !/\.[cm]?tsx?$/i.test(file)), 'the site contains only browser-ready assets');

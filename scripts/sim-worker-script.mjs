@@ -16,8 +16,9 @@
 import {nativeMathProvider} from '../src/math-provider.js';
 
 const RELAY = `
-;((scope, mathProvider) => {
+;((scope, mathProvider, uncertified) => {
   const app = scope.Elm.SimWorker.init();
+  const refuse = () => scope.postMessage({error: 'The simulation could not certify a compass angle.'});
   // Tells apart every value a world can hold, -0, NaN and the infinities included.
   const marker = '\\u0000';
   const key = v => JSON.stringify(v, (_, x) => {
@@ -33,6 +34,7 @@ const RELAY = `
     return {set, unset, whole};
   };
   app.ports.replies.subscribe(reply => {
+    if (uncertified()) return refuse();
     if (reply.boat) orders = new Set([...reply.boat, 'gun', 'drone']);
     const out = {...reply};
     if (reply.boat) out.mathProvider = mathProvider;
@@ -41,10 +43,12 @@ const RELAY = `
     scope.postMessage(out);
   });
   scope.onmessage = event => {
+    if (uncertified()) return refuse();
     if (['create', 'restore', 'load'].includes(event.data && event.data.kind)) sent = null;
     app.ports.commands.send(event.data);
   };
-})(self, MATH_PROVIDER);
+})(self, MATH_PROVIDER, MATH_UNCERTIFIED);
 `;
 
-export const workerScript = (elmJs, mathProvider = nativeMathProvider) => elmJs + RELAY.replace('MATH_PROVIDER', JSON.stringify(mathProvider));
+export const workerScript = (elmJs, mathProvider = nativeMathProvider, uncertified = '() => false') =>
+  elmJs + RELAY.replace('MATH_PROVIDER', JSON.stringify(mathProvider)).replace('MATH_UNCERTIFIED', uncertified);

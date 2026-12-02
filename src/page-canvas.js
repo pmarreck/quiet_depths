@@ -10,6 +10,7 @@ import {drawSonarGlass, signalOpacity} from './instrument-damage.js';
 import {scopeWashed} from './environment.js';
 import {electricalStatus,equipmentOutput,matchingBearing,reportRadius} from './worker-readings.js';
 import {bearing, clamp, distance, rad} from './mechanics.js';
+import {gameMath as Math} from './game-math.js';
 import {renderMath} from './render-math-elm.js';
 
 /** @param {number} angle */

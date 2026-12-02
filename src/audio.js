@@ -6,6 +6,7 @@ import {shapeImpulse} from './impulse-sound.js';
 import {interiorStation, stationMix, weatherMix} from './station-audio.js';
 import {electricalStatus,propulsion,readingsOf} from './worker-readings.js';
 import {renderMath} from './render-math-elm.js';
+import {gameMath as Math} from './game-math.js';
 export {weatherMix};
 
 /** @typedef {object} World */
