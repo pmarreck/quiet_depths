@@ -19,11 +19,11 @@ test('the chart\'s tools are drawn only by their Elm view, which the page still 
 });
 
 test('clearing, plotting home and the recon area are checked as commands; zoom and centering are the chart\'s', () => {
-  assert.ok(app.includes("if(command){if(page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run();}\n else if(kind==='zoomIn'||kind==='zoomOut')"));
+  assert.ok(app.includes("if(command){if(page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run();}\n else{\n  const action=stationControl('chart',{tool:kind});"));
   assert.ok(app.includes("home:{enabled:()=>!page.state.convoy&&(page.state.mission!=='tiebreaker'||page.state.phase==='extract'),run:()=>applyBoatAction('returnHome')}"));
   assert.ok(app.includes("case 'home':patrol.route={...patrol.home};break;"));
   assert.ok(app.includes("recon:{enabled:()=>!!page.state.difficulty.satellite,run:beginReconArea}"));
-  assert.ok(app.includes("zoomChart(page.chart,kind==='zoomIn'?1.4:1/1.4,r.width/2,r.height/2,r.width,r.height,page.state);}\n else if(kind==='center')page.chart.follow=true;"));
+  assert.ok(app.includes("zoomChart(page.chart,action.factor,r.width/2,r.height/2,r.width,r.height,page.state);\n  }else if(action?.kind==='center')page.chart.follow=true;"));
   const c = {view:'chart', extracting:false, convoy:false, clearEnabled:false, homeEnabled:false, recon:true, reconEnabled:false};
   const home = fields => call('chartTools.describe', {...c, ...fields}).home;
   assert.equal(home({mission:'sneaky-seamen'}).label, 'PLOT GATE B');

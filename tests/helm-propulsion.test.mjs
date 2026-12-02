@@ -42,7 +42,7 @@ test('a helm axis holds the player’s slider value until the app reports that o
  assert.equal(handler[1],'  handled=Math.max(handled,seq);');
  assert.equal(handler[2],"  if(page.view!=='orbit'&&canIssue(page.state,page.context())&&page.pilotEnabled())kind==='nudge'?nudgeHelm(page.state,page.context(),value):page.order(axis,value);");
  assert.equal(handler[3],'  page.updateUI();');
- assert.match(app,/return \{send:\(reading:Omit<HelmAxis_Reading,'handled'>\)=>app\.ports\.axisReading\.send\(\{\.\.\.reading,handled\}\)\};/);
+ assert.match(app,/send:reading=>app\.ports\.axisReading\.send\(\{\.\.\.reading,handled\}\),/);
  // Every helm axis goes through that helper; none talks to its ports directly.
  assert.equal([...app.matchAll(/ports\.axis(Reading|Order)/g)].length,2);
  for(const axis of ['heading','depth','speed'])assert.match(app,new RegExp(`const ${axis}Axis=mountAxis\\('${axis}',`));

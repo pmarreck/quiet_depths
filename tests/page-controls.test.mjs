@@ -12,15 +12,17 @@ test('station orders read the current patrol and retain command, name and sequen
  },send:value=>sent.push([module,port,value])})})})})})};
  for(const [key,value]of Object.entries(replacements)){const prior=Object.getOwnPropertyDescriptor(globalThis,key);Object.defineProperty(globalThis,key,{value,configurable:true});
   t.after(()=>prior?Object.defineProperty(globalThis,key,prior):delete globalThis[key]);}
- const original=createGame('recon',31),commands=[],orders=[];
+ const original=createGame('recon',31),commands=[],orders=[],tools=[];
  let enabled=true;
  const command={enabled:()=>enabled,run:()=>commands.push('photo')};
  const page={state:original,view:'scope',context:()=>({view:page.view,paused:page.paused,modal:false}),paused:false,pilotEnabled:()=>true,
  hasScene:()=>true,canOrbit:()=>false,stationChanged:change=>{page.view=change.view;},
- shortcuts:{label:()=> 'Esc'},updateUI(){},currentPaper:()=>({clear(){},showLive(){}}),
+ shortcuts:{label:()=> 'Esc'},updateUI(){},
+ currentPaper:()=>({clear:()=>tools.push('clear'),showLive:()=>tools.push('live')}),
+ pointer:{resetSonarZoom:()=>tools.push('resetZoom')},chart:{x:0,y:0,zoom:1,follow:false},rate:1,
  periscopeOrders:{photo:command},selectedProfiles:{scribbler:'survey',painter:'survey'},instrument:'bearings',sonarRange:6000,
  order:(axis,value)=>{orders.push([axis,value]);return true;},orderSheetHandled:0,gunHandled:0,contactsHandled:0,torpedoHandled:0,timeHandled:0,
- assignDamageControl(){},beginReconArea(){},start(){},setRate(){},openBriefing(){},openOrder(){},sendTime(){},sound:{update(){}},
+ assignDamageControl(){},beginReconArea(){},start(){},setRate(value){page.rate=value;},openBriefing(){},openOrder(){},sendTime(){},sound:{update(){}},
  sonarCommands:{},rovOrders:{},chartOrders:{},boatOrders:{},propulsionOrders:{},gunToolOrders:{},gunOrders:{},torpedoOrders:{},operationOrders:{},reconRequest:{}};
  const mounted=pageControls(page),send=(key,value)=>{const handlers=callbacks.get(key);assert.ok(handlers?.length,key+' is wired');for(const fn of handlers)fn(value);};
  send('PeriscopeTools.periscopeOrder','photo');assert.equal(commands.length,3,'all three tool groups use the same command guard');
@@ -34,6 +36,25 @@ test('station orders read the current patrol and retain command, name and sequen
  send('SonarTabs.chooseSonar','painter');assert.equal(page.instrument,'painter');send('SonarTabs.chooseSonar','toString');assert.equal(page.instrument,'painter');
  send('SonarTools.sonarToolsOrder',{kind:'profile',value:'detail'});assert.equal(current.imagers.painter,'detail');assert.equal(original.imagers.painter,null);
  send('SonarTools.sonarToolsOrder',{kind:'profile',value:'unknown'});assert.equal(current.imagers.painter,'detail');
+ send('SonarTools.sonarToolsOrder',{kind:'clear',value:''});assert.deepEqual(tools,[]);
+ send('SonarTabs.chooseSonar','scribbler');
+ send('SonarTools.sonarToolsOrder',{kind:'clear',value:''});
+ send('SonarTools.sonarToolsOrder',{kind:'live',value:''});
+ send('SonarTools.sonarToolsOrder',{kind:'range',value:'3000'});assert.equal(page.sonarRange,3000);
+ send('SonarTools.sonarToolsOrder',{kind:'range',value:'2999'});assert.equal(page.sonarRange,3000);
+ assert.deepEqual(tools,['clear','live','resetZoom']);
+ send('ChartTools.chartToolsOrder','center');assert.equal(page.chart.follow,true);
+ page.paused=true;
+ send('ChartTools.chartToolsOrder','zoomIn');assert.equal(page.chart.zoom,1.4);
+ send('ChartTools.chartToolsOrder','zoomOut');assert.equal(page.chart.zoom,1);
+ page.paused=false;
+ for(const step of [5,20,1]){
+  send('MobileFooter.mobileTimeStep',null);
+  assert.equal(page.rate,step);
+ }
+ page.paused=true;
+ send('MobileFooter.mobileTimeStep',null);assert.equal(page.rate,1);
+ page.paused=false;
  send('HelmAxis.axisOrder.heading',{kind:'set',value:45,seq:7});page.paused=true;
  send('HelmAxis.axisOrder.heading',{kind:'set',value:90,seq:8});assert.deepEqual(orders.at(-1),['heading',45]);
  const reading={helm:{heading:0,targetHeading:45,depth:10,targetDepth:10,speed:2,targetSpeed:2},drone:false,noise:20,enabled:false};

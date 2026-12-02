@@ -4698,6 +4698,10 @@ view's target reading and decides when to archive a recon plate. The
 browser adapter supplies the clock, draws evidence and commits completed
 image writes.
 
+The station controls use Elm to interpret sonar and chart tools, check
+which helm order sheet is active, and apply the telegraph's quiet setting.
+The two footers and saved settings share the same time compression rates.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

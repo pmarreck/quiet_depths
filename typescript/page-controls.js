@@ -1,4 +1,3 @@
-import type {ImagerPaper,Instrument,Profile} from './sonar-imager.ts';
 // Mount the browser's Elm station views and bind their outgoing orders once.
 import {pageElement as $} from "./page-dom.js";
 import {attachCompassSteering} from "./compass-steering.js";
@@ -6,64 +5,127 @@ import {emergency,endPatrolEarly} from "./simulation.ts";
 import {maxRun} from "./combat.ts";
 import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,applyHelmKeys,zoomChart} from "./controls.js";
 import {electricalStatus,equipmentOutput} from './worker-readings.ts';
-import {SONAR_RANGES} from "./ui.js";
+import {stationControl} from './station-actions.js';
 import {photoArchive,photoInput} from "./photos.ts";
-import type {PagePatrol} from './page-patrol.js';
-import type {pageActions} from './page-actions.js';
-import type {pagePointer} from './page-pointer.js';
-import type {PointerChart} from './page-pointer.js';
-import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_PatrolRequest,OrbitTools_FocusRequest,OrbitTools_FollowDecision,OrbitTools_Shot,SeedEntry_Parsed,StationNav_Change,TorpedoCamera_Focus,TransferSave_LabelFacts,TransferSave_Labels} from './elm-ports.ts';
-import type {Orbit} from './scene.ts';
-import type {TransferValidationStage} from './patrol-transfer.js';
-type Actions=ReturnType<typeof pageActions>;
-export interface ControlsPage extends Pick<Actions,'reconState'|'doPing'|'assignDamageControl'|'beginReconArea'|'periscopeOrders'|'sonarCommands'|'rovOrders'|'chartOrders'|'boatOrders'|'propulsionOrders'|'gunToolOrders'|'gunOrders'|'torpedoOrders'|'operationOrders'|'reconRequest'> {
- openBriefing():void;openOrder(axis:string):void;timeHandled:number;sendTime():void;readonly chart:PointerChart;readonly state:PagePatrol;readonly view:string;context():Parameters<typeof canIssue>[1];instrument:'bearings'|Instrument;
- readonly selectedProfiles:Record<Instrument,Profile>;currentPaper():ImagerPaper;sonarRange:number;readonly pointer:ReturnType<typeof pagePointer>;
- setView(view:string):Promise<void>;hasScene():boolean;canOrbit():boolean;stationChanged(change:StationNav_Change):void;
- updateUI():void;orderAxis:'heading'|'depth'|'speed'|null;orderSheetHandled:number;pilotEnabled():boolean;
- order(axis:'heading'|'depth'|'speed',value:number):boolean;closeDrawer():void;readonly rate:number;setRate(rate:number):void;
- start(request:MissionPicker_PatrolRequest):void;readonly shortcuts:{label(key:string):string};
- gunTarget:string;gunHandled:number;contactsHandled:number;torpedoHandled:number;selected:string|null;
- readonly sound:{update():void};changeOrbit():void;togglePause():void;readonly orbit:Orbit|null;zoomOrbit(factor:number):void;followDigit(digit:number):void;
-}
-type StationIntent =
- | {action:'select';view:string}
- | {action:'begin';surfaced:boolean}
- | {action:'restore';view:string;previous:string}
- | {action:'pause';paused:boolean}
- | {action:'orbit'|'scope-lost'|'toggle-pause'};
-function ownKey<O extends object>(object:O,key:PropertyKey):key is keyof O{return Object.hasOwn(object,key);}
-function portRead<Input,Output>(send:(id:number,input:Input)=>void,subscribe:(read:(id:number,output:Output)=>void)=>void){
+/** @typedef {import('./elm-ports.ts').ElmRegistry} ElmRegistry */
+/** @typedef {import('./elm-ports.ts').HelmAxis_Flags} HelmAxisFlags */
+/** @typedef {import('./elm-ports.ts').HelmAxis_Reading} HelmAxisReading */
+/** @typedef {import('./elm-ports.ts').OrbitTools_FollowDecision} OrbitFollowDecision */
+/** @typedef {import('./elm-ports.ts').OrbitTools_FocusRequest} OrbitFocusRequest */
+/** @typedef {import('./elm-ports.ts').OrbitTools_Shot} OrbitShot */
+/** @typedef {import('./elm-ports.ts').TorpedoCamera_Focus} OrbitFocus */
+/** @typedef {import('./elm-ports.ts').SeedEntry_Parsed} ParsedSeed */
+/** @typedef {import('./elm-ports.ts').TransferSave_LabelFacts} TransferLabelFacts */
+/** @typedef {import('./elm-ports.ts').TransferSave_Labels} TransferLabels */
+/** @typedef {import('./patrol-transfer.js').TransferValidationStage} TransferValidationStage */
+/** @typedef {import('./sonar-imager.ts').Instrument} Instrument */
+/** @typedef {import('./sonar-imager.ts').Profile} Profile */
+/** @typedef {'heading'|'depth'|'speed'} OrderAxis */
+/** @typedef {ReturnType<typeof import('./page-actions.js').pageActions>} Actions */
+/**
+ * @typedef {Pick<Actions,'reconState'|'doPing'|'assignDamageControl'|'beginReconArea'|'periscopeOrders'|'sonarCommands'|
+ *   'rovOrders'|'chartOrders'|'boatOrders'|'propulsionOrders'|'gunToolOrders'|'gunOrders'|
+ *   'torpedoOrders'|'operationOrders'|'reconRequest'> & Readonly<{
+ *   chart: import('./page-pointer.js').PointerChart,
+ *   state: import('./page-patrol.js').PagePatrol,
+ *   view: string,
+ *   selectedProfiles: Record<Instrument, Profile>,
+ *   pointer: ReturnType<typeof import('./page-pointer.js').pagePointer>,
+ *   rate: number,
+ *   shortcuts: {label(key: string): string},
+ *   sound: {update(): void},
+ *   orbit: import('./scene.ts').Orbit | null,
+ * }> & {
+ *   instrument: 'bearings'|Instrument,
+ *   sonarRange: number,
+ *   orderAxis: OrderAxis | null,
+ *   timeHandled: number,
+ *   orderSheetHandled: number,
+ *   gunTarget: string,
+ *   gunHandled: number,
+ *   contactsHandled: number,
+ *   torpedoHandled: number,
+ *   selected: string | null,
+ *   openBriefing(): void,
+ *   openOrder(axis: string): void,
+ *   sendTime(): void,
+ *   context(): Parameters<typeof canIssue>[1],
+ *   currentPaper(): import('./sonar-imager.ts').ImagerPaper,
+ *   setView(view: string): Promise<void>,
+ *   hasScene(): boolean,
+ *   canOrbit(): boolean,
+ *   stationChanged(change: import('./elm-ports.ts').StationNav_Change): void,
+ *   updateUI(): void,
+ *   pilotEnabled(): boolean,
+ *   order(axis: OrderAxis, value: number): boolean,
+ *   closeDrawer(): void,
+ *   setRate(rate: number): void,
+ *   start(request: import('./elm-ports.ts').MissionPicker_PatrolRequest): void,
+ *   changeOrbit(): void,
+ *   togglePause(): void,
+ *   zoomOrbit(factor: number): void,
+ *   followDigit(digit: number): void,
+ * }} ControlsPage
+ * @typedef {{action:'select',view:string} | {action:'begin',surfaced:boolean} |
+ *   {action:'restore',view:string,previous:string} | {action:'pause',paused:boolean} |
+ *   {action:'orbit'|'scope-lost'|'toggle-pause'}} StationIntent
+ */
+
+/** @template {object} O @param {O} object @param {PropertyKey} key @returns {key is keyof O} */
+function ownKey(object,key){return Object.hasOwn(object,key);}
+
+/**
+ * @template Input, Output
+ * @param {(id: number, input: Input) => void} send
+ * @param {(read: (id: number, output: Output) => void) => void} subscribe
+ * @returns {(input: Input) => Promise<Output>}
+ */
+function portRead(send,subscribe){
  let nextId=0;
- const waiting=new Map<number,(output:Output)=>void>();
+ /** @type {Map<number, (output: Output) => void>} */
+ const waiting=new Map();
  subscribe((id,output)=>{
   const resolve=waiting.get(id);
   if(!resolve)return;
   waiting.delete(id);resolve(output);
  });
- return (input:Input)=>new Promise<Output>((resolve,reject)=>{
+ return input=>new Promise((resolve,reject)=>{
   const id=++nextId;
   waiting.set(id,resolve);
   try{send(id,input);}catch(error){waiting.delete(id);reject(error);}
  });
 }
-export function seedParser(ports:ReturnType<ElmRegistry['SeedEntry']['init']>['ports']){
- return portRead<string,SeedEntry_Parsed>(
+/**
+ * @param {ReturnType<ElmRegistry['SeedEntry']['init']>['ports']} ports
+ * @returns {(text: string) => Promise<ParsedSeed>}
+ */
+export function seedParser(ports){
+ return portRead(
   (id,text)=>ports.parseSeed.send({id,text}),
   read=>ports.parsedSeed.subscribe(({id,parsed})=>read(id,parsed)));
 }
-export function transferValidator(ports:ReturnType<ElmRegistry['TransferPrompt']['init']>['ports']){
- const check=portRead<{stage:TransferValidationStage;value:unknown},string|null>(
+/**
+ * @param {ReturnType<ElmRegistry['TransferPrompt']['init']>['ports']} ports
+ * @returns {(stage: TransferValidationStage, value: unknown) => Promise<string|null>}
+ */
+export function transferValidator(ports){
+ /** @type {(input: {stage: TransferValidationStage, value: unknown}) => Promise<string|null>} */
+ const check=portRead(
   (id,input)=>ports.checkTransfer.send({id,...input}),
   read=>ports.transferChecked.subscribe(({id,problem})=>read(id,problem)));
- return (stage:TransferValidationStage,value:unknown)=>check({stage,value});
+ return (stage,value)=>check({stage,value});
 }
-export function transferLabeler(ports:ReturnType<ElmRegistry['TransferPrompt']['init']>['ports']){
- return portRead<TransferSave_LabelFacts,TransferSave_Labels|null>(
+/**
+ * @param {ReturnType<ElmRegistry['TransferPrompt']['init']>['ports']} ports
+ * @returns {(facts: TransferLabelFacts) => Promise<TransferLabels|null>}
+ */
+export function transferLabeler(ports){
+ return portRead(
   (id,facts)=>ports.labelTransfer.send({id,facts}),
   read=>ports.transferLabeled.subscribe(({id,labels})=>read(id,labels)));
 }
-export function pageControls(page:ControlsPage){
+/** @param {ControlsPage} page */
+export function pageControls(page){
 const telegraph=globalThis.Elm.EngineTelegraph.init({node:$('telegraph-root')});
 const compass=globalThis.Elm.HelmCompass.init({node:$('helm-compass-root')});
 const soundingsStrip=globalThis.Elm.Soundings.init({node:$('soundings-root')});
@@ -71,15 +133,18 @@ const boatCondition=globalThis.Elm.BoatCondition.init({node:$('boat-condition-ro
 const droneBay=globalThis.Elm.DroneBay.init({node:$('drone-bay-root')});
 const stationNav=globalThis.Elm.StationNav.init({node:$('station-nav-root'),flags:page.hasScene()});
 stationNav.ports.stationChosen.subscribe(view=>page.setView(view));
-const validateStationSettings=portRead<unknown,string|null>(
+/** @type {(snapshot: unknown) => Promise<string|null>} */
+const validateStationSettings=portRead(
  (id,snapshot)=>stationNav.ports.validateStation.send({id,snapshot}),
  read=>stationNav.ports.stationValidated.subscribe(({id,problem})=>read(id,problem)));
 let stationRequestId=0;
-const stationRequests=new Map<number,{resolve():void;reject(error:unknown):void}>();
-function requestStation(intent:StationIntent){
+/** @type {Map<number, {resolve(): void, reject(error: unknown): void}>} */
+const stationRequests=new Map();
+/** @param {StationIntent} intent @returns {Promise<void>} */
+function requestStation(intent){
  const id=++stationRequestId;
  const s=page.state,available={scope:s.systems.periscope!==0,rov:s.difficulty.drone,scene:page.hasScene(),canOrbit:page.canOrbit()};
- return new Promise<void>((resolve,reject)=>{
+ return new Promise((resolve,reject)=>{
   stationRequests.set(id,{resolve,reject});
   try{stationNav.ports.stationRequested.send({id,view:'',previous:'',surfaced:false,paused:false,...intent,available});}
   catch(error){stationRequests.delete(id);reject(error);}
@@ -92,9 +157,9 @@ stationNav.ports.stationChanged.subscribe(change=>{
  try{page.stationChanged(change);request.resolve();}catch(error){request.reject(error);}
 });
 const stationStrip=globalThis.Elm.StationStrip.init({node:$('station-strip-root')});
-for(const [button,order] of Object.entries({
+for(const [button,order] of Object.entries(/** @type {const} */ ({
  'blow-ballast':'blowBallast','start-emergency-diesel':'startEmergencyDiesel','repair-electrical':'repairElectrical',
-} as const)){
+}))){
  $(button).onclick=()=>{
   const s=page.state;
   if(!canIssue(s,page.context())||!electricalStatus(s).blackout)return;
@@ -119,12 +184,24 @@ const sonarTools=globalThis.Elm.SonarTools.init({node:$('sonar-tools-root')});
 sonarTools.ports.sonarToolsOrder.subscribe(({kind,value})=>{
  const command=ownKey(page.sonarCommands,kind)?page.sonarCommands[kind]:undefined;
  if(command){if(page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run();}
- else if(kind==='profile'&&page.instrument!=='bearings'&&(value==='survey'||value==='detail')){page.selectedProfiles[page.instrument]=value;if(page.state.imagers[page.instrument])page.state.imagers[page.instrument]=value;}
- else if(kind==='clear'&&page.instrument==='scribbler')page.currentPaper().clear();
- else if(kind==='live'&&page.instrument==='scribbler')page.currentPaper().showLive();
- else if(kind==='range'&&SONAR_RANGES.includes(Number(value))){page.sonarRange=Number(value);page.pointer.resetSonarZoom();}
+ else applySonarTool(kind,value);
  page.updateUI();
 });
+/** @param {string} tool @param {string} value */
+function applySonarTool(tool,value){
+ const instrument=page.instrument;
+ const action=stationControl('sonar',{tool,instrument,value,range:tool==='range'?Number(value):0});
+ switch(action?.kind){
+  case 'profile':
+   if(instrument==='bearings')return;
+   page.selectedProfiles[instrument]=action.profile;
+   if(page.state.imagers[instrument])page.state.imagers[instrument]=action.profile;
+   break;
+  case 'clear':page.currentPaper().clear();break;
+  case 'live':page.currentPaper().showLive();break;
+  case 'range':page.sonarRange=action.range;page.pointer.resetSonarZoom();break;
+ }
+}
 // One view draws the four groups the page places apart.
 const rovTools=[['tools','drone-tools-root'],['monitor','drone-monitor-root'],['instruments','drone-instruments-root'],['steering','rov-steering-hint-root']].map(([group,node])=>globalThis.Elm.RovTools.init({node:$(node),flags:group}));
 for(const tools of rovTools)tools.ports.rovOrder.subscribe(kind=>{
@@ -136,8 +213,13 @@ const chartTools=globalThis.Elm.ChartTools.init({node:$('chart-tools-root')});
 chartTools.ports.chartToolsOrder.subscribe(kind=>{
  const command=ownKey(page.chartOrders,kind)?page.chartOrders[kind]:undefined;
  if(command){if(page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run();}
- else if(kind==='zoomIn'||kind==='zoomOut'){const r=$('viewport').getBoundingClientRect();zoomChart(page.chart,kind==='zoomIn'?1.4:1/1.4,r.width/2,r.height/2,r.width,r.height,page.state);}
- else if(kind==='center')page.chart.follow=true;
+ else{
+  const action=stationControl('chart',{tool:kind});
+  if(action?.kind==='zoom'){
+   const r=$('viewport').getBoundingClientRect();
+   zoomChart(page.chart,action.factor,r.width/2,r.height/2,r.width,r.height,page.state);
+  }else if(action?.kind==='center')page.chart.follow=true;
+ }
  page.updateUI();
 });
 // The exact helm order sheet. Its values are orders, checked as the commands they were: the
@@ -146,8 +228,9 @@ const orderSheet=globalThis.Elm.OrderSheet.init({node:$('order-sheet-root')});
 orderSheet.ports.orderSheetOrder.subscribe(({kind,axis,drone,value,seq})=>{
  page.orderSheetHandled=Math.max(page.orderSheetHandled,seq);
  const activeAxis=page.orderAxis;
- if(kind==='close')page.orderAxis=null;
- else if(kind==='set'&&activeAxis&&axis===activeAxis&&drone===(page.view==='drone')&&page.view!=='orbit'&&canIssue(page.state,page.context())&&page.pilotEnabled()){
+ const action=stationControl('orderSheet',{order:kind,axis,active:activeAxis,drone,view:page.view});
+ if(action==='close')page.orderAxis=null;
+ else if(action==='set'&&activeAxis&&canIssue(page.state,page.context())&&page.pilotEnabled()){
   page.order(activeAxis,value);
  }
  page.updateUI();
@@ -160,7 +243,7 @@ mobileFooter.ports.mobileDrawerChanged.subscribe(panel=>{
  $('drawer-backdrop').classList.toggle('hidden',panel===null);
 });
 mobileFooter.ports.mobileTimeStep.subscribe(()=>{
- if(page.view!=='orbit'&&canIssue(page.state,page.context()))page.setRate(page.rate===1?5:page.rate===5?20:1);
+ if(page.view!=='orbit'&&canIssue(page.state,page.context()))page.setRate(stationControl('cycleTime',{rate:page.rate}));
  page.updateUI();
 });
 mobileBoat.ports.subActionsOrder.subscribe(({kind,value})=>{const command=ownKey(page.boatOrders,kind)?page.boatOrders[kind]:undefined;if(command&&page.view!=='orbit'&&canIssue(page.state,page.context())&&command.enabled())command.run(value);page.updateUI();});
@@ -182,7 +265,8 @@ boatCondition.ports.boatOrder.subscribe(kind=>{
  page.assignDamageControl();page.updateUI();
 });
 const propulsionPanel=globalThis.Elm.HelmPropulsion.init({node:$('propulsion-root')});
-function mountAxis(axis:'heading'|'depth'|'speed',flags:Omit<HelmAxis_Flags,'axis'>){
+/** @param {OrderAxis} axis @param {Omit<HelmAxisFlags,'axis'>} flags */
+function mountAxis(axis,flags){
  const app=globalThis.Elm.HelmAxis.init({node:$(axis+'-axis-root'),flags:{axis,...flags}});
  let handled=0;
  app.ports.axisOrder.subscribe(({kind,value,seq})=>{
@@ -190,7 +274,10 @@ function mountAxis(axis:'heading'|'depth'|'speed',flags:Omit<HelmAxis_Flags,'axi
   if(page.view!=='orbit'&&canIssue(page.state,page.context())&&page.pilotEnabled())kind==='nudge'?nudgeHelm(page.state,page.context(),value):page.order(axis,value);
   page.updateUI();
  });
- return {send:(reading:Omit<HelmAxis_Reading,'handled'>)=>app.ports.axisReading.send({...reading,handled})};
+ return {
+  /** @param {Omit<HelmAxisReading,'handled'>} reading */
+  send:reading=>app.ports.axisReading.send({...reading,handled}),
+ };
 }
 const headingAxis=mountAxis('heading',{title:'HEADING',unit:'° TRUE',presetsClass:'',sublabelId:'',nudges:[
  {id:'port',label:'−',aria:'Turn 15 degrees to port',by:-15,before:true},{id:'starboard',label:'+',aria:'Turn 15 degrees to starboard',by:15,before:false}]});
@@ -199,11 +286,8 @@ const speedAxis=mountAxis('speed',{title:'SPEED',unit:'KNOTS',presetsClass:'spee
 attachCompassSteering($('helm-compass'),()=>helmFor(page.state,page.view).heading,heading=>{if(page.view==='orbit'||!canIssue(page.state,page.context())||!page.pilotEnabled())return;page.order('heading',heading);page.updateUI();});
 telegraph.ports.ringTelegraph.subscribe(({lever,quiet})=>{
  if(!page.pilotEnabled()||!canIssue(page.state,page.context()))return;
- if(page.view==='drone'&&lever===0)applyHelmKeys(page.state,page.context(),new Set(['rovStop']),0);
- else if(page.order('speed',lever)&&page.view!=='drone'&&quiet!==null){
-  page.state.silent=quiet;
-  if(quiet)page.state.engine='electric';
- }
+ if(stationControl('telegraph',{view:page.view,lever}))applyHelmKeys(page.state,page.context(),new Set(['rovStop']),0);
+ else if(page.order('speed',lever))Object.assign(page.state,stationControl('quiet',{view:page.view,quiet}));
  page.updateUI();
 });
 const sonarPanel=globalThis.Elm.SonarTabs.init({node:$('sonar-tab-root')});
@@ -212,7 +296,8 @@ sonarPanel.ports.chooseSonar.subscribe(value=>{
  page.updateUI();
 });
 const difficultyKey='quiet-depths-difficulty-v1';
-let difficulty:unknown=null;
+/** @type {unknown} */
+let difficulty=null;
 try{difficulty=JSON.parse(localStorage.getItem(difficultyKey)??'null');}catch{}
 const missionPicker=globalThis.Elm.MissionPicker.init({
  node:$('patrol-briefing-controls'),
@@ -227,10 +312,12 @@ missionPicker.ports.patrolRequested.subscribe(page.start);
 // while the torpedoes in the water change, so a press is never lost.
 const orbitViews=[['open','orbit-open-root'],['tools','orbit-tools-root']].map(([group,root])=>globalThis.Elm.OrbitTools.init({node:$(root),flags:group}));
 const orbitPorts=orbitViews[1].ports;
-const requestOrbitFollow=portRead<{digit:number;shots:OrbitTools_Shot[]},OrbitTools_FollowDecision>(
+/** @type {(input: {digit: number, shots: OrbitShot[]}) => Promise<OrbitFollowDecision>} */
+const requestOrbitFollow=portRead(
  (id,input)=>orbitPorts.chooseOrbitFollow.send({id,...input}),
  read=>orbitPorts.orbitFollowChosen.subscribe(decision=>read(decision.id,decision)));
-const requestOrbitFocus=portRead<Omit<OrbitTools_FocusRequest,'id'>,TorpedoCamera_Focus>(
+/** @type {(input: Omit<OrbitFocusRequest,'id'>) => Promise<OrbitFocus>} */
+const requestOrbitFocus=portRead(
  (id,input)=>orbitPorts.trackOrbitFocus.send({id,...input}),
  read=>orbitPorts.orbitFocusTracked.subscribe(({id,result})=>read(id,result)));
 for(const tools of orbitViews)tools.ports.orbitOrder.subscribe(({kind,digit})=>{

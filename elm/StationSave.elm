@@ -1,4 +1,4 @@
-module StationSave exposing (problem, sonarRanges)
+module StationSave exposing (problem, profile, sonarRanges)
 
 {-| Validate the page settings saved with a patrol. The browser uses the
 original snapshot after validation so its file format stays stable.
@@ -9,6 +9,7 @@ import Sim.SaveCodec exposing (checked, object, require)
 import StationGeometry
 import UiNavigation exposing (View(..))
 import UiStation
+import UiTime
 
 
 sonarRanges : List Float
@@ -74,7 +75,7 @@ settings =
     D.field "view" view
         |> require object
         |> require (D.field "previousView" (checked (\name -> UiStation.fromKey name /= Nothing) D.string))
-        |> require (D.field "rate" (oneOf [ 1, 5, 20 ] finite))
+        |> require (D.field "rate" (oneOf (List.map toFloat UiTime.rates) finite))
         |> require (D.field "paused" D.bool)
         |> require (D.field "sound" D.bool)
         |> require (D.field "selected" (D.nullable D.string))

@@ -11,6 +11,7 @@ import Html.Attributes exposing (attribute, class, classList, disabled, id)
 import Html.Events exposing (onClick)
 import Process
 import Task
+import UiTime
 
 
 type alias Reading =
@@ -146,11 +147,6 @@ update msg model =
                 ( model, Cmd.none )
 
 
-rates : List Int
-rates =
-    [ 1, 5, 20 ]
-
-
 view : Model -> Html Msg
 view { reading, save } =
     div [ class "time-controls" ]
@@ -160,7 +156,7 @@ view { reading, save } =
                     button [ attribute "data-time" (String.fromInt rate), classList [ ( "active", rate == reading.rate ) ], disabled (not reading.enabled), onClick (Choose rate) ]
                         [ text (String.fromInt rate ++ "×") ]
                 )
-                rates
+                UiTime.rates
             ++ [ span [ class "footer-rule" ] [], span [ id "save-status" ] [ text save.text ] ]
         )
 

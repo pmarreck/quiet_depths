@@ -40,6 +40,7 @@ import Sim.SurfaceWake as Wake
 import Sim.Vessel as Vessel exposing (Kind(..))
 import SonarPlot
 import StationActions
+import StationControl
 import StationGeometry
 import StationGestures
 import StationInput
@@ -301,6 +302,9 @@ operation =
 
                     "reconEvidence" ->
                         ReconEvidence.decoder
+
+                    "stationControl" ->
+                        StationControl.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

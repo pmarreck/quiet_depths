@@ -1,6 +1,6 @@
 import {orbitLimits,stationOrbit} from './orbit-settings.js';
 import {pageElement as $} from './page-dom.js';
-import {pageControls,seedParser,transferLabeler,transferValidator} from './page-controls.ts';
+import {pageControls,seedParser,transferLabeler,transferValidator} from './page-controls.js';
 import {pageActions} from './page-actions.js';
 setInvalidNumberReporter(warnOnInvalidNumber);
 

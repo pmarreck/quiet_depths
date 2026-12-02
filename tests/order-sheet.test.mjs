@@ -43,7 +43,8 @@ test('the sheet is drawn by its Elm view, which never writes the field while the
 });
 
 test('the sheet\'s orders are checked as the commands they were', () => {
-  assert.ok(app.includes("else if(kind==='set'&&activeAxis&&axis===activeAxis&&drone===(page.view==='drone')&&page.view!=='orbit'&&canIssue(page.state,page.context())&&page.pilotEnabled()){\n  page.order(activeAxis,value);"));
+  assert.ok(app.includes("const action=stationControl('orderSheet',{order:kind,axis,active:activeAxis,drone,view:page.view});"));
+  assert.ok(app.includes("else if(action==='set'&&activeAxis&&canIssue(page.state,page.context())&&page.pilotEnabled()){\n  page.order(activeAxis,value);"));
   assert.ok(app.includes("page.orderSheet.ports.orderSheetReading.send({axis:page.orderAxis,helm:v,drone:rov,enabled:canIssue(s,page.context())&&page.pilotEnabled(),handled:page.orderSheetHandled});"));
   assert.ok(app.includes("if(axis!=='heading'&&axis!=='depth'&&axis!=='speed')return;page.closeDrawer();page.orderAxis=axis;page.updateUI();"));
 });
