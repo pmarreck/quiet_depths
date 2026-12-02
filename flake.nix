@@ -110,8 +110,9 @@
         cp -R ${./elm} elm
         mkdir -p "$out"
         elm make elm/SimHarness.elm --optimize --output="$out/SimHarness.js"
+        elm make elm/ToastHarness.elm --optimize --output="$out/ToastHarness.js"
       '';
-      build = { firstParentBase ? null, baseCommitCount ? null, mutationTests ? null }: let
+      build = { firstParentBase ? null, baseCommitCount ? null, mutationTests ? null, tooling ? false }: let
         hasRevision = self ? rev && firstParentBase != null && baseCommitCount != null;
         buildProvenance = {
           inherit releaseVersion firstParentBase baseCommitCount;
@@ -119,8 +120,8 @@
           commit = self.rev or null;
           revision = if hasRevision then "r${toString baseCommitCount}-${builtins.substring 0 6 self.rev}" else null;
         };
-      in assert mutationTests == null || mutationTests != [ ]; pkgs.stdenvNoCC.mkDerivation {
-        pname = if mutationTests == null then "quiet-depths" else "quiet-depths-mutation";
+      in assert mutationTests == null || (!tooling && mutationTests != [ ]); pkgs.stdenvNoCC.mkDerivation {
+        pname = if tooling then "quiet-depths-tools" else if mutationTests == null then "quiet-depths" else "quiet-depths-mutation";
         version = releaseVersion;
         src = self;
         strictDeps = true;
@@ -146,7 +147,7 @@
           node scripts/build-render-math.mjs src/render-math-elm.js "$TMPDIR/render-math.stock.js"
           runHook postBuild
         '';
-        doCheck = true;
+        doCheck = !tooling;
         nativeCheckInputs = [ pkgs.gitMinimal ];
         checkPhase = ''
           runHook preCheck
@@ -161,7 +162,7 @@
             # build's own), so parallel test processes never queue behind a lock to compile.
             mkdir -p "$TMPDIR/test-elm"
             ln -s ${profilingHarness}/SimHarness.js "$TMPDIR/test-elm/SimHarness.js"
-            elm make elm/ToastHarness.elm --optimize --output="$TMPDIR/test-elm/ToastHarness.js" > /dev/null
+            ln -s ${profilingHarness}/ToastHarness.js "$TMPDIR/test-elm/ToastHarness.js"
             cp sim-worker.stock.js "$TMPDIR/test-elm/SimWorker.js"
             export QUIET_DEPTHS_COMPILED_ELM="$TMPDIR/test-elm"
             node scripts/check-number-types.mjs "$TMPDIR"
@@ -175,7 +176,16 @@
           )
           runHook postCheck
         '';
-        installPhase = ''
+        installPhase = if tooling then ''
+          runHook preInstall
+          mkdir -p "$out/compiled-elm"
+          cp -R src scripts tests vendor "$out/"
+          cp package.json mission-picker.js sim-worker.js sim-worker.stock.js "$out/"
+          ln -s ${profilingHarness}/SimHarness.js "$out/compiled-elm/SimHarness.js"
+          cp sim-worker.stock.js "$out/compiled-elm/SimWorker.js"
+          ln -s ${profilingHarness}/ToastHarness.js "$out/compiled-elm/ToastHarness.js"
+          runHook postInstall
+        '' else ''
           runHook preInstall
           node scripts/build.mjs "$out" ${nixpkgs.lib.escapeShellArg (builtins.toJSON buildProvenance)}
           install -m 0644 LICENSE "$out/LICENSE"
@@ -185,7 +195,7 @@
           node scripts/build-offline.mjs "$out" worker/service-worker.js
           runHook postInstall
         '';
-        doInstallCheck = mutationTests == null;
+        doInstallCheck = !tooling && mutationTests == null;
         # The browser checks play the built site in headless Chromium (scripts/browser-checks.mjs).
         # nixpkgs has Chromium only for Linux; elsewhere the build says they did not run.
         installCheckPhase = ''
@@ -208,6 +218,7 @@
       patrol-catalog = patrolCatalog;
       page-catalog = pageCatalog;
       profiling-harness = profilingHarness;
+      tooling = build { tooling = true; };
       three-types = threeTypes;
       elm-checks = elmChecks;
     });

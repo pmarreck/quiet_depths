@@ -1,10 +1,12 @@
 import {createGame,refreshReadings} from './elm-sim.mjs';
-// Pointer input on the station (typescript/page-pointer.ts), driven in Node with a fake viewport
+// Pointer input on the station (typescript/page-pointer.js), driven in Node with a fake viewport
 // and document: every rule here is checked against its expected numbers, with no browser and no
 // clock. The move from app.js was proven equal to the old handlers separately (stage 3a in
 // docs/plan_context/simulation-to-elm.md); these keep the behavior from drifting.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {seeded} from './sim-harness.mjs';
 import {chartWorldAt} from '../src/controls.js';
 import {pagePointer} from '../src/page-pointer.js';
 
@@ -56,6 +58,17 @@ function station(view, options = {}) {
     wheel: (deltaY, deltaMode = 0) => fire(vp, 'wheel', {deltaY, deltaMode, clientX: 300, clientY: 200}),
     calls: kind => log.filter(entry => entry[0] === kind).map(entry => entry.slice(1))};
 }
+
+test('wheel motion at a sonar detent keeps the previous native threshold', () => {
+  const ranges = [1500, 3000, 6000];
+  for (const start of ranges) for (const delta of [-765, -255, -170, 255, 340, 935]) {
+    const s = station('sonar', {sonarRange:start});
+    const steps = Math.trunc(Math.log(Math.exp(-delta * .002)) / .17);
+    const target = Math.max(0, Math.min(ranges.length - 1, ranges.indexOf(start) - steps));
+    s.wheel(delta);
+    assert.equal(s.page.sonarRange, ranges[target], `${start} m with wheel delta ${delta}`);
+  }
+});
 
 test('dragging the periscope turns it .16 degrees a pixel, slower when zoomed, and frees it from the helm', () => {
   const s = station('scope');
@@ -200,4 +213,39 @@ test('recon placement and its label use the supplied worker footprint', () => {
   s.point('pointerdown', 400, 300); s.point('pointerup', 400, 300);
   assert.equal(s.page.chart.reconArea.size, 8000);
   assert.deepEqual(s.calls('toast'), [['8 km search square placed. Review conditions and request the pass.']]);
+});
+
+function pointerTrace(random){
+ const pick=values=>values[Math.floor(random()*values.length)];
+ return Array.from({length:672},(_,i)=>{
+  const view=pick(['scope','tower','gun','chart','orbit','sonar','drone','photos']);
+  const state=station(view,{
+   instrument:pick(['bearings','bearings','scribbler','painter']),zoom:pick([1,1,2.7,4]),paused:i%13===0,
+   world:{depth:pick([0,0,3,12,40]),targetSpeed:(random()-.5)*23},compact:i%9!==0,
+   placing:i%7===0,reconFootprint:pick([1500,10000,13800]),droneMode:i%9===0?'return':'remote',
+  });
+  const startX=90+random()*600,startY=60+random()*300;
+  state.point('pointerdown',startX,startY);
+  for(let move=0;move<5;move++){
+   const distance=pick([1,3,5,12,25,170]);
+   state.point('pointermove',startX+(random()-.5)*distance,startY+(random()-.5)*distance);
+  }
+  state.point('pointerup',startX+6,startY+4);
+  for(let j=0;j<9;j++)state.wheel(pick([-120,-17,-400,80,3,30,285]),pick([0,0,0,1,2]));
+  const fingers=[[1,startX,startY],[2,startX+75,startY]];
+  state.touch('touchstart',fingers);
+  if(view==='drone')state.touch('touchmove',[[1,startX+34,startY+25],[2,startX+20,startY-5]]);
+  else state.touch('touchmove',[[1,startX-4,startY+28],[2,startX+80,startY+30]]);
+  state.touch('touchend',[],fingers);
+  const {scopeAngle,scopeSteerBearing,towerAngle,towerPitch,route,targetSpeed,silent,gun,drone}=state.world;
+  return {view,log:state.log,chart:state.page.chart,orbit:state.page.orbit,range:state.page.sonarRange,
+   scopeAngle,scopeSteerBearing,towerAngle,towerPitch,route,targetSpeed,silent,
+   gun:[gun.angle,gun.elevation],rov:[drone.targetHeading,drone.targetDepth,drone.nosePitch]};
+ });
+}
+
+test('pointer events preserve the prior chart, ROV, range and optical behavior',()=>{
+ const trace=pointerTrace(seeded(781));
+ assert.equal(trace.length,672);
+ assert.equal(createHash('sha256').update(JSON.stringify(trace)).digest('hex'),'5053ee731f7738cd7f5891b3492f308a083f6a3eb3cfc47cfc187dbc2251776c');
 });

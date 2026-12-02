@@ -5,7 +5,7 @@
 // It counts their calls per simulated second, then times whole patrols
 // with each call made K times as costly (the same result computed K times),
 // which plays identically, since the values are unchanged.
-//   nix develop -c node --experimental-transform-types --no-warnings scripts/math-cost.mjs [SECONDS]
+//   scripts/run-reading-probe scripts/math-cost.mjs [SECONDS]
 import assert from 'node:assert/strict';
 import {compiledElm} from '../tests/sim-harness.mjs';
 import {synchronousPorts} from '../tests/elm-sim.mjs';

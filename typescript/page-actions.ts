@@ -12,7 +12,7 @@ import {captureOptics,captureSatellite} from "./photo-capture.ts";
 import {contactEstimate} from "./contact-display-cache.ts";
 import {batteryOutput,droneDeployReason,electricalStatus,equipmentOutput,generatorOutput,operationApproach,operationConditions,opticCondition,partialCredit,readingsOf,reconSettled,reconStatus,torpedoTubes} from "./worker-readings.ts";
 import type {PagePatrol} from './page-patrol.ts';
-import type {PointerChart} from './page-pointer.ts';
+import type {PointerChart} from './page-pointer.js';
 import type {SoundSystem} from './audio.ts';
 import type {OceanScene} from './scene.ts';
 import type {StepReadings} from './page-loop.ts';

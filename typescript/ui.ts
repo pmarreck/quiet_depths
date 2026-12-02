@@ -1,4 +1,5 @@
 import {delta} from './mechanics.ts';
+import {sonarRanges} from './station-input.js';
 import {readingsOf,transmissionNotice} from './worker-readings.ts';
 import type {StatusTicker_Notice,StatusTicker_Reading} from './elm-ports.ts';
 import type {World} from './patrol-world.ts';
@@ -30,7 +31,7 @@ export function sonarLayout(width: number, height: number, mini = false) {
 export function hydrophoneStrength(angles: number[], bearing: number): number {
   return Math.min(1, angles.reduce((total, a) => total + Math.exp(-((delta(a, bearing) / 4.5) ** 2)), 0));
 }
-export const SONAR_RANGES = [1500, 3000, 6000];
+export const SONAR_RANGES = sonarRanges;
 // A passive bearing stays on its lettered spoke when the range scale changes.
 export const sonarRangeFraction = (range: number | null, scale: number) => range === null ? .78 : range <= scale ? range / scale : null;
 

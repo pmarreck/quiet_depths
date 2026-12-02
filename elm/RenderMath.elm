@@ -26,6 +26,7 @@ import Sim.SurfaceWake as Wake
 import Sim.Vessel as Vessel exposing (Kind(..))
 import StationGeometry
 import StationGestures
+import StationInput
 import StepNotices
 import TransferPresentation
 import TransferWorkflow
@@ -187,6 +188,9 @@ operation =
 
                     "transferPresentation" ->
                         TransferPresentation.decoder
+
+                    "stationInput" ->
+                        StationInput.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

@@ -1,9 +1,23 @@
 #!/usr/bin/env bash
-# Build once through Nix; fresh measurements consume the retained artifact.
+# Load the compiled browser modules and prebuilt test harness from Nix.
 set -eu
 CDPATH= cd "$(dirname "$0")/.."
 [ "$#" -ge 1 ] || { echo 'Usage: run-reading-probe PROBE ARGS...' >&2; exit 2; }
+entry=${1#./}
+shift
+case "$entry" in "$PWD"/*) entry=${entry#"$PWD/"} ;; esac
+case "$entry" in
+  scripts/*|tests/*) ;;
+  *) printf 'Probe must be a project script or fixture. Received %s\n' "$entry" >&2; exit 2 ;;
+esac
+case "/$entry/" in
+  */../*) printf 'Probe path leaves its directory. Received %s\n' "$entry" >&2; exit 2 ;;
+esac
 mkdir -p logs
-nix build --no-write-lock-file .#profiling-harness --out-link logs/profiling-harness >&2
-export QUIET_DEPTHS_COMPILED_ELM="$PWD/logs/profiling-harness"
-exec nix develop --no-write-lock-file -c node --experimental-transform-types --no-warnings "$@"
+tooling=$(nix build --no-update-lock-file --no-write-lock-file .#tooling --out-link logs/profiling-tools --print-out-paths)
+if [ ! -f "$tooling/$entry" ]; then
+  printf 'Probe missing from the compiled tools. Received %s\n' "$entry" >&2
+  exit 2
+fi
+export QUIET_DEPTHS_COMPILED_ELM="$tooling/compiled-elm"
+exec nix develop --no-update-lock-file --no-write-lock-file -c node "$tooling/$entry" "$@"

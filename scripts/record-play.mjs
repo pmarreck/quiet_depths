@@ -9,7 +9,7 @@
 // the worker must reach the page's oracle. Node's oracle is added, and the
 // recording written, gzipped, to OUTDIR/<mission>.json.gz. Exits nonzero
 // if the console was not quiet or a replay parted from the page.
-//   nix develop -c node --experimental-transform-types --no-warnings scripts/record-play.mjs CDP_URL SITE_URL OUTDIR [MISSIONS]
+//   scripts/run-reading-probe scripts/record-play.mjs CDP_URL SITE_URL OUTDIR [MISSIONS]
 // See scripts/cdp.mjs for starting the browser and serving the site.
 import {gzipSync} from 'node:zlib';
 import {mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';

@@ -7,7 +7,7 @@ setInvalidNumberReporter(warnOnInvalidNumber);
 function requiredQuery(selector:string){const el=document.querySelector<HTMLElement>(selector);if(!el)throw new Error('Missing page element: '+selector);return el;}
 import type {Station} from './patrol-transfer.js';
 import type {AudioStatus} from './audio.ts';
-import type {PointerChart} from './page-pointer.ts';
+import type {PointerChart} from './page-pointer.js';
 import type {PanelPage} from './page-panels.ts';
 import type {CaptainService_Outcome,CurrentPatrol_Setup,MissionPicker_PatrolRequest,StatusLines_Reading,TorpedoCamera_Track} from './elm-ports.ts';
 import type {Clip} from './instant-replay.js';
@@ -44,7 +44,7 @@ import {SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoArchiveWriter,restorePhotoLibrary} from './photos.ts';
 import {captureSlotPortrait} from './photo-capture.ts';
 import {pageSaves} from './page-saves.js';
-import {pagePointer} from './page-pointer.ts';
+import {pagePointer} from './page-pointer.js';
 import {pageKeys,shortcutSettings} from './page-keys.js';
 
 import {persistPatrol,resumablePatrol} from './persistence.js';
@@ -492,7 +492,7 @@ replayOverlay.addEventListener('wheel',e=>{
  if(!replay)return;e.preventDefault();e.stopPropagation();replay.zoomBy(Math.exp(e.deltaY*.001));
 },{passive:false});
 
-// Pointer input on the station (typescript/page-pointer.ts), given what it reads and does of the page.
+// Pointer input on the station (typescript/page-pointer.js), given what it reads and does of the page.
 const pointer=pagePointer({
  viewport:vp,world:()=>state,context,view:()=>view,instrument:()=>instrument,zoom:()=>zoom,chart:()=>chart,orbit:()=>{if(!orbit)throw new Error('Orbit camera unavailable');return orbit;},
  sonarRange:()=>sonarRange,setSonarRange:range=>{sonarRange=range;},replaying:()=>!!replay,pilotEnabled,compact:()=>compactLayout.matches,hasScene:()=>!!scene,

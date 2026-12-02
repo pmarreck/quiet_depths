@@ -1,4 +1,4 @@
-module StationSave exposing (problem)
+module StationSave exposing (problem, sonarRanges)
 
 {-| Validate the page settings saved with a patrol. The browser uses the
 original snapshot after validation so its file format stays stable.
@@ -9,6 +9,11 @@ import Sim.SaveCodec exposing (checked, object, require)
 import StationGeometry
 import UiNavigation exposing (View(..))
 import UiStation
+
+
+sonarRanges : List Float
+sonarRanges =
+    [ 1500, 3000, 6000 ]
 
 
 finite : D.Decoder Float
@@ -76,7 +81,7 @@ settings =
         |> require (D.field "chart" chart)
         |> require (D.field "zooms" (checked (List.all validZoom) (D.keyValuePairs finite)))
         |> require (D.field "instrument" (oneOf [ "bearings", "scribbler", "painter" ] D.string))
-        |> require (D.field "sonarRange" (oneOf [ 1500, 3000, 6000 ] finite))
+        |> require (D.field "sonarRange" (oneOf sonarRanges finite))
         |> require (D.field "profiles" object)
         |> require (D.at [ "profiles", "scribbler" ] profile)
         |> require (D.at [ "profiles", "painter" ] profile)

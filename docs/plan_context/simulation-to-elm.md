@@ -4621,6 +4621,18 @@ and composes transfer questions and notices. The browser tracks the pending
 file and applies the ordered storage, focus, and reload effects. The new
 adapter matched 480 old briefing, slot and import sequences.
 
+Elm decides the station effect of pointer clicks, drags, pinches and wheel
+movement. The same range list drives the sonar and its save validation.
+The browser retains captured pointers, applies the effects and evaluates
+the native exponential for wheel input. This preserves the exact values
+at sonar detents, where changing the exponential changes the number of
+steps. The port matched 672 previous interaction traces exactly.
+
+The profiling and fixture tools load the compiled browser modules and
+the pinned Elm harnesses from the same Nix build phase as the game.
+This keeps their normal invocations working as runtime TypeScript files
+are removed.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

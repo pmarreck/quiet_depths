@@ -9,7 +9,7 @@ import {readFile} from 'node:fs/promises';
 // Elm draws the phone's helm and drawers. The browser panel check works
 // them at a phone's size.
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [page,app,flake,vitals,helm,footer,boat,pointer]=await Promise.all(['src/index.html','src/app.js','flake.nix','elm/MobileVitals.elm','elm/MobileHelm.elm','elm/MobileFooter.elm','elm/MobileBoatActions.elm','typescript/page-pointer.ts'].map(path=>path==="src/app.js"?pageSource():read(path)));
+const [page,app,flake,vitals,helm,footer,boat,pointer]=await Promise.all(['src/index.html','src/app.js','flake.nix','elm/MobileVitals.elm','elm/MobileHelm.elm','elm/MobileFooter.elm','elm/MobileBoatActions.elm','typescript/page-pointer.js'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the phone\'s Elm view formats the vital figures and their warning levels',()=>{
  assert.match(page,/<div id="mobile-vitals-root"><\/div>/);
@@ -39,7 +39,7 @@ test('the phone\'s fixed helm is drawn by its Elm view, its orders checked as co
  for(const [key,label] of [['KeyA','PORT'],['KeyD','STBD'],['Space','RISE'],['KeyC','DIVE']])assert.ok(helm.includes(`stepButton reading "${key}" "${label}"`),key);
  assert.match(helm,/on "input" \(D\.at \[ "target", "valueAsNumber" \] D\.float \|> D\.map Lever\)/);
  assert.match(helm,/on "pointerdown" \(D\.succeed \(Dragging True\)\)/,'a dragged lever snaps to its detents, a keyed one does not');
- // The page holds the steps (typescript/page-pointer.ts, worked in tests/page-pointer.test.mjs): its listeners are
+ // The page holds the steps (typescript/page-pointer.js, worked in tests/page-pointer.test.mjs): its listeners are
  // on the document, so the helm's buttons may be Elm's.
  assert.ok(pointer.includes("document.addEventListener('pointerdown', e => {\n    const button = keyButton(e.target);\n    if (!button || button.disabled) return;"));
  assert.ok(pointer.includes("button.setPointerCapture(e.pointerId); page.held.press('touch:' + e.pointerId, key);"));

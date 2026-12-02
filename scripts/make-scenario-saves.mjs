@@ -5,8 +5,9 @@
 // the game can reach. Tests start from them (tests/scenario-saves.test.mjs),
 // and scripts/record-play.mjs loads them into the page to record what a
 // player does there.
-//   nix develop -c node --experimental-transform-types --no-warnings scripts/make-scenario-saves.mjs [SCENARIO...]
+//   scripts/run-reading-probe scripts/make-scenario-saves.mjs [SCENARIO...]
 import {mkdirSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {createGame, step, ping, save} from '../tests/elm-sim.mjs';
 import {missions} from '../tests/elm-modules.mjs';
 const {operationApproach, operationConditions} = missions;
@@ -60,10 +61,11 @@ const SCENARIOS = {
 };
 
 const wanted = process.argv.slice(2);
-mkdirSync(new URL('../tests/saves/', import.meta.url), {recursive: true});
+const output = join(process.cwd(), 'tests', 'saves');
+mkdirSync(output, {recursive: true});
 for (const [name, make] of Object.entries(SCENARIOS)) {
   if (wanted.length && !wanted.includes(name)) continue;
   const s = make();
-  writeFileSync(new URL(`../tests/saves/${name}.json`, import.meta.url), save(s) + '\n');
+  writeFileSync(join(output, name + '.json'), save(s) + '\n');
   console.log(`${name}: ${s.mission} at ${s.time.toFixed(0)} s, depth ${s.depth.toFixed(1)} m, speed ${s.speed.toFixed(2)} kn`);
 }
