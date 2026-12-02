@@ -18,8 +18,8 @@ true for NaN, and `x /= 0` into `!!x`. The simulation asks `isZero` instead,
 which means `x === 0`.
 
 Elm has no `exp`, `expm1`, `tanh` or `cbrt` either, and `e ^ x` differs from
-`Math.exp` in the last bits for most inputs. The TypeScript simulation computes
-these through `typescript/sim-math.ts` with the same formulas, so both agree.
+`Math.exp` in the last bits for most inputs. The browser renderer calls these
+same compiled functions directly.
 
 -}
 

@@ -1,5 +1,5 @@
 // The transfer file and storage effects use the same validation as Continue.
-import {serializeSaved} from './serialize-saved.ts';
+import {serializeSaved} from './serialize-saved.js';
 import {captainName} from './captain.js';
 import {renderMath} from './render-math-elm.js';
 

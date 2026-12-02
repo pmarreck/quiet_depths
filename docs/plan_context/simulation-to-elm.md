@@ -78,12 +78,17 @@ Floating point now matches to the bit after all, so differential tests compare
 with exact equality, signed zeros and NaN included. `Sim.Math` reproduces
 V8's `Math.hypot` and JavaScript's `%`, each checked on about 240,000 inputs.
 Elm has no `exp`, `expm1`, `tanh` or `cbrt`, and its `e ^ x` differs from
-`Math.exp` on 92% of inputs, so the TypeScript simulation now computes those
-four through `typescript/sim-math.ts` with the same `Math.pow` formulas as
-Elm. That moved its results by a few units in the last place at most, and
-every existing test still passes. A test fails the build if any module the
-simulation reaches calls the four built-ins directly. The audio and renderer
-keep the built-ins.
+`Math.exp` on 92% of inputs. The original port used the same `Math.pow`
+formulas in both languages. The renderer now links to the compiled Elm
+functions directly. An independent formula test checks the worker and renderer
+on more than 40,000 inputs per operation, including signed zeros, NaN and both
+infinities. A source check also prohibits unqualified calls to the four native
+built-ins in shared simulation modules.
+
+The JSON save writer calls `Sim.Finite.savable` directly. JavaScript runs the
+native JSON replacer so `toJSON`, boxed numbers and formatting keep their
+normal behavior. The tests cover the full exponent range and confirm that a
+rejected value leaves storage and download state alone.
 
 Two more differences surfaced while porting acoustics, and `Sim.Math` covers
 both:

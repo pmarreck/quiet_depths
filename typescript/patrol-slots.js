@@ -1,4 +1,4 @@
-import {serializeSaved as save} from './serialize-saved.ts';
+import {serializeSaved as save} from './serialize-saved.js';
 import {restore} from './simulation.ts';
 import {slotCount,transferVersion,transfer,readStorage,replaceStorage} from './patrol-transfer.js';
 

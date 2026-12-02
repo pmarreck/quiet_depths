@@ -36,11 +36,27 @@ test('Elm remainder equals the JavaScript % operator bit for bit', async () => {
   same(await elm('math.remainder', cases), cases.map(([x, y]) => x % y), 'remainder');
 });
 
-test('Elm exp, expm1, tanh and cbrt equal the TypeScript simulation’s shared versions bit for bit', async () => {
+test('the Elm worker and the linked renderer match independent scalar formulas bit for bit', async () => {
+  const reference = {
+    exp: x => Math.E ** x,
+    expm1: x => Math.E ** x - 1,
+    tanh(x) {
+      if (x > 20) return 1;
+      if (x < -20) return -1;
+      const squared = Math.E ** (2 * x);
+      return (squared - 1) / (squared + 1);
+    },
+    cbrt: x => x < 0 ? -((-x) ** (1 / 3)) : x ** (1 / 3),
+  };
   const random = seeded(25), inputs = [...specials, -746, -745, -40, -20.000001, -20, -19.99, -1e-12, 1e-12, 19.99, 20, 20.000001, 709, 710, 27, -27, 8, 1 / 3];
   for (let i = 0; i < 40000; i++) inputs.push((random() - .5) * [1e-6, 1, 10, 60, 800][i % 5]);
-  for (const name of ['exp', 'expm1', 'tanh', 'cbrt'])
-    same(await elm('math.' + name, inputs.map(x => [x])), inputs.map(shared[name]), name);
+  const renderer = await import('../src/render-math-elm.js');
+  for (const [name, formula] of Object.entries(reference)) {
+    assert.equal(shared[name], renderer[name], name + ' comes directly from compiled Elm');
+    const expected = inputs.map(formula);
+    same(await elm('math.' + name, inputs.map(x => [x])), expected, 'worker ' + name);
+    same(inputs.map(shared[name]), expected, 'renderer ' + name);
+  }
 });
 
 // A simulation module that called the built-ins directly would drift from the
@@ -48,7 +64,7 @@ test('Elm exp, expm1, tanh and cbrt equal the TypeScript simulation’s shared v
 test('the simulation reaches exp, expm1, tanh and cbrt only through the shared module', () => {
   const modules = simulationModules();
   assert.ok(modules.has('coast') && modules.has('mechanics'), 'the scan reaches shared rules; the harness-to-source check below requires every remaining module');
-  const direct = [...modules].filter(([name, code]) => name !== 'sim-math' && /Math\.(exp|expm1|tanh|cbrt)\(/.test(code)).map(([name]) => name);
+  const direct = [...modules].filter(([_name, code]) => /Math\.(exp|expm1|tanh|cbrt)\(/.test(code)).map(([name]) => name);
   assert.deepEqual(direct, []);
 });
 
@@ -60,7 +76,7 @@ test('the simulation reaches no Three.js, DOM, canvas, browser storage, class or
   const modules = simulationModules();
   for (const display of ['sonar-imager', 'stern-spray', 'wake-ribbons', 'instant-replay', 'sea-shading'])
     assert.ok(!modules.has(display), display + ' stays outside the simulation');
-  for (const shared of ['sim-math', 'mechanics', 'surface-motion', 'replay-events'])
+  for (const shared of ['mechanics', 'surface-motion', 'replay-events'])
     assert.ok(modules.has(shared), shared + ' remains under the source guard');
   const display = [...modules].flatMap(([name, code]) =>
     [...code.matchAll(/vendor\/three|\bdocument\.|\bwindow\.|CanvasRenderingContext2D|getContext\(|requestAnimationFrame|localStorage|\bnavigator\.|^\s*(?:export\s+)?class\s|\b(?:Float32|Float64|Int8|Uint8|Uint8Clamped|Int16|Uint16|Int32|Uint32)Array\b/gm)].map(m => name + ': ' + m[0].trim()));
@@ -129,7 +145,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     for (const [, prefix] of readFileSync(new URL(file, harness), 'utf8').matchAll(/\n {8}"([a-zA-Z]+)\.\w+" ->/g)) prefixes.add(prefix);
   // Harness prefixes with no TypeScript module of their own, and those whose modules are named differently.
   const noModule = new Set(['text', 'ship', 'contact', 'sound', 'boat', 'world']), renamed = {math: ['sim-math', 'Math'], sim: ['sim', 'Patrol']};
-  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch', 'missions', 'pressure', 'operation', 'earlyEnd', 'torpedoTubes', 'difficulty', 'patrolCalendar', 'equipment', 'systems', 'recon', 'carrier', 'hullDesign', 'contactReadings', 'trackEstimates', 'convoyWatch', 'signalLamp', 'vehicleStatus', 'powerPlant', 'messWatch', 'sonarTransmitters', 'foundering', 'rovFlight', 'surfaceWake', 'fleetAction']);
+  const retired = new Set(['math', 'sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch', 'missions', 'pressure', 'operation', 'earlyEnd', 'torpedoTubes', 'difficulty', 'patrolCalendar', 'equipment', 'systems', 'recon', 'carrier', 'hullDesign', 'contactReadings', 'trackEstimates', 'convoyWatch', 'signalLamp', 'vehicleStatus', 'powerPlant', 'messWatch', 'sonarTransmitters', 'foundering', 'rovFlight', 'surfaceWake', 'fleetAction']);
   const retiredPage = new Map([
     ['orbitTools', ['OrbitTools', 'orbit-tools']],
     ['viewHeader', ['ViewHeader', 'view-readings']],

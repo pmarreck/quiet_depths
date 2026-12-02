@@ -1,1 +1,1 @@
-export * from '../typescript/sim-math.ts';
+export * from '../typescript/sim-math.js';

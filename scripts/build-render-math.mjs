@@ -13,6 +13,13 @@ const source = readFileSync(raw, 'utf8').trimEnd();
 const exportStart = "\n_Platform_export({'RenderMath':";
 const compilerWrapper = '}(this));';
 const calculate = '$author$project$RenderMath$calculate';
+const scalar = {
+  exp: '$author$project$Sim$Math$exp',
+  expm1: '$author$project$Sim$Math$expm1',
+  tanh: '$author$project$Sim$Math$tanh',
+  cbrt: '$author$project$Sim$Math$cbrt',
+  savable: '$author$project$Sim$Finite$savable',
+};
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -22,10 +29,19 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   throw new Error('Unexpected optimized Elm format for the render calculation');
 }
 
+// Unary functions accept the native number directly, including -0 and
+// nonfinite inputs, and need no request object on each render or save call.
+for (const [name, symbol] of Object.entries(scalar)) {
+  if (!source.includes('var ' + symbol + ' = function ('))
+    throw new Error('Missing optimized Elm scalar function ' + name);
+}
+const assignments = Object.entries(scalar).map(([name, symbol]) => `scope.${name} = ${symbol};`).join('\n');
 const body = source.slice(0, source.indexOf(exportStart));
 writeFileSync(output, 'const render = {};\n' + body + `
 scope.calculate = input => _Json_unwrap(${calculate}(_Json_wrap(input)));
+${assignments}
 }(render));
+export const {exp, expm1, tanh, cbrt, savable} = render;
 export function renderMath(input) {
   const result = render.calculate(input);
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);

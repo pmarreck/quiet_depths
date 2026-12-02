@@ -491,7 +491,7 @@ under about 2 µs per call keeps the added cost below 1 ms per frame at
 
 Not counted: the `**` operator, which no wrapper can intercept, is also
 engine-dependent for exponents that are not small integers, and the
-simulation uses it for `exp`, `expm1` and `cbrt` (`sim-math.ts`), the sound
+simulation uses it for `exp`, `expm1` and `cbrt` (`elm/Sim/Math.elm`), the sound
 fall-off powers (`acoustics.ts`, per contact per step) and the power
 plant's cubes. Those would need replacing too and add to the count, so the
 per-call budget is better taken as about 1 µs. The rendering's math

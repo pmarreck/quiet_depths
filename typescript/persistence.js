@@ -1,4 +1,4 @@
-import {serializeSaved as save} from './serialize-saved.ts';
+import {serializeSaved as save} from './serialize-saved.js';
 import {photoArchive} from './photos.ts';
 import {saveServiceRecord} from './service-record.js';
 import {recordOutcome} from './captain.js';

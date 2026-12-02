@@ -1,6 +1,6 @@
 // How the renderer shades the sea: the water shader's wave sum and the
 // daylight that reaches a camera below the surface. Neither affects play.
-import {exp} from './sim-math.ts';
+import {exp} from './sim-math.js';
 import {WAVE_COMPONENTS} from './surface-motion.ts';
 
 // Visual approximation of clear seawater. Attenuation is exponential in

@@ -1,5 +1,5 @@
 // Mirrored in elm/Sim/Acoustics.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.
-import {exp} from './sim-math.ts';
+import {exp} from './sim-math.js';
 // Constant-speed, flat-interface approximation. Typical speeds: NOAA,
 // https://oceanservice.noaa.gov/facts/sound.html . Not a full ocean acoustic model.
 export const AIR_SOUND_SPEED = 340;

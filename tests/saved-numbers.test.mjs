@@ -88,6 +88,14 @@ test('boxed numbers cannot bypass the JSON numeric boundary, including another r
  assert.equal(serializeSaved({x:new Number(2)}),'{"x":2}');
 });
 
+test('the numeric check follows native toJSON and preserves key order and formatting',()=>{
+ const calls=[];
+ const value={first:{toJSON(key){calls.push(key);return new Number(2);}},second:3};
+ assert.equal(serializeSaved(value,2),'{\n  "first": 2,\n  "second": 3\n}');
+ assert.deepEqual(calls,['first']);
+ assert.throws(()=>serializeSaved({x:{toJSON:()=>new Number(minimum)}}),invalid);
+});
+
 test('an absent JSON representation cannot become a malformed downloaded file',()=>{
  for(const value of [undefined,()=>{},Symbol('not JSON')]){
   assert.throws(()=>serializeSaved(value),/JSON representation/);

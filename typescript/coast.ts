@@ -1,5 +1,5 @@
 // Mirrored in elm/Sim/Coast.elm until the simulation moves to Elm: change both; tests/sim-*.test.mjs hold them equal.
-import {exp} from './sim-math.ts';
+import {exp} from './sim-math.js';
 import {hash01} from './surface-motion.ts';
 
 interface Island {x:number;y:number;length:number;width:number;cos:number;sin:number;height:number;phase:number}

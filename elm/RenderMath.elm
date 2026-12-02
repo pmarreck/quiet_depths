@@ -17,8 +17,10 @@ import ReplayInterpolation
 import ReplayPasses
 import ReplayTimeline
 import ShortcutInput
+import Sim.Finite as Finite
 import Sim.FleetVolleys as Volleys
 import Sim.Foundering as Foundering
+import Sim.Math as M
 import Sim.RovFlight as Rov
 import Sim.SaveParts as Saves
 import Sim.SurfaceMotion as Motion
@@ -192,9 +194,23 @@ operation =
                     "stationInput" ->
                         StationInput.decoder
 
+                    "scalarMath" ->
+                        D.field "value" D.float |> D.map scalarMath
+
                     _ ->
                         D.fail ("Unknown render operation " ++ name)
             )
+
+
+scalarMath : Float -> E.Value
+scalarMath value =
+    E.object
+        [ ( "exp", E.float (M.exp value) )
+        , ( "expm1", E.float (M.expm1 value) )
+        , ( "tanh", E.float (M.tanh value) )
+        , ( "cbrt", E.float (M.cbrt value) )
+        , ( "savable", E.bool (Finite.savable value) )
+        ]
 
 
 nosePitch : D.Decoder (Maybe Float)
