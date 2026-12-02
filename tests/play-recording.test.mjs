@@ -14,6 +14,8 @@ afterEach(() => { page.useElmSimulation(null); reports = null; });
 import {elmSimulation} from '../src/elm-simulation.js';
 import {playRecorder, checkReplay, exactJson, fromExactJson, mathFingerprint} from '../src/play-recording.js';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
+import {nativeMathProvider,providerSimulation} from '../src/math-provider.js';
+import {persistPatrol} from '../src/persistence.js';
 
 // Plays a short session through the page's module while `recorder` records it.
 async function session(recorder) {
@@ -64,6 +66,56 @@ test('a session recorded through the page\'s module replays to its worlds throug
     page.useElmSimulation(await elmSimulation(transport(via), strict));
     try { assert.equal(await checkReplay(recording, page), null, 'the Elm, ' + how); } finally { page.useElmSimulation(null); }
   }
+});
+
+test('new saves and recordings retain their worker math provider through restore and replay',async()=>{
+  const tagged='core-math-wasm/sha256:'+'1'.repeat(64), unavailable='core-math-wasm/sha256:'+'2'.repeat(64);
+  const recorder=playRecorder('Node');
+  const opened=[];
+  const make=shipped=>providerSimulation(tagged,async id=>{
+    opened.push(id);
+    if(id!==nativeMathProvider&&id!==tagged)return null;
+    // Use real Elm transports, with a test identity on the second transport to
+    // isolate dispatch from numerical correctness of any particular Wasm build.
+    const sim=await elmSimulation(transport({shipped}),{...strict,reports:reporting});
+    return id===tagged?{...sim,mathProvider:tagged}:sim;
+  });
+  page.useElmSimulation(make(false));
+  reports=recorder;
+  page.recordPlay(recorder);
+  let raw;
+  try{
+    const state=await page.createGame('recon',31);
+    assert.equal(state.mathProvider,tagged);
+    await page.step(state,.25);
+    const storage=new Map();
+    assert.ok(persistPatrol({setItem:(key,value)=>storage.set(key,value),getItem:key=>storage.get(key)??null},state,true));
+    raw=storage.get('quiet-depths-v1');
+    assert.equal(JSON.parse(raw).mathProvider,tagged);
+    assert.equal((await page.restore(raw)).mathProvider,tagged);
+    const {mathProvider:_,...old}=JSON.parse(raw);
+    const legacy=await page.restore(JSON.stringify(old));
+    assert.equal(legacy.mathProvider,nativeMathProvider);
+    assert.equal(await page.restore(JSON.stringify({...old,mathProvider:null})),null);
+    assert.equal(await page.restore(JSON.stringify({...old,mathProvider:unavailable})),null);
+    await page.step(legacy,.25);
+    await page.step(state,.25);
+    assert.deepEqual(opened,[tagged,nativeMathProvider,unavailable]);
+  }finally{page.recordPlay(null);reports=null;}
+  const recorded=fromExactJson(recorder.text());
+  assert.deepEqual(recorded.calls.filter(c=>c.made!==undefined).map(c=>c.mathProvider),[tagged,tagged,nativeMathProvider]);
+  assert.equal(JSON.parse(recorded.calls.find(c=>c.call==='restore').args[0]).mathProvider,tagged);
+  page.useElmSimulation(make(true));
+  assert.equal(await checkReplay(recorded,page),null);
+
+  const onlyWasm=playRecorder('Node');
+  reports=onlyWasm;page.recordPlay(onlyWasm);
+  try{await page.createGame('recon',32);}
+  finally{page.recordPlay(null);reports=null;}
+  assert.deepEqual(Object.keys(onlyWasm.recording().oracles),[tagged]);
+  page.useElmSimulation(providerSimulation(nativeMathProvider,async id=>id===nativeMathProvider
+    ?elmSimulation(transport()):null));
+  await assert.rejects(checkReplay(onlyWasm.recording(),page),/Recorded patrol requires math provider/);
 });
 
 test('a replay that parts from the oracle says where', async () => {

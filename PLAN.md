@@ -7,7 +7,7 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 
 ## Playtest fixes (owner feedback 2026-12-02)
 
-- [ ] Keep GitHub Pages and OpenAI Sites publication on hold until the owner lifts the playtest hold (context: docs/plan_context/december-2-playtest.md).
+- [ ] Keep OpenAI Sites publication on hold. GitHub Pages is authorized after the CoreMath build passes verification (owner 2026-12-02, context: docs/plan_context/december-2-playtest.md).
 - [x] Restore audible evening music and crew chatter, with a deterministic test that exercises the shipped recordings in a real browser (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
 - [x] Default sound on for desktop and off for mobile, preserve the player's saved setting, and start audio on a browser-supported gesture. (done 2026-12-02 15:55 EST, commit 44cae93).
 - [x] Replace the synthesized photograph tone with a licensed mechanical film-camera shutter recording (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
@@ -29,7 +29,9 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 	- [ ] Build the owner's number rules as types in both languages, for the partial operations (division, sqrt, acos, asin, log, powers) and stored world fields while +, - and * stay on Float (owner, 2026-11-28) (non-negative, unit-range and non-zero types with total operations, saturation to ±MAX and ±MIN, no negative zero, saves rejecting saturated values), piloted on one module, then the mirrored modules, with a check rejecting raw partial operations in simulation code, and multiplicative fades ending by an explicit threshold rather than by underflow reaching zero (context: docs/plan_context/numerics.md); taken up once the TypeScript is deleted, so the rules are written once rather than in both languages (agent's sequencing, 2026-11-28).
 		- [ ] Once the number rules make NaN and negative zero impossible, remove the simulation's emulations of JavaScript's NaN and signed-zero handling (Sim.Math's notLess, isZero, max, min, abs, truthy and their uses), returning to Elm's operators (owner 2026-11-29: "remove our workarounds"; the fork's fixes cover none of them; context: docs/plan_context/numerics.md, "Pinning the fork's 0.19.4 beta").
 	- [ ] The cutover (owner 2026-11-30 13:04 EST: "Let's do the cutover"; tests ported too), in five stages (context: docs/plan_context/simulation-to-elm.md, "The cutover"):
-		- [ ] Requalify the portable upstream CORE-MATH binary64 package at 8596a7c, preserve historical replay oracles, record the provider on new patrols, install the tested worker guard, and verify Safari and packaged offline startup (context: docs/plan_context/core-math-wasm.md).
+		- [ ] Record the exact math provider in saves and recordings, dispatch to the recorded provider, and preserve historical replay oracles (context: docs/plan_context/core-math-wasm.md).
+		- [ ] Pin the upcoming CoreMath Wasm revision when its maintainer announces it, route game math through its deterministic kernels, and qualify worker failure handling, Safari and packaged offline play (owner 2026-12-02, context: docs/plan_context/core-math-wasm.md).
+		- [ ] Deploy the verified CoreMath build and completed playtest fixes to GitHub Pages (owner 2026-12-02, context: docs/plan_context/core-math-wasm.md).
 
 
 

@@ -20,11 +20,12 @@ import { PAGE_FIELDS } from './page-patrol.js';
 import { ORDER_FIELDS } from './page-catalog.js';
 import { exactJson } from './exact-json.js';
 import { renderMath, replayDigest, replaySampled } from './render-math-elm.js';
+import { mathProviderId, nativeMathProvider } from './math-provider.js';
 
 export { exactJson, fromExactJson } from './exact-json.js';
 
 /** @typedef {object} World */
-/** @typedef {{call:string,args:unknown[],patrol?:number,orders?:Record<string,unknown>,unset?:string[],made?:number}} RecordedCall */
+/** @typedef {{call:string,args:unknown[],patrol?:number,orders?:Record<string,unknown>,unset?:string[],made?:number,mathProvider?:string}} RecordedCall */
 /** @typedef {{engine:string,results:Record<number,unknown>,threw:Record<number,string>,digests:Record<number,string>}} Oracle */
 /** @typedef {{format:string,orderFields:typeof ORDER_FIELDS,calls:RecordedCall[],oracles:Record<string,Oracle>}} Recording */
 /** @typedef {Record<string,(...args:never[])=>Promise<unknown>>} Simulation */
@@ -48,6 +49,7 @@ export function worldDigest(world) {
   const top = { ...world };
   for (const k of PAGE_FIELDS)
     delete top[k];
+  delete top.mathProvider;
   if (Array.isArray(top.ships))
     top.ships = top.ships.map((ship) => {
       if (ship?.tracking !== null)
@@ -75,6 +77,13 @@ export function mathFingerprint() {
   }
   return hash(exactJson(out));
 }
+
+function oracleKey(calls, fingerprint = mathFingerprint) {
+  const providers = [...new Set(calls.filter(c => c.made !== undefined).map(c => c.mathProvider ?? nativeMathProvider))].sort();
+  if (!providers.length || (providers.length === 1 && providers[0] === nativeMathProvider))
+    return fingerprint();
+  return providers.map(id => id === nativeMathProvider ? id + ':' + fingerprint() : id).join('+');
+}
 // Sets a recorded call's orders on the patrol before the call, as the page did.
 /** @param {World} s @param {Record<string, unknown>} orders @param {string[]} unset */
 export function applyOrders(s, orders = {}, unset = []) {
@@ -99,12 +108,19 @@ export async function replayCalls(recording, sim, seen = () => { }, until = reco
     if (s)
       applyOrders(s, c.orders, c.unset);
     let result, threw;
+    if (c.mathProvider !== undefined && (!MAKERS.has(c.call) || !mathProviderId(c.mathProvider)))
+      throw new Error('Invalid math provider in recorded call ' + i);
+    const args = c.call === 'createGame'
+      ? [c.args[0], c.args[1], c.args[2], c.mathProvider ?? nativeMathProvider]
+      : c.args;
     try {
-      result = await sim[c.call](...(s ? [s] : []), ...c.args);
+      result = await sim[c.call](...(s ? [s] : []), ...args);
     }
     catch (e) {
       threw = e instanceof Error ? e.message : String(e);
     }
+    if (c.mathProvider !== undefined && result?.mathProvider !== c.mathProvider)
+      throw new Error('Recorded patrol requires math provider ' + c.mathProvider + ' at call ' + i);
     if (c.made !== undefined)
       patrols[c.made] = result;
     seen(i, c, result, threw, c.made !== undefined ? result : s);
@@ -128,14 +144,14 @@ export async function addOracle(recording, sim, engine) {
   const oracle = { engine, results: {}, threw: {}, digests: {} };
   let steps = 0;
   await replayCalls(recording, sim, (i, c, result, threw, world) => observe(oracle, i, c, result, threw, world, c.call === 'step' ? ++steps : steps));
-  recording.oracles[mathFingerprint()] = oracle;
+  recording.oracles[oracleKey(recording.calls)] = oracle;
   return oracle;
 }
 // Where a replay through `sim` first parts from the oracle of this engine's
 // math, or null if it never does; undefined if there is no such oracle.
 /** @param {Recording} recording @param {Simulation} sim */
 export async function checkReplay(recording, sim) {
-  const oracle = recording.oracles[mathFingerprint()];
+  const oracle = recording.oracles[oracleKey(recording.calls)];
   if (!oracle)
     return undefined;
   const replayed = { engine: '', results: {}, threw: {}, digests: {} };
@@ -180,7 +196,7 @@ export function playRecorder(engine) {
   const calls = [], oracle = { engine, results: {}, threw: {}, digests: {} };
   const patrols = new WeakMap(), fingerprint = mathFingerprint();
   let made = 0, steps = 0, reporting = true;
-  const recording = () => ({ format: RECORDING_FORMAT, orderFields: ORDER_FIELDS, calls, oracles: { [fingerprint]: oracle } });
+  const recording = () => ({ format: RECORDING_FORMAT, orderFields: ORDER_FIELDS, calls, oracles: { [oracleKey(calls, () => fingerprint)]: oracle } });
   const text = () => exactJson(recording());
   // A call as the recording keeps it: its arguments, and the patrol it acts on.
   const begin = (name, s, args) => {
@@ -240,6 +256,7 @@ export function playRecorder(engine) {
       const world = MAKERS.has(name) ? result : s;
       if (MAKERS.has(name) && world) {
         entry.made = made;
+        if (world.mathProvider) entry.mathProvider = world.mathProvider;
         patrols.set(world, made++);
       }
       if (!MAKERS.has(name) && world && replaySampled(name, call.steps) && call.digest === undefined)

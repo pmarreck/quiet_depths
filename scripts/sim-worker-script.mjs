@@ -13,8 +13,10 @@
 // The relay learns which fields are orders from the worker's list of them.
 // A command that replaces the patrol (create, restore, load) starts afresh,
 // and its world goes whole.
-export const RELAY = `
-;(scope => {
+import {nativeMathProvider} from '../src/math-provider.js';
+
+const RELAY = `
+;((scope, mathProvider) => {
   const app = scope.Elm.SimWorker.init();
   // Tells apart every value a world can hold, -0, NaN and the infinities included.
   const marker = '\\u0000';
@@ -33,6 +35,7 @@ export const RELAY = `
   app.ports.replies.subscribe(reply => {
     if (reply.boat) orders = new Set([...reply.boat, 'gun', 'drone']);
     const out = {...reply};
+    if (reply.boat) out.mathProvider = mathProvider;
     if (reply.world) { delete out.world; out.changes = changes(reply.world); }
     if (reply.ticks) out.ticks = reply.ticks.map(({world, ...tick}) => ({...tick, changes: changes(world)}));
     scope.postMessage(out);
@@ -41,7 +44,7 @@ export const RELAY = `
     if (['create', 'restore', 'load'].includes(event.data && event.data.kind)) sent = null;
     app.ports.commands.send(event.data);
   };
-})(self);
+})(self, MATH_PROVIDER);
 `;
 
-export const workerScript = elmJs => elmJs + RELAY;
+export const workerScript = (elmJs, mathProvider = nativeMathProvider) => elmJs + RELAY.replace('MATH_PROVIDER', JSON.stringify(mathProvider));

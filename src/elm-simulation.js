@@ -7,6 +7,7 @@ import {reportInvalidNumber} from './invalid-numbers.js';
 import {validSavedCaptain} from './captain.js';
 import {exactJson as key} from './exact-json.js';
 import {renderMath} from './render-math-elm.js';
+import {mathProviderId, nativeMathProvider} from './math-provider.js';
 
 // The worker holds one patrol. The page keeps a live mirror and may hold
 // several patrol objects for save slots and the active game.
@@ -70,7 +71,9 @@ export async function elmSimulation(transport, options = {}) {
   const jobs = queue(transport);
   const reply = await jobs(exchange => exchange({kind: 'orderFields'})).catch(error => ({error: error.message}));
   if (reply.error || !reply.boat || !reply.gun || !reply.drone) throw new Error('The Elm simulation did not start: ' + (reply.error ?? 'no order fields'));
-  return ready(jobs, {boat: reply.boat, gun: reply.gun, drone: reply.drone}, options);
+  const mathProvider = Object.hasOwn(reply, 'mathProvider') ? reply.mathProvider : nativeMathProvider;
+  if (!mathProviderId(mathProvider)) throw new Error('Invalid worker math provider');
+  return {mathProvider, ...ready(jobs, {boat: reply.boat, gun: reply.gun, drone: reply.drone}, options)};
 }
 
 // A track holds the last worker orders, the page changes queued since that
@@ -101,7 +104,7 @@ function ready(jobs, fields, {onStray, reports}) {
     const out = new Map();
     if (!onStray) return out;
     for (const [k, value] of Object.entries(s)) {
-      if (fields.boat.includes(k) || PAGE_FIELDS.includes(k)) continue;
+      if (fields.boat.includes(k) || PAGE_FIELDS.includes(k) || k === 'mathProvider') continue;
       const own = k === 'gun' ? fields.gun : k === 'drone' ? fields.drone : null;
       const workerFields = own && value && typeof value === 'object'
         ? Object.fromEntries(Object.entries(value).filter(([name]) => !own.includes(name)))
@@ -135,7 +138,7 @@ function ready(jobs, fields, {onStray, reports}) {
     for (const [i, snapshot] of worlds.entries()) {
       rememberReadings(s, snapshot.readings);
       const world = snapshot.changes;
-      if (world.whole) refreshMirror(s, world.set, PAGE_FIELDS); else refreshChanged(s, world.set, world.unset);
+      if (world.whole) refreshMirror(s, world.set, ['mathProvider', ...PAGE_FIELDS]); else refreshChanged(s, world.set, world.unset);
       t.base = reported(t.base, world);
       t.replied = simulated(s);
       each(i);
@@ -169,6 +172,7 @@ function ready(jobs, fields, {onStray, reports}) {
     if (s === held) return;
     const world = {...s};
     for (const key of PAGE_FIELDS) delete world[key];
+    delete world.mathProvider;
     await exchange({kind: 'load', world: plain(world)});
     held = s;
   };

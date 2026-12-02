@@ -1,10 +1,16 @@
 import {elmSimulation,workerTransport} from './elm-simulation.js';
+import {nativeMathProvider,providerSimulation} from './math-provider.js';
 
 /**
  * @param {ReturnType<typeof import('./play-recording.js').playRecorder>|null} playRecording
  * @param {(text: string) => void} toast
  */
 export async function startPatrolWorker(playRecording,toast) {
+  const native=await openWorker(playRecording,toast);
+  return providerSimulation(nativeMathProvider,id=>id===nativeMathProvider?native:null);
+}
+
+async function openWorker(playRecording,toast) {
   const worker=new Worker('sim-worker.js');
   /** @type {Promise<never>} */
   const failed=new Promise((_,reject)=>{

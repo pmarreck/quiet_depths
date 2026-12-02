@@ -26,8 +26,9 @@ const run = (name, s, args, job) => {
   catch (error) { return Promise.reject(error); }
 };
 
-export const createGame = (mission = 'recon', seed = 19830604, options = {}) =>
-  run('createGame', null, [mission, seed, options], e => e.create(mission, seed, options));
+export const createGame = (mission = 'recon', seed = 19830604, options = {}, mathProvider) =>
+  run('createGame', null, [mission, seed, options], e => e.create(mission, seed,
+    mathProvider === undefined ? options : {...options, mathProvider}));
 export const restore = (raw) => run('restore', null, [raw], e => e.restore(raw));
 export const step = (s, dt, input = {}) => {
   // The frame's callbacks stay on the page.
