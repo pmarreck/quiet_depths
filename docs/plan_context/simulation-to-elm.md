@@ -4545,6 +4545,15 @@ geometry at 24–25 microseconds per frame, compared with 0.6–0.7 microseconds
 for the previous TypeScript. Commit `23f272d` passed 1,048 Node tests and
 eight Chromium checks and leaves 100 tracked TypeScript files.
 
+The worker and renderer share the wake crossing and fleet volley geometry.
+Elm selects the active rounds and computes their poses. The wake sample uses
+the same encoder for saved history and the renderer's current crossing.
+Commit `b464558` preserves 4,035 crossing readings, 3,285 volley poses,
+and 400 ordered selections. It passed 1,049 Node tests and eight Chromium
+checks and leaves 98 tracked TypeScript files. In a geometry workload of
+one crossing and six volleys, a frame took 65–68 microseconds after the
+port and 13–15 microseconds before it.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

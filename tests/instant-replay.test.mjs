@@ -7,6 +7,7 @@ import {ReplayRecorder,ReplayPlayback,replayCamera,replayLabels} from '../src/in
 import {createHash} from 'node:crypto';
 import {seeded} from './sim-harness.mjs';
 import {exactJson} from '../src/play-recording.js';
+import {boatPoint} from '../src/surface-motion.js';
 import {markReplay} from '../src/replay-events.js';
 import {readingsOf} from '../src/worker-readings.js';
 import {patrolNotices} from './notice-reading-fixture.mjs';
@@ -109,6 +110,40 @@ test('the replay camera preserves its positions and captions for shots, sinks an
   ground:'Seafloor contact',collision:'Hull collision',blast:'Underwater blast',torpedo:'Torpedo impact',
   'near-miss':'Torpedo near miss',collapse:'Hull implosion',sinking:'Ship slipping below the surface'
  });
+});
+
+function replayPassCases(random, boatPoint) {
+  return Array.from({length:500},(_,i)=>{
+    const boat={x:(random()-.5)*3000,y:(random()-.5)*3000,depth:20+random()*90,heading:random()*360,
+      pitch:(random()-.5)*.6,...(i%3?{roll:(random()-.5)*.5}:{})};
+    return [-72,-34,-18,-4,1,15,29,45,70,100].map((forward,j)=>({
+      ...boat,time:i*10+j,
+      projectiles:Array.from({length:3},(_,k)=>{
+        const id=i*3+k,side=[0,13,18,24,25,26,30][(i+k)%7],down=(k-1)*3;
+        const offset={side:side+(k===2&&j%2?j/3:0),forward:forward*(k+1)*.7,down};
+        return {id,owner:(i+k)%5===0?'player':'enemy',...boatPoint(boat,offset),path:[]};
+      }).filter(p=>i%13!==0||j<5||p.id%2===0)
+    }));
+  });
+}
+function replayPassAnswers(Recorder,cases) {
+  let confirmed=0;
+  const answers=cases.map(frames=>{
+    const recorder=new Recorder({difficulty:{instantReplay:false}},()=>0),events=[];
+    recorder.mark=(time,event)=>{events.push({time,event});confirmed++;};
+    return frames.map(frame=>{
+      recorder.nearMisses(frame);
+      return {events:events.splice(0),passes:Array.from(recorder.passes)};
+    });
+  });
+  return {answers,confirmed};
+}
+
+test('the compiled miss recorder preserves passing, hitting and departing torpedo cases',()=>{
+  const {answers,confirmed}=replayPassAnswers(ReplayRecorder,replayPassCases(seeded(315),boatPoint));
+  assert.equal(answers.flat().length,5000);
+  assert.equal(confirmed,709);
+  assert.equal(createHash('sha256').update(exactJson(answers)).digest('hex'),'09db235636f51e366a4e7dae17534fd3d6f85e671b7d1ef4917abd500e7ccebc');
 });
 
 test('active contacts keep separate fixes through passive pulses and lose stale ETA warnings',()=>{

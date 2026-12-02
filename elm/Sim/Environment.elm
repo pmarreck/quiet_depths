@@ -2,7 +2,7 @@ module Sim.Environment exposing
     ( Config
     , Direction
     , Environment
-    , Phase
+    , Phase(..)
     , Sky
     , Strike
     , Weather

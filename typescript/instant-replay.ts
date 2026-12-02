@@ -1,12 +1,11 @@
 import type {World as PatrolWorld} from './patrol-world.ts';
 import {carryEnvironment} from './environment-readings.ts';
-import {interpolateEnvironment} from './replay-environment.ts';
+import {interpolateEnvironment} from './replay-environment.js';
 import {scopeExtension} from './periscope.ts';
-import {boatLocal} from './surface-motion.ts';
 // The recorder owns only pictures of the renderable world. Neither playback
 // nor its camera can advance a patrol, expend ammunition or write a game save.
 import {activeVolleys} from './fleet-action.js';
-import {replayCamera,replayMetadata} from './replay-camera.js';
+import {replayCamera,replayMetadata,replayPasses} from './replay-camera.js';
 export {replayCamera};
 import {listenForReplayEvents,type ReplayEvent} from './replay-events.ts';
 export type {ReplayEvent};
@@ -71,22 +70,11 @@ export class ReplayRecorder {
   }
   private nearMisses(s:World){
     if(!s.projectiles.length&&!this.passes.size)return;
-
-    for(const p of s.projectiles){
-      if(p.owner!=='enemy')continue;
-      const {side,forward,down}=boatLocal(s,p);
-      const hullGap=Math.hypot(side,down,Math.max(0,Math.abs(forward)-27.5))-5;
-      const sailGap=Math.hypot(side,forward-5,Math.max(0,down+4,-11-down))-2.1;
-      const gap=Math.min(hullGap,sailGap);
-      const pass=this.passes.get(p.id);
-      if(gap<=20&&(!pass||gap<pass.gap))this.passes.set(p.id,{gap,point:{x:p.x,y:p.y,depth:p.depth}});
-      if(pass&&gap>22){
-        this.mark(s.time,{kind:'near-miss',shot:p.id,point:pass.point});
-        this.passes.delete(p.id);
-      }
+    for(const edit of replayPasses(s,this.passes)){
+      if(edit.kind==='keep'){this.passes.set(edit.id,{gap:edit.gap,point:edit.point});continue;}
+      if(edit.kind==='confirm')this.mark(s.time,{kind:'near-miss',shot:edit.id,point:edit.point});
+      this.passes.delete(edit.id);
     }
-    // Detonation and expiry remove the projectile, never confirming a pass.
-    for(const id of this.passes.keys())if(!s.projectiles.some(p=>p.id===id))this.passes.delete(id);
   }
   take(time:number,ended:boolean,tail:(event:TimedEvent)=>boolean){
     const c=this.pending[0];if(!c)return null;

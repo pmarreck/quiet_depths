@@ -8,6 +8,8 @@ captures.
 import Json.Decode as D
 import Json.Encode as E
 import ReplayCamera
+import ReplayEnvironment
+import ReplayPasses
 import Sim.FleetVolleys as Volleys
 import Sim.Foundering as Foundering
 import Sim.RovFlight as Rov
@@ -116,6 +118,12 @@ operation =
 
                     "replayMetadata" ->
                         D.succeed ReplayCamera.metadata
+
+                    "replayEnvironment" ->
+                        ReplayEnvironment.decoder
+
+                    "replayPasses" ->
+                        ReplayPasses.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

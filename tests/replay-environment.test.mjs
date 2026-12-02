@@ -1,5 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {seeded} from './sim-harness.mjs';
+import {exactJson} from '../src/play-recording.js';
+import {environmentReading,rememberEnvironment} from '../src/environment-readings.js';
 import {createGame, save, refreshReadings} from './elm-sim.mjs';
 import {ReplayRecorder, ReplayPlayback, replayPicture} from '../src/instant-replay.js';
 import {environmentAt} from '../src/environment.js';
@@ -74,4 +78,38 @@ test('legacy replay pictures omit both wave clock fields instead of fabricating 
     assert.equal(Object.hasOwn(value, 'wavePhase'), false);
     assert.equal(Object.hasOwn(value, 'sampledAt'), false);
   }
+});
+
+function replayEnvironmentCases(random) {
+  const scalarKeys = ['cloud','rain','storm','waveScale','waveSpeed','wind','visibility','sunAltitude',
+    'daylight','twilight','fog','illumination','clearLight','moonLight','opticalRange','subVisualRange','lightRange'];
+  const weather = ['clear','cloudy','rain','storm'], phases = ['Night','Day','Dawn','Dusk'];
+  const holidays = [null,'christmas','new-year'];
+  const direction = () => ({x:random()-.5,y:random()-.5,z:random()-.5});
+  const endpoint = i => ({
+    ...Object.fromEntries(scalarKeys.map(key=>[key,random()*7])),
+    ...(i%3 ? {sampledAt:i*15,wavePhase:i*.811} : {}),
+    weather:weather[i%4],weatherId:weather[i%4],phase:phases[i%4],
+    hour:[0,2,23,7,19][i%5],date:'1972-12-'+(i%31+1),holiday:holidays[i%3],day:i%366,
+    cycle:[.97,.08,0,.5,1,.03][i%6],moonDirection:direction(),sunDirection:direction(),
+    navigationLights:i%2===0,seaState:i%8,flash:i%3/2
+  });
+  return Array.from({length:1500},(_,i)=>[
+    endpoint(i),endpoint(i+1),i%5===0?{time:i/3}:{time:i/3,wavePhase:i%19/3},
+    [0,.001,.25,.5,.999,1][i%6]
+  ]);
+}
+const orderedEnvironment = value => Object.fromEntries(Object.entries(value).sort(([a],[b])=>a<b?-1:a>b?1:0));
+
+test('Elm replay weather preserves 1,500 recorded readings and their legacy clocks',()=>{
+  const inputs=replayEnvironmentCases(seeded(328));
+  assert.equal(inputs.length,1500);
+  const answers=inputs.map(([left,right,clock,fraction])=>{
+    const a={},b={},out={...clock};
+    rememberEnvironment(a,left);
+    rememberEnvironment(b,right);
+    interpolateEnvironment(a,b,out,fraction);
+    return orderedEnvironment(environmentReading(out));
+  });
+  assert.equal(createHash('sha256').update(exactJson(answers)).digest('hex'),'a2696834c1ed5b1ebc80f72db03b421c8944a87709557800ca62e51dd073ec16');
 });
