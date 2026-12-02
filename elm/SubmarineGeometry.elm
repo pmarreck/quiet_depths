@@ -48,13 +48,14 @@ decoder =
 screwAngle : Float -> Float -> Float -> Float -> Float
 screwAngle angle rpm elapsed blades =
     let
+        -- Half a blade spacing is the point where slow frames can look reversed.
         limit : Float
         limit =
-            0.8 * pi / blades
+            0.98 * pi / blades
 
         step : Float
         step =
-            rpm * pi / 30 * M.max 0 elapsed
+            1.3 * rpm * pi / 30 * M.max 0 elapsed
     in
     M.remainder (angle + M.clamp (negate limit) limit step) (2 * pi)
 

@@ -14,7 +14,7 @@ import OrbitTools
 import PeriscopeTools
 import PingButton
 import ServiceRecords
-import SimHarness.Codec exposing (andMap, call1, call2, call3, maybe, position3, wholeNumber)
+import SimHarness.Codec exposing (andMap, call1, call2, maybe, wholeNumber)
 import StationNav
 import StationSave
 import StatusLines
@@ -44,36 +44,6 @@ orbitReading =
 orbitShot : D.Decoder OrbitTools.Shot
 orbitShot =
     D.map2 OrbitTools.Shot (D.field "id" D.int) (D.field "owner" D.string)
-
-
-trackingShot : D.Decoder TorpedoCamera.TrackingShot
-trackingShot =
-    D.map2 (\id p -> TorpedoCamera.TrackingShot id p.x p.y p.depth) (D.field "id" D.int) position3
-
-
-trackReading : D.Decoder TorpedoCamera.Track
-trackReading =
-    D.map3 TorpedoCamera.Track
-        (D.field "follow" (D.nullable D.int))
-        (D.field "last" (D.nullable position3))
-        (D.field "lostAt" (D.nullable D.float))
-
-
-encodeFocus : TorpedoCamera.Focus -> E.Value
-encodeFocus result =
-    let
-        position : TorpedoCamera.Position -> E.Value
-        position p =
-            E.object [ ( "x", E.float p.x ), ( "y", E.float p.y ), ( "depth", E.float p.depth ) ]
-
-        track : TorpedoCamera.Track
-        track =
-            result.state
-    in
-    E.object
-        [ ( "state", E.object [ ( "follow", maybe E.int track.follow ), ( "last", maybe position track.last ), ( "lostAt", maybe E.float track.lostAt ) ] )
-        , ( "focus", maybe position result.focus )
-        ]
 
 
 encodeChoice : Choice -> E.Value
@@ -499,9 +469,6 @@ function name =
 
         "torpedoCamera.playerShots" ->
             Just (call1 (D.list orbitShot) (E.list (.id >> E.int)) TorpedoCamera.playerShots)
-
-        "torpedoCamera.focus" ->
-            Just (call3 trackReading (D.list trackingShot) D.float encodeFocus TorpedoCamera.focus)
 
         "torpedoCamera.enabled" ->
             Just (call2 D.bool D.bool E.bool TorpedoCamera.enabled)

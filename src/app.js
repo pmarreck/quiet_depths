@@ -353,7 +353,7 @@ const {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,
  get orderAxis(){return orderAxis;},set orderAxis(value){orderAxis=value;}
 });
 
-const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,requestOrbitFollow,requestOrbitFocus,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis}=pageControls({
+const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,requestOrbitFollow,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis}=pageControls({
  openBriefing,
  openOrder,
  get timeHandled(){return timeHandled;},set timeHandled(value){timeHandled=value;},
@@ -563,7 +563,7 @@ const loop=pageLoop({
  get state(){return state;},get patrolStarted(){return patrolStarted;},get scene(){return scene;},get replay(){return replay;},get paused(){return paused;},get rate(){return rate;},get view(){return view;},get keys(){return keys;},get recorder(){return recorder;},get orbit(){return orbit;},get zoom(){return zoom;},get instrument(){return instrument;},get resultShown(){return resultShown;},
  get follow(){return follow;},set follow(next){follow=next;},get lossSoundPlayed(){return lossSoundPlayed;},set lossSoundPlayed(next){lossSoundPlayed=next;},
  sound,nodes:{briefing:$('briefing'),viewport:vp,world:$('world'),'scope-overlay':$('scope-overlay'),tactical:$('tactical'),hydrophones:$('hydrophones'),'hydrophone-trace':$('hydrophone-trace'),'mini-sonar':$('mini-sonar')},
- context,setRate,currentPaper,stepNotices,stepFailed,exitReplay,beginReplay,showResult,updateUI,canvasScene,captureEvidence,persist,orbitMinimum,requestOrbitFocus,
+ context,setRate,currentPaper,stepNotices,stepFailed,exitReplay,beginReplay,showResult,updateUI,canvasScene,captureEvidence,persist,orbitMinimum,
 });
 if(launchQuery.has('test-clock'))window.quietDepthsTestClock=loop.testClock;
 

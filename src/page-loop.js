@@ -19,8 +19,6 @@ import { frameElapsed, renderMath } from './render-math-elm.js';
 /** @typedef {import('./sonar-imager.js').Profile} Profile */
 /** @typedef {import('./page-canvas.js').CanvasScene} CanvasScene */
 /** @typedef {object} Track */
-/** @typedef {object} Focus */
-/** @typedef {Omit<object,'id'>} FocusRequest */
 /** @typedef {ReturnType<typeof stepReadings>} StepReadings */
 /** @typedef {{briefing:HTMLDialogElement, viewport:HTMLElement, world:HTMLCanvasElement,
  * 'scope-overlay':HTMLCanvasElement, tactical:HTMLCanvasElement, hydrophones:HTMLElement,
@@ -42,7 +40,6 @@ import { frameElapsed, renderMath } from './render-math-elm.js';
  * @property {string} instrument
  * @property {boolean} lossSoundPlayed
  * @property {boolean} resultShown
- * @property {(input: FocusRequest) => Promise<Focus>} requestOrbitFocus
  * @property {Pick<SoundSystem,'update'|'loss'|'replayTailActive'>} sound
  * @property {FrameNodes} nodes
  * @property {() => NonNullable<Parameters<SoundSystem['update']>[1]>} context
@@ -66,44 +63,21 @@ export function pageLoop(page) {
     let last = performance.now(), lastUI = 0, lastSave = 0, frameRequest = null, renderClock = 0, presentationSeconds = 0;
     // Accrue time for the next request while the current worker step lands.
     let shaking = false, stepping = false, unsteppedTime = 0, gunFiring = false, stepInFlight = null, clockHeld = false;
-    let orbitSample = null, orbitReading = false;
     function followOrbit() {
         const camera = page.orbit, patrol = page.state, track = page.follow;
-        if (page.view !== 'orbit' || !camera) {
-            orbitSample = null;
-            return;
-        }
+        if (page.view !== 'orbit' || !camera) return;
         camera.distance = Math.max(page.orbitMinimum(), camera.distance);
         if (track.follow === null) {
             delete camera.focus;
-            orbitSample = null;
             return;
         }
-        const time = patrol.time;
-        if (orbitReading || orbitSample?.camera === camera && orbitSample.patrol === patrol && orbitSample.track === track && orbitSample.time === time) return;
-        const reading = {
-            camera,
-            patrol,
-            time,
-            track
-        };
-        orbitSample = reading;
-        orbitReading = true;
-        void page.requestOrbitFocus({
-            track,
-            shots: patrol.projectiles,
-            time
-        }).then((result)=>{
-            orbitReading = false;
-            if (orbitSample !== reading || page.view !== 'orbit' || camera !== page.orbit || patrol !== page.state || track !== page.follow) return;
-            page.follow = result.state;
-            reading.track = result.state;
-            if (result.focus) camera.focus = result.focus;
-            else delete camera.focus;
-        }, (error)=>{
-            orbitReading = false;
-            console.warn('Orbit camera focus unavailable', error);
+        // Aim at the same snapshot that this frame uses to place the torpedo mesh.
+        const result = renderMath({
+            operation: 'torpedoFocus', track, shots: patrol.projectiles, time: patrol.time
         });
+        page.follow = result.state;
+        if (result.focus) camera.focus = result.focus;
+        else delete camera.focus;
     }
     function scheduleFrame() {
         if (page.patrolStarted && frameRequest === null && !$('briefing').open) frameRequest = requestAnimationFrame(frame);

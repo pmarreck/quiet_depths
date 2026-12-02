@@ -1,9 +1,13 @@
-module TorpedoCamera exposing (Choice(..), Focus, Position, Track, TrackingShot, choose, enabled, focus, playerShots)
+module TorpedoCamera exposing (Choice(..), choose, decoder, enabled, playerShots)
 
 {-| Orbit follows the player's torpedoes in launch order. Zero returns to
 the submarine. An unavailable number leaves the camera where it is.
 After a followed torpedo disappears, hold on its last position briefly.
 -}
+
+import Json.Decode as D
+import Json.Encode as E
+import RenderSurface exposing (encodePoint, pointDecoder)
 
 
 type Choice
@@ -52,6 +56,53 @@ type alias Track =
 
 type alias Focus =
     { state : Track, focus : Maybe Position }
+
+
+decoder : D.Decoder E.Value
+decoder =
+    D.map3 (\track shots time -> encodeFocus (focus track shots time))
+        (D.field "track" trackDecoder)
+        (D.field "shots" (D.list shotDecoder))
+        (D.field "time" D.float)
+
+
+trackDecoder : D.Decoder Track
+trackDecoder =
+    D.map3 Track
+        (D.field "follow" (D.nullable D.int))
+        (D.field "last" (D.nullable pointDecoder))
+        (D.field "lostAt" (D.nullable D.float))
+
+
+shotDecoder : D.Decoder TrackingShot
+shotDecoder =
+    D.map2 (\id position -> TrackingShot id position.x position.y position.depth)
+        (D.field "id" D.int)
+        pointDecoder
+
+
+encodeFocus : Focus -> E.Value
+encodeFocus result =
+    let
+        track : Track
+        track =
+            result.state
+    in
+    E.object
+        [ ( "state"
+          , E.object
+                [ ( "follow", encodeOptional E.int track.follow )
+                , ( "last", encodeOptional encodePoint track.last )
+                , ( "lostAt", encodeOptional E.float track.lostAt )
+                ]
+          )
+        , ( "focus", encodeOptional encodePoint result.focus )
+        ]
+
+
+encodeOptional : (a -> E.Value) -> Maybe a -> E.Value
+encodeOptional encode =
+    Maybe.map encode >> Maybe.withDefault E.null
 
 
 focus : Track -> List TrackingShot -> Float -> Focus

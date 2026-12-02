@@ -3,9 +3,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {loopFixture} from './page-loop-fixture.mjs';
+import {renderMath} from '../src/render-math-elm.js';
+import {readingsOf,rememberReadings} from '../src/worker-readings.js';
 
 const shot=(id,owner,x=0)=>({id,owner,x,y:id*10,depth:3});
-const followFocus=(state,shots,time)=>call('torpedoCamera.focus',state,shots,time);
+const followFocus=(track,shots,time)=>renderMath({operation:'torpedoFocus',track,shots,time});
 
 test('TorpedoCam is an Orbit option, on by default, and only active with Orbit',()=>{
  assert.equal(createGame('recon',3).difficulty.torpedoCam,true);
@@ -45,19 +47,26 @@ test('the camera follows a torpedo, holds on its last position briefly, then ret
  assert.deepEqual(step,{state:idle,focus:null});
 });
 
-test('the camera samples only changed patrol readings and ignores a superseded target reply',async()=>{
+test('TorpedoCam centers the current shot on the first render of each worker snapshot',()=>{
  const f=loopFixture();try{
-  const ready=[],camera={yaw:0,pitch:0,distance:18};
-  Object.assign(f.page,{view:'orbit',paused:true,orbit:camera,follow:{follow:7,last:null,lostAt:null},requestOrbitFocus:input=>new Promise(resolve=>ready.push(()=>resolve(followFocus(input.track,input.shots,input.time))))});
-  f.page.state.projectiles=[shot(7,'player',50),shot(8,'player',74)];
-  f.begin();f.frame(100);f.frame(200);assert.equal(ready.length,1);
-  f.page.follow={follow:8,last:null,lostAt:null};ready.shift()();await Promise.resolve();
-  assert.equal(f.page.follow.follow,8);assert.equal(camera.focus,undefined);
-  f.frame(300);ready.shift()();await Promise.resolve();assert.equal(camera.focus.x,74);
-  f.frame(400);assert.equal(ready.length,0);
-  f.page.state.time=.25;
-  f.page.state.projectiles[1].x=80;
-  f.frame(500);assert.equal(ready.length,1);ready.shift()();await Promise.resolve();assert.equal(camera.focus.x,80);
+  const {page}=f,patrol=page.state,rendered=[],readings=readingsOf(patrol);
+  rememberReadings(patrol,{...readings,feeds:{...readings.feeds,orbit:true}});
+  Object.assign(page,{view:'orbit',paused:true,orbit:{yaw:0,pitch:0,distance:18},follow:{follow:7,last:null,lostAt:null}});
+  page.scene.render=(world,view,zoom,time,camera)=>{
+   rendered.push([world.projectiles.find(p=>p.id===page.follow.follow)?.x,camera.focus?.x]);
+  };
+  patrol.projectiles=[shot(7,'player',50),shot(8,'player',74)];
+  f.begin();f.frame(100);
+  patrol.time=.25;
+  patrol.projectiles=[shot(7,'player',61),shot(8,'player',80)];
+  f.frame(200);f.frame(300);
+  page.follow={follow:8,last:null,lostAt:null};
+  f.frame(400);
+  patrol.projectiles=[];
+  f.frame(500);
+  patrol.time=4.25;
+  f.frame(600);
+  assert.deepEqual(rendered,[[50,50],[61,61],[61,61],[80,80],[undefined,80],[undefined,undefined]]);
  }finally{f.dispose();}
 });
 

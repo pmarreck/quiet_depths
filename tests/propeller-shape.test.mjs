@@ -5,6 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
 import {createSubmarine,renderedScrewAngle} from '../src/submarine-model.js';
+import {renderMath} from '../src/render-math-elm.js';
 
 test('the screw blades twist around an axial disc without a flower-like forward lean',()=>{
  const model=createSubmarine(THREE),prop=model.userData.prop;model.updateMatrixWorld(true);
@@ -54,6 +55,22 @@ test('slow frames and time compression cannot visually reverse the screw',()=>{
   }
  }
  assert.equal(renderedScrewAngle(.4,160,0),.4);
+});
+
+test('the submarine and torpedo propellers turn 30% faster before the frame limit',()=>{
+ const elapsed=1/144;
+ const turn=(rpm,multiplier)=>rpm/60*2*Math.PI*elapsed*multiplier;
+ for(const speed of [-4,4,17]){
+  const {rpm}=propellerState(speed,12);
+  assert.ok(Math.abs(renderedScrewAngle(0,rpm,elapsed)-turn(rpm,1.3))<1e-12);
+ }
+ const torpedo=(dt)=>renderMath({
+  operation:'torpedoPresentation',kind:'pose',age:5,pingAge:1,angle:0,elapsed:dt,orbiting:true,heading:90,
+ });
+ assert.ok(Math.abs(torpedo(elapsed).front-turn(720,1.3))<1e-12);
+ const {front,rear}=torpedo(1/15),halfSpacing=Math.PI/3;
+ assert.ok(front>0.8*halfSpacing && front<halfSpacing);
+ assert.ok(Math.abs(front+rear-halfSpacing)<1e-12,'the two screws counter-rotate');
 });
 
 test('the tower roof has a narrow circular safety rail clear of the bridge eye',()=>{

@@ -76,8 +76,30 @@ show('a torpedo to follow', await eventually(orbit, o => {
   assert.equal(o.followShown, true);
   assert.deepEqual(o.follows, [['0', 'SUB 0', 'true'], ['1', 'T1 1', 'false']]);
 }));
+await page.evaluate(`(async () => {
+  const {OceanScene} = await import('./scene.js');
+  const render = OceanScene.prototype.render, samples = [];
+  window.torpedoFrameProbe = {samples, stop: () => { OceanScene.prototype.render = render; }};
+  OceanScene.prototype.render = function (world, view, zoom, time, camera, seconds) {
+    const shot = view === 'orbit' && document.querySelector('[data-follow="1"][aria-pressed="true"]')
+      && world.projectiles.find(p => p.owner === 'player');
+    if (shot && samples.at(-1)?.shotX !== shot.x && samples.length < 3) {
+      samples.push({shotX: shot.x, offset: camera?.focus ? Math.hypot(
+        shot.x - camera.focus.x, shot.y - camera.focus.y, shot.depth - camera.focus.depth
+      ) : null});
+    }
+    return render.call(this, world, view, zoom, time, camera, seconds);
+  };
+})()`);
 await click('[data-follow="1"]');
 show('following T1', await eventually(orbit, o => assert.deepEqual(o.follows.map(f => f[2]), ['false', 'true'])));
+await page.until('window.torpedoFrameProbe.samples.length === 3');
+const followed = show('TorpedoCam on new worker frames', await page.evaluate(`(() => {
+  const probe = window.torpedoFrameProbe;
+  probe.stop();
+  return probe.samples;
+})()`));
+assert.deepEqual(followed.map(p => p.offset), [0, 0, 0], 'the camera and mesh use the same position on each new worker frame');
 await press('Digit0', '0', 48);
 show('back to the sub', await eventually(orbit, o => assert.deepEqual(o.follows.map(f => f[2]), ['true', 'false'])));
 
@@ -91,8 +113,8 @@ show('V enters orbit', await eventually(orbit, o => assert.deepEqual([o.tools, o
 // player's boat. A vessel counts as visible only if it changes the WebGL
 // picture. The empty frame also controls for water, bubbles, and lighting.
 const rendering = await page.evaluate(`(async () => {
-  const [{OceanScene}, {elmSimulation, workerTransport}, {bottom}] = await Promise.all([
-    import('./scene.js'), import('./elm-simulation.js'), import('./mechanics.js')
+  const [{OceanScene}, {elmSimulation, workerTransport}, {bottom}, {renderMath}] = await Promise.all([
+    import('./scene.js'), import('./elm-simulation.js'), import('./mechanics.js'), import('./render-math-elm.js')
   ]);
   const worker = new Worker('sim-worker.js');
   let scene;
@@ -103,10 +125,8 @@ const rendering = await page.evaluate(`(async () => {
       x:world.x+offset, y:world.y+offset, depth:22, id:1, owner:'player'
     })).find(p => [p.x, p.x+76].every(x => bottom(x,p.y,world.environment.chartSeed)>50));
     if (!shot) throw new Error('No deep water for the TorpedoCam fixture');
-    const cameraTools = globalThis.Elm.OrbitTools.init({node:document.createElement('div'),flags:'tools'}).ports;
-    const {focus} = await new Promise(resolve => {
-      cameraTools.orbitFocusTracked.subscribe(({result}) => resolve(result));
-      cameraTools.trackOrbitFocus.send({id:1,track:{follow:shot.id,last:null,lostAt:null},shots:[shot],time:world.time});
+    const {focus} = renderMath({
+      operation:'torpedoFocus', track:{follow:shot.id,last:null,lostAt:null}, shots:[shot], time:world.time
     });
     if (!focus) throw new Error('TorpedoCam did not supply a tracking position');
     const camera = {focus, distance:76, yaw:Math.PI/2, pitch:-0.16};

@@ -59,14 +59,6 @@ type alias FollowDecision =
     { id : Int, change : Bool, target : Maybe Int }
 
 
-type alias FocusRequest =
-    { id : Int, track : TorpedoCamera.Track, shots : List TorpedoCamera.TrackingShot, time : Float }
-
-
-type alias TrackedFocus =
-    { id : Int, result : TorpedoCamera.Focus }
-
-
 port orbitReading : (Reading -> msg) -> Sub msg
 
 
@@ -79,12 +71,6 @@ port chooseOrbitFollow : (FollowRequest -> msg) -> Sub msg
 port orbitFollowChosen : FollowDecision -> Cmd msg
 
 
-port trackOrbitFocus : (FocusRequest -> msg) -> Sub msg
-
-
-port orbitFocusTracked : TrackedFocus -> Cmd msg
-
-
 type alias Model =
     { group : Result String Group, reading : Display }
 
@@ -93,7 +79,6 @@ type Msg
     = Read Reading
     | Give String Int
     | ChooseFollow FollowRequest
-    | TrackFocus FocusRequest
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -115,9 +100,6 @@ update msg model =
 
                 Torpedo target ->
                     ( model, orbitFollowChosen { id = request.id, change = True, target = Just target } )
-
-        TrackFocus request ->
-            ( model, orbitFocusTracked { id = request.id, result = TorpedoCamera.focus request.track request.shots request.time } )
 
 
 describe : Reading -> Display
@@ -216,5 +198,5 @@ main =
                 )
         , update = update
         , view = view
-        , subscriptions = \_ -> Sub.batch [ orbitReading Read, chooseOrbitFollow ChooseFollow, trackOrbitFocus TrackFocus ]
+        , subscriptions = \_ -> Sub.batch [ orbitReading Read, chooseOrbitFollow ChooseFollow ]
         }

@@ -11,9 +11,7 @@ import {photoArchive,photoInput} from "./photos.js";
 /** @typedef {object} HelmAxisFlags */
 /** @typedef {object} HelmAxisReading */
 /** @typedef {object} OrbitFollowDecision */
-/** @typedef {object} OrbitFocusRequest */
 /** @typedef {object} OrbitShot */
-/** @typedef {object} OrbitFocus */
 /** @typedef {object} ParsedSeed */
 /** @typedef {object} TransferLabelFacts */
 /** @typedef {object} TransferLabels */
@@ -316,10 +314,6 @@ const orbitPorts=orbitViews[1].ports;
 const requestOrbitFollow=portRead(
  (id,input)=>orbitPorts.chooseOrbitFollow.send({id,...input}),
  read=>orbitPorts.orbitFollowChosen.subscribe(decision=>read(decision.id,decision)));
-/** @type {(input: Omit<OrbitFocusRequest,'id'>) => Promise<OrbitFocus>} */
-const requestOrbitFocus=portRead(
- (id,input)=>orbitPorts.trackOrbitFocus.send({id,...input}),
- read=>orbitPorts.orbitFocusTracked.subscribe(({id,result})=>read(id,result)));
 for(const tools of orbitViews)tools.ports.orbitOrder.subscribe(({kind,digit})=>{
  if(kind==='toggle')page.changeOrbit();
  else if(kind==='pause')page.togglePause();
@@ -378,5 +372,5 @@ galleryView.ports.galleryOpen.subscribe(id=>{
  requestAnimationFrame(()=>{$('photo-dialog').showModal();page.updateUI();page.sound.update();});
 });
 photoView.ports.photoClose.subscribe(()=>$('photo-dialog').close());
-return {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,requestOrbitFollow,requestOrbitFocus,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis};
+return {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,requestStation,validateStationSettings,stationStrip,helmCaption,captainsLog,missionBlock,operationCard,footerStatus,resourcePanel,torpedoControl,gunControl,contactsPanel,mobileVitals,mobileHelm,mobileFooter,mobileBoat,patrolReportView,watchStrip,periscopeTools,sonarTools,rovTools,chartTools,orderSheet,redBeacon,statusTicker,pressureWarning,viewHeader,viewHints,timeControls,endMission,propulsionPanel,sonarPanel,missionPicker,orbitViews,requestOrbitFollow,pingView,pingCommand,gunTools,reconView,galleryView,photoView,headingAxis,depthAxis,speedAxis};
 }

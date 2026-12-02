@@ -185,6 +185,40 @@ await page.until(`document.querySelectorAll('#contacts .contact-row').length > 0
 await click('#contacts .contact-row');
 show('after selecting a contact', await eventually(contacts, c => assert.ok(!c.empty && c.active === 1 && c.hint !== 'Select a contact to set firing bearing.')));
 
+// Use rendered contact rows to exercise a long list without waiting for traffic.
+for (const [width, height] of [[1440, 900], [1280, 720]]) {
+  await page.send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false});
+  const layout = show(`desktop Contacts at ${width} × ${height}`, await page.evaluate(`(() => {
+    const list = document.getElementById('contacts'), priorScroll = list.scrollTop;
+    const current = [...list.children];
+    const rows = Array.from({length: 8}, (_, index) => {
+      const row = current[0].cloneNode(true);
+      row.querySelector('strong').textContent = 'A' + (index + 1) + ' · Ironwood';
+      row.querySelector('small').textContent = 'UNCLASSIFIED · RANGE ?';
+      row.querySelector('.contact-bearing').textContent = '083° R';
+      return row;
+    });
+    list.replaceChildren(...rows);
+    try {
+      list.scrollTop = 0;
+      const bounds = list.getBoundingClientRect(), rail = list.closest('.right-panel').getBoundingClientRect();
+      const fullRows = [...list.children].filter(row => {
+        const box = row.getBoundingClientRect();
+        return box.top >= bounds.top && box.bottom <= Math.min(bounds.bottom,rail.bottom);
+      }).length;
+      list.scrollTop = list.scrollHeight;
+      return {fullRows, height: list.clientHeight, scroll: list.scrollTop,
+        lastRowReachable: rows.at(-1).getBoundingClientRect().bottom <= bounds.bottom + 1};
+    } finally {
+      list.replaceChildren(...current);
+      list.scrollTop = priorScroll;
+    }
+  })()`));
+  assert.ok(layout.fullRows >= 3, 'at least three full rows are visible without scrolling');
+  assert.ok(layout.scroll > 0 && layout.lastRowReachable, 'the Contacts list scrolls to its last row');
+}
+await page.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
+
 // The patrol report: a patrol ended early at the pickup, resumed from its
 // scenario save. The save is set from a blank page on the site's origin, not the
 // game, so the game cannot save its own patrol over it.

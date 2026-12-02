@@ -84,6 +84,7 @@ import SurfaceHull
 import SurfaceShipModel
 import SwimmerModel
 import TetherMesh
+import TorpedoCamera
 import TorpedoPresentation
 import TransferPresentation
 import TransferWorkflow
@@ -340,6 +341,9 @@ operation =
 
                     "framePlan" ->
                         FramePlan.decoder
+
+                    "torpedoFocus" ->
+                        TorpedoCamera.decoder
 
                     "boatAction" ->
                         BoatActions.decoder

@@ -63,6 +63,12 @@ body.loss #result-dialog{border-color:#d79377;background:#28191cf5;box-shadow:0 
  .log-panel{display:flex;flex-direction:column;min-height:0;padding-block:12px;border-top:1px solid var(--line)}
  .log-panel .section-heading{flex:none}
  #log{flex:1;min-height:0;max-height:none;margin-top:8px;overscroll-behavior:contain;scrollbar-gutter:stable}
+ .right-panel>.contacts-panel{flex:none}
+ #contacts{max-height:clamp(17rem,30dvh,20rem)}
+}
+@media(min-width:1101px) and (max-height:800px){
+ .right-panel>.mini-sonar{height:144px}
+ .right-panel>.mini-sonar canvas{height:122px}
 }
 #lamp-copy:not([hidden]){display:block;color:#f5d58f;font:12px/1.4 var(--mono);margin-top:3px}
 #lamp-copy[hidden],.extraction[hidden],#plot-home[hidden]{display:none}
