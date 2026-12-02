@@ -5,6 +5,7 @@ calculation to the scene within its current frame, including replay and photo
 captures.
 -}
 
+import BoatActions
 import CaptainStorage
 import ChartTiles
 import FramePlan
@@ -289,6 +290,9 @@ operation =
 
                     "framePlan" ->
                         FramePlan.decoder
+
+                    "boatAction" ->
+                        BoatActions.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

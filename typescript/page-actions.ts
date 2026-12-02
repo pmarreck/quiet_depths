@@ -1,7 +1,7 @@
 import type {ImagerPaper,Instrument,Profile} from './sonar-imager.ts';
 // Commands and effects used by the browser's Elm views. Rules are read from worker snapshots.
 import {pageElement as $} from "./page-dom.js";
-import {dieselModes,SYSTEM_NAMES} from "./page-catalog.js";
+import {dieselModes} from "./page-catalog.js";
 import {rad,clamp} from "./mechanics.js";
 import {ping,photograph,fire,decoy,deployDrone,recallDrone,log,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph} from "./simulation.ts";
 import {maxRun} from "./combat.ts";
@@ -17,6 +17,7 @@ import type {SoundSystem} from './audio.ts';
 import type {OceanScene} from './scene.ts';
 import type {StepReadings} from './page-loop.js';
 import {stepEffects} from './step-notices.js';
+import {planBoatAction} from './boat-actions.js';
 import type {ElmRegistry} from './elm-ports.ts';
 
 export function isDieselMode(value: unknown): value is keyof typeof dieselModes {
@@ -39,6 +40,18 @@ export function pageActions(page:ActionsPage){
   await Promise.allSettled(scopeExposures);
   await page.photoWrites.settled();
  };
+ function applyBoatAction(kind:string,input:object={}){
+  const patrol=page.state;
+  for(const effect of planBoatAction(kind,patrol,input)){
+   switch(effect.kind){
+    case 'order':Object.assign(patrol,effect.fields);break;
+    case 'home':patrol.route={...patrol.home};break;
+    case 'log':void log(patrol,effect.text,effect.category??undefined);break;
+    case 'toast':page.toast(effect.text);break;
+    case 'refresh':page.updateUI();break;
+   }
+  }
+ }
 function reconState(){const r=page.state.recon;if(!r)throw new Error('Reconnaissance state unavailable');return r;}
 // The periscope's tools, each order checked as the command it is when it arrives. The
 // readout returns the optics to their lowest magnification.
@@ -66,13 +79,13 @@ const rovOrders={
 // The chart's tools. Clearing the route, plotting home and placing the recon area are
 // commands, checked when they arrive; zoom and centering move only the chart's view.
 const chartOrders={
- clear:{enabled:()=>true,run:()=>{page.state.route=null;page.toast('Waypoint cleared. Holding ordered heading.');}},
- home:{enabled:()=>!page.state.convoy&&(page.state.mission!=='tiebreaker'||page.state.phase==='extract'),run:()=>{page.state.route={...page.state.home};page.state.targetSpeed=6;page.state.silent=false;page.toast(page.state.mission==='sneaky-seamen'?'Gate B plotted. Cross at any depth.':'Extraction plotted. Surface inside the pickup circle to finish.');}},
+ clear:{enabled:()=>true,run:()=>applyBoatAction('clearRoute')},
+ home:{enabled:()=>!page.state.convoy&&(page.state.mission!=='tiebreaker'||page.state.phase==='extract'),run:()=>applyBoatAction('returnHome')},
  recon:{enabled:()=>!!page.state.difficulty.satellite,run:beginReconArea},
 };
 // The sub drawer's actions, each checked as the command it is when it arrives.
 const boatOrders={
- engine:{enabled:()=>true,run:()=>{if(page.state.engine==='diesel'){page.state.engine='electric';return;}if(page.state.depth>14||page.state.fuel<=0){page.toast('Diesel needs air above 14 m and fuel.');return;}page.state.engine='diesel';page.state.silent=false;}},
+ engine:{enabled:()=>true,run:()=>applyBoatAction('toggleEngine')},
  silent:{enabled:()=>true,run:()=>silent(true)},
  stop:{enabled:()=>true,run:()=>setHelmOrder(page.state,{...page.context(),view:'chart'},'speed',0)},
  decoy:{enabled:()=>page.state.decoys>0,run:()=>decoy(page.state).then(away=>{if(away){page.sound.tone('fire');page.toast('Noisemaker away. Turn and go quiet.');}})},
@@ -96,30 +109,19 @@ function takePhoto(){
  page.state.photoCooldown=4;
 }
 function doPing(){if(!canIssue(page.state,page.context()))return;ping(page.state).then(pinged=>{if(pinged){page.sound.tone('ping');page.setRate(1);}else page.toast(equipmentOutput(page.state,'sonar')?'Sonar capacitors recharging.':'Sonar array offline.');page.updateUI();});}
-function silent(forceBoat=false){if(!canIssue(page.state,page.context())||page.view==='drone'&&!forceBoat)return;page.state.silent=!page.state.silent;if(page.state.silent){page.state.targetSpeed=clamp(page.state.targetSpeed,-3,3);log(page.state,'Rig for silent running. Maximum three knots.');}page.updateUI();}
+function silent(forceBoat=false){if(canIssue(page.state,page.context()))applyBoatAction('silent',{forceBoat,view:page.view});}
 function routeDieselPower(mode:string){
  if(!isDieselMode(mode))return;
- page.state.dieselMode=mode;
- log(page.state,'Diesel power set to '+dieselModes[page.state.dieselMode]+'.');
+ applyBoatAction('dieselRouting',{mode,label:dieselModes[mode]});
 }
 // The Elm propulsion view sends orders; each is checked against the moment it arrives.
 const propulsionOrders={
- engine:{enabled:()=>page.view!=='drone',run:(engine:string)=>{
-  if(engine==='electric'){page.state.engine='electric';log(page.state,'Electric motors engaged.');}
-  else if(engine==='diesel'){if(page.state.depth>14){page.toast('Diesel needs air. Rise to 14 meters or less first.');return;}if(page.state.fuel<=0){page.toast('Diesel fuel exhausted.');return;}page.state.engine='diesel';page.state.silent=false;log(page.state,generatorOutput(page.state)?'Diesel generator online.':'Diesel selected. Generator or fuel feed offline.','warning');}
- }},
+ engine:{enabled:()=>page.view!=='drone',run:(engine:string)=>applyBoatAction('chooseEngine',{engine,generator:generatorOutput(page.state)})},
  silent:{enabled:()=>page.view!=='drone',run:()=>silent()},
  dieselMode:{enabled:()=>page.state.engine==='diesel'&&page.view!=='drone',run:routeDieselPower},
 };
 function assignDamageControl(){
- if(page.state.systems.crew<=0){page.toast('No repair crew available.');return;}
- if(!batteryOutput(page.state)&&!generatorOutput(page.state)){page.toast('Damage control needs electrical power.');return;}
- const canRepair=(value:number,limit:number)=>value>0&&value<limit;
- if(!page.state.fuelFire&&!page.state.fuelLeak&&!page.state.flood&&!page.state.water&&!canRepair(page.state.hull,page.state.repairLimits.hull)&&!Object.keys(SYSTEM_NAMES).some(k=>canRepair(page.state.systems[k],page.state.repairLimits[k]))){
-  page.toast('No leaks or damage within onboard repair limits.');return;
- }
- page.state.repair=120;log(page.state,'Damage control assigned. Sealing leaks, restoring equipment and pumping the bilge.');
- page.toast('Damage control working for 2 minutes. Uses battery.');
+ applyBoatAction('repairs',{battery:batteryOutput(page.state),generator:generatorOutput(page.state)});
 }
 // The deck gun's tools over its sight. The aim is a command, checked when it arrives;
 // the trigger is a held control the page's own listeners work.
@@ -146,8 +148,8 @@ const operationOrders={
  'start-rescue':{enabled:()=>!!page.state.operation&&!page.state.operation.completed&&page.state.mission!=='survey'&&!!operationConditions(page.state)?.onStation,run:()=>{
   startRescue(page.state).then(started=>{if(started){page.setRate(1);const event=page.state.events[0];if(event)page.toast(event.text);}});
  }},
- approach:{enabled:()=>!!operationApproach(page.state),run:()=>{const p=operationApproach(page.state);if(!p)return;page.state.route={x:p.x,y:p.y,radius:p.radius};page.state.targetDepth=p.depth;page.state.targetSpeed=3;page.state.silent=false;page.toast('Approach plotted. Sub will stop beside the site. Watch clearance.');}},
- hold:{enabled:()=>true,run:()=>{page.state.route=null;page.state.targetSpeed=0;page.state.targetDepth=operationApproach(page.state)?.depth??page.state.depth;page.toast('All stop. Ballast and planes holding ordered depth.');}},
+ approach:{enabled:()=>!!operationApproach(page.state),run:()=>applyBoatAction('approach',{approach:operationApproach(page.state)??null})},
+ hold:{enabled:()=>true,run:()=>applyBoatAction('hold',{approach:operationApproach(page.state)??null})},
 };
 function stepNotices(prior:StepReadings){
  const effects=stepEffects(prior,page.state,{armed:page.extractionArmed,rate:page.rate,lastToast:page.lastToast});
