@@ -1,6 +1,6 @@
 import {pageSource} from './page-source.mjs';
 // The settings dialog's contents are drawn by elm/SettingsPanel.elm;
-// typescript/page-keys.ts listens for the replacement key and forwards Elm's
+// typescript/page-keys.js listens for the replacement key and forwards Elm's
 // binding rows and assignment response (worked in tests/page-keys.test.mjs).
 // scripts/browser-settings-check.mjs works it in a real browser.
 import {test} from 'node:test';
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake, keys] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SettingsPanel.elm', 'flake.nix', 'typescript/page-keys.ts'].map(path=>path==="src/app.js"?pageSource():read(path)));
+const [page, app, elm, flake, keys] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SettingsPanel.elm', 'flake.nix', 'typescript/page-keys.js'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the dialog is a mount for its Elm view, and the page no longer builds its contents', () => {
   assert.match(page, /<dialog id="settings-dialog" aria-labelledby="settings-title"><div id="settings-root"><\/div><\/dialog>/);
@@ -24,9 +24,9 @@ test('each shortcut is sent with its label and its key as the player sees it', (
 });
 
 test('the view\'s orders do what the dialog\'s controls did', () => {
-  assert.ok(keys.includes("if (kind === 'choose' && row) { clearRemap(); remapping = action; setShortcutStatus('Press a key for ' + row.label + '.'); }"));
+  assert.ok(keys.includes("if (kind === 'choose' && row) { clearRemap(); remapping = action; setShortcutStatus(shortcutInput('remapPrompt', {label:row.label})); }"));
   assert.ok(keys.includes("else if (kind === 'invert') { shortcuts.setInversion(on); showShortcuts(); page.updateUI(); }"));
-  assert.ok(keys.includes("else if (kind === 'reset') { clearRemap(); shortcuts.reset(); shortcuts.setInversion(false); saveShortcuts(); setShortcutStatus('Default shortcuts restored.'); page.updateUI(); }"));
+  assert.ok(keys.includes("else if (kind === 'reset') { clearRemap(); shortcuts.reset(); shortcuts.setInversion(false); saveShortcuts(); setShortcutStatus(shortcutInput('resetPrompt', {})); page.updateUI(); }"));
   assert.ok(keys.includes("else if (kind === 'close') { clearRemap(); page.settingsDialog.close(); }"));
 });
 
@@ -36,7 +36,7 @@ test('the remap listener presents the worker response and returns focus to the a
   assert.doesNotMatch(listener, /textContent/, 'the status line is the view\'s');
   assert.ok(listener.includes('const answer = await shortcuts.propose(action, key);'));
   assert.ok(listener.includes('if (!answer.changed) { setShortcutStatus(answer.status); return; }'));
-  assert.ok(listener.includes('document.querySelector<HTMLElement>(`#shortcut-list [data-shortcut="${action}"]`)?.focus();'));
+  assert.ok(listener.includes('document.querySelector(`#shortcut-list [data-shortcut="${action}"]`))?.focus();'));
   assert.equal(listener.split('setShortcutStatus(answer.status)').length - 1, 2);
 });
 

@@ -1,2 +1,1 @@
-// Node uses the typed source. Nix places the compiled module here for browsers.
-export * from '../typescript/input.ts';
+export * from '../typescript/input.js';

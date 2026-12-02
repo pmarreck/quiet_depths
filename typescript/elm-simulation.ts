@@ -32,7 +32,7 @@ import type {Instrument, Profile} from './sonar-imager.ts';
 import type {World} from './patrol-world.ts';
 import type {CallReports} from './play-recording.ts';
 import type {InsertionPlan, LibraryPlan, PhotoInsertion} from './photos.ts';
-import type {ShortcutAssignment, ShortcutChoice, ShortcutSetup} from './page-keys.ts';
+import type {ShortcutAssignment, ShortcutChoice, ShortcutSetup} from './page-keys.js';
 
 type Fields = Record<string, unknown>;
 type Announced = {replay: {time: number; event: ReplayEvent}[]; invalid: InvalidNumber[]};

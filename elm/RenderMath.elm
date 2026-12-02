@@ -14,6 +14,7 @@ import ReplayGestures
 import ReplayInterpolation
 import ReplayPasses
 import ReplayTimeline
+import ShortcutInput
 import Sim.FleetVolleys as Volleys
 import Sim.Foundering as Foundering
 import Sim.RovFlight as Rov
@@ -167,6 +168,9 @@ operation =
 
                     "stationGestures" ->
                         StationGestures.decoder
+
+                    "shortcutInput" ->
+                        ShortcutInput.decoder
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

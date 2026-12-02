@@ -1,4 +1,4 @@
-// Keyboard input and shortcut remapping (typescript/page-keys.ts), driven in Node with fake
+// Keyboard input and shortcut remapping (typescript/page-keys.js), driven in Node with fake
 // storage, window, document and settings view: every rule here is checked against its expected
 // result, with no browser. The move from app.js was proven equal to the old code separately
 // (stage 3b in docs/plan_context/simulation-to-elm.md); these keep the behavior from drifting.

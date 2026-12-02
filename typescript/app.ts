@@ -37,7 +37,7 @@ import {createGame,restore,ping,useElmSimulation,recordPlay} from './simulation.
 import {playRecorder} from './play-recording.ts';
 import {elmSimulation,workerTransport,type ElmSimulation} from './elm-simulation.ts';
 import {OceanScene} from './scene.ts';
-import {HeldInput} from './input.ts';
+import {HeldInput} from './input.js';
 import {SoundSystem} from './audio.ts';
 import {canIssue,setHelmOrder,applyHelmKeys,initialOrbit} from './controls.js';
 import {SONAR_RANGES} from './ui.ts';
@@ -45,7 +45,7 @@ import {photoArchive,photoArchiveWriter,restorePhotoLibrary} from './photos.ts';
 import {captureSlotPortrait} from './photo-capture.ts';
 import {pageSaves} from './page-saves.ts';
 import {pagePointer} from './page-pointer.ts';
-import {pageKeys,shortcutSettings} from './page-keys.ts';
+import {pageKeys,shortcutSettings} from './page-keys.js';
 
 import {persistPatrol,resumablePatrol} from './persistence.ts';
 import {captainName,humorousName,patrolCaptain,legacyPatrolId,readCaptainOutcomes,captainPreference} from './captain.ts';
@@ -103,7 +103,7 @@ let sonarRange:number=maximumSonarRange;
 let orbit:Orbit|null=null,recorder:ReplayRecorder|null=null,replay:ReplayPlayback|null=null,returnFocus:HTMLElement|null=null,lossSoundPlayed=false,extractionArmed=true;
 const NO_FOLLOW:TorpedoCamera_Track={follow:null,last:null,lostAt:null};
 let follow=NO_FOLLOW;
-// The player's shortcut bindings and the drone's pitch inversion (typescript/page-keys.ts).
+// The player's shortcut bindings and the drone's pitch inversion (typescript/page-keys.js).
 const shortcuts=await shortcutSettings(localStorage,patrolWorker);
 try{library=await restorePhotoLibrary(JSON.parse(localStorage.getItem('quiet-depths-photos-v1')||'[]'),patrolWorker.photoLibrary);}catch{}
 state.photoArchive=library;
@@ -498,7 +498,7 @@ const pointer=pagePointer({
  sonarRange:()=>sonarRange,setSonarRange:range=>{sonarRange=range;},replaying:()=>!!replay,pilotEnabled,compact:()=>compactLayout.matches,hasScene:()=>!!scene,
  reconFootprint:()=>reconFootprint(state),placingRecon:()=>reconPlacement,endReconPlacement:()=>{reconPlacement=false;},held,changeZoom,zoomOrbit,paper:()=>currentPaper(),openDrawer,toast,updateUI,
 });
-// Keyboard input and shortcut remapping (typescript/page-keys.ts), given what they read and do of the page.
+// Keyboard input and shortcut remapping (typescript/page-keys.js), given what they read and do of the page.
 const settingsPanel=globalThis.Elm.SettingsPanel.init({node:$('settings-root')});
 const {openSettings}=pageKeys({
  shortcuts,ports:{settingsReading:settingsPanel.ports.settingsReading,settingsOrder:settingsPanel.ports.settingsOrder,showPauseKey:missionPicker.ports.showPauseKey},
