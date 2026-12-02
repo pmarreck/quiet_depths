@@ -88,7 +88,7 @@ test('the Elm ROV nose, camera pitch and tether point preserve the recorded Type
   sameResults(await elm('rovFlight.changeNosePitch', changes), recorded(orders, 332, 'd4a40552a5edd1b327bee97bf6f7824fb7e5da8d43694e56702b216fa507912a'));
 });
 
-test('the Elm wake matches crossing geometry and keeps a growing, aging trail', async () => {
+test('the renderer uses the recorded wake crossings and the worker keeps a growing, aging trail', async () => {
   const wake = await import('../src/surface-wake.js'), {createGame, step} = await import('./elm-sim.mjs'), {environmentAt} = await import('../src/environment.js'), random = seeded(65);
   assert.equal((await elm('surfaceWake.wakeLifetime'))[0], wake.wakeLifetime);
   const sea = () => {
@@ -116,6 +116,10 @@ test('the Elm wake matches crossing geometry and keeps a growing, aging trail', 
   crossings.push([{...still, depth: 15, pitch: 0, speed: -5, scope: true}, flat], [{...still, depth: 15, pitch: 0, speed: 5, scope: true}, flat]);
   const expected = crossings.map(([b, s]) => wake.surfaceCrossing(b, s) ?? null);
   assert.ok(expected.filter(Boolean).length > 500 && expected.filter(e => !e).length > 500, 'the corpus finds and misses crossings');
+  assert.equal(expected.length, 4035);
+  assert.equal(expected.filter(Boolean).length, 2558);
+  const oldFieldOrder = expected.map(w => w && ({x:w.x,y:w.y,time:w.time,heading:w.heading,width:w.width,strength:w.strength}));
+  assert.equal(createHash('sha256').update(exactJson(oldFieldOrder)).digest('hex'), '3135e8d5fe09ce718480c1487adabfaa6298fbbf92aaad14c2e623a0c4f6c8f6');
   sameResults(await elm('surfaceWake.surfaceCrossing', crossings), expected);
   const surfaced = {...still, depth: 0, pitch: 0, speed: 6};
   assert.ok((await elm('surfaceWake.surfaceCrossing', [[surfaced, flat]]))[0]);

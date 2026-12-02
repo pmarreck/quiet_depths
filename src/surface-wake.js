@@ -1,1 +1,1 @@
-export * from '../typescript/surface-wake.ts';
+export * from '../typescript/surface-wake.js';

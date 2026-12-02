@@ -11,12 +11,13 @@ import Sim.AircraftPhase as AircraftPhase exposing (Phase)
 import Sim.AudioReadings as AudioReadings
 import Sim.Boat exposing (Limits, Systems)
 import Sim.CrewReadings as CrewReadings
-import Sim.FleetVolleys exposing (Volley)
+import Sim.FleetVolleys as Volleys exposing (Volley)
 import Sim.MessWatch as MessWatch exposing (CrewPeriod(..))
+import Sim.SaveParts exposing (volley)
 import Sim.Ship as Ship exposing (Ship)
 import Sim.Shock as Shock
 import SimHarness.Codec exposing (andMap, arg)
-import SimHarness.Fleet exposing (optional, shots)
+import SimHarness.Fleet exposing (optional)
 import SimHarness.Patrol exposing (limits, systems)
 
 
@@ -76,7 +77,7 @@ named name values =
 
 watch : D.Decoder Watch
 watch =
-    D.map2 Tuple.pair (D.field "time" D.float) shots
+    D.map2 Tuple.pair (D.field "time" D.float) (Volleys.shotsDecoder volley)
         |> D.andThen
             (\( now, inFlight ) ->
                 D.succeed Watch

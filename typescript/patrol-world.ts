@@ -4,7 +4,7 @@
 // another stops compiling here instead of failing during play.
 import type {Patrol} from './missions-types.ts';
 import type {Boat} from './systems-types.ts';
-import type {surfaceCrossing} from './surface-wake.ts';
+import type {surfaceCrossing} from './surface-wake.js';
 import type {HunterPatrol, Hunter} from './hunter-types.ts';
 import type {CarrierVessel} from './carrier-types.ts';
 import type {TrafficPatrol, TrafficVessel} from './traffic-types.ts';
@@ -15,12 +15,12 @@ import type {CombatWorld} from './combat-types.ts';
 import type {AcousticsPatrol} from './acoustics.ts';
 import type {ReconPacketPatrol,TrackingListener} from './tracking-types.ts';
 import type {PageTorpedoTrack} from './page-world.ts';
-import type {activeVolleys} from './fleet-action.ts';
+import type {activeVolleys} from './fleet-action.js';
 import type {photoArchive} from './photos.ts';
 import type {scopeWashed} from './environment.ts';
 import type {WreckListener} from './patrol-report-types.ts';
 import type {Transmitters} from './sonar-imager.ts';
-import type {Battle} from './fleet-action.ts';
+import type {Battle} from './fleet-action.js';
 
 interface SearchArea {x: number; y: number; radius: number; targets: string[]; recognized: string[]; located: boolean; activeSeconds: number; protectedTime: number}
 type Point = {x: number; y: number};

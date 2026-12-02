@@ -1,4 +1,4 @@
-module SimHarness.Fleet exposing (function, optional, shots)
+module SimHarness.Fleet exposing (function, optional)
 
 {-| Harness entries for the fleet action: its stage, its battle, its volleys
 and its save validation.
@@ -108,17 +108,6 @@ encodeState s =
         ]
 
 
-{-| What `activeVolleys` reads: the battle's volleys, the convoy's shot and
-passing traffic's volleys, each possibly absent.
--}
-shots : D.Decoder { battle : Maybe { volleys : List Volley }, convoy : Maybe { shot : Maybe Volley }, traffic : Maybe { volleys : List Volley } }
-shots =
-    D.map3 (\b convoy traffic -> { battle = b, convoy = convoy, traffic = traffic })
-        (optional "battle" (D.map (\vs -> { volleys = vs }) (D.field "volleys" (D.list volley))))
-        (optional "convoy" (D.map (\shot -> { shot = shot }) (D.field "shot" (D.nullable volley))))
-        (optional "traffic" (D.map (\vs -> { volleys = vs }) (D.field "volleys" (D.list volley))))
-
-
 afloat : D.Decoder (List { side : Maybe Side, hull : Float, incidental : Maybe Bool })
 afloat =
     D.list (D.map3 (\s h i -> { side = s, hull = h, incidental = i }) (optional "side" side) (D.field "hull" D.float) (optional "incidental" D.bool))
@@ -140,19 +129,12 @@ function name =
             Just (D.map (FleetAction.advanceFleetAction record >> encodeState) (arg 0 state))
 
         "fleetAction.activeVolleys" ->
-            Just (D.map (Volleys.activeVolleys >> E.list encodeVolley) (arg 0 shots))
+            Just (D.map (Volleys.activeVolleys >> E.list encodeVolley) (arg 0 (Volleys.shotsDecoder volley)))
 
         "fleetAction.fleetShotPose" ->
             Just
                 (D.map2
-                    (\v time ->
-                        let
-                            p : { id : Int, x : Float, y : Float, depth : Float, time : Float, age : Float, heading : Float, pitch : Float, speed : Float }
-                            p =
-                                Volleys.fleetShotPose v time
-                        in
-                        E.object [ ( "id", E.int p.id ), ( "x", E.float p.x ), ( "y", E.float p.y ), ( "depth", E.float p.depth ), ( "time", E.float p.time ), ( "age", E.float p.age ), ( "heading", E.float p.heading ), ( "pitch", E.float p.pitch ), ( "speed", E.float p.speed ) ]
-                    )
+                    (\v time -> Volleys.fleetShotPose v time |> Volleys.encodeShotPose)
                     (arg 0 volley)
                     (arg 1 D.float)
                 )

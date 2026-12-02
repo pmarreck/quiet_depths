@@ -2,7 +2,7 @@
 // the periscope's reticle and the deck gun's sight. Moved from app.js unchanged but for the page
 // state each reads, which now comes in a CanvasScene rather than from the page's globals.
 import {SONAR_RANGES, hydrophoneStrength, sonarLayout, sonarRangeFraction} from './ui.ts';
-import {affiliation} from './fleet-action.ts';
+import {affiliation} from './fleet-action.js';
 import {chartContacts,contactEstimate,sonarContact} from './contact-display-cache.ts';
 import {chartTransform, chartWorldAt, relativeBearing, scopeBearing, wrapHeading} from './controls.ts';
 import {chartRelief} from './chart-relief.ts';

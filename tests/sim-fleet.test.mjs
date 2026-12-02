@@ -1,9 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {activeVolleys, fleetShotPose} from '../src/fleet-action.js';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {call} from './elm-sim.mjs';
+import {exactJson} from '../src/play-recording.js';
 import {hash01} from '../src/surface-motion.js';
 import {elm, sameResults, seeded, exact} from './sim-harness.mjs';
 
@@ -139,6 +141,25 @@ test('active volleys, shot poses, echo affiliations and side counts match', asyn
   const fleets = runs.filter((_, i) => i % 13 === 0).map(r => r.output.ships.map(v => exact({side: v.side, hull: v.hull, incidental: v.incidental})));
   assert.equal(fleets.length,973);assert.equal(afloatAnswers.expected.length,fleets.length);
   sameResults(await elm('fleetAction.sidesAfloat', fleets.map(f => [f])), afloatAnswers.expected);
+});
+
+test('the renderer preserves the previous volley selection and trajectory answers', () => {
+  const fixed = [...new Map(captured.transitions.flatMap(f => f.expected.volleys).map(v => [v.id + ':' + v.source, v])).values()];
+  assert.equal(fixed.length, 657);
+  const poses = fixed.flatMap(v => [v.launched - 3, v.launched, (v.launched + v.arrives) / 2, v.arrives, v.arrives + 7].map(t => fleetShotPose(v, t)));
+  const sources = Array.from({length: 400}, (_, i) => {
+    const next = n => fixed[(i * 17 + n) % fixed.length];
+    const selection = {};
+    if (i & 1) selection.battle = {volleys: Array.from({length: i % 3}, (_, j) => next(j))};
+    if (i & 2) selection.convoy = {shot: i % 5 ? next(3) : null};
+    if (i & 4) selection.traffic = {volleys: Array.from({length: i % 4}, (_, j) => next(j + 4))};
+    return activeVolleys(selection);
+  });
+  assert.equal(poses.length, 3285);
+  assert.equal(createHash('sha256').update(exactJson(poses)).digest('hex'), '552ce24eb12e217485e8fae283506fc9f86010ae29bc7ad29594b09263f6aa22');
+  assert.equal(createHash('sha256').update(exactJson(sources)).digest('hex'), 'cec8940b386f7b2f0368c1e30b2f3aeccdd34aac39d594a4d99f4846308fd08d');
+  const shot = {...fixed[0], extraArrivalInfo: {side: 'friendly'}};
+  assert.equal(activeVolleys({traffic: {volleys: [shot]}})[0], shot);
 });
 
 // Each way a saved fleet action can be unusable, applied to battles in

@@ -4515,6 +4515,36 @@ Preparing a later square leaves the active task on the chart. The previous
 placement flow. Local source and package verification reached 118 tracked
 TypeScript files at `2e9db52` with 1,044 Node tests and eight Chromium checks.
 
+The browser's submarine model, carrier deck, weather, crew clips, equipment
+labels, and recording order fields now use data generated from Elm. Elm
+selects the installation help and hardware-key hints, while the browser
+invokes the installed platform's prompt during the player's click.
+
+The contact worker computes the same position estimates and uncertainty
+ellipses for the chart, contact panel, and sonar. It also supplies the signal
+lamp, vehicle readings, and diesel routing captions. The migration preserved
+the prior 3,018 contact estimates and 3,004 sonar readings. Four fixed-work
+runs of the packaged worker produced the same patrol digests, work counts
+and contact checksums. Mean wall time rose 1.7% to 8.5% per frame across
+1× and 20× on one and twelve CPUs. Commit `3d5b22b` passed 1,048 Node tests
+and eight Chromium checks and leaves 102 tracked TypeScript files.
+
+The live scene and instant replay now use Elm for sinking hull angles, wreck
+visibility, ROV pitch and tether geometry. The Nix build links the renderer
+to a pure function from the pinned optimized Elm compiler. It checks the
+compiled wrapper at build time. WebGL drawing and photography can consume
+the answer during the current frame. The generated module participates in
+the same offline integrity check as every other installed asset.
+
+The archived answers include 1,248 hull poses, 6,060 wreck visibility
+cases, and 1,672 ROV results. Chromium produced identical model angles and
+matching hashes at five sampled frames across the orbit and replay workload. The
+software-rendered timings were too variable for a frame-time comparison.
+A separate fixed-work measure of eight ships and one ROV put the compiled
+geometry at 24–25 microseconds per frame, compared with 0.6–0.7 microseconds
+for the previous TypeScript. Commit `23f272d` passed 1,048 Node tests and
+eight Chromium checks and leaves 100 tracked TypeScript files.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

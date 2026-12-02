@@ -95,15 +95,6 @@ propulsion =
         |> andMap (D.field "assistDrain" D.float)
 
 
-sea : D.Decoder (Motion.Sea {})
-sea =
-    D.map4 (\scale speed phase at -> { waveScale = scale, waveSpeed = speed, wavePhase = phase, sampledAt = at })
-        (D.field "waveScale" D.float)
-        (D.field "waveSpeed" D.float)
-        (D.maybe (D.field "wavePhase" D.float))
-        (D.maybe (D.field "sampledAt" D.float))
-
-
 {-| A hull; a missing roll reads as level, as `undefined || 0` does.
 -}
 hull : D.Decoder Motion.Pose
@@ -139,48 +130,19 @@ point =
     D.map3 Motion.Point (D.field "x" D.float) (D.field "y" D.float) (D.field "depth" D.float)
 
 
-type alias WakeBoat =
-    { x : Float, y : Float, heading : Float, depth : Float, pitch : Float, speed : Float, scope : Bool, scopeTravel : Maybe Float, systems : { periscope : Float }, time : Float }
-
-
-wakeBoat : D.Decoder WakeBoat
-wakeBoat =
-    D.succeed WakeBoat
-        |> andMap (D.field "x" D.float)
-        |> andMap (D.field "y" D.float)
-        |> andMap (D.field "heading" D.float)
-        |> andMap (D.field "depth" D.float)
-        |> andMap (D.field "pitch" D.float)
-        |> andMap (D.field "speed" D.float)
-        |> andMap (D.field "scope" D.bool)
-        |> andMap (D.maybe (D.field "scopeTravel" D.float))
-        |> andMap (D.field "systems" (D.map (\p -> { periscope = p }) (D.field "periscope" D.float)))
-        |> andMap (D.field "time" D.float)
-
-
-wakeSample : D.Decoder Wake.WakeSample
-wakeSample =
-    D.map6 Wake.WakeSample (D.field "x" D.float) (D.field "y" D.float) (D.field "heading" D.float) (D.field "time" D.float) (D.field "width" D.float) (D.field "strength" D.float)
-
-
-encodeWakeSample : Wake.WakeSample -> E.Value
-encodeWakeSample w =
-    E.object [ ( "x", E.float w.x ), ( "y", E.float w.y ), ( "time", E.float w.time ), ( "heading", E.float w.heading ), ( "width", E.float w.width ), ( "strength", E.float w.strength ) ]
-
-
 {-| The functions this module answers for, by the TypeScript name each replaces.
 -}
 function : String -> Maybe (D.Decoder E.Value)
 function name =
     case name of
         "surfaceMotion.wavePhaseAt" ->
-            Just (call2 D.float sea E.float Motion.wavePhaseAt)
+            Just (call2 D.float Motion.seaDecoder E.float Motion.wavePhaseAt)
 
         "surfaceMotion.surfaceHeight" ->
-            Just (D.map4 (\x y time s -> E.float (Motion.surfaceHeight x y time s)) (arg 0 D.float) (arg 1 D.float) (arg 2 D.float) (arg 3 sea))
+            Just (D.map4 (\x y time s -> E.float (Motion.surfaceHeight x y time s)) (arg 0 D.float) (arg 1 D.float) (arg 2 D.float) (arg 3 Motion.seaDecoder))
 
         "surfaceMotion.surfaceMotion" ->
-            Just (call3 hull sea D.float encodePose Motion.surfaceMotion)
+            Just (call3 hull Motion.seaDecoder D.float encodePose Motion.surfaceMotion)
 
         "surfaceMotion.boatPoint" ->
             Just (call2 hull offset (\p -> E.object [ ( "x", E.float p.x ), ( "y", E.float p.y ), ( "depth", E.float p.depth ) ]) Motion.boatPoint)
@@ -238,10 +200,10 @@ function name =
             Just (D.succeed (E.float Wake.wakeLifetime))
 
         "surfaceWake.surfaceCrossing" ->
-            Just (call2 wakeBoat sea (\w -> Maybe.map encodeWakeSample w |> Maybe.withDefault E.null) Wake.surfaceCrossing)
+            Just (call2 Wake.boatDecoder Motion.seaDecoder (\w -> Maybe.map Wake.encodeSample w |> Maybe.withDefault E.null) Wake.surfaceCrossing)
 
         "surfaceWake.recordWake" ->
-            Just (D.map3 (\b s wake -> E.list encodeWakeSample (Wake.recordWake b s wake)) (arg 0 wakeBoat) (arg 1 sea) (arg 0 (D.field "wake" (D.list wakeSample))))
+            Just (D.map3 (\b s wake -> E.list Wake.encodeSample (Wake.recordWake b s wake)) (arg 0 Wake.boatDecoder) (arg 1 Motion.seaDecoder) (arg 0 (D.field "wake" (D.list Wake.sampleDecoder))))
 
         "powerPlant.constants" ->
             Just (D.succeed (E.object [ ( "SURFACE_KNOTS", E.float Plant.surfaceKnots ), ( "ELECTRIC_KNOTS", E.float Plant.electricKnots ) ]))

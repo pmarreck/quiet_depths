@@ -1,10 +1,12 @@
-module Sim.FleetVolleys exposing (Position, Volley, activeVolleys, fleetShotPose)
+module Sim.FleetVolleys exposing (Position, ShotPose, Volley, activeVolleys, encodeShotPose, fleetShotPose, shotsDecoder)
 
 {-| Shots in flight between ships that are not ours: the fleet action's
 volleys, a convoy's one shot, and passing traffic's, with where each one is
 at a given moment.
 -}
 
+import Json.Decode as D
+import Json.Encode as E
 import Sim.Math as M
 
 
@@ -26,13 +28,33 @@ type alias Volley =
     }
 
 
+type alias ShotSources a =
+    { battle : Maybe { volleys : List a }, convoy : Maybe { shot : Maybe a }, traffic : Maybe { volleys : List a } }
+
+
+{-| Read the sources without rebuilding the shot records. Saved volleys
+and renderable snapshots share the selection rule and may carry extra fields.
+-}
+shotsDecoder : D.Decoder a -> D.Decoder (ShotSources a)
+shotsDecoder shot =
+    let
+        field : String -> D.Decoder (Maybe { volleys : List a })
+        field key =
+            D.maybe (D.map (\volleys -> { volleys = volleys }) (D.at [ key, "volleys" ] (D.list shot)))
+    in
+    D.map3 ShotSources
+        (field "battle")
+        (D.maybe (D.map (\value -> { shot = value }) (D.at [ "convoy", "shot" ] (D.nullable shot))))
+        (field "traffic")
+
+
 {-| The volleys in flight: the battle's, else the convoy's one shot, then any
 from passing traffic.
 -}
-activeVolleys : { s | battle : Maybe { b | volleys : List Volley }, convoy : Maybe { c | shot : Maybe Volley }, traffic : Maybe { t | volleys : List Volley } } -> List Volley
+activeVolleys : { s | battle : Maybe { b | volleys : List a }, convoy : Maybe { c | shot : Maybe a }, traffic : Maybe { t | volleys : List a } } -> List a
 activeVolleys s =
     let
-        mission : List Volley
+        mission : List a
         mission =
             case s.battle of
                 Just b ->
@@ -49,9 +71,18 @@ activeVolleys s =
             mission
 
 
+type alias ShotPose =
+    { id : Int, x : Float, y : Float, depth : Float, time : Float, age : Float, heading : Float, pitch : Float, speed : Float }
+
+
+encodeShotPose : ShotPose -> E.Value
+encodeShotPose p =
+    E.object [ ( "id", E.int p.id ), ( "x", E.float p.x ), ( "y", E.float p.y ), ( "depth", E.float p.depth ), ( "time", E.float p.time ), ( "age", E.float p.age ), ( "heading", E.float p.heading ), ( "pitch", E.float p.pitch ), ( "speed", E.float p.speed ) ]
+
+
 {-| Where a volley is at `time`, as the renderer and the sonar need it.
 -}
-fleetShotPose : Volley -> Float -> { id : Int, x : Float, y : Float, depth : Float, time : Float, age : Float, heading : Float, pitch : Float, speed : Float }
+fleetShotPose : Volley -> Float -> ShotPose
 fleetShotPose v time =
     let
         seconds : Float

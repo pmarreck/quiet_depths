@@ -1,1 +1,1 @@
-export * from '../typescript/fleet-action.ts';
+export * from '../typescript/fleet-action.js';

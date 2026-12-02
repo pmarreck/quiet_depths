@@ -129,7 +129,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     for (const [, prefix] of readFileSync(new URL(file, harness), 'utf8').matchAll(/\n {8}"([a-zA-Z]+)\.\w+" ->/g)) prefixes.add(prefix);
   // Harness prefixes with no TypeScript module of their own, and those whose modules are named differently.
   const noModule = new Set(['text', 'ship', 'contact', 'sound', 'boat', 'world']), renamed = {math: ['sim-math', 'Math'], sim: ['sim', 'Patrol']};
-  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch', 'missions', 'pressure', 'operation', 'earlyEnd', 'torpedoTubes', 'difficulty', 'patrolCalendar', 'equipment', 'systems', 'recon', 'carrier', 'hullDesign', 'contactReadings', 'trackEstimates', 'convoyWatch', 'signalLamp', 'vehicleStatus', 'powerPlant', 'messWatch', 'sonarTransmitters', 'foundering', 'rovFlight']);
+  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch', 'missions', 'pressure', 'operation', 'earlyEnd', 'torpedoTubes', 'difficulty', 'patrolCalendar', 'equipment', 'systems', 'recon', 'carrier', 'hullDesign', 'contactReadings', 'trackEstimates', 'convoyWatch', 'signalLamp', 'vehicleStatus', 'powerPlant', 'messWatch', 'sonarTransmitters', 'foundering', 'rovFlight', 'surfaceWake', 'fleetAction']);
   const retiredPage = new Map([
     ['orbitTools', ['OrbitTools', 'orbit-tools']],
     ['viewHeader', ['ViewHeader', 'view-readings']],
@@ -211,14 +211,6 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     }
     if (prefix === 'periscope') {
       assert.equal(first, '// Mirrored geometry in elm/Sim/Periscope.elm: change both; tests/sim-objectives.test.mjs holds them equal.');
-      continue;
-    }
-    if (prefix === 'fleetAction') {
-      assert.equal(first, "// Mirrored geometry in elm/Sim/FleetVolleys.elm: change both; tests/sim-fleet.test.mjs holds them equal.");
-      continue;
-    }
-    if(prefix==='surfaceWake'){
-      assert.equal(first,'// Mirrored geometry in elm/Sim/SurfaceWake.elm: live crossing geometry stays paired; tests/sim-boat.test.mjs holds it equal.');
       continue;
     }
     if (prefix === 'combat') {

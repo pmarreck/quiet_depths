@@ -7,9 +7,12 @@ captures.
 
 import Json.Decode as D
 import Json.Encode as E
+import Sim.FleetVolleys as Volleys
 import Sim.Foundering as Foundering
 import Sim.RovFlight as Rov
+import Sim.SaveParts as Saves
 import Sim.SurfaceMotion as Motion
+import Sim.SurfaceWake as Wake
 import Sim.Vessel as Vessel exposing (Kind(..))
 
 
@@ -90,6 +93,22 @@ operation =
                             (D.field "drone" (D.map4 (\nose speed depth target -> { nosePitch = nose, verticalSpeed = speed, depth = depth, targetDepth = target }) nosePitch verticalSpeed (D.field "depth" D.float) (D.field "targetDepth" D.float)))
                             (D.field "degrees" D.float)
                             (D.field "inverted" D.bool)
+
+                    "wakeLifetime" ->
+                        D.succeed (E.float Wake.wakeLifetime)
+
+                    "wakeCrossing" ->
+                        D.map2 (\boat sea -> Wake.surfaceCrossing boat sea |> Maybe.map Wake.encodeSample |> Maybe.withDefault E.null)
+                            (D.field "boat" Wake.boatDecoder)
+                            (D.field "sea" Motion.seaDecoder)
+
+                    "activeVolleys" ->
+                        D.map (Volleys.activeVolleys >> E.list identity) (D.field "patrol" (Volleys.shotsDecoder D.value))
+
+                    "fleetShotPose" ->
+                        D.map2 (\volley time -> Volleys.fleetShotPose volley time |> Volleys.encodeShotPose)
+                            (D.field "volley" Saves.volley)
+                            (D.field "time" D.float)
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

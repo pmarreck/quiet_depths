@@ -23,6 +23,7 @@ import Sim.Site as Site
 import Sim.SonarTransmitters as SonarTransmitters
 import Sim.Sound as Sound
 import Sim.Status as Status
+import Sim.SurfaceWake as Wake
 import Sim.World exposing (Strike, World)
 import Sim.WorldDecoder exposing (dieselModeName, engineName)
 
@@ -279,7 +280,7 @@ encodeWorld s =
                , ( "recon", ReconSaves.encode s.recon )
                , ( "reconArchivedSequence", E.float s.reconArchivedSequence )
                , ( "soundBearings", E.list (\b -> E.object [ ( "x", E.float b.x ), ( "y", E.float b.y ), ( "bearing", E.float b.bearing ), ( "time", E.float b.time ), ( "kind", E.string b.kind ) ]) s.soundBearings )
-               , ( "wake", E.list (\w -> E.object [ ( "x", E.float w.x ), ( "y", E.float w.y ), ( "heading", E.float w.heading ), ( "time", E.float w.time ), ( "width", E.float w.width ), ( "strength", E.float w.strength ) ]) s.wake )
+               , ( "wake", E.list Wake.encodeSample s.wake )
                , ( "shells", E.list encodeShell s.shells )
                ]
             ++ present "convoy" encodeConvoy s.convoy

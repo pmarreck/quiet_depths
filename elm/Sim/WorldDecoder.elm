@@ -253,7 +253,7 @@ decoder =
                                 |> andMap (D.field "recon" ReconSaves.decoder)
                                 |> andMap (D.field "reconArchivedSequence" D.float)
                                 |> andMap (D.field "soundBearings" (D.list (D.map5 (\x y bearing time kind -> { x = x, y = y, bearing = bearing, time = time, kind = kind }) (D.field "x" D.float) (D.field "y" D.float) (D.field "bearing" D.float) (D.field "time" D.float) (D.field "kind" D.string))))
-                                |> andMap (D.field "wake" (D.list (D.map6 Wake.WakeSample (D.field "x" D.float) (D.field "y" D.float) (D.field "heading" D.float) (D.field "time" D.float) (D.field "width" D.float) (D.field "strength" D.float))))
+                                |> andMap (D.field "wake" (D.list Wake.sampleDecoder))
                                 |> andMap (optional "watchWarnings" SaveParts.warnings)
                                 |> andMap (D.field "shells" (D.list shell))
                                 |> andMap (optional "imagingTime" D.float)

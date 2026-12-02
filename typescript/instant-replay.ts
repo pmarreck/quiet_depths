@@ -5,7 +5,7 @@ import {scopeExtension} from './periscope.ts';
 import {boatLocal} from './surface-motion.ts';
 // The recorder owns only pictures of the renderable world. Neither playback
 // nor its camera can advance a patrol, expend ammunition or write a game save.
-import {activeVolleys,fleetShotPose} from './fleet-action.ts';
+import {activeVolleys,fleetShotPose} from './fleet-action.js';
 import {listenForReplayEvents,type ReplayEvent} from './replay-events.ts';
 export type {ReplayEvent};
 type Point={x:number;y:number;depth:number};

@@ -1,5 +1,4 @@
-import {activeVolleys} from './fleet-action.ts';
-import {fleetShotPose} from './fleet-action.ts';
+import {activeVolleys,fleetShotPose} from './fleet-action.js';
 import {blastCloud,animateCloud} from './blast-cloud.ts';
 import {periodJet} from './carrier-model.ts';
 import * as T from './vendor/three.module.js';

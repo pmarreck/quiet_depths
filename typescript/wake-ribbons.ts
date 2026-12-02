@@ -1,8 +1,8 @@
 // The wake's foam ribbons for the renderer, drawn from the trail the
-// Elm worker records; surface-wake.ts supplies the live crossing geometry.
+// Elm worker records; the current crossing uses the same geometry.
 import {expm1} from './sim-math.ts';
 import {surfaceHeight} from './surface-motion.ts';
-import {surfaceCrossing,wakeLifetime,type WakeSample} from './surface-wake.ts';
+import {surfaceCrossing,wakeLifetime,type WakeSample} from './surface-wake.js';
 
 type Boat = Parameters<typeof surfaceCrossing>[0];
 type Sea = Parameters<typeof surfaceCrossing>[1];

@@ -1,4 +1,4 @@
-module Sim.SurfaceMotion exposing (Offset, Point, Pose, Sea, Wave, boatLocal, boatPoint, hash01, periscopeDepth, surfaceHeight, surfaceMotion, waveComponents, wavePhaseAt)
+module Sim.SurfaceMotion exposing (Offset, Point, Pose, Sea, Wave, boatLocal, boatPoint, hash01, periscopeDepth, seaDecoder, surfaceHeight, surfaceMotion, waveComponents, wavePhaseAt)
 
 {-| The sea surface, how a hull near it rides the waves, conversions between
 the boat's own axes and the world, and the seeded hash the whole patrol draws
@@ -6,6 +6,7 @@ its chances from.
 -}
 
 import Bitwise
+import Json.Decode as D
 import Sim.HullDesign exposing (design)
 import Sim.Math as M
 
@@ -33,6 +34,15 @@ waveComponents =
 -}
 type alias Sea a =
     { a | waveScale : Float, waveSpeed : Float, wavePhase : Maybe Float, sampledAt : Maybe Float }
+
+
+seaDecoder : D.Decoder (Sea {})
+seaDecoder =
+    D.map4 (\scale speed phase at -> { waveScale = scale, waveSpeed = speed, wavePhase = phase, sampledAt = at })
+        (D.field "waveScale" D.float)
+        (D.field "waveSpeed" D.float)
+        (D.maybe (D.field "wavePhase" D.float))
+        (D.maybe (D.field "sampledAt" D.float))
 
 
 type alias Point =

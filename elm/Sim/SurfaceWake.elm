@@ -1,18 +1,31 @@
-module Sim.SurfaceWake exposing (Boat, WakeSample, recordWake, surfaceCrossing, wakeLifetime)
+module Sim.SurfaceWake exposing (Boat, WakeSample, boatDecoder, encodeSample, recordWake, sampleDecoder, surfaceCrossing, wakeLifetime)
 
 {-| The boat's wake: where the hull, sail and masts break the surface as it
 moves, recorded once a second as a trail the renderer draws foam along.
 -}
 
+import Json.Decode as D
+import Json.Encode as E
 import Sim.Finite as F
 import Sim.HullDesign exposing (design)
 import Sim.Math as M
 import Sim.Periscope exposing (scopeExtension, scopeEyeHeight)
+import Sim.SaveCodec exposing (andMap)
 import Sim.SurfaceMotion as Motion exposing (Sea, boatPoint, surfaceHeight)
 
 
 type alias WakeSample =
     { x : Float, y : Float, heading : Float, time : Float, width : Float, strength : Float }
+
+
+sampleDecoder : D.Decoder WakeSample
+sampleDecoder =
+    D.map6 WakeSample (D.field "x" D.float) (D.field "y" D.float) (D.field "heading" D.float) (D.field "time" D.float) (D.field "width" D.float) (D.field "strength" D.float)
+
+
+encodeSample : WakeSample -> E.Value
+encodeSample w =
+    E.object [ ( "x", E.float w.x ), ( "y", E.float w.y ), ( "heading", E.float w.heading ), ( "time", E.float w.time ), ( "width", E.float w.width ), ( "strength", E.float w.strength ) ]
 
 
 {-| Seconds a crossing stays in the trail.
@@ -85,6 +98,21 @@ type alias Boat a c =
         , systems : { c | periscope : Float }
         , time : Float
     }
+
+
+boatDecoder : D.Decoder (Boat {} {})
+boatDecoder =
+    D.succeed (\x y heading depth pitch speed scope scopeTravel periscope time -> { x = x, y = y, heading = heading, depth = depth, pitch = pitch, speed = speed, scope = scope, scopeTravel = scopeTravel, systems = { periscope = periscope }, time = time })
+        |> andMap (D.field "x" D.float)
+        |> andMap (D.field "y" D.float)
+        |> andMap (D.field "heading" D.float)
+        |> andMap (D.field "depth" D.float)
+        |> andMap (D.field "pitch" D.float)
+        |> andMap (D.field "speed" D.float)
+        |> andMap (D.field "scope" D.bool)
+        |> andMap (D.maybe (D.field "scopeTravel" D.float))
+        |> andMap (D.maybe (D.at [ "systems", "periscope" ] D.float) |> D.map (Maybe.withDefault 100))
+        |> andMap (D.field "time" D.float)
 
 
 ratio : Float -> Float -> Maybe Float

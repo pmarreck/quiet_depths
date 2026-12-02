@@ -1,5 +1,5 @@
 // Traffic contracts retained after watch decisions moved to Elm.
-import type {Volley} from './fleet-action.ts';
+import type {Volley} from './fleet-action.js';
 
 type Point={x:number;y:number};
 type Side='friendly'|'hostile';
