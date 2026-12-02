@@ -4616,6 +4616,11 @@ The adapters keep the file and IndexedDB operations in their existing
 order. The prior implementation matched 1,321 transfer traces, and
 the slot tests exercise stale and malformed revisions before any write.
 
+Elm also fills the six briefing rows, chooses import and export commands,
+and composes transfer questions and notices. The browser tracks the pending
+file and applies the ordered storage, focus, and reload effects. The new
+adapter matched 480 old briefing, slot and import sequences.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

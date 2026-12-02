@@ -2,6 +2,8 @@
 // the worker again before the page uses its identity-bound rules and orders.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {seeded} from './sim-harness.mjs';
 import {pageSaves} from '../src/page-saves.js';
 import {elmSimulation} from '../src/elm-simulation.js';
 import {droneDeployReason, readingsOf} from '../src/worker-readings.js';
@@ -93,4 +95,95 @@ test('an old import error cannot overwrite the next briefing', async () => {
   input.files = [{text: async () => 'malformed JSON'}];
   await input.onchange();
   assert.match(p.notices.at(-1), /JSON/);
+});
+
+async function presentationTrace(pageSaves,random){
+ const select=values=>values[Math.floor(random()*values.length)];
+ const names=['indexedDB','IDBKeyRange','sessionStorage','requestAnimationFrame','document','crypto'];
+ const originals=names.map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)]);
+ try{
+  const answers=[];
+  for(let i=0;i<480;i++){
+   const trace=[],handlers={};
+   const port=name=>({subscribe:listener=>{handlers[name]=listener;}});
+   const row={id:i%2===0?1:5,revision:'current',image:'',label:'Stored '+i};
+   const current={status:select(['patrol','patrol','lost','partial']),mission:'recon',captain:'Nell',patrol:{seed:i},time:i+.25};
+   const setup={mission:'recon',seed:String(i),captain:'Nell',defaultCaptain:'Barnaby',conditions:{weather:'random',timeOfDay:'random',changing:true}};
+   const entry={patrol:{...current,status:'patrol'},station:null,image:'',label:'Patrol '+i};
+   const backup={setup,started:i%3===0,current:select([entry,null]),slots:[],localStorage:{}};
+   const token=i%7===0?'import:fixture':select([null,undefined,'other']);
+   const records=new Map([[row.id,row]]);
+   if(token==='import:fixture'&&i%11!==0)records.set(token,backup);
+   const db={
+    close:()=>trace.push(['close']),
+    transaction:mode=>{
+     trace.push(['transaction',mode]);
+     const tx={};
+     function request(result){
+      const req={result};
+      queueMicrotask(()=>{req.onsuccess();if(!tx.aborted)tx.oncomplete();});
+      return req;
+     }
+     Object.assign(tx,{
+      abort(){tx.aborted=true;queueMicrotask(()=>tx.onabort());},
+      objectStore:()=>({
+       get:key=>request(records.get(key)),
+       getAll:()=>request([...records.values()].filter(value=>Number.isInteger(value.id))),
+       delete:key=>{records.delete(key);return request(undefined);},
+       put:record=>{trace.push(['put',record.id,record.label,record.snapshot]);records.set(record.id,record);},
+      }),
+     });
+     return tx;
+    },
+   };
+   let revision=0;
+   const globals={
+    crypto:{randomUUID:()=>{trace.push(["revision"]);return "revision-"+ ++revision;}},
+    indexedDB:{open(){
+     const req={result:db};
+     queueMicrotask(()=>{if(i%31===0){req.error=new Error('store unavailable');req.onerror();}else req.onsuccess();});
+     return req;
+    }},
+    IDBKeyRange:{bound:(lower,upper)=>[lower,upper]},
+    sessionStorage:{getItem:()=>token,removeItem:key=>trace.push(['removed',key])},
+    requestAnimationFrame:fn=>{trace.push(['scheduleFocus']);fn();},
+    document:{getElementById:id=>({focus:()=>trace.push(['focus',id])})},
+   };
+   for(const [name,value] of Object.entries(globals))Object.defineProperty(globalThis,name,{configurable:true,value});
+   const input={value:'old',files:[],click(){trace.push(['input',input.value,input.accept]);}};
+   let opened=true,visit=0;
+   const page={
+    ports:{showSlots:{send:reading=>trace.push(['slots',reading])},saveSlot:port('save'),readSlot:port('read'),transferFile:port('file'),
+     transferOrder:port('order'),transferReading:{send:reading=>trace.push(['panel',reading])}},
+    briefingPatrol:()=>i%9===0?null:current,live:()=>current,started:()=>i%2===0,library:()=>[],
+    settlePhotos:async()=>{},station:()=>null,validateStation:async()=>{},
+    validateTransfer:async()=>null,labelTransfer:async facts=>({patrol:'Captain '+facts.captain+' · Recon',mission:'Recon',slot:'Slot '+facts.seed}),
+    portrait:()=>'',restore:async text=>{trace.push(['restore']);return i%13===0?null:JSON.parse(text);},
+    briefingOpen:()=>opened,briefingVisit:()=>visit,keepSaved:patrol=>trace.push(['kept',patrol]),start:async patrol=>trace.push(['started',patrol]),
+    openBriefing:()=>trace.push(['briefing']),restoreSetup:value=>trace.push(['setup',value]),transferInput:()=>input,toast:text=>trace.push(['toast',text]),
+   };
+   const saves=pageSaves(page);
+   await saves.refreshSlots(i%29===0?'Given message':'');
+   await saves.resumeImportedBackup();
+   const action=i%3===0?'import-state':'import-slot';
+   await handlers.file({action,id:select([1,5,6]),revision:i%4===0?'current':'',setup});
+   input.files=[{text:async()=>i%5===0?'{broken':JSON.stringify(action==='import-state'?backup:entry)}];
+   if(i%11===0){opened=false;visit++;saves.briefingClosed();}
+   await input.onchange();
+   handlers.order('cancel');
+   saves.briefingClosed();
+   answers.push(trace);
+  }
+  return answers;
+ }finally{
+  for(const [name,descriptor] of originals){
+   if(descriptor)Object.defineProperty(globalThis,name,descriptor);else Reflect.deleteProperty(globalThis,name);
+  }
+ }
+}
+
+test('the briefing preserves slot rows, transfer prompts and import notices',async()=>{
+ const trace=await presentationTrace(pageSaves,seeded(751));
+ assert.equal(trace.length,480);
+ assert.equal(createHash('sha256').update(JSON.stringify(trace)).digest('hex'),'46f7901481fdf8fda5361df63b28fe3122d270c884a2a614505879e722b09f6e');
 });

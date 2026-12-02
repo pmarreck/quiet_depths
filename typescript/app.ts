@@ -43,7 +43,7 @@ import {canIssue,setHelmOrder,applyHelmKeys,initialOrbit} from './controls.js';
 import {SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoArchiveWriter,restorePhotoLibrary} from './photos.ts';
 import {captureSlotPortrait} from './photo-capture.ts';
-import {pageSaves} from './page-saves.ts';
+import {pageSaves} from './page-saves.js';
 import {pagePointer} from './page-pointer.ts';
 import {pageKeys,shortcutSettings} from './page-keys.js';
 
@@ -82,7 +82,7 @@ useElmSimulation(patrolWorker);
 let state=await createGame(),view='scope',zoom=1,rate=1,paused=false,selected:string|null=null,lastToast='',resultShown=false;
 const photoWrites=photoArchiveWriter(patrolWorker.photoInsertion);
 let chart:PointerChart={x:0,y:0,zoom:1,follow:true,reconArea:null},saved:PagePatrol|null=null,patrolStarted=false;
-// The save slots and transfers (typescript/page-saves.ts), made where the briefing's views exist.
+// The save slots and transfers (typescript/page-saves.js), made where the briefing's views exist.
 let saves:ReturnType<typeof pageSaves>|null=null;
 let orderAxis:'heading'|'depth'|'speed'|null=null,reconPlacement=false,galleryKey='';const zooms:Partial<Record<string,number>>={scope:1,tower:1,gun:1};let library:Photo[]=[];
 let previousView='scope';
@@ -422,7 +422,7 @@ async function applyStation({data,papers}:LoadedStation){
  Object.assign(zooms,data.zooms);zoom=zooms[view]||1;setRate(data.rate);await setPaused(data.paused);
  if(sound.on!==data.sound){sound.toggle();renderSound();}
 }
-// Save slots and transfers (typescript/page-saves.ts), given what they read and do of the page.
+// Save slots and transfers (typescript/page-saves.js), given what they read and do of the page.
 const transferPrompt=globalThis.Elm.TransferPrompt.init({node:$('transfer-root')});
 saves=pageSaves({
  ports:{showSlots:missionPicker.ports.showSlots,saveSlot:missionPicker.ports.saveSlot,readSlot:missionPicker.ports.readSlot,transferFile:missionPicker.ports.transferFile,

@@ -8,7 +8,7 @@ import {call} from './elm-sim.mjs';
 import {seedParser} from '../src/page-controls.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, field, flake, saves] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SeedEntry.elm', 'elm/TypedField.elm', 'flake.nix', 'typescript/page-saves.ts'].map(path=>path==="src/app.js"?pageSource():read(path)));
+const [page, app, elm, field, flake, saves] = await Promise.all(['src/index.html', 'src/app.js', 'elm/SeedEntry.elm', 'elm/TypedField.elm', 'flake.nix', 'typescript/page-saves.js'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the seed is drawn by its Elm view where the page drew it, before Begin Mission', () => {
   assert.match(page, /<div id="seed-root"><\/div><button id="start"/);
@@ -41,7 +41,7 @@ test('Begin Mission waits for the Elm parser and rejects an invalid seed', () =>
 
 test('every other use of the seed reads or writes the page\'s text', () => {
   assert.ok(app.includes(' seedText=String(seed);seedField()?.setCustomValidity(\'\');showSeed();'), 'reusing a patrol\'s setup');
-  assert.ok(app.includes('typedSetup:()=>({seed:seedText,captain:captainText,defaultCaptain:captainPlaceholder})') && saves.includes('setup: Setup = {...command.setup, ...page.typedSetup()};'), 'a game backup records it');
+  assert.ok(app.includes('typedSetup:()=>({seed:seedText,captain:captainText,defaultCaptain:captainPlaceholder})') && saves.includes('setup={...command.setup, ...page.typedSetup()};'), 'a game backup records it');
   assert.ok(app.includes("seedText=String(setup.seed??'');showSeed();"), 'and a restored backup puts it back');
   assert.ok(app.includes("else if(kind==='copyField'){seedField()?.select();copySeed(seed);}"), 'clicking the field selects and copies the parsed value');
 });

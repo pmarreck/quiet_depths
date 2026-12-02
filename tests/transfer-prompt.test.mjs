@@ -1,6 +1,6 @@
 import {pageSource} from './page-source.mjs';
 // The save transfer's notice and replace question in the briefing: drawn by
-// elm/TransferPrompt.elm, worded by typescript/page-saves.ts, which acts on the answer.
+// elm/TransferPrompt.elm, worded by Elm and enacted by the browser's file adapter.
 // scripts/browser-briefing-check.mjs works them in a real browser, importing
 // a patrol it exported.
 import {test} from 'node:test';
@@ -9,7 +9,7 @@ import {readFile} from 'node:fs/promises';
 import {call} from './elm-sim.mjs';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [page, app, elm, flake, saves] = await Promise.all(['src/index.html', 'src/app.js', 'elm/TransferPrompt.elm', 'flake.nix', 'typescript/page-saves.ts'].map(path=>path==="src/app.js"?pageSource():read(path)));
+const [page, app, elm, flake, saves, presentation] = await Promise.all(['src/index.html', 'src/app.js', 'elm/TransferPrompt.elm', 'flake.nix', 'typescript/page-saves.js', 'elm/TransferPresentation.elm'].map(path=>path==="src/app.js"?pageSource():read(path)));
 
 test('the notice and the question are drawn by their Elm view where the page drew them', () => {
   assert.match(page, /<input id="transfer-input" type="file" hidden>\n<div id="transfer-root"><\/div>\n<div id="seed-root"><\/div><button id="start"/);
@@ -24,11 +24,13 @@ test('the notice and the question are drawn by their Elm view where the page dre
 });
 
 test('the answer replaces or cancels, and asking puts focus on Cancel once the question is drawn', () => {
-  assert.ok(saves.includes("    if (kind === 'cancel') { cancelTransfer(); showTransferNotice('Import canceled.'); }\n    else if (kind === 'apply') applyTransfer();"));
+  assert.ok(saves.includes("if(kind==='cancel'){cancelTransfer();showTransferNotice(message('canceled'));}\n    else if(kind==='apply')applyTransfer();"));
   assert.ok(saves.includes('  async function applyTransfer() {\n    if (!pendingTransfer) return;'));
-  assert.ok(saves.includes("    transferNotice = ''; transferQuestion = question; transferAsking = true; showTransferPrompt();"));
+  assert.match(presentation, /"ask" ->\n\s+\{ notice = "", question = text, asking = True \}/);
+  assert.ok(saves.includes("    sendPanel('ask',question);"));
   assert.ok(saves.includes("    requestAnimationFrame(() => document.getElementById('cancel-transfer')?.focus());"));
-  assert.ok(saves.includes('  function cancelTransfer() { pendingTransfer = null; transferAsking = false; showTransferPrompt(); }'));
+  assert.ok(saves.includes("function cancelTransfer() { pendingTransfer=null;sendPanel('dismiss'); }"));
+  assert.match(presentation, /"dismiss" ->\n\s+\{ before \| asking = False \}/);
 });
 
 test('Elm labels a slot with its elapsed minutes, padded seconds and unsigned seed', () => {
