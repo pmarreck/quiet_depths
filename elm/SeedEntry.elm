@@ -1,9 +1,9 @@
-port module SeedEntry exposing (Model, Msg, Order, Reading, main)
+port module SeedEntry exposing (Model, Msg, Order, Parsed, Reading, main, parse)
 
 {-| The new patrol's seed in the briefing: the field, Copy, New Seed and the
-status line. The page holds the seed's text, words the status, refuses a
-seed that is not a number when a patrol begins, and copies the seed. The
-field keeps the player's typing until the page has it (`TypedField`).
+status line. Elm parses the seed. The page runs the browser's validation
+and clipboard effects. The field keeps the player's typing until the
+page has it (`TypedField`).
 -}
 
 import Browser
@@ -17,11 +17,49 @@ type alias Reading =
     { text : String, status : String, handled : Int }
 
 
+type alias Parsed =
+    { valid : Bool, value : Maybe Int }
+
+
+parse : String -> Parsed
+parse text =
+    let
+        digits : String
+        digits =
+            String.trim text
+    in
+    if digits == "" then
+        { valid = True, value = Nothing }
+
+    else if String.length digits <= 10 && String.all (\c -> c >= '0' && c <= '9') digits then
+        case String.toInt digits of
+            Just number ->
+                if number <= 4294967295 then
+                    { valid = True, value = Just number }
+
+                else
+                    { valid = False, value = Nothing }
+
+            Nothing ->
+                { valid = False, value = Nothing }
+
+    else
+        { valid = False, value = Nothing }
+
+
 {-| typed (with the field's text), copy, copyField (the field was clicked:
 the page selects it and copies) or renew.
 -}
 type alias Order =
-    { kind : String, text : String, seq : Int }
+    { kind : String, text : String, seq : Int, seed : Maybe Int }
+
+
+type alias Request =
+    { id : Int, text : String }
+
+
+type alias Reply =
+    { id : Int, parsed : Parsed }
 
 
 port seedReading : (Reading -> msg) -> Sub msg
@@ -30,12 +68,19 @@ port seedReading : (Reading -> msg) -> Sub msg
 port seedOrder : Order -> Cmd msg
 
 
+port parseSeed : (Request -> msg) -> Sub msg
+
+
+port parsedSeed : Reply -> Cmd msg
+
+
 type alias Model =
     { reading : Reading, field : Field }
 
 
 type Msg
     = Read Reading
+    | Parse Request
     | Focused
     | Blurred
     | Typed String
@@ -47,6 +92,9 @@ update msg model =
     case msg of
         Read r ->
             ( { model | reading = r, field = TypedField.read r.handled model.field }, Cmd.none )
+
+        Parse request ->
+            ( model, parsedSeed { id = request.id, parsed = parse request.text } )
 
         Focused ->
             ( { model | field = TypedField.focus model.field }, Cmd.none )
@@ -60,10 +108,10 @@ update msg model =
                 field =
                     TypedField.typed text model.field
             in
-            ( { model | field = field }, seedOrder { kind = "typed", text = text, seq = field.seq } )
+            ( { model | field = field }, seedOrder { kind = "typed", text = text, seq = field.seq, seed = Nothing } )
 
         Give kind ->
-            ( model, seedOrder { kind = kind, text = "", seq = model.field.seq } )
+            ( model, seedOrder { kind = kind, text = "", seq = model.field.seq, seed = (parse (TypedField.shown model.reading.text model.field)).value } )
 
 
 view : Model -> Html Msg
@@ -97,5 +145,5 @@ main =
         { init = \_ -> ( { reading = { text = "", status = "", handled = 0 }, field = TypedField.init }, Cmd.none )
         , update = update
         , view = view
-        , subscriptions = \_ -> seedReading Read
+        , subscriptions = \_ -> Sub.batch [ seedReading Read, parseSeed Parse ]
         }

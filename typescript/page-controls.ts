@@ -16,7 +16,7 @@ import type {PagePatrol} from './page-patrol.ts';
 import type {pageActions} from './page-actions.ts';
 import type {pagePointer} from './page-pointer.ts';
 import type {PointerChart} from './page-pointer.ts';
-import type {HelmAxis_Flags,HelmAxis_Reading,MissionPicker_Setup,StationNav_Change} from './elm-ports.ts';
+import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_Setup,SeedEntry_Parsed,StationNav_Change} from './elm-ports.ts';
 import type {Instrument,Profile} from './sonar-transmitters.ts';
 import type {Orbit} from './scene.ts';
 type Actions=ReturnType<typeof pageActions>;
@@ -37,6 +37,20 @@ type StationIntent =
  | {action:'pause';paused:boolean}
  | {action:'orbit'|'scope-lost'|'toggle-pause'};
 function ownKey<O extends object>(object:O,key:PropertyKey):key is keyof O{return Object.hasOwn(object,key);}
+export function seedParser(ports:ReturnType<ElmRegistry['SeedEntry']['init']>['ports']){
+ let nextId=0;
+ const waiting=new Map<number,(seed:SeedEntry_Parsed)=>void>();
+ ports.parsedSeed.subscribe(({id,parsed})=>{
+  const resolve=waiting.get(id);
+  if(!resolve)return;
+  waiting.delete(id);resolve(parsed);
+ });
+ return (text:string)=>new Promise<SeedEntry_Parsed>(resolve=>{
+  const id=++nextId;
+  waiting.set(id,resolve);
+  ports.parseSeed.send({id,text});
+ });
+}
 export function pageControls(page:ControlsPage){
 const telegraph=globalThis.Elm.EngineTelegraph.init({node:$('telegraph-root')});
 const compass=globalThis.Elm.HelmCompass.init({node:$('helm-compass-root')});

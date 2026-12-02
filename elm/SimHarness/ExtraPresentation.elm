@@ -12,6 +12,7 @@ import PhotoDetails
 import PhotoGallery
 import ReconPanel
 import RovTools
+import SeedEntry
 import SimHarness.Codec exposing (andMap, call1, maybe)
 import SonarTools
 
@@ -364,6 +365,9 @@ function name =
 
         "reconPanel.describe" ->
             Just (call1 reconReading encodeRecon ReconPanel.describe)
+
+        "seedEntry.parse" ->
+            Just (call1 D.string (\seed -> E.object [ ( "valid", E.bool seed.valid ), ( "value", maybe E.int seed.value ) ]) SeedEntry.parse)
 
         _ ->
             Nothing

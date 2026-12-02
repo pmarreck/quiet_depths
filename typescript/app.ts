@@ -1,6 +1,6 @@
 import {orbitLimits,stationOrbit} from './orbit-settings.ts';
 import {pageElement as $} from './page-dom.ts';
-import {pageControls} from './page-controls.ts';
+import {pageControls,seedParser} from './page-controls.ts';
 import {pageActions} from './page-actions.ts';
 setInvalidNumberReporter(warnOnInvalidNumber);
 
@@ -42,7 +42,7 @@ import {MISSIONS} from './missions.ts';
 import {createGame,restore,ping,useElmSimulation,recordPlay} from './simulation.ts';
 import {playRecorder} from './play-recording.ts';
 import {elmSimulation,workerTransport} from './elm-simulation.ts';
-import {parsePatrolSeed,patrolSetup} from './mission-panel.ts';
+import {patrolSetup} from './mission-panel.ts';
 import {OceanScene} from './scene.ts';
 import {HeldInput} from './input.ts';
 import {SoundSystem} from './audio.ts';
@@ -226,9 +226,12 @@ async function beginPatrol(setup:MissionPicker_Setup|null,snapshot:PagePatrol|nu
   if(resumed!==state)selected=null;
   state=resumed;
  }else{
-  seedText=seedText.trim();showSeed();
-  const seed=parsePatrolSeed(seedText),seedInput=seedField();
-  if(seed===undefined){seedInput?.setCustomValidity('Enter a whole number from 0 to 4294967295.');seedInput?.reportValidity();return;}
+  const text=seedText.trim();seedText=text;showSeed();
+  const {valid,value:seed}=await readSeed(text),seedInput=seedField();
+  if(!valid){
+   if(seedText===text){seedInput?.setCustomValidity('Enter a whole number from 0 to 4294967295.');seedInput?.reportValidity();}
+   return;
+  }
   seedInput?.setCustomValidity('');
   state=await createGame(setup.mission,seed??randomSeed(),{...setup.conditions,difficulty});
   const chosen=captainName(captainText);
@@ -236,7 +239,7 @@ async function beginPatrol(setup:MissionPicker_Setup|null,snapshot:PagePatrol|nu
   try{localStorage.setItem(captainPreference,JSON.stringify(chosen));}catch{}
   captainText=chosen;captainPlaceholder=humorousName(randomSeed());showCaptainRecord();
   selected=null;
-  newSeed();
+  newSeed((await readSeed(seedText)).value);
  }
  if(state!==previousPatrol||!patrolStarted){
   for(const mode of instruments)selectedProfiles[mode]=state.imagers[mode]??'survey';
@@ -259,14 +262,12 @@ async function beginPatrol(setup:MissionPicker_Setup|null,snapshot:PagePatrol|nu
 const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 captainPlaceholder=humorousName(randomSeed());
 try{captainText=captainName(JSON.parse(localStorage.getItem(captainPreference)??'null'));}catch{}
-// The new patrol's seed is an Elm view; the page holds its text and status, and refuses a seed
-// that is not a number when a patrol begins, on the field the view draws.
 const seedEntry=globalThis.Elm.SeedEntry.init({node:$('seed-root')}),seedField=()=>maybeElement('patrol-seed');
+const readSeed=seedParser(seedEntry.ports);
 let seedText='',seedStatus='',seedHandled=0;
 function showSeed(){seedEntry.ports.seedReading.send({text:seedText,status:seedStatus,handled:seedHandled});}
 const reportSeed=(text:string)=>{seedStatus=text;showSeed();};
-function newSeed(){
- const previous=parsePatrolSeed(seedText);
+function newSeed(previous:number|null){
  let next=randomSeed();if(next===previous)next=(next+1)>>>0;
  seedText=String(next);seedField()?.setCustomValidity('');reportSeed('');
 }
@@ -275,13 +276,13 @@ async function copySeed(value:number|null|undefined,report=reportSeed){
  try{await navigator.clipboard.writeText(String(value));report('Copied seed '+value+'.');}
  catch{report('Select the number to copy it. '+value);}
 }
-seedEntry.ports.seedOrder.subscribe(({kind,text,seq})=>{
+seedEntry.ports.seedOrder.subscribe(({kind,text,seq,seed})=>{
  if(kind==='typed'){seedHandled=Math.max(seedHandled,seq);seedText=text;seedField()?.setCustomValidity('');reportSeed('');}
- else if(kind==='copy')copySeed(parsePatrolSeed(seedText));
- else if(kind==='copyField'){seedField()?.select();copySeed(parsePatrolSeed(seedText));}
- else if(kind==='renew')newSeed();
+ else if(kind==='copy')copySeed(seed);
+ else if(kind==='copyField'){seedField()?.select();copySeed(seed);}
+ else if(kind==='renew')newSeed(seed);
 });
-newSeed();
+newSeed(null);
 const conditionChoices=(catalog:Record<string,{name:string}>)=>Object.entries(catalog).map(([id,{name}])=>({id,name}));
 const {scopeToggle,takePhoto,doPing,silent,routeDieselPower,assignDamageControl,visualAircraft,askEndMission,launchSelected,changeZoom,beginReconArea,expose,captureEvidence,stepNotices,reconState,openOrder,periscopeOrders,sonarCommands,rovOrders,chartOrders,boatOrders,propulsionOrders,gunToolOrders,gunOrders,torpedoOrders,operationOrders,reconRequest}=pageActions({
  zooms,

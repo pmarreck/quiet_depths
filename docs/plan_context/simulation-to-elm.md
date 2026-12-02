@@ -4370,3 +4370,8 @@ format their alerts in Elm. The ticker preserves worker notice order, UTC
 torpedo ETA, and blackout suppression. A comparison against the prior
 compiled build matched 2,400 ticker contexts containing 8,752 notices and
 3,600 ETA strings. The frozen worker notice answers remain in the full suite.
+
+Elm parses the briefing's seed for launch, copying, and renewal. The
+browser handles entropy, clipboard access, and native field validation.
+The parser matched 4,108 inputs from the previous compiled TypeScript,
+including blank input, Unicode whitespace, and the unsigned 32-bit limit.

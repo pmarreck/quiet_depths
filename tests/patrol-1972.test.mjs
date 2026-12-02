@@ -8,7 +8,7 @@ import {missions as MISSIONS} from '../typescript/mission-catalog.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {objectiveState,parsePatrolSeed,patrolSetup} from '../src/mission-panel.js';
+import {objectiveState,patrolSetup} from '../src/mission-panel.js';
 import * as controls from '../src/controls.js';
 import * as THREE from '../vendor/three.module.js';
 import * as acoustics from '../src/acoustics.js';
@@ -25,6 +25,7 @@ test('the setup recovered from a played and restored patrol reproduces its entir
 });
 
 test('patrol seeds distinguish random selection, exact decimal values, and invalid input',()=>{
+ const parsePatrolSeed=text=>{const seed=call('seedEntry.parse',text);return seed.valid?seed.value:undefined;};
  assert.equal(parsePatrolSeed(''),null);
  assert.equal(parsePatrolSeed('  '),null);
  for(const [input,expected] of [['0',0],['0000000042',42],[' 123 ',123],['4294967295',4294967295]]){

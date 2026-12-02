@@ -1,4 +1,4 @@
-// Mission objective readings come from Elm; seed and setup inputs stay on the page.
+// Mission objective readings come from Elm; the page assembles the saved setup.
 import {TIMES} from './environment.ts';
 import type {Patrol} from './missions-types.ts';
 import {readingsOf} from './worker-readings.ts';
@@ -9,14 +9,6 @@ export function patrolSetup(state: Patrol) {
   return {mission: state.mission, seed: state.patrol.seed, options: {
     timeOfDay: timeOfDay ?? 'random', weather: env.startWeather, changing: env.changing, difficulty: {...state.difficulty},
   }};
-}
-
-export function parsePatrolSeed(text: string): number | null | undefined {
-  const digits = text.trim();
-  if (digits === '') return null;
-  if (!/^[0-9]{1,10}$/.test(digits)) return undefined;
-  const seed = Number(digits);
-  return seed <= 0xffffffff ? seed : undefined;
 }
 
 export function objectiveState(s: Patrol) {
