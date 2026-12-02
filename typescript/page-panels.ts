@@ -10,8 +10,6 @@ import type {Profile} from './sonar-transmitters.ts';
 import type {SoundSystem} from './audio.ts';
 import {transmissionNotice} from './sonar-transmitters.ts';
 import {propulsion,throttlePercent} from './power-plant.ts';
-import {seriousRepairs} from './red-alert.ts';
-import {threats} from './torpedo-watch.ts';
 import {DRONE_PARTS,SYSTEM_KEYS,SYSTEM_NAMES,equipmentOutput} from './equipment.ts';
 import {lensFilter} from './instrument-damage.ts';
 import {depthLimit,pressureLevel} from './pressure.ts';
@@ -26,7 +24,7 @@ import {wrapHeading,scopeBearing,canIssue,feedActive,helmFor} from './controls.t
 import {droneStatus} from './vehicle-status.ts';
 import {reconStatus} from './recon.ts';
 import {firingBearing} from './combat.ts';
-import {patrolNotices,SONAR_RANGES} from './ui.ts';
+import {noticeInput,SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoInput} from './photos.ts';
 import {contactPanelInput} from './contact-readings.ts';
 import {lossPresentation} from './loss.ts';
@@ -89,7 +87,6 @@ export interface PanelPage {
 export function pagePanels(page:PanelPage){
  const $=(id:string)=>{const el=document.getElementById(id);if(!el)throw new Error('Missing page element: '+id);return el;};
  const query=(selector:string)=>{const el=document.querySelector<HTMLElement>(selector);if(!el)throw new Error('Missing page element: '+selector);return el;};
-function updateTicker(notices:ReturnType<typeof patrolNotices>){page.statusTicker.ports.tickerReading.send(notices.map(n=>({id:n.id,text:n.text,critical:!!n.critical})));}
 let lastLogHead:World['events'][number]|undefined|null=null,lastLogCount=-1,logSequence=0;
 const logKeys=new WeakMap<object,number>();
 const logKey=(event:object)=>{const prior=logKeys.get(event);if(prior!==undefined)return prior;const key=++logSequence;logKeys.set(event,key);return key;};
@@ -105,7 +102,7 @@ function updatePatrolLog(events:World['events']){
 function updateUI(){
  if(!page.patrolStarted||page.replay)return;
  const s=page.state,env=environmentAt(s),m=MISSIONS.find(m=>m.id===s.mission),extract=s.phase==='extract',objective=objectiveState(s);
- const {plantDisplay,viewMessages,watch,equipment,drone:droneFacts,tubes,combat}=readingsOf(s);
+ const {plantDisplay,viewMessages,watch,equipment,drone:droneFacts,tubes,combat,alert}=readingsOf(s);
  const power=electricalStatus(s),blackout=power.blackout;
  document.body.classList.toggle('blackout',blackout);
  $('emergency-controls').hidden=!blackout||s.status!=='patrol';
@@ -122,7 +119,7 @@ function updateUI(){
    startEnabled:able(page.operationOrders['start-rescue'].enabled),
    approachEnabled:able(page.operationOrders.approach.enabled),holdEnabled:able(page.operationOrders.hold.enabled)});}
  const limit=depthLimit(s),pressure=pressureLevel(s);
- page.pressureWarning.ports.pressureReading.send({shown:page.view==='orbit'&&!!pressure&&s.status==='patrol',critical:pressure===2,text:(pressure===2?'CRITICAL · IMPLOSION RISK':'PRESSURE ALARM')+' · Rise above '+limit+' m'});
+ page.pressureWarning.ports.pressureReading.send({station:page.view,status:s.status,level:pressure,limit});
  query('.top-coords b').textContent=String(s.patrol.seed);
  page.boatCondition.ports.boatReading.send({hull:Number(s.hull),hullLabel:equipment.hullLabel,limit,outerHull:Number(s.outerHull),
   flood:Number(s.flood),water:Number(s.water),fuelFire:!!s.fuelFire,fuelLeak:!!s.fuelLeak,repair:Number(s.repair),
@@ -168,9 +165,9 @@ function updateUI(){
  {const issue=canIssue(s,page.context());
   page.gunTools.ports.gunToolsReading.send({gun,active,fireKey:page.shortcuts.label('KeyJ'),canIssue:issue,held:page.keys.has('KeyJ'),
    aimEnabled:issue&&page.gunToolOrders.aim.enabled(),ammo:s.gun.ammo,elevation:s.gun.elevation,output:equipmentOutput(s,'deckgun')});}
- const batteryAlert=power.critical,alertOn=!blackout&&(batteryAlert||s.pressureAlarm>0||seriousRepairs(s)||threats(s).length>0);
- page.redBeacon.ports.beaconReading.send({lit:alertOn,label:batteryAlert?'Red alert · Critical battery':alertOn?'Red alert':'Red alert off'});
- updateTicker(blackout?[]:patrolNotices(s,optical&&active,page.sound.on,page.view,page.rate,page.paused));
+ page.redBeacon.ports.beaconReading.send({blackout,criticalBattery:power.critical,pressureAlarm:s.pressureAlarm,
+  seriousRepairs:alert.seriousRepairs,threats:watch.threats.length});
+ page.statusTicker.ports.tickerReading.send(noticeInput(s,optical&&active,page.sound.on,page.view,page.rate,page.paused,blackout));
  $('hydrophones').hidden=blackout||page.view!=='sonar'||page.instrument!=='bearings'||!equipmentOutput(s,'sonar');
  {const able=(command:Command)=>canIssue(s,page.context())&&command.enabled();
   page.chartTools.ports.chartToolsReading.send({view:page.view,mission:s.mission,extracting:extract,convoy:!!s.convoy,

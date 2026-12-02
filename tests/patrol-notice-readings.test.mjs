@@ -6,7 +6,7 @@ import {createGame} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
 import {transport,SOURCES,strict} from './elm-simulation-harness.mjs';
-import {patrolNotices} from '../src/ui.js';
+import {readPatrolNotices as patrolNotices} from './notice-reading-fixture.mjs';
 import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 const fixtures=JSON.parse(gunzipSync(readFileSync(new URL('./patrol-notice-readings.json.gz',import.meta.url))));
 test('notice assembly selects cached facts, preserves order and isolates returned records',()=>{
@@ -16,6 +16,7 @@ test('notice assembly selects cached facts, preserves order and isolates returne
  const read=()=>patrolNotices(world,false,false,'chart');
  assert.deepEqual(read().map(n=>n.id),['hazard','damage','detection','fleet','signal-watch','telegram','air','report']);
  assert.equal(read()[2].text,'Searching · enemy suspicion 7%');
+ assert.deepEqual(patrolNotices(world,true,true,'scope',1,false,true),[],'an unpowered ticker shows no notices');
  const original=read();for(const n of read())n.text='mutated';assert.deepEqual(read(),original);
  world.difficulty.showSuspicion=false;world.difficulty.airSupport=false;assert.deepEqual(read().map(n=>n.id),['hazard','damage','fleet','signal-watch','telegram','report']);
  for(const invalid of [{...notices,air:{id:'air',text:'bad',critical:'yes'}},{hazards:[],damage:[],fleet:null,hail:false,telegram:null,air:null,reports:[]}])assert.throws(()=>rememberReadings(world,fixtureReadings({notices:invalid})),/notices/);

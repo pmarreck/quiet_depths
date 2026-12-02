@@ -1,11 +1,11 @@
-import {createGame,save,restore,step,ping,refreshReadings} from './elm-sim.mjs';
+import {call,createGame,save,restore,step,ping,refreshReadings} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
 const {observeTorpedo,gameEcho}=elmModules.torpedoWatch;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {ReplayRecorder,ReplayPlayback} from '../src/instant-replay.js';
 import {markReplay} from '../src/replay-events.js';
-import {threats,etaText} from '../src/torpedo-watch.js';
+import {threats} from '../src/torpedo-watch.js';
 import {patrolNotices} from './notice-reading-fixture.mjs';
 const {seriousRepairs}=elmModules.repairAlert;
 
@@ -79,7 +79,7 @@ test('active contacts keep separate fixes through passive pulses and lose stale 
  assert.equal(s.torpedoTracks[0].arrival,5); // Halving the measured range took two patrol seconds.
  assert.match(patrolNotices(s,false,false,'sonar',5)[0].text,/likely targeting us! ETA .* ship · 2 patrol s \(1 real s\)/);
  emit(3,50,300,true,2);assert.equal(s.torpedoTracks.length,2);
- assert.equal(etaText(33,3,5,false),'30 patrol s (6 real s)');assert.equal(etaText(33,3,1,true),'30 patrol s (paused)');
+ assert.equal(call('statusTicker.etaText',33,3,5,false),'30 patrol s (6 real s)');assert.equal(call('statusTicker.etaText',33,3,1,true),'30 patrol s (paused)');
  assert.deepEqual(restore(save(s)).torpedoTracks,s.torpedoTracks);
  emit(4,0,310,false);assert.equal(threats(s).length,0);
  emit(5,0,270,false);s.time+=9;refreshReadings(s);assert.equal(threats(s).length,0);

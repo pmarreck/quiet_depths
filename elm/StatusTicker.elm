@@ -1,9 +1,8 @@
-port module StatusTicker exposing (Model, Msg, Notice, main)
+port module StatusTicker exposing (Context, Facts, Model, Msg, Notice, Reading, Strike, Threat, describe, etaText, main)
 
 {-| The patrol notices under the stations: torpedoes inbound, alarms and
-what the crew is waiting on, critical ones marked. JavaScript words them;
-this view shows them, hides itself when there are none, and offers a
-button to page through them only while they overflow its width.
+what the crew is waiting on, critical ones marked. The view orders and
+formats the notices and lets players page through an overflowing list.
 -}
 
 import Browser
@@ -12,14 +11,210 @@ import Html exposing (Html, button, div, span, text)
 import Html.Attributes exposing (attribute, classList, hidden, id, tabindex)
 import Html.Events exposing (onClick)
 import Html.Keyed as Keyed
+import Sim.Math as Math
+import Sim.Mechanics as Mechanics
+import Sim.PatrolCalendar exposing (daySeconds)
+import Sim.Text exposing (toFixed)
 import Task
+import UiText
 
 
 type alias Notice =
-    { id : String, text : String, critical : Bool }
+    { id : String, text : String, critical : Maybe Bool }
 
 
-port tickerReading : (List Notice -> msg) -> Sub msg
+type alias Threat =
+    { id : Float, arrival : Maybe Float }
+
+
+type alias Strike =
+    { x : Float, y : Float, time : Float }
+
+
+type alias Context =
+    { status : String
+    , blackout : Bool
+    , opticalActive : Bool
+    , soundOn : Bool
+    , showSuspicion : Bool
+    , airSupport : Bool
+    , view : String
+    , rate : Float
+    , paused : Bool
+    , time : Float
+    , startHour : Float
+    , heading : Float
+    , targetHeading : Float
+    , speed : Float
+    , x : Float
+    , y : Float
+    , strike : Maybe Strike
+    }
+
+
+type alias Facts =
+    { threats : List Threat
+    , hazards : List Notice
+    , transmission : String
+    , damage : List Notice
+    , suspicion : Maybe Float
+    , suspicionLabel : String
+    , fleet : Maybe Notice
+    , hailRequested : Bool
+    , hail : Maybe String
+    , telegram : Maybe Notice
+    , air : Maybe Notice
+    , reports : List Notice
+    }
+
+
+type alias Reading =
+    { context : Context, facts : Facts }
+
+
+port tickerReading : (Reading -> msg) -> Sub msg
+
+
+ordinary : String -> String -> Notice
+ordinary id_ words =
+    Notice id_ words Nothing
+
+
+one : Maybe a -> List a
+one =
+    Maybe.map List.singleton >> Maybe.withDefault []
+
+
+etaText : Float -> Float -> Float -> Bool -> String
+etaText arrival now rate paused =
+    let
+        seconds : Int
+        seconds =
+            max 0 (ceiling (arrival - now))
+
+        elapsed : String
+        elapsed =
+            if paused then
+                "paused"
+
+            else
+                String.fromInt (ceiling (toFloat seconds / rate)) ++ " real s"
+    in
+    String.fromInt seconds ++ " patrol s (" ++ elapsed ++ ")"
+
+
+shipTime : Float -> Float -> String
+shipTime startHour arrival =
+    let
+        millis : Int
+        millis =
+            truncate (1000 * (startHour * 3600 + Math.remainder arrival daySeconds * 86400 / daySeconds))
+
+        minutes : Int
+        minutes =
+            modBy 1440 (floor (toFloat millis / 60000))
+
+        pad : Int -> String
+        pad =
+            String.fromInt >> String.padLeft 2 '0'
+    in
+    pad (minutes // 60) ++ ":" ++ pad (modBy 60 minutes)
+
+
+torpedo : Context -> Threat -> Notice
+torpedo context threat =
+    let
+        arrival : Float
+        arrival =
+            Maybe.withDefault 0 threat.arrival
+
+        number : String
+        number =
+            String.fromFloat threat.id
+    in
+    Notice ("torpedo-" ++ number)
+        ("Torpedo likely targeting us! ETA " ++ shipTime context.startHour arrival ++ " ship · " ++ etaText arrival context.time context.rate context.paused ++ " · T" ++ number)
+        (Just True)
+
+
+course : Context -> List Notice
+course context =
+    -- Half the helm's 0.1° input step keeps rounding residue out of the ticker.
+    if context.view /= "drone" && context.speed == 0 && abs (Mechanics.delta context.targetHeading context.heading) >= 0.05 then
+        [ ordinary "course" "Course correction requires forward or reverse movement." ]
+
+    else
+        []
+
+
+lightning : Context -> List Notice
+lightning context =
+    case context.strike of
+        Just strike ->
+            if context.opticalActive && context.time - strike.time <= 5 then
+                [ ordinary "lightning"
+                    ("Lightning · "
+                        ++ UiText.compass (Mechanics.bearing context strike)
+                        ++ "° · "
+                        ++ toFixed 1 (Mechanics.distance context strike / 1000)
+                        ++ " km"
+                        ++ (if context.soundOn then
+                                " · Thunder traveling"
+
+                            else
+                                " · Enable sound for thunder"
+                           )
+                    )
+                ]
+
+            else
+                []
+
+        Nothing ->
+            []
+
+
+describe : Reading -> List Notice
+describe r =
+    if r.context.blackout || r.context.status /= "patrol" then
+        []
+
+    else
+        let
+            facts : Facts
+            facts =
+                r.facts
+        in
+        List.concat
+            [ List.map (torpedo r.context) facts.threats
+            , facts.hazards
+            , if facts.transmission == "" then
+                []
+
+              else
+                [ ordinary "sonar-transmission" facts.transmission ]
+            , facts.damage
+            , if r.context.showSuspicion then
+                one (Maybe.map (\score -> ordinary "detection" (facts.suspicionLabel ++ " · enemy suspicion " ++ String.fromFloat score ++ "%")) facts.suspicion)
+
+              else
+                []
+            , one facts.fleet
+            , if facts.hailRequested then
+                one (Maybe.map (ordinary "signal-watch") facts.hail)
+
+              else
+                []
+            , one facts.telegram
+            , if r.context.airSupport then
+                one facts.air
+
+              else
+                []
+            , course r.context
+            , lightning r.context
+            , facts.reports
+            ]
 
 
 type alias Model =
@@ -27,7 +222,7 @@ type alias Model =
 
 
 type Msg
-    = Arrived (List Notice)
+    = Arrived Reading
     | Measured Bool
     | Next
     | Scrolled
@@ -63,8 +258,8 @@ page =
 update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
-        Arrived notices ->
-            ( { model | notices = notices }, measure )
+        Arrived reading ->
+            ( { model | notices = describe reading }, measure )
 
         Measured overflows ->
             ( { model | overflows = overflows }, Cmd.none )
@@ -81,7 +276,7 @@ view model =
     div [ id "status-ticker", hidden (List.isEmpty model.notices) ]
         [ Keyed.node "div"
             [ id "ticker-items", attribute "role" "region", attribute "aria-label" "Current patrol notices", tabindex 0 ]
-            (List.map (\n -> ( n.id, span [ classList [ ( "critical", n.critical ) ] ] [ text n.text ] )) model.notices)
+            (List.map (\n -> ( n.id, span [ classList [ ( "critical", Maybe.withDefault False n.critical ) ] ] [ text n.text ] )) model.notices)
         , button [ id "ticker-next", attribute "aria-label" "Show next patrol notice", hidden (not model.overflows), onClick Next ] [ text "›" ]
         ]
 

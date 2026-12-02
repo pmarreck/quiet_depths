@@ -11,6 +11,7 @@ import Json.Decode as D
 import Json.Encode as E
 import SimHarness.Acoustics
 import SimHarness.AirSupport
+import SimHarness.AlertDisplays
 import SimHarness.Boat
 import SimHarness.ColdWatch
 import SimHarness.Combat
@@ -72,7 +73,7 @@ function name =
                     table name
         )
         Nothing
-        [ SimHarness.Leaves.function, SimHarness.Acoustics.function, SimHarness.Watch.function, SimHarness.Objectives.function, SimHarness.Boat.function, SimHarness.World.function, SimHarness.Mechanics.function, SimHarness.Enemy.function, SimHarness.Lamp.function, SimHarness.Crew.function, SimHarness.Records.function, SimHarness.Hulls.function, SimHarness.Systems.function, SimHarness.Fleet.function, SimHarness.MessWatch.function, SimHarness.MissionObjective.function, SimHarness.HostileTracks.function, SimHarness.ColdWatch.function, SimHarness.EarlyEnd.function, SimHarness.AirSupport.function, SimHarness.TorpedoRun.function, SimHarness.Combat.function, SimHarness.Recon.function, SimHarness.PatrolContacts.function, SimHarness.ConvoyWatch.function, SimHarness.Operation.function, SimHarness.Missions.function, SimHarness.WorldSave.function, SimHarness.PatrolCreate.function, SimHarness.PatrolTick.function, SimHarness.PatrolRestore.function, SimHarness.Sim.function, SimHarness.Presentation.function, SimHarness.ExtraPresentation.function, SimHarness.StatusDisplays.function, SimHarness.Helm.function, SimHarness.PanelDisplays.function ]
+        [ SimHarness.Leaves.function, SimHarness.Acoustics.function, SimHarness.Watch.function, SimHarness.Objectives.function, SimHarness.Boat.function, SimHarness.World.function, SimHarness.Mechanics.function, SimHarness.Enemy.function, SimHarness.Lamp.function, SimHarness.Crew.function, SimHarness.Records.function, SimHarness.Hulls.function, SimHarness.Systems.function, SimHarness.Fleet.function, SimHarness.MessWatch.function, SimHarness.MissionObjective.function, SimHarness.HostileTracks.function, SimHarness.ColdWatch.function, SimHarness.EarlyEnd.function, SimHarness.AirSupport.function, SimHarness.TorpedoRun.function, SimHarness.Combat.function, SimHarness.Recon.function, SimHarness.PatrolContacts.function, SimHarness.ConvoyWatch.function, SimHarness.Operation.function, SimHarness.Missions.function, SimHarness.WorldSave.function, SimHarness.PatrolCreate.function, SimHarness.PatrolTick.function, SimHarness.PatrolRestore.function, SimHarness.Sim.function, SimHarness.Presentation.function, SimHarness.ExtraPresentation.function, SimHarness.StatusDisplays.function, SimHarness.Helm.function, SimHarness.PanelDisplays.function, SimHarness.AlertDisplays.function ]
 
 
 run : { id : Int, fn : String, batch : List D.Value } -> { id : Int, results : List E.Value, error : Maybe String }

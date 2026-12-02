@@ -1,42 +1,26 @@
 import {transmissionNotice} from './sonar-transmitters.ts';
-import {DAY_SECONDS} from './environment.ts';
-import {threats, etaText} from './torpedo-watch.ts';
-import {bearing, delta, distance} from './mechanics.ts';
+import {delta} from './mechanics.ts';
 import {readingsOf} from './worker-readings.ts';
+import type {StatusTicker_Notice,StatusTicker_Reading} from './elm-ports.ts';
 import type {World} from './patrol-world.ts';
 
-export interface Notice {id: string; text: string; critical?: boolean}
+function tickerNotice(n: {id:string; text:string; critical?:boolean}): StatusTicker_Notice {
+  return {id:n.id,text:n.text,critical:n.critical??null};
+}
 
-export function patrolNotices(s: World, opticalActive: boolean, soundOn: boolean, view: string, rate = 1, paused = false): Notice[] {
-  if (s.status !== 'patrol') return [];
-  const notices: Notice[] = [], {notices: facts, watch, lamp} = readingsOf(s);
-  const append = (items: readonly Notice[]) => {for (const n of items) notices.push({...n});};
-  for (const t of threats(s)) {
-    const arrival = t.arrival as number;
-    const shipTime = new Date(1000 * (s.environment.startHour * 3600 + (arrival % DAY_SECONDS) * 86400 / DAY_SECONDS)).toISOString().slice(11, 16);
-    notices.push({id: 'torpedo-' + t.id, text: 'Torpedo likely targeting us! ETA ' + shipTime + ' ship · ' + etaText(arrival, s.time, rate, paused) + ' · T' + t.id, critical: true});
-  }
-  append(facts.hazards);
-  const sonar = transmissionNotice(s);
-  if (sonar) notices.push({id: 'sonar-transmission', text: sonar});
-  append(facts.damage);
-  if (s.difficulty?.showSuspicion !== false && facts.detectionPercent !== null) notices.push({id: 'detection', text: watch.suspicion + ' · enemy suspicion ' + facts.detectionPercent + '%'});
-  if (facts.fleet) append([facts.fleet]);
-  const hail = lamp.hail;
-  if (facts.hail && hail !== null) notices.push({id: 'signal-watch', text: hail});
-  if (facts.telegram) append([facts.telegram]);
-  if (s.difficulty?.airSupport !== false && facts.air) append([facts.air]);
-  // Half the helm's 0.1° input step keeps rounding residue from raising a notice.
-  if (view !== 'drone' && s.speed === 0 && Math.abs(delta(s.targetHeading, s.heading)) >= .05) {
-    notices.push({id: 'course', text: 'Course correction requires forward or reverse movement.'});
-  }
+export function noticeInput(s: World, opticalActive: boolean, soundOn: boolean, view = '', rate = 1, paused = false, blackout = false): StatusTicker_Reading {
+  const {notices,watch,lamp} = readingsOf(s);
   const strike = s.lightning.at(-1);
-  if (opticalActive && strike && s.time - strike.time <= 5) {
-    const direction = String(Math.round(bearing(s, strike)) % 360).padStart(3, '0');
-    notices.push({id: 'lightning', text: 'Lightning · ' + direction + '° · ' + (distance(s, strike) / 1000).toFixed(1) + ' km' + (soundOn ? ' · Thunder traveling' : ' · Enable sound for thunder')});
-  }
-  append(facts.reports);
-  return notices;
+  return {
+    context: {status:s.status,blackout,opticalActive,soundOn,showSuspicion:s.difficulty?.showSuspicion!==false,
+      airSupport:s.difficulty?.airSupport!==false,view,rate,paused,time:s.time,startHour:s.environment.startHour,
+      heading:Number(s.heading),targetHeading:Number(s.targetHeading),speed:Number(s.speed),x:Number(s.x),y:Number(s.y),strike:strike??null},
+    facts: {threats:watch.threats,hazards:notices.hazards.map(tickerNotice),transmission:transmissionNotice(s),
+      damage:notices.damage.map(tickerNotice),suspicion:notices.detectionPercent,suspicionLabel:watch.suspicion,
+      fleet:notices.fleet?tickerNotice(notices.fleet):null,hailRequested:notices.hail,hail:lamp.hail,
+      telegram:notices.telegram?tickerNotice(notices.telegram):null,air:notices.air?tickerNotice(notices.air):null,
+      reports:notices.reports.map(tickerNotice)},
+  };
 }
 
 export function sonarLayout(width: number, height: number, mini = false) {

@@ -1,8 +1,7 @@
-port module RedBeacon exposing (Model, Reading, main)
+port module RedBeacon exposing (Model, Reading, describe, main)
 
 {-| The red beacon in the top bar: lit while anything calls for the
-captain's attention, its label naming a critical battery. JavaScript
-decides both; this view shows them.
+captain's attention, with a label for a critical battery.
 -}
 
 import Browser
@@ -11,14 +10,34 @@ import Html.Attributes exposing (attribute, class, classList, id)
 
 
 type alias Reading =
-    { lit : Bool, label : String }
+    { blackout : Bool, criticalBattery : Bool, pressureAlarm : Float, seriousRepairs : Bool, threats : Int }
 
 
 port beaconReading : (Reading -> msg) -> Sub msg
 
 
 type alias Model =
-    Reading
+    { lit : Bool, label : String }
+
+
+describe : Reading -> Model
+describe r =
+    let
+        lit : Bool
+        lit =
+            not r.blackout && (r.criticalBattery || r.pressureAlarm > 0 || r.seriousRepairs || r.threats > 0)
+    in
+    { lit = lit
+    , label =
+        if r.criticalBattery then
+            "Red alert · Critical battery"
+
+        else if lit then
+            "Red alert"
+
+        else
+            "Red alert off"
+    }
 
 
 view : Model -> Html Reading
@@ -33,7 +52,7 @@ main : Program () Model Reading
 main =
     Browser.element
         { init = \_ -> ( { lit = False, label = "Red alert off" }, Cmd.none )
-        , update = \reading _ -> ( reading, Cmd.none )
+        , update = \reading _ -> ( describe reading, Cmd.none )
         , view = view
         , subscriptions = \_ -> beaconReading identity
         }

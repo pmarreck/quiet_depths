@@ -72,10 +72,10 @@ export type PhotoDialog_Reading = {image: string; title: string; meta: PhotoDeta
 export type PhotoGallery_Photo = {id: string; image: string; caption: string; meta: PhotoDetails_Metadata};
 export type PhotoGallery_Reading = {shown: boolean; photos: Array<PhotoGallery_Photo>};
 export type PingButton_Reading = {cooldown: number; key: string; enabled: boolean};
-export type PressureWarning_Reading = {shown: boolean; critical: boolean; text: string};
+export type PressureWarning_Reading = {station: string; status: string; level: number; limit: number};
 export type ReconPanel_Status = {title: string; detail: string; linkLabel: string; progress: number; phase: string; cooldownRemaining: number};
 export type ReconPanel_Reading = {satellite: boolean; placing: boolean; areaChosen: boolean; requestEnabled: boolean; status: ReconPanel_Status};
-export type RedBeacon_Reading = {lit: boolean; label: string};
+export type RedBeacon_Reading = {blackout: boolean; criticalBattery: boolean; pressureAlarm: number; seriousRepairs: boolean; threats: number};
 export type ResourcePanel_Reading = {battery: number; oxygen: number; fuel: number; batteryBank: number; fuelTank: number};
 export type RovTools_Drone = {mode: string; nosePitch: (number | null); battery: number; hull: number; mobility: number; buoyancy: number};
 export type RovTools_Controls = {deployEnabled: boolean; recallEnabled: boolean; photoEnabled: boolean; photoKey: string; keyHint: string; inverted: boolean};
@@ -105,7 +105,12 @@ export type StatusLines_StationMessage = {headline: string; detail: string; mast
 export type StatusLines_StationMessages = {scope: StatusLines_StationMessage; tower: StatusLines_StationMessage; gun: StatusLines_StationMessage; drone: StatusLines_StationMessage};
 export type StatusLines_MessageReading = {view: string; shown: boolean; mastKey: string; messages: StatusLines_StationMessages};
 export type StatusLines_Reading = {pause: StatusLines_PauseReading; engine: string; helm: (StatusLines_HelmReading | null); resources: (StatusLines_ResourcesReading | null); service: (StatusLines_ServiceReading | null); replay: string; message: (StatusLines_MessageReading | null)};
-export type StatusTicker_Notice = {id: string; text: string; critical: boolean};
+export type StatusTicker_Strike = {x: number; y: number; time: number};
+export type StatusTicker_Context = {status: string; blackout: boolean; opticalActive: boolean; soundOn: boolean; showSuspicion: boolean; airSupport: boolean; view: string; rate: number; paused: boolean; time: number; startHour: number; heading: number; targetHeading: number; speed: number; x: number; y: number; strike: (StatusTicker_Strike | null)};
+export type StatusTicker_Threat = {id: number; arrival: (number | null)};
+export type StatusTicker_Notice = {id: string; text: string; critical: (boolean | null)};
+export type StatusTicker_Facts = {threats: Array<StatusTicker_Threat>; hazards: Array<StatusTicker_Notice>; transmission: string; damage: Array<StatusTicker_Notice>; suspicion: (number | null); suspicionLabel: string; fleet: (StatusTicker_Notice | null); hailRequested: boolean; hail: (string | null); telegram: (StatusTicker_Notice | null); air: (StatusTicker_Notice | null); reports: Array<StatusTicker_Notice>};
+export type StatusTicker_Reading = {context: StatusTicker_Context; facts: StatusTicker_Facts};
 export type TimeControls_Reading = {rate: number; enabled: boolean; save: string; handled: number};
 export type TimeControls_Order = {rate: number; seq: number};
 export type Toast_Reading = {text: string; seq: number; show: boolean};
@@ -164,7 +169,7 @@ export interface ElmRegistry {
   StationNav: {init(options: {node: HTMLElement; flags: boolean}): {ports: {stationNavReading: Incoming<StationNav_Reading>; stationChosen: Outgoing<string>; stationRequested: Incoming<StationNav_Request>; stationChanged: Outgoing<StationNav_Change>}}}
   StationStrip: {init(options: {node: HTMLElement; flags?: null}): {ports: {stationReading: Incoming<StationStrip_Reading>}}}
   StatusLines: {init(options: {node: HTMLElement; flags: string}): {ports: {statusReading: Incoming<StatusLines_Reading>; statusPause: Outgoing<null>}}}
-  StatusTicker: {init(options: {node: HTMLElement; flags?: null}): {ports: {tickerReading: Incoming<Array<StatusTicker_Notice>>}}}
+  StatusTicker: {init(options: {node: HTMLElement; flags?: null}): {ports: {tickerReading: Incoming<StatusTicker_Reading>}}}
   TimeControls: {init(options: {node: HTMLElement; flags?: null}): {ports: {timeReading: Incoming<TimeControls_Reading>; timeOrder: Outgoing<TimeControls_Order>}}}
   Toast: {init(options: {node: HTMLElement; flags: number}): {ports: {toastReading: Incoming<Toast_Reading>}}}
   TorpedoControl: {init(options: {node: HTMLElement; flags: TorpedoControl_Flags}): {ports: {torpedoReading: Incoming<TorpedoControl_Reading>; torpedoOrder: Outgoing<TorpedoControl_Order>}}}

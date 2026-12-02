@@ -4364,3 +4364,9 @@ the prior build. The page passes the measured positions, worker equipment and
 fire-control facts, and the current control availability. The
 `panel-readings.ts` module and its development shim are retired. The canvas
 retains its own degree formatter until its drawing instructions move to Elm.
+
+The notice ticker, red beacon and orbit pressure warning now select and
+format their alerts in Elm. The ticker preserves worker notice order, UTC
+torpedo ETA, and blackout suppression. A comparison against the prior
+compiled build matched 2,400 ticker contexts containing 8,752 notices and
+3,600 ETA strings. The frozen worker notice answers remain in the full suite.
