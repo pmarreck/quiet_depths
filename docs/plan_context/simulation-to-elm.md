@@ -4469,6 +4469,27 @@ and outcomes of past captains. The browser supplies Unicode-normalized
 names and restores autosaves through the usual worker. All 3,532 backup
 verdicts and autosave validation sequences matched the previous build.
 
+Elm owns the briefing's difficulty settings. The briefing and simulation now
+share the same defaults and slider ranges. Begin Mission carries the chosen
+settings with its order. The decoder matched 390 recorded readings, and the
+browser check follows saved preferences, dependent switches, the new patrol
+save, and Use this setup. The `difficulty.ts` module and shim are retired.
+
+The toast view checks its duration override in Elm. The browser passes the
+query parameter as written. The unchanged 4.5-second default, bounds,
+and stale timer behavior are verified with a fake clock and through the
+browser. The `timing-settings.ts` module and shim are retired.
+
+Save slots and transfers get their mission names and captions from Elm.
+All 3,745 recorded label comparisons matched across the twelve missions,
+including wide elapsed clocks and unsigned seeds. The browser checks the
+label in a downloaded save and verifies the existing import prompts.
+
+The briefing reads its time and weather choices from the Elm environment
+catalog. The browser check chooses dusk and rain with weather fronts off,
+verifies those starting conditions in the save, and restores them with Use
+this setup.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.
