@@ -43,9 +43,24 @@ const briefing = () => page.evaluate(`(() => {
 // record is keyed by its patrol's id, 32 hex digits as the game makes them (src/app.js), which a
 // game backup's import requires.
 const outcome = (n, captain, won) => ['quiet-depths-patrol-outcome-v1:' + String(n).padStart(32, '0'), JSON.stringify({captain, won})];
+const difficultyKey = 'quiet-depths-difficulty-v1';
+const difficultyField = id => `[data-difficulty="${id}"]`;
+const difficulty = () => page.evaluate(`(() => {
+  const field = id => document.querySelector('[data-difficulty="' + id + '"]');
+  return {
+    damage: Number(field('damage').value), pursuit: Number(field('pursuit').value),
+    replay: field('instantReplay').checked, enemy: [field('enemyReplay').checked, field('enemyReplay').disabled],
+    orbit: field('orbitCamera').checked, camera: [field('torpedoCam').checked, field('torpedoCam').disabled],
+    saved: JSON.parse(localStorage.getItem('${difficultyKey}'))
+  };
+})()`);
 await page.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
 await page.clear(url);
-await page.setStorage(site, Object.fromEntries([...[1, 2, 3, 4, 5].map(n => outcome(n, 'Nemo', true)), outcome(6, 'Ahab', false)]));
+const preferences = {damage: 2, pursuit: '2', instantReplay: false, enemyReplay: true, orbitCamera: false};
+await page.setStorage(site, Object.fromEntries([
+  ...[1, 2, 3, 4, 5].map(n => outcome(n, 'Nemo', true)), outcome(6, 'Ahab', false),
+  [difficultyKey, JSON.stringify(preferences)],
+]));
 await page.send('Browser.grantPermissions', {origin: new URL(site).origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']});
 await page.load(url);
 await page.until(`document.getElementById('briefing').open && document.querySelector('[data-mission="recon"]')`);
@@ -58,6 +73,25 @@ const fresh = show('fresh briefing', await eventually(briefing, b => {
   assert.equal(b.stars, 'First service star at 5 successes.');
   assert.equal(b.fleet, 'All captains · 6 completed · 5 succeeded · 1 failed');
 }));
+await click('.patrol-difficulty summary');
+const expectedDifficulty = {damage: 1, pursuit: 1, replay: false, enemy: [true, true], orbit: false, camera: [true, true]};
+show('saved difficulty and dependent switches', await eventually(difficulty, current => {
+  assert.deepEqual(current, {...expectedDifficulty, saved: preferences});
+}));
+await click(difficultyField('enemyReplay'));
+await click(difficultyField('torpedoCam'));
+await click(difficultyField('instantReplay'));
+show('parent replay switch enables enemy replay and saves the settings', await eventually(difficulty, current => {
+  assert.deepEqual(current.enemy, [true, false]);
+  assert.equal(current.saved.instantReplay, true);
+  assert.equal(current.saved.damage, 1);
+  assert.equal(current.saved.pursuit, 1);
+}));
+await click(difficultyField('instantReplay'));
+await eventually(difficulty, current => {
+  assert.deepEqual(current.enemy, [true, true]);
+  assert.equal(current.saved.instantReplay, false);
+});
 
 // The captain's name, typed: the records follow it.
 await typeInto('captain-name', 'nemo');
@@ -86,6 +120,11 @@ await typeInto('patrol-seed', '424242');
 show('seed chosen', await eventually(briefing, b => assert.deepEqual([b.seed, b.seedInvalid], ['424242', ''])));
 await click('#start');
 await page.until(`!document.getElementById('briefing').open`, 60000);
+const patrolDifficulty = await page.evaluate("JSON.parse(localStorage.getItem('quiet-depths-v1')).difficulty");
+assert.deepEqual(
+  [patrolDifficulty.damage, patrolDifficulty.pursuit, patrolDifficulty.instantReplay, patrolDifficulty.enemyReplay, patrolDifficulty.orbitCamera, patrolDifficulty.torpedoCam],
+  [1, 1, false, true, false, true],
+);
 
 // The briefing reopened mid-patrol shows the current patrol, keeps the captain's name and
 // offers a fresh seed for the next.
@@ -99,8 +138,15 @@ const reopened = show('briefing reopened', await eventually(briefing, b => {
 }));
 await click('#current-seed');
 show('current seed copied', await eventually(briefing, b => assert.equal(b.currentStatus, 'Copied seed 424242.')));
+await click(difficultyField('instantReplay'));
+await click(difficultyField('orbitCamera'));
+await eventually(difficulty, current => assert.deepEqual([current.replay, current.orbit, current.camera], [true, true, [true, false]]));
 await click('#reuse-patrol');
 show('setup reused', await eventually(briefing, b => assert.deepEqual([b.seed, b.currentStatus], ['424242', 'Original setup selected. Choose Begin Mission to replay.'])));
+show('reused difficulty, including disabled choices', await eventually(difficulty, ({saved, ...current}) => {
+  assert.deepEqual(current, expectedDifficulty);
+  assert.deepEqual([saved.instantReplay, saved.orbitCamera], [true, true], 'reusing a setup leaves saved preferences alone');
+}));
 await click('#resume');
 show('resumed', await eventually(briefing, b => assert.equal(b.open, false)));
 await click('#choose-mission');

@@ -103,15 +103,9 @@ test('a repair alert follows work on damage that crews can still repair',()=>{
  s.drone.mode='remote';assert.equal(seriousRepairs(s),false);
 });
 
-test('reusing a saved setup gives Elm the saved replay choices and normalized slider limits',async()=>{
- const {difficultyPanel,patrolDifficulty}=await import('../src/difficulty.js');
- const canonical=patrolDifficulty({instantReplay:false,enemyReplay:true,damage:2,pursuit:'2'});
- const panel=difficultyPanel(canonical);
- const child=panel.switches.find(c=>c.id==='enemyReplay');
- assert.equal(child.value,true);assert.equal(child.requires,'instantReplay');
- assert.equal(panel.switches.find(c=>c.id===child.requires).value,false);
- assert.equal(panel.sliders.find(c=>c.id==='damage').value,1);
- assert.equal(panel.sliders.find(c=>c.id==='pursuit').value,1);
- const settings=Object.fromEntries([...panel.switches,...panel.sliders].map(c=>[c.id,c.value]));
- assert.deepEqual(settings,canonical);
+test('saved patrols keep the two replay settings separately and normalize old slider values',()=>{
+ const original=JSON.parse(save(createGame('recon',31)));
+ original.difficulty={...original.difficulty,instantReplay:false,enemyReplay:true,damage:2,pursuit:'2'};
+ const canonical=restore(JSON.stringify(original)).difficulty;
+ assert.deepEqual([canonical.instantReplay,canonical.enemyReplay,canonical.damage,canonical.pursuit],[false,true,1,1]);
 });

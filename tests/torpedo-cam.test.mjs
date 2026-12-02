@@ -2,18 +2,13 @@ import {call,createGame,save,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {difficultyControls,patrolDifficulty} from '../src/difficulty.js';
 import {loopFixture} from './page-loop-fixture.mjs';
 
 const shot=(id,owner,x=0)=>({id,owner,x,y:id*10,depth:3});
 const followFocus=(state,shots,time)=>call('torpedoCamera.focus',state,shots,time);
 
 test('TorpedoCam is an Orbit option, on by default, and only active with Orbit',()=>{
- const control=difficultyControls.find(c=>c.id==='torpedoCam');
- assert.ok(control,'the briefing lists TorpedoCam');
- assert.equal(control.requires,'orbitCamera');
- assert.equal(control.initial,true);
- assert.equal(patrolDifficulty({}).torpedoCam,true);
+ assert.equal(createGame('recon',3).difficulty.torpedoCam,true);
  assert.equal(call('torpedoCamera.enabled',true,true),true);
  assert.equal(call('torpedoCamera.enabled',false,true),false);
  assert.equal(call('torpedoCamera.enabled',true,false),false);

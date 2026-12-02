@@ -39,13 +39,12 @@ export type HelmPropulsion_Mode = {value: string; label: string};
 export type HelmPropulsion_Reading = {engine: string; silent: boolean; dieselMode: string; modes: Array<HelmPropulsion_Mode>; routing: boolean; hint: string; electricEnabled: boolean; dieselEnabled: boolean; silentEnabled: boolean; routingEnabled: boolean};
 export type HelmPropulsion_Order = {kind: string; value: string};
 export type MissionBlock_Reading = {mission: string; extracting: boolean; convoy: boolean; objectiveLabel: string; objectiveText: string; objectiveProgress: string; distance: number; bearing: number};
-export type PatrolDifficulty_Slider = {id: string; label: string; value: number; min: number; max: number; step: number; low: string; high: string};
-export type PatrolDifficulty_Switch = {id: string; label: string; value: boolean; requires: (string | null)};
-export type PatrolDifficulty_Model = {sliders: Array<PatrolDifficulty_Slider>; switches: Array<PatrolDifficulty_Switch>};
 export type MissionPicker_Choice = {id: string; name: string};
-export type MissionPicker_Flags = {selected: string; difficulty: PatrolDifficulty_Model; pauseKey: string; times: Array<MissionPicker_Choice>; weather: Array<MissionPicker_Choice>};
+export type MissionPicker_Flags = {selected: string; difficulty: unknown; pauseKey: string; times: Array<MissionPicker_Choice>; weather: Array<MissionPicker_Choice>};
+export type Sim_Difficulty_Difficulty = {damage: number; detection: number; pingDetection: number; showSuspicion: boolean; depthStealth: number; pursuit: number; airSupport: boolean; longPatrol: boolean; satellite: boolean; drone: boolean; omniscientChart: boolean; orbitCamera: boolean; instantReplay: boolean; enemyReplay: boolean; torpedoCam: boolean};
 export type MissionPicker_Conditions = {timeOfDay: string; weather: string; changing: boolean};
 export type MissionPicker_Setup = {mission: string; conditions: MissionPicker_Conditions};
+export type MissionPicker_PatrolRequest = {setup: MissionPicker_Setup; difficulty: Sim_Difficulty_Difficulty};
 export type MissionPicker_Slot = {id: number; revision: string; image: string; label: string};
 export type MissionPicker_Slots = {entries: Array<MissionPicker_Slot>; canSave: boolean; message: string};
 export type MobileBoatActions_Option = {value: string; label: string};
@@ -162,7 +161,7 @@ export interface ElmRegistry {
   HelmCompass: {init(options: {node: HTMLElement; flags?: null}): {ports: {compassReading: Incoming<HelmCompass_Reading>}}}
   HelmPropulsion: {init(options: {node: HTMLElement; flags?: null}): {ports: {propulsionReading: Incoming<HelmPropulsion_Reading>; propulsionOrder: Outgoing<HelmPropulsion_Order>}}}
   MissionBlock: {init(options: {node: HTMLElement; flags?: null}): {ports: {missionReading: Incoming<MissionBlock_Reading>}}}
-  MissionPicker: {init(options: {node: HTMLElement; flags: MissionPicker_Flags}): {ports: {difficultyChanged: Outgoing<{id: string; value: unknown}>; showDifficulty: Incoming<PatrolDifficulty_Model>; showPauseKey: Incoming<string>; beginPatrol: Incoming<null>; patrolRequested: Outgoing<MissionPicker_Setup>; selectSetup: Incoming<MissionPicker_Setup>; showSlots: Incoming<MissionPicker_Slots>; saveSlot: Outgoing<{id: number; revision: string}>; readSlot: Outgoing<{id: number; revision: string}>; transferFile: Outgoing<{action: string; id: number; revision: string; setup: MissionPicker_Setup}>}}}
+  MissionPicker: {init(options: {node: HTMLElement; flags: MissionPicker_Flags}): {ports: {difficultyChanged: Outgoing<Sim_Difficulty_Difficulty>; showDifficulty: Incoming<unknown>; showPauseKey: Incoming<string>; beginPatrol: Incoming<null>; patrolRequested: Outgoing<MissionPicker_PatrolRequest>; selectSetup: Incoming<MissionPicker_Setup>; showSlots: Incoming<MissionPicker_Slots>; saveSlot: Outgoing<{id: number; revision: string}>; readSlot: Outgoing<{id: number; revision: string}>; transferFile: Outgoing<{action: string; id: number; revision: string; setup: MissionPicker_Setup}>}}}
   MobileBoatActions: {init(options: {node: HTMLElement; flags?: null}): {ports: {subActionsReading: Incoming<MobileBoatActions_Reading>; subActionsOrder: Outgoing<MobileBoatActions_Order>}}}
   MobileFooter: {init(options: {node: HTMLElement; flags?: null}): {ports: {mobileFooterReading: Incoming<MobileFooter_Reading>; mobileDrawerRequest: Incoming<(string | null)>; mobileDrawerChanged: Outgoing<(string | null)>; mobileTimeStep: Outgoing<null>}}}
   MobileHelm: {init(options: {node: HTMLElement; flags?: null}): {ports: {helmReading: Incoming<MobileHelm_Reading>; helmOrder: Outgoing<MobileHelm_Order>}}}

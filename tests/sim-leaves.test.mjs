@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {batteryCalls, bottomCall} from './watch-warning-messages.mjs';
 import {SUB_DESIGN} from '../src/hull-design.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
-// Each Elm leaf module is compared with the TypeScript it replaces, on its
-// boundary values and on seeded inputs between them.
+// The leaf checks use literal boundaries and recorded answers.
 
 test('watch call text matches the canonical warning messages', async () => {
   sameResults(await elm('watchWarnings.batteryCall', [[1], [2], [0]]), [batteryCalls[1], batteryCalls[2], batteryCalls[0]], 'a charged battery calls nothing');
@@ -17,16 +17,25 @@ test('the Elm hull design carries the TypeScript dimensions', async () => {
   sameResults(await elm('hullDesign.design'), [dimensions]);
 });
 
-test('Elm reads difficulty settings as leniently as the TypeScript, with the same defaults and ranges', async () => {
-  const {difficultyControls, patrolDifficulty} = await import('../src/difficulty.js');
+test('Elm keeps the 390 recorded difficulty readings, including defaults, finite limits and signed zero', async () => {
+  const settings = [
+    ['damage', -1, 1, .1], ['detection', .4, 1.8, .1], ['pingDetection', 0, 1, .05], ['showSuspicion'],
+    ['depthStealth', 0, 2, .1], ['pursuit', .4, 2, .1], ['airSupport'], ['longPatrol'], ['satellite'], ['drone'],
+    ['omniscientChart'], ['orbitCamera'], ['instantReplay'], ['enemyReplay'], ['torpedoCam'],
+  ];
   const random = seeded(15), inputs = [undefined, null, 7, 'hard', [], {}, {damage: '1'}, {damage: NaN}, {damage: Infinity}, {detection: -Infinity}];
-  for (const c of difficultyControls) {
-    if ('min' in c) for (const v of [c.min - 1, c.min, c.min + c.step, c.max, c.max + 5, -0]) inputs.push({[c.id]: v});
-    else for (const v of [true, false, 1, 'yes', null]) inputs.push({[c.id]: v});
+  for (const [id, min, max, step] of settings) {
+    if (min !== undefined) for (const v of [min - 1, min, min + step, max, max + 5, -0]) inputs.push({[id]: v});
+    else for (const v of [true, false, 1, 'yes', null]) inputs.push({[id]: v});
   }
-  for (let i = 0; i < 300; i++) inputs.push(Object.fromEntries(difficultyControls.filter(() => random() < .5).map(c => [c.id, 'min' in c ? (random() - .3) * 4 : random() < .5])));
-  // Ports carry no undefined; null stands for it, and the TypeScript treats both as no settings.
-  sameResults(await elm('difficulty.patrolDifficulty', inputs.map(v => [v ?? null])), inputs.map(v => patrolDifficulty(v)));
+  for (let i = 0; i < 300; i++) {
+    inputs.push(Object.fromEntries(settings.filter(() => random() < .5).map(([id, min]) => [id, min === undefined ? random() < .5 : (random() - .3) * 4])));
+  }
+  const readings = await elm('difficulty.patrolDifficulty', inputs.map(v => [v ?? null]));
+  const ordered = readings.map(output => Object.entries(output).sort(([a], [b]) => a < b ? -1 : Number(a > b)));
+  const bytes = JSON.stringify(ordered, (_key, value) => Object.is(value, -0) ? '-0' : value);
+  assert.equal(readings.length, 390);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), 'e613ba6ade2df87e4c84fce4a50c5325b11e00e480f0ec9079b7d52220d69473');
 });
 
 test('Elm sonar keeps renderer profiles and strict beam edges', async () => {

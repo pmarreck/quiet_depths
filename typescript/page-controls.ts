@@ -11,12 +11,11 @@ import {relativeBearing,canIssue,feedActive,helmFor,nudgeHelm,throttleDetent,app
 import {electricalStatus} from './worker-readings.ts';
 import {SONAR_RANGES} from "./ui.ts";
 import {photoArchive,photoInput} from "./photos.ts";
-import {difficultyPanel,patrolDifficulty} from "./difficulty.ts";
 import type {PagePatrol} from './page-patrol.ts';
 import type {pageActions} from './page-actions.ts';
 import type {pagePointer} from './page-pointer.ts';
 import type {PointerChart} from './page-pointer.ts';
-import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_Setup,OrbitTools_FocusRequest,OrbitTools_FollowDecision,OrbitTools_Shot,SeedEntry_Parsed,StationNav_Change,TorpedoCamera_Focus} from './elm-ports.ts';
+import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_PatrolRequest,OrbitTools_FocusRequest,OrbitTools_FollowDecision,OrbitTools_Shot,SeedEntry_Parsed,StationNav_Change,TorpedoCamera_Focus} from './elm-ports.ts';
 import type {Instrument,Profile} from './sonar-transmitters.ts';
 import type {Orbit} from './scene.ts';
 import type {TransferValidationStage} from './patrol-transfer.ts';
@@ -27,7 +26,7 @@ export interface ControlsPage extends Pick<Actions,'reconState'|'doPing'|'assign
  setView(view:string):Promise<void>;hasScene():boolean;canOrbit():boolean;stationChanged(change:StationNav_Change):void;
  updateUI():void;orderAxis:'heading'|'depth'|'speed'|null;orderSheetHandled:number;pilotEnabled():boolean;
  order(axis:'heading'|'depth'|'speed',value:number):boolean;closeDrawer():void;readonly rate:number;setRate(rate:number):void;
- start(setup:MissionPicker_Setup):void;readonly shortcuts:{label(key:string):string};difficulty:ReturnType<typeof patrolDifficulty>;
+ start(request:MissionPicker_PatrolRequest):void;readonly shortcuts:{label(key:string):string};
  conditionChoices(catalog:Record<string,{name:string}>):{id:string;name:string}[];gunTarget:string;gunHandled:number;contactsHandled:number;torpedoHandled:number;selected:string|null;
  readonly sound:{update():void};changeOrbit():void;togglePause():void;readonly orbit:Orbit|null;zoomOrbit(factor:number):void;followDigit(digit:number):void;
 }
@@ -211,13 +210,15 @@ sonarPanel.ports.chooseSonar.subscribe(value=>{
  if(value!=='bearings'&&value!=='scribbler'&&value!=='painter')return;page.instrument=value;
  page.updateUI();
 });
+const difficultyKey='quiet-depths-difficulty-v1';
+let difficulty:unknown=null;
+try{difficulty=JSON.parse(localStorage.getItem(difficultyKey)??'null');}catch{}
 const missionPicker=globalThis.Elm.MissionPicker.init({
  node:$('patrol-briefing-controls'),
- flags:{selected:page.state.mission,pauseKey:page.shortcuts.label('Escape'),difficulty:difficultyPanel(page.difficulty),times:page.conditionChoices(TIMES),weather:page.conditionChoices(WEATHER)}
+ flags:{selected:page.state.mission,pauseKey:page.shortcuts.label('Escape'),difficulty,times:page.conditionChoices(TIMES),weather:page.conditionChoices(WEATHER)}
 });
-missionPicker.ports.difficultyChanged.subscribe(({id,value})=>{
- page.difficulty=patrolDifficulty({...page.difficulty,[id]:value});
- try{localStorage.setItem('quiet-depths-difficulty-v1',JSON.stringify(page.difficulty));}catch{}
+missionPicker.ports.difficultyChanged.subscribe(settings=>{
+ try{localStorage.setItem(difficultyKey,JSON.stringify(settings));}catch{}
 });
 missionPicker.ports.patrolRequested.subscribe(page.start);
 // The orbit camera's controls are an Elm view, started for the top bar's toggle and for the tools

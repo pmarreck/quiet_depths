@@ -1,4 +1,4 @@
-module Sim.Difficulty exposing (Difficulty, decode, encode)
+module Sim.Difficulty exposing (Difficulty, Range, damageRange, decode, depthStealthRange, detectionRange, encode, limit, pingDetectionRange, pursuitRange)
 
 {-| The patrol's difficulty settings. Reading them is lenient, as the
 briefing and old saves require: a missing or malformed setting takes its
@@ -29,20 +29,49 @@ type alias Difficulty =
     }
 
 
-{-| A finite number from the settings, held within the control's range.
--}
-slider : String -> Float -> Float -> Float -> D.Value -> Float
-slider key low high initial stored =
-    case D.decodeValue (D.field key D.float) stored of
-        Ok value ->
-            if isNaN value || isInfinite value then
-                initial
+type alias Range =
+    { id : String, minimum : Float, maximum : Float, step : Float, initial : Float }
 
-            else
-                M.min high (M.max low value)
 
-        Err _ ->
-            initial
+damageRange : Range
+damageRange =
+    { id = "damage", minimum = -1, maximum = 1, step = 0.1, initial = 0 }
+
+
+detectionRange : Range
+detectionRange =
+    { id = "detection", minimum = 0.4, maximum = 1.8, step = 0.1, initial = 1 }
+
+
+pingDetectionRange : Range
+pingDetectionRange =
+    { id = "pingDetection", minimum = 0, maximum = 1, step = 0.05, initial = 0.9 }
+
+
+depthStealthRange : Range
+depthStealthRange =
+    { id = "depthStealth", minimum = 0, maximum = 2, step = 0.1, initial = 1 }
+
+
+pursuitRange : Range
+pursuitRange =
+    { id = "pursuit", minimum = 0.4, maximum = 2, step = 0.1, initial = 1 }
+
+
+limit : Range -> Float -> Float
+limit range value =
+    if isNaN value || isInfinite value then
+        range.initial
+
+    else
+        M.min range.maximum (M.max range.minimum value)
+
+
+slider : Range -> D.Value -> Float
+slider range stored =
+    D.decodeValue (D.field range.id D.float) stored
+        |> Result.map (limit range)
+        |> Result.withDefault range.initial
 
 
 switch : String -> Bool -> D.Value -> Bool
@@ -54,12 +83,12 @@ switch key initial stored =
 -}
 decode : D.Value -> Difficulty
 decode stored =
-    { damage = slider "damage" -1 1 0 stored
-    , detection = slider "detection" 0.4 1.8 1 stored
-    , pingDetection = slider "pingDetection" 0 1 0.9 stored
+    { damage = slider damageRange stored
+    , detection = slider detectionRange stored
+    , pingDetection = slider pingDetectionRange stored
     , showSuspicion = switch "showSuspicion" True stored
-    , depthStealth = slider "depthStealth" 0 2 1 stored
-    , pursuit = slider "pursuit" 0.4 2 1 stored
+    , depthStealth = slider depthStealthRange stored
+    , pursuit = slider pursuitRange stored
     , airSupport = switch "airSupport" True stored
     , longPatrol = switch "longPatrol" False stored
     , satellite = switch "satellite" True stored

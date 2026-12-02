@@ -4,14 +4,15 @@ import Browser
 import Html exposing (Html, b, button, details, div, fieldset, img, input, label, legend, option, p, select, small, span, summary, text)
 import Html.Attributes exposing (alt, attribute, checked, class, classList, disabled, id, selected, src, type_, value)
 import Html.Events exposing (onCheck, onClick, onInput)
-import Json.Encode as Encode
-import PatrolDifficulty as Difficulty
+import Json.Decode as Decode
+import PatrolDifficulty
 import PatrolMission exposing (Mission)
+import Sim.Difficulty as Difficulty exposing (Difficulty)
 
 
 type alias Flags =
     { selected : String
-    , difficulty : Difficulty.Model
+    , difficulty : Decode.Value
     , pauseKey : String
     , times : List Choice
     , weather : List Choice
@@ -30,6 +31,10 @@ type alias Setup =
     { mission : String, conditions : Conditions }
 
 
+type alias PatrolRequest =
+    { setup : Setup, difficulty : Difficulty }
+
+
 type alias Slot =
     { id : Int, revision : String, image : String, label : String }
 
@@ -39,7 +44,7 @@ type alias Slots =
 
 
 type alias Model =
-    { selected : Mission, pauseKey : String, difficulty : Difficulty.Model, slots : Slots, confirm : Maybe Slot, busy : Bool, times : List Choice, weather : List Choice, conditions : Conditions }
+    { selected : Mission, pauseKey : String, difficulty : Difficulty, slots : Slots, confirm : Maybe Slot, busy : Bool, times : List Choice, weather : List Choice, conditions : Conditions }
 
 
 type Msg
@@ -49,8 +54,8 @@ type Msg
     | SetTime String
     | SetWeather String
     | SetChanging Bool
-    | ChangeDifficulty Difficulty.Msg
-    | ShowDifficulty Difficulty.Model
+    | ChangeDifficulty PatrolDifficulty.Msg
+    | ShowDifficulty Decode.Value
     | ShowPauseKey String
     | Refresh Slots
     | Save Slot
@@ -60,10 +65,10 @@ type Msg
     | Transfer String Int String
 
 
-port difficultyChanged : { id : String, value : Encode.Value } -> Cmd msg
+port difficultyChanged : Difficulty -> Cmd msg
 
 
-port showDifficulty : (Difficulty.Model -> msg) -> Sub msg
+port showDifficulty : (Decode.Value -> msg) -> Sub msg
 
 
 port showPauseKey : (String -> msg) -> Sub msg
@@ -72,7 +77,7 @@ port showPauseKey : (String -> msg) -> Sub msg
 port beginPatrol : (() -> msg) -> Sub msg
 
 
-port patrolRequested : Setup -> Cmd msg
+port patrolRequested : PatrolRequest -> Cmd msg
 
 
 port selectSetup : (Setup -> msg) -> Sub msg
@@ -93,7 +98,7 @@ port transferFile : { action : String, id : Int, revision : String, setup : Setu
 main : Program Flags Model Msg
 main =
     Browser.element
-        { init = \flags -> ( { selected = PatrolMission.fromId flags.selected |> Maybe.withDefault PatrolMission.Recon, pauseKey = flags.pauseKey, difficulty = flags.difficulty, slots = { entries = [], canSave = False, message = "" }, confirm = Nothing, busy = False, times = flags.times, weather = flags.weather, conditions = { timeOfDay = "random", weather = "random", changing = True } }, Cmd.none )
+        { init = \flags -> ( { selected = PatrolMission.fromId flags.selected |> Maybe.withDefault PatrolMission.Recon, pauseKey = flags.pauseKey, difficulty = Difficulty.decode flags.difficulty, slots = { entries = [], canSave = False, message = "" }, confirm = Nothing, busy = False, times = flags.times, weather = flags.weather, conditions = { timeOfDay = "random", weather = "random", changing = True } }, Cmd.none )
         , update = update
         , subscriptions = \_ -> Sub.batch [ beginPatrol (\() -> BeginPatrol), showSlots Refresh, selectSetup SelectSetup, showDifficulty ShowDifficulty, showPauseKey ShowPauseKey ]
         , view = view
@@ -112,7 +117,12 @@ update msg model =
             ( { model | selected = mission }, Cmd.none )
 
         BeginPatrol ->
-            ( model, patrolRequested { mission = (PatrolMission.briefing model.selected).id, conditions = conditions } )
+            ( model
+            , patrolRequested
+                { setup = { mission = (PatrolMission.briefing model.selected).id, conditions = conditions }
+                , difficulty = model.difficulty
+                }
+            )
 
         SelectSetup setup ->
             case PatrolMission.fromId setup.mission of
@@ -132,14 +142,15 @@ update msg model =
             ( { model | conditions = { conditions | changing = changing } }, Cmd.none )
 
         ChangeDifficulty change ->
-            let
-                ( settings, changed ) =
-                    Difficulty.update change model.difficulty
-            in
-            ( { model | difficulty = settings }, Maybe.withDefault Cmd.none (Maybe.map difficultyChanged changed) )
+            case PatrolDifficulty.update change model.difficulty of
+                Just settings ->
+                    ( { model | difficulty = settings }, difficultyChanged settings )
+
+                Nothing ->
+                    ( model, Cmd.none )
 
         ShowDifficulty settings ->
-            ( { model | difficulty = settings }, Cmd.none )
+            ( { model | difficulty = Difficulty.decode settings }, Cmd.none )
 
         ShowPauseKey name ->
             ( { model | pauseKey = name }, Cmd.none )
@@ -170,10 +181,6 @@ update msg model =
 view : Model -> Html Msg
 view model =
     let
-        longer : Bool
-        longer =
-            Difficulty.longPatrolEnabled model.difficulty
-
         selectedMission : PatrolMission.Briefing
         selectedMission =
             PatrolMission.briefing model.selected
@@ -189,7 +196,7 @@ view model =
                 ]
             , small [ attribute "role" "status" ] [ text model.slots.message ]
             ]
-        , div [ id "mission-picker" ] (List.map (missionButton longer model.selected) PatrolMission.all)
+        , div [ id "mission-picker" ] (List.map (missionButton model.difficulty.longPatrol model.selected) PatrolMission.all)
         , div [ class "briefing-tip", attribute "aria-live" "polite" ]
             [ b [] [ text "YOUR FIRST ORDERS" ]
             , p []
@@ -208,7 +215,7 @@ view model =
                 ]
             , p [] [ text "Day turns to night during your patrol. Clear skies, rain and storms change how far either side can see." ]
             ]
-        , Html.map ChangeDifficulty (Difficulty.view (PatrolMission.estimatedMinutes longer selectedMission) model.difficulty)
+        , Html.map ChangeDifficulty (PatrolDifficulty.view (PatrolMission.estimatedMinutes model.difficulty.longPatrol selectedMission) model.difficulty)
         ]
 
 

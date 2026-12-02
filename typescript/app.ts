@@ -9,7 +9,7 @@ import type {Station} from './patrol-transfer.ts';
 import type {AudioStatus} from './audio.ts';
 import type {PointerChart} from './page-pointer.ts';
 import type {PanelPage} from './page-panels.ts';
-import type {CaptainService_Outcome,CurrentPatrol_Setup,MissionPicker_Setup,StatusLines_Reading,TorpedoCamera_Track} from './elm-ports.ts';
+import type {CaptainService_Outcome,CurrentPatrol_Setup,MissionPicker_PatrolRequest,StatusLines_Reading,TorpedoCamera_Track} from './elm-ports.ts';
 import type {Clip} from './instant-replay.ts';
 import {maybeElement} from './page-dom.ts';
 import type {World} from './patrol-world.ts';
@@ -54,7 +54,6 @@ import {pageKeys,shortcutSettings} from './page-keys.ts';
 import {persistPatrol,resumablePatrol} from './persistence.ts';
 import {captainName,humorousName,patrolCaptain,legacyPatrolId,readCaptainOutcomes,captainPreference} from './captain.ts';
 import {checkStation} from './patrol-transfer.ts';
-import {difficultyPanel,patrolDifficulty} from './difficulty.ts';
 import {serviceRecord} from './service-record.ts';
 import {patrolReport} from './patrol-report.ts';
 import {toastMilliseconds,testClockAllowed} from './timing-settings.ts';
@@ -84,8 +83,6 @@ let chart:PointerChart={x:0,y:0,zoom:1,follow:true,reconArea:null},saved:PagePat
 // The save slots and transfers (typescript/page-saves.ts), made where the briefing's views exist.
 let saves:ReturnType<typeof pageSaves>|null=null;
 let orderAxis:'heading'|'depth'|'speed'|null=null,reconPlacement=false,galleryKey='',lossStartedAt=0;const zooms:Partial<Record<string,number>>={scope:1,tower:1,gun:1};let library:Photo[]=[];
-let difficulty=patrolDifficulty();
-try{difficulty=patrolDifficulty(JSON.parse(localStorage.getItem('quiet-depths-difficulty-v1')??'null'));}catch{}
 let previousView='scope';
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let instrument:ViewInstrument='bearings',paperPatrol:World|null=null;
@@ -211,18 +208,18 @@ function openBriefing(){
 }
 let starting=false;
 type LoadedStation={data:Station;papers:ImagerPaper[]};
-async function start(setup:MissionPicker_Setup|null=null,snapshot:PagePatrol|null=null,station:unknown=null){
+async function start(request:MissionPicker_PatrolRequest|null=null,snapshot:PagePatrol|null=null,station:unknown=null){
  if(!$('briefing').open||starting)return;
  starting=true;
  try{
   const checked=station===null?null:await validateStation(station);
   await settlePhotos();
-  if($('briefing').open)await beginPatrol(setup,snapshot,checked);
+  if($('briefing').open)await beginPatrol(request,snapshot,checked);
  }finally{starting=false;}
 }
-async function beginPatrol(setup:MissionPicker_Setup|null,snapshot:PagePatrol|null,station:LoadedStation|null){
+async function beginPatrol(request:MissionPicker_PatrolRequest|null,snapshot:PagePatrol|null,station:LoadedStation|null){
  const previousPatrol=state;
- if(setup===null){
+ if(request===null){
   const resumed=snapshot||resumablePatrol(saved,patrolStarted?state:null);
   if(!resumed)return;
   if(resumed!==state)selected=null;
@@ -235,6 +232,7 @@ async function beginPatrol(setup:MissionPicker_Setup|null,snapshot:PagePatrol|nu
    return;
   }
   seedInput?.setCustomValidity('');
+  const {setup,difficulty}=request;
   state=await createGame(setup.mission,seed??randomSeed(),{...setup.conditions,difficulty});
   const chosen=captainName(captainText);
   state.captain=chosen||captainPlaceholder;
@@ -250,7 +248,7 @@ async function beginPatrol(setup:MissionPicker_Setup|null,snapshot:PagePatrol|nu
  }
  loop.resetPatrolClock(state.time);patrolStarted=true;document.body.classList.remove('standby');
  state.captain=patrolCaptain(state);
- state.patrolId??=setup===null?legacyPatrolId(state):crypto.randomUUID().replaceAll('-','');
+ state.patrolId??=request===null?legacyPatrolId(state):crypto.randomUUID().replaceAll('-','');
  if(snapshot&&library.length){
   const images=new Set(library.map(p=>p.image)),addition=photoArchive(state).filter(p=>!images.has(p.image));
   if(addition.length){const combined={photoArchive:library};for(const p of addition)await photoWrites.record(combined,p);}
@@ -367,7 +365,6 @@ const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,reques
  beginReconArea,
  start,
  get shortcuts(){return shortcuts;},
- get difficulty(){return difficulty;},set difficulty(value){difficulty=value;},
  conditionChoices,
  get gunTarget(){return gunTarget;},set gunTarget(value){gunTarget=value;},
  get gunHandled(){return gunHandled;},set gunHandled(value){gunHandled=value;},
@@ -412,7 +409,7 @@ function reusePatrol({seed,mission,conditions}:CurrentPatrol_Setup){
  const current=briefingPatrol();if(starting||!current||current.mission!==mission||current.patrol.seed!==seed||!$('briefing').open)return;
  missionPicker.ports.selectSetup.send({mission,conditions});
  seedText=String(seed);seedField()?.setCustomValidity('');showSeed();
- difficulty=patrolDifficulty(current.difficulty);missionPicker.ports.showDifficulty.send(difficultyPanel(difficulty));
+ missionPicker.ports.showDifficulty.send(current.difficulty??null);
  reportCurrent('Original setup selected. Choose Begin Mission to replay.');
 }
 function stationSnapshot(){
