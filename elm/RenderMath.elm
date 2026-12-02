@@ -72,6 +72,7 @@ import SternParticles
 import SubmarineGeometry
 import SurfaceHull
 import SurfaceShipModel
+import SwimmerModel
 import TetherMesh
 import TransferPresentation
 import TransferWorkflow
@@ -372,6 +373,9 @@ operation =
 
                     "schoolFish" ->
                         D.succeed SchoolFish.shape
+
+                    "swimmerModel" ->
+                        D.map SwimmerModel.model (D.field "whale" D.bool)
 
                     "whaleSwim" ->
                         WhaleSwim.decoder

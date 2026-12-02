@@ -4798,6 +4798,9 @@ Elm defines the submarine hull and screw, the wreck deformation and pose,
 and the rigid parts of the surface ships, carrier and period aircraft.
 Three.js creates meshes, normals, and materials and applies those poses.
 
+Elm defines the shark and humpback profiles, body rings, fins, and
+markings. The renderer creates its own buffers, materials and skeleton.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

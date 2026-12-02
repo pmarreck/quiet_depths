@@ -1,6 +1,6 @@
 import {shelfOutcrops} from './coast.js';
 import * as T from './vendor/three.module.js';
-import {createSwimmer} from './marine-life.ts';
+import {createSwimmer} from './marine-life.js';
 import {swimWhale} from './whale-swim.js';
 import {surfaceHull} from './surface-hull.js';
 import {poseSurveyWreck} from './wrecks.js';
