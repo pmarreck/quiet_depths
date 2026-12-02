@@ -4643,6 +4643,11 @@ worker update entry points now use JavaScript browser adapters. The
 initial failure handler still runs as the first classic script so it
 can recover when an Elm or browser module fails to load.
 
+Sonar fractures, echo brightness and lens filters come from Elm. The
+Canvas adapter scales and strokes the resulting fracture paths. Invalid
+number reports still originate in the Elm simulation and the host chooses
+whether to log or throw them with a stack.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

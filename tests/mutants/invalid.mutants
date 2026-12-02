@@ -7,5 +7,5 @@ m elm/Sim/Systems.elm 's/isInfinite power \|\| power < 0 then/isInfinite power |
 m typescript/systems.ts "s/\{ reportInvalidNumber\('hurt', amount\); return; \}/return;/" ts-hurt-silent tests/equipment.test.mjs
 m typescript/systems.ts "s/\{ reportInvalidNumber\('damageDrone', amount\); return; \}/return;/" ts-drone-silent tests/equipment.test.mjs
 m typescript/acoustics.ts "s/\(data.power as number\) >= 0\)\)/(data.power as number) > 0))/" ts-zero-power-reported tests/environment.test.mjs
-m typescript/invalid-numbers.ts 's/let reporter: InvalidNumberReporter = throwOnInvalidNumber;/let reporter: InvalidNumberReporter = warnOnInvalidNumber;/' ts-default-warns tests/invalid-numbers.test.mjs
+m typescript/invalid-numbers.js 's/let reporter = throwOnInvalidNumber;/let reporter = warnOnInvalidNumber;/' host-default-warns tests/invalid-numbers.test.mjs
 m src/app.js 's/^setInvalidNumberReporter\(warnOnInvalidNumber\);\n//m' game-never-warns tests/invalid-numbers.test.mjs

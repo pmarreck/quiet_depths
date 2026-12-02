@@ -7,6 +7,7 @@ captures.
 
 import CaptainStorage
 import HelmOrders
+import InstrumentDamage
 import Json.Decode as D
 import Json.Encode as E
 import PatrolStorage
@@ -196,6 +197,20 @@ operation =
 
                     "scalarMath" ->
                         D.field "value" D.float |> D.map scalarMath
+
+                    "sonarGlass" ->
+                        InstrumentDamage.glassDecoder
+
+                    "lensFilter" ->
+                        D.field "health" D.float |> D.map (InstrumentDamage.lensFilter >> E.string)
+
+                    "signalOpacity" ->
+                        D.map4
+                            (\health phase seconds reduced -> E.float (InstrumentDamage.signalOpacity health phase seconds reduced))
+                            (D.field "health" D.float)
+                            (D.field "phase" D.float)
+                            (D.field "seconds" D.float)
+                            (D.field "reducedMotion" D.bool)
 
                     _ ->
                         D.fail ("Unknown render operation " ++ name)

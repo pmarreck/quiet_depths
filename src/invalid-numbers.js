@@ -1,2 +1,1 @@
-// Node uses the typed source. Nix places the compiled module here for browsers.
-export * from '../typescript/invalid-numbers.ts';
+export * from '../typescript/invalid-numbers.js';

@@ -19,11 +19,14 @@ const scalar = {
   tanh: '$author$project$Sim$Math$tanh',
   cbrt: '$author$project$Sim$Math$cbrt',
   savable: '$author$project$Sim$Finite$savable',
+  lensFilter: '$author$project$InstrumentDamage$lensFilter',
 };
+const opacity = '$author$project$InstrumentDamage$signalOpacity';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
   !source.includes('var ' + calculate + ' = function (') ||
+  !source.includes('var ' + opacity + ' = F4(') ||
   !source.includes('function _Json_wrap(') ||
   !source.includes('function _Json_unwrap(')) {
   throw new Error('Unexpected optimized Elm format for the render calculation');
@@ -40,8 +43,9 @@ const body = source.slice(0, source.indexOf(exportStart));
 writeFileSync(output, 'const render = {};\n' + body + `
 scope.calculate = input => _Json_unwrap(${calculate}(_Json_wrap(input)));
 ${assignments}
+scope.signalOpacity = (health, phase, seconds, reducedMotion) => A4(${opacity}, health, phase, seconds, reducedMotion);
 }(render));
-export const {exp, expm1, tanh, cbrt, savable} = render;
+export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity} = render;
 export function renderMath(input) {
   const result = render.calculate(input);
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);

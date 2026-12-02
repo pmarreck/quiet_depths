@@ -1,6 +1,6 @@
 import type * as Three from './vendor/three.module.js';
 import {applyScopePose} from './periscope.ts';
-import {lensFilter} from './instrument-damage.ts';
+import {lensFilter} from './instrument-damage.js';
 import type {WorkerReadings} from './worker-readings.ts';
 export type LensCondition = Readonly<WorkerReadings['equipment']['optics']['scope']>;
 import {WEATHER,isWeather,surfaceHeight} from './environment.ts';

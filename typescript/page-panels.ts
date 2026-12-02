@@ -9,7 +9,7 @@ import type {Environment} from './environment-readings.ts';
 import type {ImagerPaper,Profile} from './sonar-imager.ts';
 import type {SoundSystem} from './audio.ts';
 import {DRONE_PARTS,SYSTEM_KEYS,SYSTEM_NAMES} from './page-catalog.js';
-import {lensFilter} from './instrument-damage.ts';
+import {lensFilter} from './instrument-damage.js';
 import {bearing,distance,separation} from './mechanics.ts';
 import {environmentAt,scopeWashed} from './environment.ts';
 import {wrapHeading,scopeBearing,canIssue,feedActive,helmFor} from './controls.js';

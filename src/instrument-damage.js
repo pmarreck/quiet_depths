@@ -1,2 +1,1 @@
-// Node uses the typed source. Nix places the compiled module here for browsers.
-export * from '../typescript/instrument-damage.ts';
+export * from '../typescript/instrument-damage.js';

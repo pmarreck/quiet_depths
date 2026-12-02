@@ -3,6 +3,7 @@ import * as elmModules from './elm-modules.mjs';
 const {dronePhotograph,updateOperation}=elmModules.missions;
 const {damageSystem,damageDrone,hurt,deployDrone}=elmModules.systems;
 import {test} from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {environment as weatherRules} from './elm-modules.mjs';
 const {environmentAt}=weatherRules;
@@ -11,6 +12,38 @@ import {controls as elmControls} from './elm-modules.mjs';
 const {feedActive}=elmControls;
 const {propulsion}=elmModules.powerPlant;
 import {signalOpacity,drawSonarGlass,lensFilter} from '../src/instrument-damage.js';
+
+test('sonar glass paths, echo brightness and lens CSS match the previous packaged renderer', () => {
+ const boundaries=[0,1/6,2/6,3/6,4/6,5/6,1].flatMap(fraction=>{
+  const health=100*(1-fraction);
+  return [health-1e-12,health,health+1e-12];
+ });
+ const healths=[...boundaries,NaN,Infinity,-Infinity,...Array.from({length:301},(_,i)=>i/3)];
+ const trace=healths.map((health,index)=>{
+  const canvas=[];
+  const ctx={
+   save:()=>canvas.push(['save']),restore:()=>canvas.push(['restore']),
+   beginPath:()=>canvas.push(['beginPath']),stroke:()=>canvas.push(['stroke']),
+   moveTo:(...point)=>canvas.push(['moveTo',...point]),lineTo:(...point)=>canvas.push(['lineTo',...point]),
+   set globalAlpha(value){canvas.push(['globalAlpha',value]);},
+   set lineWidth(value){canvas.push(['lineWidth',value]);},
+   set strokeStyle(value){canvas.push(['strokeStyle',value]);},
+  };
+  drawSonarGlass(ctx,393+index%27,237.5+index%13,health);
+  for(const phase of [-15.75,0,18,120.25])for(const reduced of [false,true]){
+   const seconds=index/11;
+   const fade=reduced?.55:.17+.79*((1+Math.sin(seconds*2.1+phase))/2)**2;
+   const expected=health>=100?1:1-(100-health)/100*fade;
+   assert.equal(signalOpacity(health,phase,seconds,reduced),expected);
+  }
+  return [health,canvas,lensFilter(health)];
+ });
+ const exact=(_key,value)=>typeof value==='number'&&(!Number.isFinite(value)||Object.is(value,-0))
+  ? (Object.is(value,-0)?'-0':String(value)) : value;
+ assert.equal(trace.length,325);
+ assert.equal(createHash('sha256').update(JSON.stringify(trace,exact)).digest('hex'),
+  'cb2d4c49d9917c5c4b5194427f428ddad18d4ff6b852455f6bd481ff417748ac');
+});
 
 function boat(mission='shadow'){
  const s=createGame(mission,36,{weather:'clear',timeOfDay:'day',changing:false});
