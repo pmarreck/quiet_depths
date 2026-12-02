@@ -4,6 +4,7 @@ module Sim.PowerPlant exposing
     , Plant
     , Propulsion
     , batteryOutput
+    , dieselModeLabel
     , dieselRoutingStatus
     , electricKnots
     , energyDraw
@@ -46,6 +47,19 @@ type DieselMode
     = Charge
     | Drive
     | Assist
+
+
+dieselModeLabel : DieselMode -> String
+dieselModeLabel mode =
+    case mode of
+        Charge ->
+            "Charge"
+
+        Drive ->
+            "Drive"
+
+        Assist ->
+            "Battery assist"
 
 
 {-| Only the system conditions the plant reads.

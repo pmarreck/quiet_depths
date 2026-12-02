@@ -1,33 +1,43 @@
 // The page's panel updates, with Elm-derived messages and live page inputs.
 import type {PagePatrol} from './page-patrol.ts';
 import type {World} from './patrol-world.ts';
-import type {ElmRegistry,HelmAxis_Reading,HelmReadout_Helm,StatusLines_Reading} from './elm-ports.ts';
+import type {ContactsPanel_Reading,ElmRegistry,HelmAxis_Reading,HelmReadout_Helm,StatusLines_Reading} from './elm-ports.ts';
+import type {PageWorld} from './page-world.ts';
 import type {ShortcutSettings} from './page-keys.ts';
 import type {OceanScene} from './scene.ts';
 import type {Environment} from './environment-readings.ts';
-import type {ImagerPaper} from './sonar-imager.ts';
-import type {Profile} from './sonar-transmitters.ts';
+import type {ImagerPaper,Profile} from './sonar-imager.ts';
 import type {SoundSystem} from './audio.ts';
-import {transmissionNotice} from './sonar-transmitters.ts';
-import {propulsion} from './power-plant.ts';
 import {DRONE_PARTS,SYSTEM_KEYS,SYSTEM_NAMES} from './page-catalog.js';
 import {lensFilter} from './instrument-damage.ts';
 import {bearing,distance,separation} from './mechanics.ts';
 import {environmentAt,scopeWashed} from './environment.ts';
-import {stationLamp} from './convoy-watch.ts';
-import {copyPercent} from './signal-lamp.ts';
 import {wrapHeading,scopeBearing,canIssue,feedActive,helmFor} from './controls.ts';
-import {droneStatus} from './vehicle-status.ts';
 import {firingBearing} from './combat.ts';
 import {noticeInput,SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoInput} from './photos.ts';
-import {contactPanelInput} from './contact-readings.ts';
-import {depthLimit,electricalStatus,equipmentOutput,getSoundings,objectiveState,pressureLevel,readingsOf,reconStatus} from './worker-readings.ts';
+import {contactAffiliation,sonarContact} from './contact-display-cache.ts';
+import {copyPercent,depthLimit,droneStatus,electricalStatus,equipmentOutput,getSoundings,matchingBearing,objectiveState,pressureLevel,propulsion,readingsOf,reconStatus,stationLamp,transmissionNotice} from './worker-readings.ts';
 type PanelWorld=PagePatrol;
 type View<N extends keyof ElmRegistry>=ReturnType<ElmRegistry[N]['init']>;
 type Command={enabled():boolean};
 type AxisPort={send(reading:Omit<HelmAxis_Reading,'handled'>):void};
 type Instrument='bearings'|'scribbler'|'painter';
+
+export function contactPanelInput(s:PageWorld,selected:string|null,handled:number):ContactsPanel_Reading{
+ return {
+  time:s.time,heading:s.heading,lampContact:matchingBearing(s)??null,selected,handled,
+  contacts:s.contacts.map(contact=>({
+   id:contact.id,label:contact.label,name:contact.name??null,kind:contact.kind??'',identified:!!contact.identified,
+   fix:contact.fix?{source:contact.fix.source??'',time:contact.fix.time}:null,
+   affiliation:contactAffiliation(s,contact),...sonarContact(s,contact),
+  })),
+  tracks:s.torpedoTracks.map(track=>({
+   id:track.id,distance:distance(s,track),depth:track.depth,speed:track.speed,course:track.course,heardAt:track.time,
+  })),
+ };
+}
+
 export interface PanelPage {
  readonly state:PanelWorld;readonly patrolStarted:boolean;readonly replay:object|null;readonly view:string;readonly paused:boolean;
  status:StatusLines_Reading;readonly shortcuts:ShortcutSettings;context():Parameters<typeof canIssue>[1];

@@ -1,8 +1,10 @@
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as foundering from '../src/foundering.js';
+import {exactJson} from '../src/play-recording.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
 const contactAnswers=JSON.parse(gunzipSync(readFileSync(new URL('./contact-display-readings.json.gz',import.meta.url))));
@@ -39,8 +41,8 @@ test('the carrier model dimensions match the canonical simulation dimensions', a
   assert.deepEqual((await elm('carrier.constants'))[0].carrierSize, carrierSize);
 });
 
-test('Elm contact estimates, sonar readings and observation bias match the TypeScript', async () => {
-  const readings = await import('../src/contact-readings.js'), random = seeded(45);
+test('Elm contact estimates, sonar readings and observation bias preserve the recorded TypeScript answers', async () => {
+  const random = seeded(45);
   const ids = ['kestrel', 'freighter-2', 'A', '', 'a-very-long-contact-identifier-that-overflows-thirty-two-bits', 'ship 🚢', '\ud800lone', 'Ünïcode'];
   const biases = [];
   for (const id of ids) for (const method of ['visual', 'passive']) for (const seed of [0, 7, 2 ** 31 + 5]) biases.push([seed, id, method]);
@@ -63,11 +65,14 @@ test('Elm contact estimates, sonar readings and observation bias match the TypeS
   // A NaN or negative-zero bearing reads as 0, as `bearing || 0` does.
   for (const bearing of [NaN, -0]) estimates.push([{x: 1, y: 2, bearing}, 9], [{x: 1, y: 2, bearing, range: 40}, 9], [{x: 0, y: 0, bearing, fix: {...fix(), vx: 0, vy: 0}}, 9]);
   for (let i = 0; i < 3000; i++) estimates.push([contact(), random() * 700]);
-  const expected = estimates.map(([c, t]) => readings.estimateAt(c, t));
-  assert.ok(expected.some(e => e?.hasFix) && expected.some(e => e && !e.hasFix) && expected.includes(null), 'fixed, unfixed and unknown estimates appear');
-  sameResults(await elm('contactReadings.estimateAt', estimates), expected);
+  assert.equal(estimates.length,3018);
+  const estimated = await elm('contactReadings.estimateAt', estimates);
+  assert.ok(estimated.some(e => e?.hasFix) && estimated.some(e => e && !e.hasFix) && estimated.includes(null), 'fixed, unfixed and unknown estimates appear');
+  assert.equal(createHash('sha256').update(exactJson(estimated)).digest('hex'),'a5205144fc257a29689abb7b79539cdfe3b2152f89d635d66359dd596c4eae50');
   const sonar = [[{x: 5, y: 6, time: 10}, {x: 5, y: 6, bearing: 42, range: 9}], [{x: 0, y: 0, time: 10}, {x: 5, y: 6, bearing: 42, range: 0}],
     [{x: 0, y: 0, time: 10}, {x: 5, y: 6, bearing: 42}], [{x: 0, y: 0, time: 10}, {x: 5, y: 6, bearing: 42, range: NaN}]];
   for (let i = 0; i < 3000; i++) sonar.push([{x: (random() - .5) * 2000, y: (random() - .5) * 2000, time: random() * 700}, contact()]);
-  sameResults(await elm('contactReadings.sonarReading', sonar), sonar.map(([o, c]) => readings.sonarReading(o, c)));
+  assert.equal(sonar.length,3004);
+  const bearings = await elm('contactReadings.sonarReading', sonar);
+  assert.equal(createHash('sha256').update(exactJson(bearings)).digest('hex'),'65fefcca8b5194a799ea68d64a27a6fe0543aee0d8ae9226a4954b8246c83ea2');
 });

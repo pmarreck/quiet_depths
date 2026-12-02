@@ -1,4 +1,4 @@
-module Sim.MessWatch exposing (Aircraft, Alerts, CrewPeriod(..), CrewWatch, alertStates, crewOnAlert, crewPeriod, hushed, launchWatchSeconds, messClips, messLine, periodName, recordLocalLaunch)
+module Sim.MessWatch exposing (Aircraft, Alerts, CrewPeriod(..), CrewWatch, alertStates, crewOnAlert, crewPeriod, hushed, launchWatchSeconds, messCandidates, messClips, messLine, periodName, recordLocalLaunch)
 
 {-| Whether the crew is on alert, which silences the mess-deck chatter, and
 what they say at meals. The crew stays alert through action stations, damage
@@ -216,20 +216,7 @@ messLine period choice last =
     let
         pool : List String
         pool =
-            List.filter (\line -> Just line /= last)
-                (case period of
-                    Just Breakfast ->
-                        breakfast
-
-                    Just Coffee ->
-                        coffee
-
-                    Just Meal ->
-                        dinner
-
-                    _ ->
-                        []
-                )
+            messCandidates period last
 
         position : Float
         position =
@@ -240,6 +227,24 @@ messLine period choice last =
 
     else
         Nothing
+
+
+messCandidates : Maybe CrewPeriod -> Maybe String -> List String
+messCandidates period last =
+    List.filter (\line -> Just line /= last)
+        (case period of
+            Just Breakfast ->
+                breakfast
+
+            Just Coffee ->
+                coffee
+
+            Just Meal ->
+                dinner
+
+            _ ->
+                []
+        )
 
 
 {-| Every clip the mess deck can play, each once, in first-mention order.

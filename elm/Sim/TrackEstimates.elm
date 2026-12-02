@@ -1,4 +1,4 @@
-module Sim.TrackEstimates exposing (ChartContact(..), ExactPosition, Observation, Packet, Track, applyReconPacket, chartContacts, designation, estimate, fixContact)
+module Sim.TrackEstimates exposing (ChartContact(..), ExactPosition, Observation, Packet, Track, applyReconPacket, chartContacts, designation, estimate, fixContact, readingContact)
 
 {-| Timestamped observations of contacts, independent of live vessel state:
 fixing a contact from an observation, folding a reconnaissance packet into
@@ -127,7 +127,12 @@ readingFix f =
 
 estimate : Contact -> Float -> Maybe Readings.Estimate
 estimate c time =
-    Readings.estimateAt (Just { x = c.x, y = c.y, range = c.range, bearing = c.bearing, confidence = c.confidence, age = c.age, fix = Maybe.andThen readingFix c.fix }) time
+    Readings.estimateAt (Just (readingContact c)) time
+
+
+readingContact : Contact -> Readings.Contact { id : String }
+readingContact c =
+    { id = c.id, x = c.x, y = c.y, range = c.range, bearing = c.bearing, confidence = c.confidence, age = c.age, fix = Maybe.andThen readingFix c.fix }
 
 
 {-| One satellite track. A track's name, side, kind and flag are trusted only

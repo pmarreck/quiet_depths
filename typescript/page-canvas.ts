@@ -3,14 +3,12 @@
 // state each reads, which now comes in a CanvasScene rather than from the page's globals.
 import {SONAR_RANGES, hydrophoneStrength, sonarLayout, sonarRangeFraction} from './ui.ts';
 import {affiliation} from './fleet-action.ts';
-import {matchingBearing, reportRadius} from './signal-lamp.ts';
-import {chartContacts, estimateAt} from './track-estimates.ts';
+import {chartContacts,contactEstimate,sonarContact} from './contact-display-cache.ts';
 import {chartTransform, chartWorldAt, relativeBearing, scopeBearing, wrapHeading} from './controls.ts';
 import {chartRelief} from './chart-relief.ts';
 import {drawSonarGlass, signalOpacity} from './instrument-damage.ts';
 import {scopeWashed} from './environment.ts';
-import {sonarReading} from './contact-readings.ts';
-import {electricalStatus,equipmentOutput} from './worker-readings.ts';
+import {electricalStatus,equipmentOutput,matchingBearing,reportRadius} from './worker-readings.ts';
 import {bearing, clamp, delta, distance, rad} from './mechanics.ts';
 import type {ImagerDisplay, ImagerPaper} from './sonar-imager.ts';
 import type {PageContact, PageWorld, PageTorpedoTrack} from './page-world.ts';
@@ -61,7 +59,7 @@ export function drawSonar(canvas: HTMLCanvasElement, mini: boolean, time: number
  if(state.pingAge<8){c.strokeStyle=`rgba(192,209,136,${.6*(1-state.pingAge/8)})`;c.beginPath();c.arc(cx,cy,R*state.pingAge/8,0,Math.PI*2);c.stroke();}
  const labels=[];
  for(const q of state.contacts){
-  const {bearing,range}=sonarReading(state,q);
+  const {bearing,range}=sonarContact(state,q);
   const fraction=sonarRangeFraction(range,scale);
   if(fraction===null)continue;
   const a=rad(relativeBearing(bearing,state.heading)),r=fraction*R,x=cx+Math.sin(a)*r,y=cy-Math.cos(a)*r;
@@ -151,7 +149,7 @@ export function drawChart(canvas: HTMLCanvasElement, scene: CanvasScene){
  if(state.site&&(!state.search||state.search.located)){const site=state.site;c.strokeStyle='#e5c389';c.beginPath();c.arc(sx(site.x),sy(site.y),Math.max(7,75*k),0,Math.PI*2);c.stroke();c.fillStyle='#efcf98';c.font='14px IBM Plex Mono,monospace';c.textAlign='left';c.fillText(site.name,sx(site.x)+12,sy(site.y)-12);c.font='12px IBM Plex Mono,monospace';c.fillText('MISSION SITE · '+Math.round(site.depth)+' M',sx(site.x)+12,sy(site.y)+8);}
  if(['remote','return'].includes(state.drone.mode)){c.strokeStyle='#81dfcc';c.setLineDash([3,3]);c.beginPath();c.moveTo(sx(state.x),sy(state.y));c.lineTo(sx(state.drone.x),sy(state.drone.y));c.stroke();c.setLineDash([]);c.fillStyle='#81dfcc';c.fillRect(sx(state.drone.x)-3,sy(state.drone.y)-3,6,6);}
  for(const q of chartContacts(state)){
-  const e=estimateAt(q,state.time),sub=q.kind==='sub',area=q.sweepArea,v=velocity(q.fix);
+  const e=contactEstimate(state,q),sub=q.kind==='sub',area=q.sweepArea,v=velocity(q.fix);
   if(area&&!q.range&&state.time-area.time<90){
    const half=area.size/2;c.fillStyle='#91adba21';c.fillRect(sx(area.x-half),sy(area.y+half),area.size*k,area.size*k);
    c.fillStyle='#a9bfbd';c.textAlign='center';c.font='11px IBM Plex Mono,monospace';c.fillText('REPEATED PINGS · APPROX.',sx(area.x),sy(area.y));

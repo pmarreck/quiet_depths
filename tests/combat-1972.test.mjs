@@ -5,7 +5,7 @@ const {updateCombat}=elmModules.combat;
 const {hurt}=elmModules.systems;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {estimateAt} from '../src/track-estimates.js';
+import {estimateAt} from './contact-display-fixture.mjs';
 import {chartContacts} from './contact-display-fixture.mjs';
 import {patrolKills,saveServiceRecord} from './report-reading-fixture.mjs';
 

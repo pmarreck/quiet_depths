@@ -7,7 +7,7 @@ import {call,createGame} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
 import {transport,SOURCES,strict} from './elm-simulation-harness.mjs';
-import {transmissionNotice} from '../src/sonar-transmitters.js';
+import {transmissionNotice} from '../src/worker-readings.js';
 import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 const fixtures=JSON.parse(gunzipSync(readFileSync(new URL('./transmission-readings.json.gz',import.meta.url))));
 const names=['off','scribbler','painter','both'];

@@ -21,7 +21,8 @@ for (const name of ['surfaceKnots', 'electricKnots'])
   if (typeof payload[name] !== 'number' || !Number.isFinite(payload[name]) || payload[name] <= 0)
     throw new Error('Invalid canonical plant rating: ' + name);
 const {subDesign, carrierSize, carrierDeck} = payload;
-const {systemNames, droneParts, orderFields} = payload;
+const {systemNames, droneParts, orderFields, tetherOffset, dieselModes} = payload;
+const {messClips, messPools, instruments, transmitterProfiles} = payload;
 if (!subDesign || !Array.isArray(subDesign.stations) || subDesign.stations.length < 2 ||
   !subDesign.stations.every(station => station && Number.isFinite(station.z) && Number.isFinite(station.radius)) ||
   Object.entries(subDesign).some(([key, value]) => key !== 'stations' && !Number.isFinite(value)))
@@ -36,6 +37,17 @@ if (!systemNames || !names(Object.keys(systemNames)) || !Object.values(systemNam
   throw new Error('Invalid canonical equipment names');
 if (!orderFields || !['boat', 'gun', 'drone'].every(group => names(orderFields[group])))
   throw new Error('Invalid canonical order fields');
+if (!tetherOffset || !['side', 'forward', 'down'].every(axis => Number.isFinite(tetherOffset[axis])))
+  throw new Error('Invalid canonical tether offset');
+if (!dieselModes || !names(Object.keys(dieselModes)) || !Object.values(dieselModes).every(label => typeof label === 'string'))
+  throw new Error('Invalid canonical diesel modes');
+const clips = value => Array.isArray(value) && value.every(name => typeof name === 'string');
+if (!names(messClips) || !messPools || !Object.values(messPools).every(pools => pools && clips(pools['']) && Object.values(pools).every(clips)))
+  throw new Error('Invalid canonical mess clips');
+if (!names(instruments) || !transmitterProfiles || !['survey', 'detail'].every(name => {
+  const profile = transmitterProfiles[name];
+  return profile && Number.isFinite(profile.range) && Number.isFinite(profile.exposure);
+})) throw new Error('Invalid canonical sonar profiles');
 console.log('// Generated from Elm presets and model dimensions by the Nix build.');
 for (const name of ['weatherPresets', 'timePresets']) {
   // Entries preserve arbitrary own keys, including __proto__. JSDoc preserves
@@ -55,3 +67,10 @@ console.log('/** @type {readonly ' + JSON.stringify(droneParts) + '} */');
 console.log('export const DRONE_PARTS = ' + JSON.stringify(droneParts) + ';');
 console.log('/** @type {' + JSON.stringify(orderFields) + '} */');
 console.log('export const ORDER_FIELDS = ' + JSON.stringify(orderFields) + ';');
+console.log('export const tetherOffset = ' + JSON.stringify(tetherOffset) + ';');
+console.log('export const dieselModes = ' + JSON.stringify(dieselModes) + ';');
+console.log('export const messClips = ' + JSON.stringify(messClips) + ';');
+console.log('export const messPools = ' + JSON.stringify(messPools) + ';');
+console.log('/** @type {readonly ' + JSON.stringify(instruments) + '} */');
+console.log('export const instruments = ' + JSON.stringify(instruments) + ';');
+console.log('export const transmitterProfiles = ' + JSON.stringify(transmitterProfiles) + ';');

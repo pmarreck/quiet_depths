@@ -9,7 +9,7 @@ import * as controls from '../src/controls.js';
 import * as environment from '../src/environment.js';
 import * as uiGeometry from '../src/ui.js';
 import {patrolNotices} from './notice-reading-fixture.mjs';
-import {sonarReading} from '../src/contact-readings.js';
+import {sonarReading} from './contact-display-fixture.mjs';
 import {countContactRowReads} from './contact-row-probe.mjs';
 import {readFile} from 'node:fs/promises';
 

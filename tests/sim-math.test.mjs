@@ -60,7 +60,8 @@ test('the simulation reaches no Three.js, DOM, canvas, browser storage, class or
   const modules = simulationModules();
   for (const display of ['sonar-imager', 'stern-spray', 'wake-ribbons', 'instant-replay', 'sea-shading'])
     assert.ok(!modules.has(display), display + ' stays outside the simulation');
-  assert.ok(modules.has('sonar-transmitters') && modules.has('replay-events'), 'the simulation halves are reached');
+  for (const shared of ['sim-math', 'mechanics', 'surface-motion', 'replay-events'])
+    assert.ok(modules.has(shared), shared + ' remains under the source guard');
   const display = [...modules].flatMap(([name, code]) =>
     [...code.matchAll(/vendor\/three|\bdocument\.|\bwindow\.|CanvasRenderingContext2D|getContext\(|requestAnimationFrame|localStorage|\bnavigator\.|^\s*(?:export\s+)?class\s|\b(?:Float32|Float64|Int8|Uint8|Uint8Clamped|Int16|Uint16|Int32|Uint32)Array\b/gm)].map(m => name + ': ' + m[0].trim()));
   assert.deepEqual(display, []);
@@ -128,7 +129,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     for (const [, prefix] of readFileSync(new URL(file, harness), 'utf8').matchAll(/\n {8}"([a-zA-Z]+)\.\w+" ->/g)) prefixes.add(prefix);
   // Harness prefixes with no TypeScript module of their own, and those whose modules are named differently.
   const noModule = new Set(['text', 'ship', 'contact', 'sound', 'boat', 'world']), renamed = {math: ['sim-math', 'Math'], sim: ['sim', 'Patrol']};
-  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch', 'missions', 'pressure', 'operation', 'earlyEnd', 'torpedoTubes', 'difficulty', 'patrolCalendar', 'equipment', 'systems', 'recon', 'carrier', 'hullDesign']);
+  const retired = new Set(['sim', 'patrolCreate', 'patrolContacts', 'patrolTick', 'patrolRestore', 'patrolSearch', 'torpedoRun', 'airSupport', 'coldWatch', 'hostileTracks', 'hullContacts', 'seabedRest', 'combatGeometry', 'convoyTracking', 'missionObjective', 'reconPhotos', 'rescueOperation', 'wreckSurvey', 'debrief', 'patrolReports', 'watchWarnings', 'suspicion', 'torpedoWatch', 'missions', 'pressure', 'operation', 'earlyEnd', 'torpedoTubes', 'difficulty', 'patrolCalendar', 'equipment', 'systems', 'recon', 'carrier', 'hullDesign', 'contactReadings', 'trackEstimates', 'convoyWatch', 'signalLamp', 'vehicleStatus', 'powerPlant', 'messWatch', 'sonarTransmitters']);
   const retiredPage = new Map([
     ['orbitTools', ['OrbitTools', 'orbit-tools']],
     ['viewHeader', ['ViewHeader', 'view-readings']],
@@ -194,28 +195,12 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
     const source = new URL(`../typescript/${file}.ts`, import.meta.url);
     readFileSync(new URL(`../elm/Sim/${elm}.elm`, import.meta.url));
     if (retired.has(prefix)) {
+      if (prefix === 'powerPlant') assert.equal(existsSync(new URL('../typescript/throttle.ts', import.meta.url)), false, 'the retired throttle conversion must stay absent');
       assert.equal(existsSync(source), false, file + ': the retired engine must stay absent');
       continue;
     }
     const first = readFileSync(source, 'utf8').split('\n')[0];
-    if (!['messWatch', 'convoyWatch', 'signalLamp', 'powerPlant', 'trackEstimates'].includes(prefix)) assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
-    if (prefix === 'messWatch') {
-      assert.equal(first, '// Crew alert and audio rules are computed in Elm and arrive with every worker world.');
-      continue;
-    }
-    if (prefix === 'convoyWatch' || prefix === 'signalLamp') {
-      assert.equal(first, '// ' + (prefix === 'convoyWatch' ? 'Lamp and convoy' : 'Signal') + ' rules are computed in Elm and arrive with every worker world.');
-      continue;
-    }
-    if (prefix === 'powerPlant') {
-      assert.equal(first, '// Power-plant rules are computed in Elm and arrive with every worker world.');
-      assert.equal(existsSync(new URL('../typescript/throttle.ts', import.meta.url)), false, 'the retired throttle conversion must stay absent');
-      continue;
-    }
-    if (prefix === 'vehicleStatus') {
-      assert.equal(first, '// Mirrored geometry in elm/Sim/VehicleStatus.elm: change both; tests/sim-mechanics.test.mjs holds them equal.');
-      continue;
-    }
+    assert.ok(simulationModules().has(file), file + ': every mirrored harness module must be scanned');
     if (prefix === 'mechanics') {
       assert.equal(first, '// Mirrored geometry in elm/Sim/Mechanics.elm: change both; tests/sim-mechanics.test.mjs holds them equal.');
       continue;
@@ -228,21 +213,12 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
       assert.equal(first, '// Mirrored geometry in elm/Sim/Periscope.elm: change both; tests/sim-objectives.test.mjs holds them equal.');
       continue;
     }
-    if (prefix === 'contactReadings') {
-      assert.equal(first, "// Mirrored geometry in elm/Sim/ContactReadings.elm: change both; tests/sim-watch.test.mjs holds them equal.");
-      continue;
-    }
-    if (prefix === 'trackEstimates') {
-      assert.ok(simulationModules().has('contact-readings'), 'the re-exported forecast geometry stays under the math guard');
-      assert.equal(first, "// Chart selection is computed in Elm; forecast geometry is re-exported from contact-readings.ts.");
-      continue;
-    }
     if (prefix === 'fleetAction') {
       assert.equal(first, "// Mirrored geometry in elm/Sim/FleetVolleys.elm: change both; tests/sim-fleet.test.mjs holds them equal.");
       continue;
     }
-    if(prefix==='surfaceWake'||prefix==='sonarTransmitters'){
-      assert.equal(first,prefix==='surfaceWake'?'// Mirrored geometry in elm/Sim/SurfaceWake.elm: live crossing geometry stays paired; tests/sim-boat.test.mjs holds it equal.':'// Mirrored geometry in elm/Sim/SonarTransmitters.elm: renderer profile dimensions stay paired; tests/sim-leaves.test.mjs holds them equal.');
+    if(prefix==='surfaceWake'){
+      assert.equal(first,'// Mirrored geometry in elm/Sim/SurfaceWake.elm: live crossing geometry stays paired; tests/sim-boat.test.mjs holds it equal.');
       continue;
     }
     if (prefix === 'combat') {
@@ -253,7 +229,7 @@ test('every TypeScript module mirrored in Elm says so and names its twin', async
   }
   // Replay delivery is exercised through the worker, without a standalone
   // harness prefix. Enumerate every retired export directly, including it.
-  const retiredMembers={'surface-wake':'recordWake','sonar-transmitters':'scanSector','vehicle-status':'recoveryDock',foundering:'descentSpeed','replay-events':'replayEvent'};
+  const retiredMembers={'surface-wake':'recordWake',foundering:'descentSpeed','replay-events':'replayEvent'};
   for(const [file,name]of Object.entries(retiredMembers)){
     const runtime=await import(new URL(`../src/${file}.js`,import.meta.url));
     assert.equal(Object.hasOwn(runtime,name),false,file+': the retired simulation export stays absent');

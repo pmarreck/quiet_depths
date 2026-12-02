@@ -1,7 +1,6 @@
 import type {ReplayPicture} from './instant-replay.ts';
 import {applyScopePose} from './periscope.ts';
-import {stationLamp} from './convoy-watch.ts';
-import {lampLit,lampRange} from './signal-lamp.ts';
+import {lampLit,lampRange,stationLamp} from './worker-readings.ts';
 import {surfaceShip,isShipClass} from './surface-ship.ts';
 import {makeCarrier} from './carrier-model.ts';
 import {damageWreck} from './wrecks.ts';

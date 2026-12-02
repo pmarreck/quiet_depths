@@ -7,6 +7,7 @@ import Json.Decode as D
 import Json.Encode as E
 import PatrolMission
 import Sim.Carrier as Carrier
+import Sim.ContactDisplay as ContactDisplay
 import Sim.ContactReadings as Readings
 import Sim.Foundering as Foundering
 import Sim.SaveParts exposing (encodeTrack, track)
@@ -220,7 +221,7 @@ function name =
             Just
                 (call2 (D.nullable contact)
                     D.float
-                    (Maybe.map (\e -> E.object [ ( "x", E.float e.x ), ( "y", E.float e.y ), ( "major", E.float e.major ), ( "minor", E.float e.minor ), ( "angle", E.float e.angle ), ( "age", E.float e.age ), ( "hasFix", E.bool e.hasFix ) ]) >> Maybe.withDefault E.null)
+                    ContactDisplay.encodeEstimate
                     Readings.estimateAt
                 )
 
@@ -228,7 +229,7 @@ function name =
             Just
                 (call2 (D.map3 (\x y time -> { x = x, y = y, time = time }) (D.field "x" D.float) (D.field "y" D.float) (D.field "time" D.float))
                     contact
-                    (\r -> E.object [ ( "bearing", E.float r.bearing ), ( "range", Maybe.map E.float r.range |> Maybe.withDefault E.null ) ])
+                    ContactDisplay.encodeSonar
                     Readings.sonarReading
                 )
 

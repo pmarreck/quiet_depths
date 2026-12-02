@@ -1,12 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import * as plant from '../src/power-plant.js';
+import {dieselModes,surfaceKnots,electricKnots} from '../src/page-catalog.js';
+import {isDieselMode} from '../src/page-actions.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
 test('the page plant constants and diesel-mode guard match the canonical definitions', async () => {
-  assert.deepEqual((await elm('powerPlant.constants'))[0], {SURFACE_KNOTS: plant.SURFACE_KNOTS, ELECTRIC_KNOTS: plant.ELECTRIC_KNOTS});
+  assert.deepEqual((await elm('powerPlant.constants'))[0], {SURFACE_KNOTS: surfaceKnots, ELECTRIC_KNOTS: electricKnots});
+  assert.deepEqual(dieselModes, {charge:'Charge',drive:'Drive',assist:'Battery assist'});
   const modes = ['charge', 'drive', 'assist', 'Charge', 'toString', 'constructor', '', 7, null].map(v => [v]);
-  sameResults(await elm('powerPlant.isDieselMode', modes), modes.map(([v]) => plant.isDieselMode(v)));
+  sameResults(await elm('powerPlant.isDieselMode', modes), modes.map(([v]) => isDieselMode(v)));
 });
 
 test('the Elm throttle lever preserves the original page conversion', async () => {

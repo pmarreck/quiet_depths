@@ -38,8 +38,9 @@ test('Elm keeps the 390 recorded difficulty readings, including defaults, finite
 });
 
 test('Elm sonar keeps renderer profiles and strict beam edges', async () => {
-  const sonar = await import('../src/sonar-transmitters.js');
-  assert.deepEqual((await elm('sonarTransmitters.transmitterProfiles'))[0], sonar.transmitterProfiles);
+  const {transmitterProfiles} = await import('../src/page-catalog.js');
+  assert.deepEqual((await elm('sonarTransmitters.transmitterProfiles'))[0], transmitterProfiles);
+  assert.deepEqual(transmitterProfiles, {survey:{range:1600,exposure:.24},detail:{range:650,exposure:.56}});
   const eye={x:0,y:0,depth:0,heading:0},scans=[],expected=[];
   // Literal boundary answers, derived from the forward cone and abeam strip.
   // Every row gives Painter and Scribbler answers in that order.

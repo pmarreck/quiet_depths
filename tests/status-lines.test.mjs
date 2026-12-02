@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {readingsOf} from '../src/worker-readings.js';
 import {resourcesText, stationMessage} from './status-view.mjs';
-import {propulsion} from '../src/power-plant.js';
+import {propulsion} from '../src/worker-readings.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/StatusLines.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));

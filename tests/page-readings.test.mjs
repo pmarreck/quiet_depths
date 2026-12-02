@@ -2,7 +2,8 @@ import {call} from './elm-sim.mjs';
 // Exercise the contact panel's production reading adapter and Elm formatter.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {contactPanelInput} from '../src/contact-readings.js';
+import {contactPanelInput} from '../src/page-panels.js';
+import {sonarReading} from './contact-display-fixture.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {rememberReadings} from '../src/worker-readings.js';
 import {signalLamp} from './elm-modules.mjs';
@@ -18,7 +19,7 @@ const patrol = (contacts, torpedoTracks = [], convoy) => {
   const lamp = fixtureReadings({}).lamp;
   if (convoy?.pin) lamp.pin = {radius: signalLamp.reportRadius(convoy.pin, s.time),
     contact: signalLamp.matchingBearing(convoy.pin, s, s.time, contacts) ?? null};
-  const contactDisplay={affiliations:contacts.map(c=>({id:c.id,label:call('fleetAction.affiliation',c)})),chart:{observed:contacts.map(c=>c.id),exact:[]}};
+  const contactDisplay={affiliations:contacts.map(c=>({id:c.id,label:call('fleetAction.affiliation',c),sonar:sonarReading(s,c),estimate:null})),chart:{observed:contacts.map(c=>c.id),exact:[]}};
   rememberReadings(s, fixtureReadings({lamp,contactDisplay}));
   return s;
 };

@@ -5,8 +5,7 @@ import {execFileSync, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {WEATHER, TIMES, DAY_SECONDS} from '../src/environment.js';
-import {SURFACE_KNOTS, ELECTRIC_KNOTS} from '../src/power-plant.js';
-import {SUB_DESIGN, carrierDeck, carrierSize} from '../src/page-catalog.js';
+import {SUB_DESIGN, carrierDeck, carrierSize, surfaceKnots as SURFACE_KNOTS, electricKnots as ELECTRIC_KNOTS} from '../src/page-catalog.js';
 const old = JSON.parse(readFileSync(new URL('./environment-presets.json', import.meta.url), 'utf8'));
 const exporter = fileURLToPath(new URL('../scripts/export-page-catalog.mjs', import.meta.url));
 const fixture = name => fileURLToPath(new URL('./fixtures/environment-catalog/' + name + '-exporter.js', import.meta.url));
@@ -32,7 +31,8 @@ test('generated model data preserves the compiled TypeScript hull and flight dec
 test('the page catalog runs as JavaScript and preserves arbitrary own keys', async () => {
   const source = execFileSync(process.execPath, [exporter, fixture('valid')], {encoding: 'utf8'});
   const {weatherPresets, timePresets, daySeconds, surfaceKnots, electricKnots, SUB_DESIGN, carrierSize, carrierDeck,
-    SYSTEM_KEYS, SYSTEM_NAMES, DRONE_PARTS, ORDER_FIELDS} = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+    SYSTEM_KEYS, SYSTEM_NAMES, DRONE_PARTS, ORDER_FIELDS, tetherOffset, dieselModes, messClips, messPools,
+    instruments, transmitterProfiles} = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
   assert.deepEqual(Object.keys(weatherPresets), ['__proto__', 'constructor', 'clear']);
   assert.equal(Object.getPrototypeOf(weatherPresets), Object.prototype);
   assert.equal(Object.hasOwn(weatherPresets, '__proto__'), true);
@@ -48,6 +48,12 @@ test('the page catalog runs as JavaScript and preserves arbitrary own keys', asy
   assert.deepEqual(SYSTEM_NAMES, {sonar: 'SONAR'});
   assert.deepEqual(DRONE_PARTS, ['hull', 'camera']);
   assert.deepEqual(ORDER_FIELDS, {boat: ['engine'], gun: ['angle'], drone: ['nosePitch']});
+  assert.deepEqual(tetherOffset, {side:2,forward:0,down:1});
+  assert.deepEqual(dieselModes, {drive:'Drive'});
+  assert.deepEqual(messClips, ['eggs','coffee']);
+  assert.deepEqual(messPools.breakfast.eggs, []);
+  assert.deepEqual(instruments, ['scribbler','painter']);
+  assert.deepEqual(transmitterProfiles.survey, {range:123,exposure:.2});
   assert.equal(Object.isFrozen(weatherPresets), true);
   assert.equal(Object.isFrozen(timePresets), true);
 });

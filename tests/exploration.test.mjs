@@ -13,7 +13,8 @@ import {floorSurface} from '../src/seafloor.js';
 import {chartContacts} from './contact-display-fixture.mjs';
 import {weatherMix} from '../src/audio.js';
 const {crewPeriod}=elmModules.messWatch;
-import {messLine,messClips} from '../src/mess-watch.js';
+import {messLine} from '../src/crew-ambience.js';
+import {messClips} from '../src/page-catalog.js';
 import {CrewAmbience} from '../src/crew-ambience.js';
 const options={weather:'clear',changing:false,difficulty:{longPatrol:true,airSupport:false,omniscientChart:true}};
 test('every briefing has a complete play-time range for each patrol length',()=>{

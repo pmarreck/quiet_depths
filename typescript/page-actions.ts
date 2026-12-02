@@ -1,8 +1,7 @@
-import type {ImagerPaper} from './sonar-imager.ts';
+import type {ImagerPaper,Instrument,Profile} from './sonar-imager.ts';
 // Commands and effects used by the browser's Elm views. Rules are read from worker snapshots.
 import {pageElement as $} from "./page-dom.ts";
-import {dieselModes,isDieselMode,batteryOutput,generatorOutput} from "./power-plant.ts";
-import {SYSTEM_NAMES} from "./page-catalog.js";
+import {dieselModes,SYSTEM_NAMES} from "./page-catalog.js";
 import {distance,rad,clamp} from "./mechanics.ts";
 import {ping,photograph,fire,decoy,deployDrone,recallDrone,log,aimGunAt,orderScope,requestRecon,startRescue,dronePhotograph} from "./simulation.ts";
 import {maxRun} from "./combat.ts";
@@ -10,15 +9,18 @@ import {scopeWashed} from "./environment.ts";
 import {scopeBearing,alignScope,canIssue,feedActive,setHelmOrder,opticalZoomLimit} from "./controls.ts";
 import {photoArchive,type photoArchiveWriter} from "./photos.ts";
 import {captureOptics,captureSatellite} from "./photo-capture.ts";
-import {estimateAt} from "./track-estimates.ts";
-import {droneDeployReason,electricalStatus,equipmentOutput,extractionPrompt,operationApproach,operationConditions,opticCondition,partialCredit,readingsOf,reconSettled,reconStatus,torpedoTubes} from "./worker-readings.ts";
+import {contactEstimate} from "./contact-display-cache.ts";
+import {batteryOutput,droneDeployReason,electricalStatus,equipmentOutput,extractionPrompt,generatorOutput,operationApproach,operationConditions,opticCondition,partialCredit,readingsOf,reconSettled,reconStatus,torpedoTubes} from "./worker-readings.ts";
 import type {PagePatrol} from './page-patrol.ts';
 import type {PointerChart} from './page-pointer.ts';
 import type {SoundSystem} from './audio.ts';
 import type {OceanScene} from './scene.ts';
-import type {Instrument,Profile} from './sonar-transmitters.ts';
 import type {StepReadings} from './page-loop.ts';
 import type {ElmRegistry} from './elm-ports.ts';
+
+export function isDieselMode(value: unknown): value is keyof typeof dieselModes {
+ return typeof value==='string'&&Object.hasOwn(dieselModes,value);
+}
 export interface ActionsPage {
  readonly zooms:Partial<Record<string,number>>;readonly state:PagePatrol;readonly view:string;context():Parameters<typeof canIssue>[1];readonly scene:OceanScene|null;zoom:number;
  readonly loop:{presentationSeconds:number};readonly vp:HTMLElement;readonly shortcuts:{rovKeyHint():string};readonly compactLayout:{matches:boolean};
@@ -121,7 +123,7 @@ function assignDamageControl(){
 // The deck gun's tools over its sight. The aim is a command, checked when it arrives;
 // the trigger is a held control the page's own listeners work.
 const gunToolOrders={
- aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&!!page.gunTarget,run:()=>{const id=page.gunTarget,c=page.state.contacts.find(c=>c.id===id),air=page.state.aircraft.find(p=>p.id===id);if(air&&readingsOf(page.state).gunTargets.some(target=>target.aircraft&&target.id===id)){aimGunAt(page.state,{...air,vx:Math.sin(rad(air.heading))*air.speed,vy:Math.cos(rad(air.heading))*air.speed});return;}if(c?.range){const e=estimateAt(c,page.state.time);if(!e)return;aimGunAt(page.state,{x:e.x,y:e.y,vx:c.fix?.vx||0,vy:c.fix?.vy||0,altitude:2});}}},
+ aim:{enabled:()=>page.view==='gun'&&feedActive(page.state,'gun')&&!!page.gunTarget,run:()=>{const id=page.gunTarget,c=page.state.contacts.find(c=>c.id===id),air=page.state.aircraft.find(p=>p.id===id);if(air&&readingsOf(page.state).gunTargets.some(target=>target.aircraft&&target.id===id)){aimGunAt(page.state,{...air,vx:Math.sin(rad(air.heading))*air.speed,vy:Math.cos(rad(air.heading))*air.speed});return;}if(c?.range){const e=contactEstimate(page.state,c);if(!e)return;aimGunAt(page.state,{x:e.x,y:e.y,vx:c.fix?.vx||0,vy:c.fix?.vy||0,altitude:2});}}},
 };
 const gunOrders={
  open:{enabled:()=>true,run:()=>page.setView('gun')},

@@ -7,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 import {call} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {rememberReadings} from '../src/worker-readings.js';
-import {transmissionNotice} from '../src/sonar-transmitters.js';
+import {transmissionNotice} from '../src/worker-readings.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const [page, app, elm, flake] = await Promise.all(['src/index.html', 'src/app.js', 'elm/OrbitTools.elm', 'flake.nix'].map(path=>path==="src/app.js"?pageSource():read(path)));

@@ -1,10 +1,18 @@
 import {hash01, type Environment} from './environment.ts';
-import {crewOnAlert, crewPeriod, crewHushed, crewRestClear, messClips, messLine} from './mess-watch.ts';
+import {crewOnAlert, crewPeriod, crewHushed, crewRestClear} from './worker-readings.ts';
+import {messClips, messPools} from './page-catalog.js';
 import {EveningRadio} from './evening-radio.ts';
 import type {World} from './patrol-world.ts';
 export {crewPeriod};
 
 const clips = [...messClips, 'happy-new-year', 'merry-christmas', 'hit', 'hit-alt', 'leak', 'leak-alt', 'hit-quiet', 'leak-quiet', 'power-restored'];
+
+export function messLine(period: ReturnType<typeof crewPeriod>, choice: number, last?: string) {
+  if (!period || !Object.hasOwn(messPools, period)) return;
+  const pools: Record<string, string[]> = messPools[period as keyof typeof messPools];
+  const pool = last && Object.hasOwn(pools, last) ? pools[last] : pools[''];
+  return pool[Math.floor(choice * pool.length)];
+}
 type Voice = AudioScheduledSourceNode;
 type Routine = boolean | 'holiday';
 

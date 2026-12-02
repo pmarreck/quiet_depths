@@ -7,7 +7,7 @@ import {call} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
 import {transport,SOURCES,strict} from './elm-simulation-harness.mjs';
-import {crewPeriod,crewHushed,crewRestClear} from '../src/mess-watch.js';
+import {crewPeriod,crewHushed,crewRestClear} from '../src/worker-readings.js';
 import {quietForSleep} from '../src/crew-ambience.js';
 import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 const fixtures=JSON.parse(gunzipSync(readFileSync(new URL('./audio-eligibility.json.gz',import.meta.url))));

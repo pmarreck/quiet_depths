@@ -1,4 +1,4 @@
-import {transmitterProfiles} from './sonar-transmitters.ts';
+import {transmitterProfiles} from './page-catalog.js';
 
 // The middle half of the recorder is a linear close-up. Beyond its two range
 // ticks the scale compresses smoothly until it reaches the full listening range.

@@ -10,9 +10,13 @@ import Sim.Environment as Environment
 import Sim.Equipment as Equipment
 import Sim.EquipmentReadings as EquipmentReadings
 import Sim.HullDesign as HullDesign
+import Sim.MessWatch as MessWatch exposing (CrewPeriod(..))
 import Sim.PatrolCalendar as Calendar
 import Sim.PatrolOrders as Orders
 import Sim.PowerPlant as Plant
+import Sim.SonarTransmitters as Sonar exposing (Profile(..))
+import Sim.VehicleStatus as Vehicle
+import Sim.WorldDecoder as WorldDecoder
 
 
 port pageCatalog : E.Value -> Cmd msg
@@ -41,6 +45,29 @@ time id =
     )
 
 
+messPools : E.Value
+messPools =
+    E.object
+        (List.map
+            (\period ->
+                let
+                    clips : Maybe String -> List String
+                    clips =
+                        MessWatch.messCandidates (Just period)
+                in
+                ( MessWatch.periodName period
+                , E.object (( "", E.list E.string (clips Nothing) ) :: List.map (\last -> ( last, E.list E.string (clips (Just last)) )) (clips Nothing))
+                )
+            )
+            [ Breakfast, Coffee, Meal ]
+        )
+
+
+profile : Profile -> E.Value
+profile kind =
+    E.object [ ( "range", E.float (Sonar.range kind) ), ( "exposure", E.float (Sonar.exposure kind) ) ]
+
+
 main : Program () () Never
 main =
     Platform.worker
@@ -60,6 +87,12 @@ main =
                         , ( "systemNames", E.object (List.map (\system -> ( Equipment.systemKey system, E.string (Equipment.systemName system) )) Equipment.systems) )
                         , ( "droneParts", E.list E.string EquipmentReadings.dronePartKeys )
                         , ( "orderFields", Orders.encodeFields )
+                        , ( "tetherOffset", E.object [ ( "side", E.float Vehicle.tetherOffset.side ), ( "forward", E.float Vehicle.tetherOffset.forward ), ( "down", E.float Vehicle.tetherOffset.down ) ] )
+                        , ( "dieselModes", E.object (List.map (\mode -> ( WorldDecoder.dieselModeName mode, E.string (Plant.dieselModeLabel mode) )) [ Plant.Charge, Plant.Drive, Plant.Assist ]) )
+                        , ( "messClips", E.list E.string MessWatch.messClips )
+                        , ( "messPools", messPools )
+                        , ( "instruments", E.list E.string [ "scribbler", "painter" ] )
+                        , ( "transmitterProfiles", E.object [ ( "survey", profile Survey ), ( "detail", profile Detail ) ] )
                         ]
                     )
                 )

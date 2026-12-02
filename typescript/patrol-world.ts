@@ -11,16 +11,15 @@ import type {TrafficPatrol, TrafficVessel} from './traffic-types.ts';
 import type {ConvoyWorld} from './convoy-watch-types.ts';
 import type {HullContactPatrol} from './hull-contact-types.ts';
 import type {ReconWorld} from './recon-types.ts';
-import type {ReconPacketPatrol} from './track-estimates.ts';
 import type {CombatWorld} from './combat-types.ts';
 import type {AcousticsPatrol} from './acoustics.ts';
-import type {TrackingListener} from './tracking-types.ts';
+import type {ReconPacketPatrol,TrackingListener} from './tracking-types.ts';
 import type {PageTorpedoTrack} from './page-world.ts';
 import type {activeVolleys} from './fleet-action.ts';
 import type {photoArchive} from './photos.ts';
 import type {scopeWashed} from './environment.ts';
 import type {WreckListener} from './patrol-report-types.ts';
-import type {Transmitters} from './sonar-transmitters.ts';
+import type {Transmitters} from './sonar-imager.ts';
 import type {Battle} from './fleet-action.ts';
 
 interface SearchArea {x: number; y: number; radius: number; targets: string[]; recognized: string[]; located: boolean; activeSeconds: number; protectedTime: number}

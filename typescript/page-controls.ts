@@ -1,4 +1,4 @@
-import type {ImagerPaper} from './sonar-imager.ts';
+import type {ImagerPaper,Instrument,Profile} from './sonar-imager.ts';
 // Mount the browser's Elm station views and bind their outgoing orders once.
 import {pageElement as $} from "./page-dom.ts";
 import {attachCompassSteering} from "./compass-steering.ts";
@@ -13,7 +13,6 @@ import type {pageActions} from './page-actions.ts';
 import type {pagePointer} from './page-pointer.ts';
 import type {PointerChart} from './page-pointer.ts';
 import type {ElmRegistry,HelmAxis_Flags,HelmAxis_Reading,MissionPicker_PatrolRequest,OrbitTools_FocusRequest,OrbitTools_FollowDecision,OrbitTools_Shot,SeedEntry_Parsed,StationNav_Change,TorpedoCamera_Focus,TransferSave_LabelFacts,TransferSave_Labels} from './elm-ports.ts';
-import type {Instrument,Profile} from './sonar-transmitters.ts';
 import type {Orbit} from './scene.ts';
 import type {TransferValidationStage} from './patrol-transfer.ts';
 type Actions=ReturnType<typeof pageActions>;

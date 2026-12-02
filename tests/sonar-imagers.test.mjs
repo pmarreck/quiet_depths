@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {sampleLine as recordLine,profiles,ImagerPaper} from '../src/sonar-imager.js';
 import {makeWreckPlates} from '../scripts/wreck-plates.mjs';
-import {stationLamp} from '../src/convoy-watch.js';
+import {stationLamp} from '../src/worker-readings.js';
 import {patrolNotices} from './notice-reading-fixture.mjs';
 const {copyPercent}=elmModules.signalLamp;
 

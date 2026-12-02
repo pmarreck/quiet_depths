@@ -15,7 +15,6 @@ import {maybeElement} from './page-dom.ts';
 import type {World} from './patrol-world.ts';
 import type {PagePatrol} from './page-patrol.ts';
 import type {Orbit} from './scene.ts';
-import type {Instrument,Profile} from './sonar-transmitters.ts';
 import type {Photo} from './photos.ts';
 type ViewInstrument=Instrument|'bearings';
 declare global {interface Window {quietDepthsRecording?:ReturnType<typeof playRecorder>;quietDepthsTestClock?:ReturnType<typeof pageLoop>['testClock'];}}
@@ -25,11 +24,10 @@ import {setInvalidNumberReporter,warnOnInvalidNumber} from './invalid-numbers.ts
 // In play, a number the simulation refuses is logged rather than thrown. Imports
 // are hoisted, so this runs before any other statement here.
 import {bindTwoFinger} from './view-gestures.ts';
-import {ImagerPaper,ImagerDisplay} from './sonar-imager.ts';
-import {instruments} from './sonar-transmitters.ts';
+import {ImagerPaper,ImagerDisplay,type Instrument,type Profile} from './sonar-imager.ts';
 
 import {wreckPlates} from './wreck-plates.js';
-import {dieselModes} from './power-plant.ts';
+import {dieselModes,instruments} from './page-catalog.js';
 import {bindBriefingNavigation} from './briefing-navigation.ts';
 import {ReplayRecorder,ReplayPlayback,replayLabels} from './instant-replay.ts';
 
@@ -42,7 +40,6 @@ import {OceanScene} from './scene.ts';
 import {HeldInput} from './input.ts';
 import {SoundSystem} from './audio.ts';
 import {canIssue,setHelmOrder,applyHelmKeys,initialOrbit} from './controls.ts';
-import {isSurfaced} from './vehicle-status.ts';
 import {SONAR_RANGES} from './ui.ts';
 import {photoArchive,photoArchiveWriter,restorePhotoLibrary} from './photos.ts';
 import {captureSlotPortrait} from './photo-capture.ts';
@@ -54,7 +51,7 @@ import {persistPatrol,resumablePatrol} from './persistence.ts';
 import {captainName,humorousName,patrolCaptain,legacyPatrolId,readCaptainOutcomes,captainPreference} from './captain.ts';
 import {checkStation} from './patrol-transfer.ts';
 import {serviceEntries} from './service-record.ts';
-import {patrolReport,reconChart,reconFootprint} from './worker-readings.ts';
+import {patrolReport,reconChart,reconFootprint,readingsOf} from './worker-readings.ts';
 const all=(q:string)=>[...document.querySelectorAll<HTMLElement>(q)];
 const launchQuery=new URLSearchParams(location.search);
 // The brief message at the foot of the screen, an Elm view that hides it after 4.5 seconds
@@ -251,7 +248,7 @@ async function beginPatrol(request:MissionPicker_PatrolRequest|null,snapshot:Pag
  }
  state.photoArchive=library.length?library:photoArchive(state);galleryKey='';reconPlacement=false;document.body.classList.remove('loss');readLossStatus('patrol');
  chart={x:state.x,y:state.y,zoom:state.search&&!state.search.located?.4:1,follow:true,reconArea:reconState().area};saved=null;resultShown=false;lastToast='';toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});setRate(1);
- await requestStation({action:'begin',surfaced:isSurfaced(state)});await setPaused(false);persist();
+ await requestStation({action:'begin',surfaced:readingsOf(state).feeds.tower});await setPaused(false);persist();
  if(station)await applyStation(station);
  $('briefing').close();updateUI();sound.update();
 }

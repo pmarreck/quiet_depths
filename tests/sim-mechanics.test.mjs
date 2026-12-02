@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as mech from '../src/mechanics.js';
 import {floorSurface, FLOOR_WIDTH, FLOOR_SEGMENTS} from '../src/seafloor.js';
-import * as vehicle from '../src/vehicle-status.js';
+import {tetherAttachment} from '../src/tether.js';
 import {elm, sameResults, seeded} from './sim-harness.mjs';
 
 const nums = random => [0, -0, 1, -1, 359.999, 360, 540, -540, 1e6, NaN, ...Array.from({length: 600}, () => (random() - .5) * 2000)];
@@ -61,9 +61,9 @@ test('the Elm seafloor and ROV attachment geometry match the TypeScript', async 
   }
   for (let i = 0; i < 2000; i++) floors.push([(random() - .5) * 20000, (random() - .5) * 20000, i % 4 ? Math.floor(random() * 2 ** 32) : null]);
   sameResults(await elm('seafloor.floorSurface', floors), floors.map(([x, north, seed]) => floorSurface(x, north, seed ?? undefined)));
-  assert.deepEqual((await elm('vehicleStatus.constants'))[0], {SURFACE_DEPTH: vehicle.SURFACE_DEPTH});
+  assert.deepEqual((await elm('vehicleStatus.constants'))[0], {SURFACE_DEPTH: 1});
   const depths = [-5, 0, 1, 1.0001, 30, NaN, Infinity].map(d => [{depth: d}]);
-  sameResults(await elm('vehicleStatus.isSurfaced', depths), depths.map(([s]) => vehicle.isSurfaced(s)));
+  sameResults(await elm('vehicleStatus.isSurfaced', depths), depths.map(([s]) => Number.isFinite(s.depth) && s.depth <= 1));
   const hulls = Array.from({length: 600}, () => {const h = {x: random() * 100, y: random() * 100, heading: random() * 360, depth: random() * 300 - 5, pitch: (random() - .5) * .3}; if (random() < .5) h.roll = (random() - .5) * .3; return [h];});
-  sameResults(await elm('vehicleStatus.tetherAttachment', hulls), hulls.map(([h]) => vehicle.tetherAttachment(h)));
+  sameResults(await elm('vehicleStatus.tetherAttachment', hulls), hulls.map(([h]) => tetherAttachment(h)));
 });

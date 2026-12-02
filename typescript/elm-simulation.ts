@@ -28,7 +28,7 @@ import {refreshMirror, refreshChanged} from './world-mirror.ts';
 import {markReplay, type ReplayEvent} from './replay-events.ts';
 import {reportInvalidNumber, type InvalidNumber} from './invalid-numbers.ts';
 import {validSavedCaptain} from './captain.ts';
-import type {Instrument, Profile} from './sonar-transmitters.ts';
+import type {Instrument, Profile} from './sonar-imager.ts';
 import type {World} from './patrol-world.ts';
 import type {CallReports} from './play-recording.ts';
 import type {InsertionPlan, LibraryPlan, PhotoInsertion} from './photos.ts';

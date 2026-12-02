@@ -1,6 +1,5 @@
-import {transmissionNotice} from './sonar-transmitters.ts';
 import {delta} from './mechanics.ts';
-import {readingsOf} from './worker-readings.ts';
+import {readingsOf,transmissionNotice} from './worker-readings.ts';
 import type {StatusTicker_Notice,StatusTicker_Reading} from './elm-ports.ts';
 import type {World} from './patrol-world.ts';
 

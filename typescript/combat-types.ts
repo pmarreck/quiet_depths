@@ -2,7 +2,7 @@ import type {Sound} from './acoustics.ts';
 import type {LogEntry} from './mechanics.ts';
 import type {DebriefEntry} from './debrief-types.ts';
 import type {Report} from './hunter-types.ts';
-import type {Contact} from './track-estimates.ts';
+import type {Contact} from './tracking-types.ts';
 import type {EnvironmentConfig} from './environment.ts';
 
 // The slice of patrol state that weapons, aircraft and ship damage share.

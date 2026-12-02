@@ -1,4 +1,4 @@
-import {createGame,step,deployDrone,recallDrone,save,restore,fireDeckGun} from './elm-sim.mjs';
+import {call,createGame,step,deployDrone,recallDrone,save,restore,fireDeckGun} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {controls as elmControls} from './elm-modules.mjs';
@@ -152,11 +152,9 @@ test('condition-aware global ROV status uses three-dimensional range and availab
 });
 
 test('surface eligibility, tower feed, gun feed, and gun command share inclusive one-meter threshold',async()=>{
- const {isSurfaced}=await import('../src/vehicle-status.js');
- assert.equal(typeof isSurfaced,'function');
  for(const depth of [0,.05,.1,.5,1,1.01,12]){
   const s=ocean({depth}),eligible=depth<=1,ammo=s.gun.ammo;
-  assert.equal(isSurfaced(s),eligible,`surface predicate at ${depth} m`);
+  assert.equal(call('vehicleStatus.isSurfaced',s),eligible,`surface predicate at ${depth} m`);
   assert.equal(feedActive(s,'tower'),eligible,`tower feed at ${depth} m`);
   assert.equal(feedActive(s,'gun'),eligible,`gun feed at ${depth} m`);
   assert.equal(fireDeckGun(s,{bearing:90,elevation:10}),eligible,`gun action at ${depth} m`);

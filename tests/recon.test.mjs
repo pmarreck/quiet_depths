@@ -4,7 +4,7 @@ const {freshRecon,updateRecon,reconLink,validateReconState,reconStatus}=elmModul
 const {designation,fixContact,applyReconPacket}=elmModules.trackEstimates;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {estimateAt} from '../src/track-estimates.js';
+import {estimateAt} from './contact-display-fixture.mjs';
 
 test('a prepared next search square cannot relocate an in-flight reconnaissance task on the chart',()=>{
  const tasked={x:1000,y:2000,size:10000},next={x:-3000,y:100,size:10000};

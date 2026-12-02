@@ -1,4 +1,3 @@
-import {propulsion} from './power-plant.ts';
 import {seriousRepairs, redAlertSound} from './red-alert.ts';
 import {environmentAt} from './environment.ts';
 import {engineSound, aircraftSound, perceivedSound} from './acoustics.ts';
@@ -7,7 +6,7 @@ import {shapeImpulse} from './impulse-sound.ts';
 import {interiorStation, stationMix, weatherMix} from './station-audio.ts';
 import {slice} from './world-slice.ts';
 import type {World} from './patrol-world.ts';
-import {electricalStatus,readingsOf} from './worker-readings.ts';
+import {electricalStatus,propulsion,readingsOf} from './worker-readings.ts';
 export {weatherMix};
 
 type Perceived = {distance: number; delay: number; pan: number; gain: number; cutoff: number};

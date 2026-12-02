@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {call, createGame, restore, save, step} from './elm-sim.mjs';
 import {missions} from '../src/mission-catalog.js';
-import {messLine, messClips} from '../src/mess-watch.js';
+import {messLine} from '../src/crew-ambience.js';
+import {messClips} from '../src/page-catalog.js';
 import {elm, sameResults} from './sim-harness.mjs';
 
 test('new games start with no shock rather than an undefined one', () => {

@@ -7,7 +7,7 @@ import {elmSimulation} from '../src/elm-simulation.js';
 import {transport,SOURCES,strict} from './elm-simulation-harness.mjs';
 import {elm,sameResults} from './sim-harness.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
-import {crewOnAlert} from '../src/mess-watch.js';
+import {crewOnAlert} from '../src/worker-readings.js';
 import {rememberReadings,readingsOf} from '../src/worker-readings.js';
 const fixtures=JSON.parse(gunzipSync(readFileSync(new URL('./crew-readings.json.gz',import.meta.url))));
 test('crew alert readers select worker facts without looking at a patrol',()=>{

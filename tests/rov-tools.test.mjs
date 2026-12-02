@@ -2,7 +2,7 @@ import {pageSource} from './page-source.mjs';
 import {call, createGame} from './elm-sim.mjs';
 import {feedActive} from '../src/controls.js';
 import {separation} from '../src/mechanics.js';
-import {droneStatus} from '../src/vehicle-status.js';
+import {droneStatus} from '../src/worker-readings.js';
 // The ROV's tools are one Elm view started once per group the page places
 // apart. Elm formats the readings and the page checks each command.
 import {test} from 'node:test';

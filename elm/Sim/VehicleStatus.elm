@@ -1,4 +1,4 @@
-module Sim.VehicleStatus exposing (DroneStatus, Hull, droneReturnSpeed, droneStatus, isSurfaced, recoveryDock, surfaceDepth, tetherAttachment)
+module Sim.VehicleStatus exposing (DroneStatus, Hull, droneReturnSpeed, droneStatus, isSurfaced, recoveryDock, surfaceDepth, tetherAttachment, tetherOffset)
 
 {-| Whether the boat is surfaced, where the ROV's tether and recovery dock
 attach, and whether a deployed ROV can still be recovered.
@@ -7,7 +7,7 @@ attach, and whether a deployed ROV can still be recovered.
 import Sim.Equipment exposing (operatingFraction)
 import Sim.Math as M
 import Sim.Mechanics exposing (separation)
-import Sim.SurfaceMotion exposing (Point, boatPoint)
+import Sim.SurfaceMotion exposing (Offset, Point, boatPoint)
 import Sim.Text exposing (toFixed)
 
 
@@ -34,7 +34,12 @@ type alias Hull a =
 
 tetherAttachment : Hull a -> Point
 tetherAttachment s =
-    boatPoint s { side = 4.65, forward = 0, down = 2 }
+    boatPoint s tetherOffset
+
+
+tetherOffset : Offset
+tetherOffset =
+    { side = 4.65, forward = 0, down = 2 }
 
 
 recoveryDock : Hull a -> Point

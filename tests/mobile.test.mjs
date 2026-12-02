@@ -1,6 +1,6 @@
 import {pageSource} from './page-source.mjs';
 import {call,createGame} from './elm-sim.mjs';
-import {droneStatus} from '../src/vehicle-status.js';
+import {droneStatus} from '../src/worker-readings.js';
 import {readingsOf} from '../src/worker-readings.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';

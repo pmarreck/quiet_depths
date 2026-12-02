@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createGame,call} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
-import {generatorOutput,batteryOutput,propulsion,dieselRoutingStatus} from '../src/power-plant.js';
+import {generatorOutput,batteryOutput,propulsion,dieselRoutingStatus} from '../src/worker-readings.js';
 import {rememberReadings} from '../src/worker-readings.js';
 import {transport,SOURCES,strict} from './elm-simulation-harness.mjs';
 const fixtures=JSON.parse(readFileSync(new URL('./plant-readings.json',import.meta.url),'utf8')).cases;

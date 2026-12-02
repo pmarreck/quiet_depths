@@ -1,13 +1,16 @@
-import {daySeconds as DAY_SECONDS} from './page-catalog.js';
+import {daySeconds as DAY_SECONDS,instruments,transmitterProfiles} from './page-catalog.js';
 import {chartDepth,shelfOutcrops} from './coast.ts';
 import {hash01} from './surface-motion.ts';
 import {strips,printWreck,type WreckPlates,type WreckEcho} from './sonar-strip.ts';
-import {transmitterProfiles,type Instrument,type Profile} from './sonar-transmitters.ts';
+
+export type Instrument = typeof instruments[number];
+export type Profile = keyof typeof transmitterProfiles;
+export type Transmitters = Record<Instrument, Profile | null>;
 
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 
 // The recorder paper and its display. Which instruments transmit, and what
-// they reach, is simulation state in sonar-transmitters.ts.
+// they reach, comes from the canonical Elm sonar profiles.
 const shipMinute=DAY_SECONDS/(24*60);
 // Painter recorder presets; the Scribbler uses its strip layout.
 export const profiles = {

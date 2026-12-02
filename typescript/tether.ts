@@ -1,10 +1,14 @@
-import {tetherAttachment, droneTetherAttachment} from './vehicle-status.ts';
+import {boatPoint} from './surface-motion.ts';
+import {droneTetherAttachment} from './rov-flight.ts';
+import {tetherOffset} from './page-catalog.js';
 import {boatSurfacePose, environmentAt, type EnvironmentConfig} from './environment.ts';
 
 type Point = {x: number; y: number; depth: number};
 type Pose = Point & {heading: number; pitch: number; roll?: number};
 type Drone = Point & {mode: string; mobility?: number; heading: number; verticalSpeed: number; nosePitch: number | null};
 type Patrol = Pose & {time: number; speed: number; drone: Drone; environment?: EnvironmentConfig; wavePhase?: number};
+
+export const tetherAttachment = (pose: Pose) => boatPoint(pose, tetherOffset);
 
 // The reel pays out only what is needed. Bounded droop and current-driven
 // flutter prevent a near-camera segment resembling a hanging vertical rope.

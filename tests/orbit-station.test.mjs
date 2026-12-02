@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {orbitLimits,stationOrbit} from '../src/orbit-settings.js';
 import {checkStation} from '../src/patrol-transfer.js';
+import {readingsOf} from '../src/worker-readings.js';
 import {call,createGame} from './elm-sim.mjs';
 const validate = v => checkStation(v,()=>{},snapshot=>call('stationSave.problem',snapshot));
 
@@ -21,9 +22,9 @@ function patrolPage(state){
   lossSoundPlayed:true,extractionArmed:false,recorder:null,scene:null,loop:{resetPatrolClock(){}},document:{body:{classList:{remove(){},add(){}}}},
   patrolCaptain:()=> 'Captain',legacyPatrolId:()=> 'legacy-id',library:[],photoArchive:s=>s.photoArchive??[],settlePhotos:async()=>{},galleryKey:'old',reconPlacement:true,
   chart:{},zoom:1,resultShown:true,lastToast:'old',toastSeq:0,toastView:{ports:{toastReading:{send(){}}}},view:'orbit',paused:true,
-  reconState:()=>page.state.recon,setRate(){},isSurfaced:()=>false,setPaused(){},persist(){},updateUI(){},sound:{update(){}},
+  reconState:()=>page.state.recon,setRate(){},readingsOf,setPaused(){},persist(){},updateUI(){},sound:{update(){}},
   readLossStatus(status){assert.equal(status,'patrol');},
-  async requestStation({action}){assert.equal(action,'begin');assert.equal(node.open,true);}};
+  async requestStation({action,surfaced}){assert.equal(action,'begin');assert.equal(surfaced,readingsOf(page.state).feeds.tower);assert.equal(node.open,true);}};
  return {page,node};
 }
 
