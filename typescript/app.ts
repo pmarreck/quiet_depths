@@ -129,7 +129,7 @@ const statusViews=[['pause','status-pause-root'],['engine','status-engine-root']
  ['service','status-service-root'],['replay','status-replay-root'],['message','status-message-root']].map(([group,node])=>globalThis.Elm.StatusLines.init({node:$(node),flags:group}));
 const status:StatusLines_Reading={pause:{paused:false,key:'Esc'},engine:'RUNNING ON BATTERIES',helm:null,resources:null,service:null,replay:'',message:null};
 function sendStatus(){for(const line of statusViews)line.ports.statusReading.send(status);}
-for(const line of statusViews)line.ports.statusPause.subscribe(()=>setPaused(!paused));
+for(const line of statusViews)line.ports.statusPause.subscribe(togglePause);
 let saveStatusTimer:ReturnType<typeof setTimeout>|undefined,saveWarning='',saveStatus='LOCAL AUTOSAVE',timeHandled=0;
 function persist(){
  if(!patrolStarted||saves?.installing())return;
@@ -155,9 +155,10 @@ function setRate(r:number){rate=r;sendTime();}
 function sendFooter(){mobileFooter.ports.mobileFooterReading.send({rate,timeEnabled:canIssue(state,context())});}
 // The Elm time controls show the rate, whether it may change now, and the autosave.
 function sendTime(){timeControls.ports.timeReading.send({rate,enabled:canIssue(state,context()),save:saveStatus,handled:timeHandled});sendFooter();}
-function setPaused(p:boolean){paused=p;held.clear();pointer.cancelDrag();document.body.classList.toggle('paused',p);updateUI();sound.update();persist();}
-const setView=(v:string)=>requestStation('select',v);
-function changeOrbit(){void requestStation('orbit');}
+const setPaused=(p:boolean)=>requestStation({action:'pause',paused:p});
+const setView=(v:string)=>requestStation({action:'select',view:v});
+function togglePause(){void requestStation({action:'toggle-pause'});}
+function changeOrbit(){void requestStation({action:'orbit'});}
 function followDigit(digit:number){
  const target=followForDigit(digit,state.projectiles);
  if(target===undefined)return;
@@ -252,7 +253,7 @@ async function beginPatrol(setup:MissionPicker_Setup|null,snapshot:PagePatrol|nu
  }
  state.photoArchive=library.length?library:photoArchive(state);galleryKey='';reconPlacement=false;document.body.classList.remove('loss');$('loss-layer').classList.add('hidden');
  chart={x:state.x,y:state.y,zoom:state.search&&!state.search.located?.4:1,follow:true,reconArea:reconState().area};saved=null;resultShown=false;lastToast='';toastView.ports.toastReading.send({text:'',seq:++toastSeq,show:false});setRate(1);
- await requestStation('begin','','',isSurfaced(state));setPaused(false);persist();
+ await requestStation({action:'begin',surfaced:isSurfaced(state)});await setPaused(false);persist();
  if(station)await applyStation(station);
  $('briefing').close();updateUI();sound.update();
 }
@@ -330,6 +331,10 @@ const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,reques
  hasScene:()=>!!scene,
  canOrbit:()=>state.difficulty.orbitCamera&&!context().modal&&patrolStarted,
  stationChanged(change){
+  if(change.effect==='pause'){
+   paused=change.paused;held.clear();pointer.cancelDrag();document.body.classList.toggle('paused',paused);
+   updateUI();sound.update();persist();return;
+  }
   if(change.effect==='enter-orbit')orbit??=initialOrbit(state);
   if(change.effect==='leave-orbit'){follow=NO_FOLLOW;if(orbit)delete orbit.focus;}
   if(change.zoom!==null){zooms[view]=zoom;zoom=zooms[change.zoom]||1;orderAxis=null;}
@@ -368,8 +373,7 @@ const {telegraph,compass,soundingsStrip,boatCondition,droneBay,stationNav,reques
  get selected(){return selected;},set selected(value){selected=value;},
  get sound(){return sound;},
  changeOrbit,
- setPaused,
- get paused(){return paused;},
+ togglePause,
  get orbit(){return orbit;},
  zoomOrbit,
  followDigit,
@@ -420,7 +424,8 @@ async function applyStation(data:unknown){
  for(const sheet of data.papers){const paper=ImagerPaper.fromSnapshot(sheet,wreckPlates);imagerPapers.set(paper.mode+'-'+paper.profile,paper);}
  Object.assign(selectedProfiles,data.profiles);instrument=data.instrument;sonarPanel.ports.restoreSonarTab.send(instrument);
  sonarRange=data.sonarRange;chart=data.chart;orbit=stationOrbit(data.orbit);selected=data.selected;
- await requestStation('restore',data.view,data.previousView);Object.assign(zooms,data.zooms);zoom=zooms[view]||1;setRate(data.rate);setPaused(data.paused);
+ await requestStation({action:'restore',view:data.view,previous:data.previousView});
+ Object.assign(zooms,data.zooms);zoom=zooms[view]||1;setRate(data.rate);await setPaused(data.paused);
  if(sound.on!==data.sound){sound.toggle();renderSound();}
 }
 // Save slots and transfers (typescript/page-saves.ts), given what they read and do of the page.
@@ -503,7 +508,7 @@ const {openSettings}=pageKeys({
  shortcuts,ports:{settingsReading:settingsPanel.ports.settingsReading,settingsOrder:settingsPanel.ports.settingsOrder,showPauseKey:missionPicker.ports.showPauseKey},
  settingsDialog:$('settings-dialog'),held,replaying:()=>!!replay,exitReplay,focusReplayExit:()=>$('replay-exit').focus(),
  patrolStarted:()=>patrolStarted,modal:()=>context().modal,underWay:()=>state.status==='patrol',view:()=>view,
- canIssue:()=>canIssue(state,context()),pilotEnabled,paused:()=>paused,setPaused,changeOrbit,torpedoCam:()=>torpedoCamActive(state.difficulty),followDigit,setView,
+ canIssue:()=>canIssue(state,context()),pilotEnabled,setPaused,togglePause,changeOrbit,torpedoCam:()=>torpedoCamActive(state.difficulty),followDigit,setView,
  applyHelmKeys:keySet=>applyHelmKeys(state,context(),keySet,.12),commands:{KeyP:scopeToggle,KeyF:takePhoto,KeyG:doPing,KeyR:silent},updateUI,persist,
 });
 $('open-settings').onclick=openSettings;$('briefing-settings').onclick=openSettings;
@@ -511,7 +516,7 @@ $('open-settings').onclick=openSettings;$('briefing-settings').onclick=openSetti
 let scopeFallback=false;
 function updateUI(){
  if(patrolStarted&&!replay&&view==='scope'&&state.systems.periscope===0){
-  if(!scopeFallback){scopeFallback=true;void requestStation('scope-lost').finally(()=>{scopeFallback=false;});}
+  if(!scopeFallback){scopeFallback=true;void requestStation({action:'scope-lost'}).finally(()=>{scopeFallback=false;});}
   return;
  }
  panels.update();

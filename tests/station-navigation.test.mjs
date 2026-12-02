@@ -2,13 +2,17 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {call} from './elm-sim.mjs';
 
-function states(scene, requests) {
+function responses(scene, requests) {
   const results = call('stationNav.sequence', scene, requests.map(({available, ...request}, id) => ({
-    id, action: '', view: '', previous: '', surfaced: false, ...request,
+    id, action: '', view: '', previous: '', surfaced: false, paused: false, ...request,
     available: {scope: true, rov: true, scene, canOrbit: true, ...available},
   })));
   assert.deepEqual(results.map(r => r.id), requests.map((_, id) => id), 'each request retains its identity');
-  return results.map(({view, previous, effect, zoom}) => [view, previous, effect, zoom]);
+  return results;
+}
+
+function states(scene, requests) {
+  return responses(scene, requests).map(({view, previous, effect, zoom}) => [view, previous, effect, zoom]);
 }
 
 test('station changes, ROV availability, and a damaged scope preserve their zoom behavior', () => {
@@ -71,5 +75,24 @@ test('saved camera views fall back without WebGL and preserve the saved orbit re
     ['orbit', 'drone', 'switch', 'orbit'],
     ['orbit', 'drone', 'leave-orbit', null],
     ['drone', 'drone', 'leave-orbit', 'drone'],
+  ]);
+});
+
+test('pause intents apply in order and carry through station changes and orbit', () => {
+  const moves = responses(true, [
+    {action: 'toggle-pause'},
+    {action: 'toggle-pause'},
+    {action: 'pause', paused: true},
+    {action: 'pause', paused: true},
+    {action: 'select', view: 'chart'},
+    {action: 'orbit'},
+    {action: 'pause', paused: false},
+    {action: 'orbit'},
+  ]);
+  assert.deepEqual(moves.map(r => [r.view, r.paused, r.effect]), [
+    ['scope', true, 'pause'], ['scope', false, 'pause'],
+    ['scope', true, 'pause'], ['scope', true, 'pause'],
+    ['chart', true, 'switch'], ['orbit', true, 'enter-orbit'],
+    ['orbit', false, 'pause'], ['chart', false, 'leave-orbit'],
   ]);
 });

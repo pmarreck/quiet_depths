@@ -1,7 +1,7 @@
 port module StationNav exposing (Change, Model, Msg, Reading, Request, apply, main)
 
-{-| Owns the current station, the station to return to from orbit, and the
-equipment-dependent tabs. The page applies the effects of each transition.
+{-| Owns the current station, the station to return to from orbit, and pause.
+The page applies the effects of each transition.
 -}
 
 import Browser
@@ -22,12 +22,13 @@ type alias Request =
     , view : String
     , previous : String
     , surfaced : Bool
+    , paused : Bool
     , available : Navigation.Availability
     }
 
 
 type alias Change =
-    { id : Int, view : String, previous : String, effect : String, zoom : Maybe String }
+    { id : Int, view : String, previous : String, paused : Bool, effect : String, zoom : Maybe String }
 
 
 type alias Model =
@@ -91,7 +92,7 @@ intent r =
             Just (Navigation.Begin r.surfaced)
 
         "restore" ->
-            Maybe.map2 (\active previous -> Navigation.Restore { active = active, previous = previous })
+            Maybe.map2 Navigation.Restore
                 (Navigation.fromKey r.view)
                 (UiStation.fromKey r.previous)
 
@@ -100,6 +101,12 @@ intent r =
 
         "scope-lost" ->
             Just Navigation.ScopeLost
+
+        "toggle-pause" ->
+            Just Navigation.TogglePause
+
+        "pause" ->
+            Just (Navigation.SetPause r.paused)
 
         _ ->
             Nothing
@@ -133,11 +140,15 @@ apply request current =
 
                 Navigation.Fallback ->
                     ( "fallback", Nothing )
+
+                Navigation.PauseChanged ->
+                    ( "pause", Nothing )
     in
     ( result.state
     , { id = request.id
       , view = Navigation.key result.state.active
       , previous = UiStation.key result.state.previous
+      , paused = result.state.paused
       , effect = effect
       , zoom = zoom
       }

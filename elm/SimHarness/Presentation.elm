@@ -285,12 +285,13 @@ encodeBoatActions r =
 
 stationRequest : D.Decoder StationNav.Request
 stationRequest =
-    D.map6 StationNav.Request
+    D.map7 StationNav.Request
         (D.field "id" D.int)
         (D.field "action" D.string)
         (D.field "view" D.string)
         (D.field "previous" D.string)
         (D.field "surfaced" D.bool)
+        (D.field "paused" D.bool)
         (D.field "available"
             (D.map4 UiNavigation.Availability (D.field "scope" D.bool) (D.field "rov" D.bool) (D.field "scene" D.bool) (D.field "canOrbit" D.bool))
         )
@@ -302,6 +303,7 @@ encodeStationChange change =
         [ ( "id", E.int change.id )
         , ( "view", E.string change.view )
         , ( "previous", E.string change.previous )
+        , ( "paused", E.bool change.paused )
         , ( "effect", E.string change.effect )
         , ( "zoom", Maybe.withDefault E.null (Maybe.map E.string change.zoom) )
         ]

@@ -28,8 +28,9 @@ function keyboard(options = {}) {
     ports: {settingsReading: {send: r => { reading = r; }}, settingsOrder: {subscribe: fn => { order = fn; }}, showPauseKey: {send: record('showPauseKey')}},
     replaying: () => !!page.replaying, exitReplay: record('exitReplay'), focusReplayExit: record('focusReplayExit'),
     patrolStarted: () => page.started ?? true, modal: () => !!page.modal, underWay: () => page.underWay ?? true, view: () => page.view,
-    canIssue: () => page.canIssue ?? true, pilotEnabled: () => page.pilot ?? true, paused: () => page.paused,
-    setPaused: p => { page.paused = p; log.push(['setPaused', p]); }, changeOrbit: record('changeOrbit'), torpedoCam: () => !!page.torpedoCam,
+    canIssue: () => page.canIssue ?? true, pilotEnabled: () => page.pilot ?? true,
+    setPaused: p => { page.paused = p; log.push(['setPaused', p]); }, togglePause: record('togglePause'),
+    changeOrbit: record('changeOrbit'), torpedoCam: () => !!page.torpedoCam,
     followDigit: record('followDigit'), setView: record('setView'), applyHelmKeys: keys => log.push(['helm', [...keys].sort()]),
     commands: {KeyP: record('KeyP'), KeyF: record('KeyF'), KeyG: record('KeyG'), KeyR: record('KeyR')}, updateUI: () => {}, persist: record('persist'),
   });
@@ -98,7 +99,7 @@ test('station keys switch views, Esc pauses and V opens the orbit camera, each o
   k.key('Digit3'); k.key('Digit3', {repeat: true}); k.key('Digit7');
   assert.deepEqual(k.calls('setView'), [['chart'], ['photos']]);
   k.key('Escape'); k.key('Escape', {repeat: true});
-  assert.deepEqual(k.calls('setPaused'), [[true]]);
+  assert.deepEqual(k.calls('togglePause'), [[]]);
   k.key('KeyV'); assert.deepEqual(k.calls('changeOrbit'), [[]]);
 });
 
@@ -126,13 +127,13 @@ test('commands run once per press, and only while orders are allowed', () => {
 test('in orbit, Esc and V leave it, the pause key pauses, and digits follow torpedoes only with the torpedo camera', () => {
   const k = keyboard({view: 'orbit'});
   k.key('Escape'); k.key('KeyV');
-  assert.equal(k.calls('changeOrbit').length, 2); assert.deepEqual(k.calls('setPaused'), []);
+  assert.equal(k.calls('changeOrbit').length, 2); assert.deepEqual(k.calls('togglePause'), []);
   k.key('Digit2'); assert.deepEqual(k.calls('followDigit'), []);
   const cam = keyboard({view: 'orbit', page: {torpedoCam: true}});
   cam.key('Digit2'); cam.key('Digit0');
   assert.deepEqual(cam.calls('followDigit'), [[2], [0]]); assert.deepEqual(cam.calls('setView'), []);
   const remapped = keyboard({view: 'orbit', storage: {'quiet-depths-shortcuts-v1': JSON.stringify({...shortcutBindings(), Escape: 'KeyQ'})}});
-  remapped.key('KeyQ'); assert.deepEqual(remapped.calls('setPaused'), [[true]]);
+  remapped.key('KeyQ'); assert.deepEqual(remapped.calls('togglePause'), [[]]);
 });
 
 test('during a replay, Esc leaves it, Tab reaches its exit and every other key is ignored', () => {

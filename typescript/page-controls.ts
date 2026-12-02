@@ -29,8 +29,14 @@ export interface ControlsPage extends Pick<Actions,'reconState'|'doPing'|'assign
  order(axis:'heading'|'depth'|'speed',value:number):boolean;closeDrawer():void;readonly rate:number;setRate(rate:number):void;
  start(setup:MissionPicker_Setup):void;readonly shortcuts:{label(key:string):string};difficulty:ReturnType<typeof patrolDifficulty>;
  conditionChoices(catalog:Record<string,{name:string}>):{id:string;name:string}[];gunTarget:string;gunHandled:number;contactsHandled:number;torpedoHandled:number;selected:string|null;
- readonly sound:{update():void};changeOrbit():void;setPaused(paused:boolean):void;readonly paused:boolean;readonly orbit:Orbit|null;zoomOrbit(factor:number):void;followDigit(digit:number):void;
+ readonly sound:{update():void};changeOrbit():void;togglePause():void;readonly orbit:Orbit|null;zoomOrbit(factor:number):void;followDigit(digit:number):void;
 }
+type StationIntent =
+ | {action:'select';view:string}
+ | {action:'begin';surfaced:boolean}
+ | {action:'restore';view:string;previous:string}
+ | {action:'pause';paused:boolean}
+ | {action:'orbit'|'scope-lost'|'toggle-pause'};
 function ownKey<O extends object>(object:O,key:PropertyKey):key is keyof O{return Object.hasOwn(object,key);}
 export function pageControls(page:ControlsPage){
 const telegraph=globalThis.Elm.EngineTelegraph.init({node:$('telegraph-root')});
@@ -42,12 +48,12 @@ const stationNav=globalThis.Elm.StationNav.init({node:$('station-nav-root'),flag
 stationNav.ports.stationChosen.subscribe(view=>page.setView(view));
 let stationRequestId=0;
 const stationRequests=new Map<number,{resolve():void;reject(error:unknown):void}>();
-function requestStation(action:'select'|'begin'|'restore'|'orbit'|'scope-lost',view='',previous='',surfaced=false){
+function requestStation(intent:StationIntent){
  const id=++stationRequestId;
  const s=page.state,available={scope:s.systems.periscope!==0,rov:s.difficulty.drone,scene:page.hasScene(),canOrbit:page.canOrbit()};
  return new Promise<void>((resolve,reject)=>{
   stationRequests.set(id,{resolve,reject});
-  try{stationNav.ports.stationRequested.send({id,action,view,previous,surfaced,available});}
+  try{stationNav.ports.stationRequested.send({id,view:'',previous:'',surfaced:false,paused:false,...intent,available});}
   catch(error){stationRequests.delete(id);reject(error);}
  });
 }
@@ -192,7 +198,7 @@ missionPicker.ports.patrolRequested.subscribe(page.start);
 const orbitViews=[['open','orbit-open-root'],['tools','orbit-tools-root']].map(([group,root])=>globalThis.Elm.OrbitTools.init({node:$(root),flags:group}));
 for(const tools of orbitViews)tools.ports.orbitOrder.subscribe(({kind,digit})=>{
  if(kind==='toggle')page.changeOrbit();
- else if(kind==='pause')page.setPaused(!page.paused);
+ else if(kind==='pause')page.togglePause();
  else if(kind==='zoomIn'&&page.orbit)page.zoomOrbit(1/1.2);
  else if(kind==='zoomOut'&&page.orbit)page.zoomOrbit(1.2);
  else if(kind==='follow')page.followDigit(digit);

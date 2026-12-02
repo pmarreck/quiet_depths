@@ -4309,3 +4309,9 @@ and its development shim. Elm presents the sonar scan and range controls,
 the ROV monitor and instruments, and the phone's vitals and helm. It uses
 the simulation's existing throttle scale and the shared compass formatter.
 The four views matched 6,400 outputs from the preceding compiled TypeScript.
+
+Elm also owns the paused state. Keyboard, status, orbit, visibility, and
+save restoration send pause inputs through the same ordered replies used
+for navigation. The browser applies the confirmed state to its loop,
+audio, inputs, CSS, and save effects. The port matched 4,096 pause
+transitions against the preceding TypeScript implementation.

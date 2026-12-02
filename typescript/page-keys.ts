@@ -59,8 +59,8 @@ export interface KeysPage {
   view(): string;
   canIssue(): boolean;
   pilotEnabled(): boolean;
-  paused(): boolean;
   setPaused(paused: boolean): void;
+  togglePause(): void;
   changeOrbit(): void;
   torpedoCam(): boolean;
   followDigit(digit: number): void;
@@ -117,12 +117,12 @@ export function pageKeys(page: KeysPage) {
     const view = page.view(), action = actionForKey(shortcuts.bindings(), e.code, view);
     if (view === 'orbit') {
       if (e.code === 'Escape' || action === 'KeyV') { e.preventDefault(); if (!e.repeat) page.changeOrbit(); }
-      else if (action === 'Escape') { e.preventDefault(); if (!e.repeat) page.setPaused(!page.paused()); }
+      else if (action === 'Escape') { e.preventDefault(); if (!e.repeat) page.togglePause(); }
       else if (/^Digit[0-9]$/.test(e.code) && page.torpedoCam()) { e.preventDefault(); page.followDigit(Number(e.code.slice(5))); }
       return;
     }
     if (action === 'KeyV') { e.preventDefault(); if (!e.repeat) page.changeOrbit(); return; }
-    if (action === 'Escape') { e.preventDefault(); if (!e.repeat) page.setPaused(!page.paused()); return; }
+    if (action === 'Escape') { e.preventDefault(); if (!e.repeat) page.togglePause(); return; }
     const station = action && stations[action];
     if (station) { e.preventDefault(); if (!e.repeat) page.setView(station); return; }
     if (action && helmKeys.has(action)) {

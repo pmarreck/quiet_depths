@@ -13,7 +13,7 @@ type View
 
 
 type alias State =
-    { active : View, previous : Station }
+    { active : View, previous : Station, paused : Bool }
 
 
 type alias Availability =
@@ -23,9 +23,11 @@ type alias Availability =
 type Intent
     = Select View
     | Begin Bool
-    | Restore State
+    | Restore View Station
     | ToggleOrbit
     | ScopeLost
+    | TogglePause
+    | SetPause Bool
 
 
 type Effect
@@ -34,6 +36,7 @@ type Effect
     | EnterOrbit
     | LeaveOrbit (Maybe View)
     | Fallback
+    | PauseChanged
 
 
 type alias Decision =
@@ -51,6 +54,7 @@ initial scene =
                 Sonar
             )
     , previous = Scope
+    , paused = False
     }
 
 
@@ -119,8 +123,8 @@ update availability intent state =
             in
             select availability (restoreView availability.scene preferred) state
 
-        Restore saved ->
-            select availability (restoreView availability.scene saved.active) { state | previous = saved.previous }
+        Restore saved previous ->
+            select availability (restoreView availability.scene saved) { state | previous = previous }
 
         ToggleOrbit ->
             case state.active of
@@ -145,7 +149,7 @@ update availability intent state =
 
                 StationView station ->
                     if availability.scene && availability.canOrbit then
-                        { state = { active = Orbit, previous = station }, effect = EnterOrbit }
+                        { state = { state | active = Orbit, previous = station }, effect = EnterOrbit }
 
                     else
                         { state = state, effect = Stay }
@@ -156,3 +160,9 @@ update availability intent state =
 
             else
                 { state = state, effect = Stay }
+
+        TogglePause ->
+            { state = { state | paused = not state.paused }, effect = PauseChanged }
+
+        SetPause paused ->
+            { state = { state | paused = paused }, effect = PauseChanged }

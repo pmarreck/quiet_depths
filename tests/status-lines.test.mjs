@@ -57,7 +57,7 @@ test('the page sends the lines once a frame, and at once when the service record
   assert.match(elm, /Maybe.map \(resourcesText reading.engine\) reading.resources/);
   assert.ok(app.includes(' try{status.service=serviceRecord(localStorage);sendStatus();}catch{}'));
   assert.ok(app.includes('status.replay=replayLabels[clip.event.kind];sendStatus();'));
-  assert.ok(app.includes('for(const line of statusViews)line.ports.statusPause.subscribe(()=>setPaused(!paused));'));
+  assert.ok(app.includes('for(const line of statusViews)line.ports.statusPause.subscribe(togglePause);'));
 });
 
 test('the loss layer\'s bubbles are made once', () => {

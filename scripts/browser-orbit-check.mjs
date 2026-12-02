@@ -44,10 +44,11 @@ await click('#orbit-pause');
 show('paused', await eventually(orbit, o => assert.deepEqual([o.pause, o.paused], ['Resume', true])));
 await click('#orbit-pause');
 show('resumed', await eventually(orbit, o => assert.deepEqual([o.pause, o.paused], ['Pause', false])));
+await page.evaluate("(function () { const pause = document.getElementById('orbit-pause'); pause.click(); pause.click(); })()");
 await click('#orbit-in');
 await click('#orbit-out');
 await click('#orbit-exit');
-show('out of orbit', await eventually(orbit, o => assert.deepEqual([o.tools, o.orbiting, o.focused], [false, false, 'open-orbit'])));
+show('out of orbit', await eventually(orbit, o => assert.deepEqual([o.tools, o.orbiting, o.focused, o.paused], [false, false, 'open-orbit', false])));
 
 // The transmission readout, while the Scribbler transmits.
 await click('[data-view="sonar"]');

@@ -32,7 +32,7 @@ test('legacy close-camera snapshots restore as a safe free orbit and malformed d
   const page={state:{},paperPatrol:null,imagerPapers:new Map(),selectedProfiles:{},sonarPanel:{ports:{restoreSonarTab:{send(){}}}},scene:{},
    zooms:{},view:'scope',instrument:'bearings',sonarRange:6000,chart:null,orbit:null,previousView:'scope',selected:null,zoom:1,sound:{on:true},
    validateStation:v=>checkStation(v,()=>{}),stationOrbit,
-   async requestStation(action,view,previous){
+   async requestStation({action,view,previous}){
     assert.deepEqual([action,view,previous],['restore',data.view,data.previousView]);
     page.view=view;page.previousView=previous;
    },setRate(){},setPaused(){},renderSound(){}};
@@ -53,7 +53,7 @@ test('changing patrols clears the old follow target while resuming the current p
    loop:{resetPatrolClock(){}},document:{body:{classList:{remove(){},add(){}}}},patrolCaptain:()=> 'Captain',legacyPatrolId:()=> 'legacy-id',library:[],photoArchive:s=>s.photoArchive??[],
    galleryKey:'old',reconPlacement:true,chart:{},zoom:1,resultShown:true,lastToast:'old',toastSeq:0,toastView:{ports:{toastReading:{send(){}}}},view:'orbit',paused:true,
    reconState:()=>page.state.recon,setRate(){},isSurfaced:()=>false,setPaused(){},persist(){},updateUI(){},sound:{update(){}},
-   async requestStation(action){assert.equal(action,'begin');assert.equal(node.open,true);}};
+   async requestStation({action}){assert.equal(action,'begin');assert.equal(node.open,true);}};
   await entry(['start','beginPatrol'],page).start(null,next,null);assert.equal(page.state,next);
   assert.equal(node.open,false);
   if(changed){assert.deepEqual(page.follow,{follow:null,last:null,lostAt:null});assert.equal(page.orbit,null);}
