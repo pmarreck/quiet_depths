@@ -1,1 +1,1 @@
-export * from '../typescript/submarine-model.ts';
+export * from '../typescript/submarine-model.js';

@@ -4,7 +4,7 @@ import {periodJet} from './carrier-model.ts';
 import * as T from './vendor/three.module.js';
 import {rad,bottom} from './mechanics.js';
 import {surfaceHeight} from './environment.js';
-import {renderedScrewAngle,screwBlade} from './submarine-model.ts';
+import {renderedScrewAngle,screwBlade} from './submarine-model.js';
 import type {Environment} from './environment.js';
 import type {World} from './patrol-world.ts';
 

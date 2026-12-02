@@ -64,6 +64,8 @@ const cloudPixels = '$author$project$WeatherGeometry$cloudPixels';
 const weatherEffects = '$author$project$WeatherEffects$calculate';
 const replayDigest = '$author$project$ReplayCodec$digest';
 const replaySampled = '$author$project$ReplayCodec$sampled';
+const screwAngle = '$author$project$SubmarineGeometry$screwAngle';
+const wreckSkin = '$author$project$WreckPresentation$deform';
 if (!/^\(function\(scope\)\{/.test(source) ||
   !source.endsWith(compilerWrapper) ||
   source.split(exportStart).length !== 2 ||
@@ -108,6 +110,8 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + weatherEffects + ' = F3(') ||
   !source.includes('var ' + replayDigest + ' = F3(') ||
   !source.includes('var ' + replaySampled + ' = F2(') ||
+  !source.includes('var ' + screwAngle + ' = F4(') ||
+  !source.includes('var ' + wreckSkin + ' = F6(') ||
   !source.includes('function _List_fromArray(') ||
   !source.includes('function _List_toArray(') ||
   !source.includes('function _Json_wrap(') ||
@@ -259,6 +263,15 @@ scope.fillSkyClouds = pixels => A2(${cloudPixels}, writeCloud, pixels);
 scope.weatherEffects = input => _Json_unwrap(A3(${weatherEffects}, Math.exp, nativeHypot, _Json_wrap(input)));
 scope.replayDigest = text => A3(${replayDigest}, integerMultiply, index => text.charCodeAt(index), text.length);
 scope.replaySampled = (call, steps) => A2(${replaySampled}, call, steps);
+scope.renderScrewAngle = (angle, rpm, elapsed, blades) => _Json_unwrap(A4(${screwAngle}, angle, rpm, elapsed, blades));
+const positionReaders = ['getX', 'getY', 'getZ'];
+const readWreck = F3((index, axis, skin) => skin[positionReaders[axis]](index));
+const writeWreck = F4((index, x, y, skin) => {
+  skin.setX(index, x);
+  skin.setY(index, y);
+  return skin;
+});
+scope.deformWreckSkin = (skin, span, sub) => A6(${wreckSkin}, readWreck, writeWreck, span, sub, skin.count, skin);
 }(render));
 export const {exp, expm1, tanh, cbrt, savable, lensFilter, signalOpacity, tetherDeployed} = render;
 export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
@@ -281,6 +294,7 @@ export const {validateSonarPaper} = render;
 export const {flipPhotoRows, exposePhoto} = render;
 export const {fillSkyClouds, weatherEffects} = render;
 export const {replayDigest, replaySampled} = render;
+export const {renderScrewAngle, deformWreckSkin} = render;
 function answer(result) {
   if (Object.hasOwn(result, 'problem')) throw new Error(result.problem);
   return result.answer;

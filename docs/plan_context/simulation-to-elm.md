@@ -4790,6 +4790,10 @@ still binds the worker's observations to the renderer's existing
 objects and writes photographic bytes in sequence. An exposure must
 encode successfully before the write advances its archive sequence.
 
+Elm supplies indexed screw and control-surface meshes, the screw angle
+for the frame, and the survey pose and hull deformation for wreck models.
+The renderer constructs the corresponding Three.js objects.
+
 ### Tracked staging snapshot
 
 The repository contains a tracked `dist/` site last changed in `05bd4f2`.

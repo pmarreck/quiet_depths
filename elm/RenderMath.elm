@@ -68,6 +68,7 @@ import StationInput
 import StationSound
 import StepNotices
 import SternParticles
+import SubmarineGeometry
 import SurfaceHull
 import TetherMesh
 import TransferPresentation
@@ -76,6 +77,7 @@ import WakeRibbons
 import WeatherEffects
 import WeatherGeometry
 import WhaleSwim
+import WreckPresentation
 
 
 port renderInput : (D.Value -> msg) -> Sub msg
@@ -413,6 +415,12 @@ operation =
 
                     "contactChartFace" ->
                         D.succeed Sim.ContactDisplay.encodeChartFace
+
+                    "submarineGeometry" ->
+                        SubmarineGeometry.decoder
+
+                    "wreckPresentation" ->
+                        WreckPresentation.decoder
 
                     "soundingsGeometry" ->
                         D.map3

@@ -1,1 +1,1 @@
-export * from '../typescript/wrecks.ts';
+export * from '../typescript/wrecks.js';
