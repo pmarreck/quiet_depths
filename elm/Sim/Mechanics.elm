@@ -94,7 +94,12 @@ rand rng =
         c =
             Bitwise.xor b (Bitwise.shiftLeftBy 5 b)
     in
-    ( toFloat (Bitwise.shiftRightZfBy 0 c) / 4294967296, c )
+    ( randomUnit (Bitwise.shiftRightZfBy 0 c), c )
+
+
+randomUnit : Int -> Float
+randomUnit unsignedState =
+    toFloat unsignedState / 4294967296
 
 
 type LogKind

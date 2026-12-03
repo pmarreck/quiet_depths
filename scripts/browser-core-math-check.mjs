@@ -95,6 +95,7 @@ try{
     const {bearingFrom,bearingOfPoints,turnDelta,wrapHeading,hullLimit,pressureAt,leakOccurs,implosionOccurs}=patrol;
     const {project,projectContact,distance,separation,rudderYaw,planeFlow,combinedPropulsionSpeed}=patrol;
     const {energyRates,waveDisplacedPose}=patrol;
+    const {randomUnit,innerShelfDepth}=patrol;
     for(let i=-1024;i<=1024;i++){
       const x=i*1.25,y=i/7,heading=i*0.75,speed=(i%23)*0.875,dt=(i%11)*0.125;
       const angle=heading*Math.PI/180;
@@ -142,6 +143,16 @@ try{
       }
     }
     if(mathUncertified()) return ['ordinary nonfinite inputs poisoned certification'];
+    for(const word of [0,1,2147483647,2147483648,4294967295]){
+      if(!Object.is(randomUnit(BigInt(word)),word/4294967296)) return ['unsigned patrol draw',word];
+    }
+    for(let i=-1024;i<=1024;i++){
+      const x=i*7.5,y=(i%47)*182.25;
+      const reef=155*gameMath.exp(-(gameMath.pow(x-1900,2)+gameMath.pow(y-700,2))/470000);
+      const greybank=460*gameMath.exp(-(gameMath.pow(x+3800,2)+gameMath.pow(y-4000,2))/1900000);
+      const depth=230+30*gameMath.sin(x/1100)*gameMath.cos(y/900)-reef-greybank;
+      if(!Object.is(innerShelfDepth(x,y),depth)) return ['inner shelf depth',i];
+    }
     for(const [outer,hull] of [[100,100],[95,82],[12,32],[0,0],[-40,-5],[NaN,60]]){
       const expected=Math.round(220*(0.15+0.35*outer/100+0.5*hull/100));
       if(!Object.is(hullLimit(outer,hull),expected)) return ['hull depth limit',outer,hull];

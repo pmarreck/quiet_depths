@@ -134,17 +134,9 @@ saved before coastlines existed (no coastline).
 chartDepth : Maybe Coastline -> Float -> Float -> Float
 chartDepth chart x y =
     let
-        reef : Float
-        reef =
-            155 * exp (negate ((x - 1900) ^ 2 + (y - 700) ^ 2) / 470000)
-
-        greybank : Float
-        greybank =
-            460 * exp (negate ((x + 3800) ^ 2 + (y - 4000) ^ 2) / 1900000)
-
         old : Float
         old =
-            230 + 30 * sin (x / 1100) * cos (y / 900) - reef - greybank
+            innerShelfDepth x y
     in
     case chart of
         Nothing ->
@@ -216,6 +208,20 @@ chartDepth chart x y =
                             depth - blend * i.height * exp (-1.3 * (u * u + bend * bend))
                 in
                 M.max -360 (List.foldl island ashore coast.islands)
+
+
+innerShelfDepth : Float -> Float -> Float
+innerShelfDepth x y =
+    let
+        reef : Float
+        reef =
+            155 * exp (negate ((x - 1900) ^ 2 + (y - 700) ^ 2) / 470000)
+
+        greybank : Float
+        greybank =
+            460 * exp (negate ((x + 3800) ^ 2 + (y - 4000) ^ 2) / 1900000)
+    in
+    230 + 30 * sin (x / 1100) * cos (y / 900) - reef - greybank
 
 
 type alias Outcrop =

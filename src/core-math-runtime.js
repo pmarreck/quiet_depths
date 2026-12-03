@@ -112,5 +112,15 @@ export function compilePatrolMath(batch, uncertified) {
       '$0 $2 $3 2.0 fdiv $4 fsub fmul fadd f. $1 $2 $5 atan fmul fadd f. $2 0.45 fmul $6 atan fmul f.',
       ['f64', 'f64', 'f64', 'f64', 'f64', 'f64', 'f64'], ['f64', 'f64', 'f64'],
     ),
+    randomUnit: batch.compileDirect(
+      'u32 f64 stacktypes $0 to_float 4294967296.0 fdiv f.',
+      ['u32'], ['f64'],
+    ),
+    innerShelfDepth: batch.compileDirect(
+      '230.0 30.0 $0 1100.0 fdiv sin fmul $1 900.0 fdiv cos fmul fadd ' +
+      '155.0 $0 1900.0 fsub fdup fmul $1 700.0 fsub fdup fmul fadd fneg 470000.0 fdiv exp fmul fsub ' +
+      '460.0 $0 3800.0 fadd fdup fmul $1 4000.0 fsub fdup fmul fadd fneg 1900000.0 fdiv exp fmul fsub f.',
+      coordinates, ['f64'],
+    ),
   });
 }

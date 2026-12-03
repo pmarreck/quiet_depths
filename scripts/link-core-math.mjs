@@ -39,6 +39,9 @@ export function linkCoreMath(source, patrol = false) {
       'F5((speed, charge, assist, electric, surface) => _Utils_Tuple2(...patrolMath.energyRates(speed, charge, assist, electric, surface)))', true);
     source = replaceBinding(source, '$author$project$Sim$SurfaceMotion$waveDisplacedPose',
       'F7((depth, pitch, response, radius, heave, pitchSlope, rollSlope) => _Utils_Tuple3(...patrolMath.waveDisplacedPose(depth, pitch, response, radius, heave, pitchSlope, rollSlope)))', true);
+    source = replaceBinding(source, '$author$project$Sim$Mechanics$randomUnit',
+      'word => patrolMath.randomUnit(BigInt(word))', true);
+    source = replaceBinding(source, '$author$project$Sim$Coast$innerShelfDepth', 'F2(patrolMath.innerShelfDepth)', true);
   }
   for (const [, name] of source.matchAll(/\bMath\.([A-Za-z0-9_]+)/g)) {
     if (!stable.has(name) && !supplied.has(name))

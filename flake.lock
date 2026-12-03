@@ -25,17 +25,17 @@
         "profiling": "profiling"
       },
       "locked": {
-        "lastModified": 1796301838,
-        "narHash": "sha256-p2Np+00rjVgwS3Ua9BjdNK3ma8lCzzFBRmmMT7/iklA=",
+        "lastModified": 1796321023,
+        "narHash": "sha256-rVoG1LPqMzVutOUHf9GfRF/mfALuz6LAx1IyeQBxUxc=",
         "owner": "pmarreck",
         "repo": "core_math_wasm",
-        "rev": "07e2b994c57ae98b367a7c48eb6fd93024a4b3d4",
+        "rev": "3e32af857135d5947813e8387286192dcd452cd9",
         "type": "github"
       },
       "original": {
         "owner": "pmarreck",
         "repo": "core_math_wasm",
-        "rev": "07e2b994c57ae98b367a7c48eb6fd93024a4b3d4",
+        "rev": "3e32af857135d5947813e8387286192dcd452cd9",
         "type": "github"
       }
     },
