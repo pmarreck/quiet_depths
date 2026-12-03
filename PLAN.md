@@ -8,7 +8,6 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 ## Playtest fixes (owner feedback 2026-12-02)
 
 - [ ] Keep OpenAI Sites publication on hold. GitHub Pages is authorized after the CoreMath build passes verification (owner 2026-12-02, context: docs/plan_context/december-2-playtest.md).
-- [x] Verify enemy sub loss in replay and use crushed geometry only when its damaged hull actually implodes. (done 2026-12-02 15:55 EST, commit 44cae93).
 - [x] Texture the Moon and show the calendar's lit phase while preserving the reflection on the sea (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
 - [x] Offer visible aircraft and surface boats as deck-gun targets, lead aircraft and aim at boat waterlines, model projectile gravity and drag, and increase dispersion in poor visibility (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 16:12 EST, commit 6e57f54).
 - [x] Fade and blur the hull's sunlight patterns between 5 and 15 m, project them onto the upper surfaces, and preserve overhead shading at depth (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 16:12 EST, commit 6e57f54).
@@ -32,7 +31,9 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 		- [x] Qualify the first compiled Worth movement program, the new CoreMath pin, and continuation and exact replay across checksums without bundling retired Wasm providers (owner, 2026-12-02, context: docs/plan_context/core-math-wasm.md). (done 2026-12-02 21:51 EST, commit 80b74ea).
 		- [x] Inventory the trig and transcendental call sites, qualify CoreMath 4216c22, and compile the authoritative 2D and 3D norms (context: docs/plan_context/world-math-inventory.md). (done 2026-12-02 22:30 EST, commit df97834).
 		- [x] Qualify CoreMath 9ca169c with the 3D Essentials preset and move rudder yaw and dive-plane response into compiled Worth (context: docs/plan_context/core-math-wasm.md). (done 2026-12-03 01:34 EST, commit 2b5c66b).
-		- [ ] Qualify and deploy CoreMath 49c3324 with the new SIMD row API available. Keep direct contact projection at the observed 0 to 8 fixes and investigate bulk SIMD for larger game arrays (context: docs/plan_context/core-math-wasm.md).
+		- [x] Qualify CoreMath 49c3324 and the SIMD row API, retain direct contact projection at observed sizes, and compile combined diesel-electric propulsion math (context: docs/plan_context/core-math-wasm.md). (done 2026-12-03 01:52 EST, commit 4a8dba5).
+		- [ ] Verify GitHub Pages serves the qualified 49c3324 worker and Wasm with the expected digest and gzip negotiation (context: docs/plan_context/core-math-wasm.md).
+		- [ ] Evaluate bulk SIMD for the game when upstream offers a lower-overhead direct pair or larger calculation coverage (context: docs/plan_context/core-math-wasm.md).
 
 
 

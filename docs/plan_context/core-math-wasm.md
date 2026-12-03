@@ -820,6 +820,35 @@ matched the direct results, including a zero-row call, odd tails, signed
 zero, and nonfinite values. These timings are diagnostic. The one-CPU
 cohort exceeded the profiling engine's variation bound. The 12-CPU
 cohort has no accepted baseline. Keep the direct contact projection at
-the observed sizes. The next candidate is a larger array with common
-pose coefficients, such as a sonar image row. The upstream agent also
-has the measurements and the smaller direct-pair experiment.
+the observed sizes. The upstream agent has the measurements and the
+smaller direct-pair experiment.
+
+The sonar projection probe used the game's 384- and 512-sample scribbler
+band tables and one common pose for each scan row. All paths matched
+exactly across 128 poses at each width. At 512 samples, the 12-CPU-affinity
+medians were 0.655 µs for the inline transform, 14.722 µs for repeated
+direct calls, 1.009 µs for scalar rows, and 0.827 µs for SIMD rows. The
+row API saved 18% over scalar Wasm rows. The inline transform remains
+the faster presentation path. These diagnostic measurements include
+reused column copies and exclude terrain and echo shading. Consider
+batching a bigger calculation or using a lower-overhead buffer boundary
+before changing the renderer.
+
+### Row compiler pin and diesel-electric assist
+
+The game pins CoreMath `49c3324` and keeps the shared 3D Essentials package.
+The single 553,368-byte Wasm module has SHA-256
+`4945e62d94019e29c8d6eaeb2a1299eacaedbd63506e4282494bf8a7aa067f8c`.
+Its shared scalar operations matched the previous package on 50,225 cases
+per operation. The compiled binary64 assist function computes the electric
+contribution, both cubic powers, their sum and the cube root once per call.
+Elm continues to select propulsion modes and apply the speed and battery
+limits.
+
+All 25,080 calls and world digests from 17 archived patrols matched both
+the previous packaged worker and the new worker between Node and Chromium.
+The packaged API matched 4,656 binary64 scalar and SIMD row results on each
+of Chromium and Linux WebKitGTK, including partial vectors and reused
+arrays. Linux WebKitGTK started and resumed a patrol offline. The complete
+Nix gate passed 1,118 Node tests and 11 Chromium checks. Apple Safari
+hardware verification remains open.

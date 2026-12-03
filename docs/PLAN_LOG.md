@@ -369,3 +369,4 @@ Publication evidence: the first public release commit, 7fe8e4d4300d0354bbc721a32
 ## Retired 2026-12-03
 
 - [x] [Playtest fixes (owner feedback 2026-12-02)] Raise the alarm and beacon as soon as repairable damage occurs, retain other alarm causes, and make repeated damage lower the repair ceiling in proportion to the hit (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
+- [x] [Playtest fixes (owner feedback 2026-12-02)] Verify enemy sub loss in replay and use crushed geometry only when its damaged hull actually implodes. (done 2026-12-02 15:55 EST, commit 44cae93).
