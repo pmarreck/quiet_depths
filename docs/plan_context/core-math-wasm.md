@@ -861,3 +861,50 @@ matched the locally qualified package byte for byte. Chromium matched all
 47 packaged Node worker replies against the public site and resumed a
 patrol offline from a snapshot tagged with an earlier CoreMath digest.
 [GitHub Pages deployment](https://github.com/pmarreck/quiet_depths/actions/runs/47054540874)
+
+### Direct float controls for navigation and pressure
+
+The `07e2b99` pin makes signed remainder, IEEE predicates, selection,
+min/max, finite checks and rounding available in direct binary64 Worth.
+Use `fround` for the existing JavaScript tie-toward-positive-infinity
+rule. `fnearest` uses ties to even. Both selections evaluate their
+candidates before choosing, so Elm must continue to guard calculations
+whose validity depends on the branch.
+[Upstream direct float controls](https://github.com/pmarreck/core_math_wasm/blob/07e2b994c57ae98b367a7c48eb6fd93024a4b3d4/docs/batch-runtime.md#float-comparisons-remainder-and-rounding)
+
+The worker compiles compass bearings, signed turns, heading wrap, hull
+depth limits, pressure levels and the two pressure-risk thresholds at
+startup. The angle programs preserve subtraction and degree conversion
+order and use the existing worker refusal after a finite certification
+failure. Elm retains the rules for when to draw from the seeded random
+stream and apply the outcome.
+
+The new controls matched seven JavaScript results on each of 65,860
+binary64 pairs, including signed zero, subnormals, nonfinite values, and
+rounding ties. The shared scalar API also matched 50,225 inputs per
+operation against `49c3324`. A controlled direct angle failure suppressed
+the world reply and made the worker refuse later commands. The new
+Essentials module is 559,685 bytes.
+
+The previous and current workers matched all 25,080 calls across 17
+recorded patrols in Node. The current package also matched that corpus
+between Node and Chromium. Linux WebKitGTK started and resumed an offline
+patrol. The full Nix gate passed 1,118 Node tests and 11 Chromium checks.
+The qualified Wasm SHA-256 is
+`813e4753805dcc8914368fda01ee339d2eac4fc128c657b29aa71debcdd32987`.
+
+The packaged-worker timing used 96 consecutive quarter-second steps per
+sample in a seeded patrol, 128 warmup steps per worker, seven interleaved
+pairs, and three fresh Node 24.22.2 processes with each affinity setting.
+The median paired wall-time changes were +0.06% with one CPU and −1.44%
+with twelve CPUs. The paired CPU-time changes were +0.09% and +0.06%.
+The comparisons include Elm, worker transport and world updates. The
+process medians varied in direction, so the diagnostic gives no
+consistent speed change or accepted performance baseline.
+
+The missing float words are now available. The remaining world-math
+work is to move the numerical expressions still evaluated in Elm into
+complete reusable programs and audit that coverage. Prioritize the
+remaining propulsion and boat dynamics, sea state and terrain, then
+contact and vessel rules. Preserve guarded calculations and match the
+recorded evaluation order at each cutover.
