@@ -628,4 +628,51 @@ exact Wasm and adapter behavior as a lazy offline-capable worker before
 replacing the default. Verify restoration, continuation and replay with
 both digests in one session, and rerun the full recorded patrol corpus and
 worker timings on the candidate. Keep the existing `pow` compatibility and
-uncertified-angle behavior. The production pin remains `f8a2fa3`.
+uncertified-angle behavior. The production pin remains `f8a2fa3` for this
+assessment.
+
+### Owner direction for authoritative world math, December 2, 2026
+
+All floating-point arithmetic affecting the authoritative world belongs in
+CoreMath to support bit-exact replays and eventual multiplayer lockstep.
+Build reusable Worth programs for whole calculations so rounding and the
+order of operations stay in one place. CoreMath's agreement with its C
+reference remains a requirement. Three.js remains responsible for its
+render-only mathematics.
+
+The owner retired the proposal to bundle old Wasm providers. A save is a
+world snapshot. Its Wasm digest identifies the producer, and the current
+provider can continue a snapshot that the current Elm schema accepts. A
+command recording separately contains result and world-state oracles. A
+CoreMath recording can be checked with a newer CoreMath build against its
+original oracle. Differences in commands, rules, evaluation order or
+numeric results can still change an exact replay.
+The packaged site now has one simulation worker. The native implementation
+is retained in the test and tooling outputs for the historical oracles.
+
+Upstream `3f166d2` accelerates paired sine and cosine. The maintainer reports
+exact agreement with independent MPFR and pinned native C on 167,288 inputs
+across six Wasm builds. The first game increment uses that revision's
+selected baseline Worth build and compiles the horizontal projection once
+per worker, taking position, heading, speed and elapsed time as inputs.
+The full authority conversion also needs the other coordinate transforms,
+dynamics, contact estimation, environment and their numerical helpers.
+[Upstream paired kernel update](https://github.com/pmarreck/core_math_wasm/commit/3f166d20c75e809e6baa0e43e656c8ca90c48d8f)
+
+The candidate packages one 629,879-byte Wasm module. Both horizontal
+coordinates matched the scalar reference on 8,193 input sets, with
+negative headings, reverse movement and zero elapsed time included. All
+25,080 calls and world digests across the 17 archived patrols matched both
+between the released and candidate workers in Node and between the
+candidate worker in Node and Chromium. Chromium resumed a snapshot marked
+with the released digest while offline, then saved with the active digest.
+WebKitGTK 2.54.2 started and resumed the candidate offline. A new recording
+made in Chromium passed replay through a fresh worker in the same browser
+and checked against the previous release's worker under Node. The canonical
+Nix suite passed all 1,118 Node tests and 11 Chromium checks for `80b74ea`.
+
+The selected package's direct compiler currently declines `atan2`, `hypot`
+and `cr_pow`. Their exact typed lowering and the floating comparison and
+rounding operations were requested upstream. The world conversion is still
+open. Multiplayer lockstep would also require fixed tick scheduling, a
+shared initial world and ordered inputs.
