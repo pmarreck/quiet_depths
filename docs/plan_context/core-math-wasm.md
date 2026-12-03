@@ -793,3 +793,33 @@ comparisons and predicate selection, signed remainder, absolute value,
 negation, and rounding with the existing ties-toward-positive-infinity
 behavior. The open world-math item also requires migrating existing
 arithmetic call sites after those words are available.
+
+Upstream qualified `49c3324` on Linux and M4 Max. At 8,192 points, its
+3D rotation took 3.11 ns per point in SIMD rows, 4.21 ns in scalar rows
+and 92.64 ns with one direct Wasm call per point on Linux. The M4 Max
+times were 1.84, 2.45 and 45.01 ns per point. The measurements include
+copying reusable columns. [Upstream benchmark](https://github.com/pmarreck/core_math_wasm/blob/d4a9dd195b6b89526b01eed7e1d239c74ee212c7/docs/boundary-benchmark.md#batched-worth-rotations)
+
+Quiet Depths replayed 17 archived patrols and counted usable fixes at
+24,902 distinct patrol-clock snapshots. The largest count was eight.
+The local probe includes packing contact records into five reusable input
+columns and gathering the two returned coordinates for each row. In three
+Node 24.22.2 processes with 12 CPU affinity, the median complete-batch
+times were:
+
+| Fixes | Repeated direct | Scalar rows | SIMD rows |
+| ---: | ---: | ---: | ---: |
+| 1 | 48 ns | 682 ns | 678 ns |
+| 4 | 142 ns | 773 ns | 756 ns |
+| 8 | 280 ns | 878 ns | 868 ns |
+| 12 | 450 ns | 1,096 ns | 1,050 ns |
+| 32 | 1,205 ns | 1,867 ns | 1,758 ns |
+
+The 12- and 32-row inputs resample the captured fixes. Both row paths
+matched the direct results, including a zero-row call, odd tails, signed
+zero, and nonfinite values. These timings are diagnostic. The one-CPU
+cohort exceeded the profiling engine's variation bound. The 12-CPU
+cohort has no accepted baseline. Keep the direct contact projection at
+the observed sizes. The next candidate is a larger array with common
+pose coefficients, such as a sonar image row. The upstream agent also
+has the measurements and the smaller direct-pair experiment.
