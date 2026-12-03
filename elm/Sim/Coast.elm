@@ -1,4 +1,4 @@
-module Sim.Coast exposing (Coastline, Island, Outcrop, chartDepth, coastline, encodeChart, shelfOutcrops)
+module Sim.Coast exposing (Coastline, Island, Outcrop, chartDepth, chartDepths3, coastline, encodeChart, shelfOutcrops)
 
 {-| The patrol chart's seabed: the surveyed inner shelf, and beyond it a
 seeded coast of islands and a mainland shore.
@@ -24,12 +24,17 @@ encodeChart chart =
             E.null
 
         Just coast ->
-            E.object
-                [ ( "phase", E.float coast.phase )
-                , ( "second", E.float coast.second )
-                , ( "mainland", E.float coast.mainland )
-                , ( "islands", E.list encodeIsland coast.islands )
-                ]
+            encodeCoast coast
+
+
+encodeCoast : Coastline -> E.Value
+encodeCoast coast =
+    E.object
+        [ ( "phase", E.float coast.phase )
+        , ( "second", E.float coast.second )
+        , ( "mainland", E.float coast.mainland )
+        , ( "islands", E.list encodeIsland coast.islands )
+        ]
 
 
 encodeIsland : Island -> E.Value
@@ -163,81 +168,101 @@ saved before coastlines existed (no coastline).
 -}
 chartDepth : Maybe Coastline -> Float -> Float -> Float
 chartDepth chart x y =
+    case chart of
+        Nothing ->
+            innerShelfDepth x y
+
+        Just coast ->
+            if M.abs x < 4500 && y < 5600 && y > -4500 then
+                innerShelfDepth x y
+
+            else
+                offshoreChartDepth ( coast, encodeCoast ) x y
+
+
+{-| Three chart points in the caller's order. The packaged sampler uses
+one register frame and encodes the chart only when it first needs it.
+-}
+chartDepths3 : Maybe Coastline -> ( Float, Float ) -> ( Float, Float ) -> ( Float, Float ) -> ( Float, Float, Float )
+chartDepths3 chart first second third =
+    sampleChartTriple ( chart, encodeChart ) first second third
+
+
+sampleChartTriple : ( Maybe Coastline, Maybe Coastline -> E.Value ) -> ( Float, Float ) -> ( Float, Float ) -> ( Float, Float ) -> ( Float, Float, Float )
+sampleChartTriple ( chart, _ ) ( ax, ay ) ( bx, by ) ( cx, cy ) =
+    ( chartDepth chart ax ay, chartDepth chart bx by, chartDepth chart cx cy )
+
+
+{-| The optimized binding receives the chart encoder as well as the chart.
+The scalar implementation operates on the Elm value directly.
+-}
+offshoreChartDepth : ( Coastline, Coastline -> E.Value ) -> Float -> Float -> Float
+offshoreChartDepth ( coast, _ ) x y =
     let
         old : Float
         old =
             innerShelfDepth x y
-    in
-    case chart of
-        Nothing ->
-            old
 
-        Just coast ->
-            if M.abs x < 4500 && y < 5600 && y > -4500 then
-                old
+        blend : Float
+        blend =
+            M.min 1 (M.max (M.max (M.max 0 ((M.abs x - 4500) / 2800)) ((y - 5600) / 2600)) ((negate y - 4500) / 2600))
+
+        shelf : Float
+        shelf =
+            243 + 33 * sin (x / 3700 + sin (y / 5900 + coast.phase)) + 24 * cos (y / 3100 + x / 7600 + coast.second)
+
+        blended : Float
+        blended =
+            old + (shelf - old) * blend
+
+        ashore : Float
+        ashore =
+            if coast.mainland - 5600 < y then
+                let
+                    shore : Float
+                    shore =
+                        coast.mainland + 2500 * sin (x / 5200 + coast.phase) + 1300 * sin (x / 1900 + coast.second) + 440 * sin (x / 670 + coast.phase)
+                in
+                M.min blended ((shore - y) * 0.12)
+
+            else
+                blended
+
+        island : Island -> Float -> Float
+        island i depth =
+            let
+                dx : Float
+                dx =
+                    x - i.x
+
+                dy : Float
+                dy =
+                    y - i.y
+
+                reach : Float
+                reach =
+                    i.length * 2.5 + i.width
+            in
+            if reach < M.abs dx || reach < M.abs dy then
+                depth
 
             else
                 let
-                    blend : Float
-                    blend =
-                        M.min 1 (M.max (M.max (M.max 0 ((M.abs x - 4500) / 2800)) ((y - 5600) / 2600)) ((negate y - 4500) / 2600))
+                    u : Float
+                    u =
+                        (dx * i.cos + dy * i.sin) / i.length
 
-                    shelf : Float
-                    shelf =
-                        243 + 33 * sin (x / 3700 + sin (y / 5900 + coast.phase)) + 24 * cos (y / 3100 + x / 7600 + coast.second)
+                    v : Float
+                    v =
+                        (dy * i.cos - dx * i.sin) / i.width
 
-                    blended : Float
-                    blended =
-                        old + (shelf - old) * blend
-
-                    ashore : Float
-                    ashore =
-                        if coast.mainland - 5600 < y then
-                            let
-                                shore : Float
-                                shore =
-                                    coast.mainland + 2500 * sin (x / 5200 + coast.phase) + 1300 * sin (x / 1900 + coast.second) + 440 * sin (x / 670 + coast.phase)
-                            in
-                            M.min blended ((shore - y) * 0.12)
-
-                        else
-                            blended
-
-                    island : Island -> Float -> Float
-                    island i depth =
-                        let
-                            dx : Float
-                            dx =
-                                x - i.x
-
-                            dy : Float
-                            dy =
-                                y - i.y
-
-                            reach : Float
-                            reach =
-                                i.length * 2.5 + i.width
-                        in
-                        if reach < M.abs dx || reach < M.abs dy then
-                            depth
-
-                        else
-                            let
-                                u : Float
-                                u =
-                                    (dx * i.cos + dy * i.sin) / i.length
-
-                                v : Float
-                                v =
-                                    (dy * i.cos - dx * i.sin) / i.width
-
-                                bend : Float
-                                bend =
-                                    v + 0.24 * sin (2.9 * u + i.phase) + 0.08 * sin (5 * u + i.phase)
-                            in
-                            depth - blend * i.height * exp (-1.3 * (u * u + bend * bend))
+                    bend : Float
+                    bend =
+                        v + 0.24 * sin (2.9 * u + i.phase) + 0.08 * sin (5 * u + i.phase)
                 in
-                M.max -360 (List.foldl island ashore coast.islands)
+                depth - blend * i.height * exp (-1.3 * (u * u + bend * bend))
+    in
+    M.max -360 (List.foldl island ashore coast.islands)
 
 
 innerShelfDepth : Float -> Float -> Float

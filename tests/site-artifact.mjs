@@ -54,7 +54,7 @@ assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(mathBytes)),[
 assert.ok(files.includes('licenses/core-math/CORE-MATH.txt'));
 assert.match(await read('mission-picker.js'),/import\('\.\/game-math\.js'\)/);
 const mathWorker=await read('sim-worker-core-math.js');
-assert.match(mathWorker,/import\('\.\/game-math\.js'\)\.then\(async \(\{gameMath:Math,mathUncertified,preparePatrolMath\}/);
+assert.match(mathWorker,/import\('\.\/game-math\.js'\)\.then\(async \(\{gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple\}/);
 assert.match(mathWorker,/\bpatrolMath\.project\(x, y, heading, speed, dt\)/);
 assert.match(mathWorker,/\bpatrolMath\.projectContact\(x, y, vx, vy, age\)/);
 assert.match(mathWorker,/F4\(patrolMath\.distance\)/);
@@ -71,7 +71,26 @@ try {
  globalThis.fetch=(url,...options)=>url?.protocol==='file:'
   ?readFile(url).then(bytes=>new Response(bytes)):previousFetch(url,...options);
  const fromSite=name=>import(pathToFileURL(resolve(root,name)));
- const [{sampleLine},{wreckPlates}]=await Promise.all([fromSite('sonar-imager.js'),fromSite('wreck-plates.js')]);
+ const [{sampleLine},{wreckPlates},{chartContext,chartDepth,floorSample},{exactJson},{gameMath,sinCos}]=await Promise.all([
+  fromSite('sonar-imager.js'),fromSite('wreck-plates.js'),fromSite('render-math-elm.js'),
+  fromSite('exact-json.js'),fromSite('game-math.js'),
+ ]);
+ for(const angle of [-0,0,Number.MIN_VALUE,-Math.PI,Math.PI/2,Math.PI,2*Math.PI,0.43,-1.37,8.14]){
+  assert.deepEqual(sinCos(angle),[gameMath.sin(angle),gameMath.cos(angle)],'paired float trig agrees with its scalar kernels');
+ }
+
+ // Same single-depth and triangle outputs as the pre-batching renderer.
+ const depthPositions=[[-7500,3100],[-4500,-4500],[-4480,-4452],[0,0],[4499.99,5599.99],[4500,5600],
+  [4510,5600],[4600,5621],[-12183,912],[0,15800],[10120,8400],[5132,6001]];
+ const terrainDigest=createHash('sha256');
+ for(const seed of [null,0,1,144,51972]){
+  const chart=chartContext(seed!==null,seed??0);
+  for(const [x,north] of depthPositions){
+   terrainDigest.update(exactJson([chartDepth(chart,x,north),floorSample(chart,x,north)]));
+  }
+ }
+ assert.equal(terrainDigest.digest('hex'),'c59140d7ae3cf4903889d647bfa49e0e57a5eca076db293d3e78b41f110915c0');
+
  const positions=[
   [0,0,85,0], [4499,5599,120,32,1], [-4499,-4499,125,44,1], [11000,-1000,65,270,1],
   [0,15800,8,62,1], [-12183,912,18,38,1], [0,0,240,183,1],

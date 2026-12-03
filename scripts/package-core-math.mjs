@@ -25,7 +25,8 @@ if (!origin.commit || origin.target !== 'wasm32-freestanding') throw new Error('
 
 const elmWorker = await readFile(stockWorker,'utf8');
 const elmUi = await readFile(join(site,'mission-picker.js'),'utf8');
-const runtime = `import {compilePatrolMath,instantiateCoreMath} from './core-math-runtime.js';
+const runtime = `import {compilePatrolMath,compileSinCos,instantiateCoreMath} from './core-math-runtime.js';
+import {createChartDepthSamplers} from './chart-depth-frames.js';
 import {Batch} from './core-math-batch.js';
 export const defaultMathProvider = '${provider}';
 const url = new URL('./core-math.wasm', import.meta.url);
@@ -45,6 +46,9 @@ export const gameMath = instantiateCoreMath(module, uncertified);
 let batch;
 const batchMath = () => batch ??= new Batch(module);
 export const registerFrame = options => batchMath().registerFrame(options);
+export const {sampleOffshoreDepth,sampleChartTriple} = createChartDepthSamplers(registerFrame);
+let sineCosine;
+export const sinCos = radians => (sineCosine ??= compileSinCos(batchMath()))(radians);
 export async function preparePatrolMath() {
   return compilePatrolMath(batchMath(), uncertified);
 }
@@ -52,10 +56,10 @@ export async function preparePatrolMath() {
 const worker = `(() => {
   const pending = [];
   self.onmessage = event => pending.push(event);
-  import('./game-math.js').then(async ({gameMath:Math,mathUncertified,preparePatrolMath}) => {
+  import('./game-math.js').then(async ({gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple}) => {
     const patrolMath = await preparePatrolMath();
     (function() {
-${linkCoreMath(elmWorker,true)}
+${linkCoreMath(elmWorker,'patrol')}
     }).call(self);
 ${workerScript('',provider,'mathUncertified')}
     for (const event of pending) self.onmessage(event);

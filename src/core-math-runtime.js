@@ -1,3 +1,5 @@
+import {surveyedShelfDepth} from './chart-depth-frames.js';
+
 // ECMAScript's elementary operations that depend on the host math library.
 export const kernelNames = Object.freeze([
   'acos','asin','atan','atan2','cbrt','cos','exp','expm1','hypot','log','log2','log10',
@@ -45,11 +47,8 @@ function certifiedBearing(program, uncertified) {
   };
 }
 
-// The patrol samples one point. Sonar evaluates the same surveyed shelf in rows.
-export function surveyedShelfDepth(x, y) {
-  return `230.0 30.0 ${x} 1100.0 fdiv sin fmul ${y} 900.0 fdiv cos fmul fadd ` +
-    `155.0 ${x} 1900.0 fsub fdup fmul ${y} 700.0 fsub fdup fmul fadd fneg 470000.0 fdiv exp fmul fsub ` +
-    `460.0 ${x} 3800.0 fadd fdup fmul ${y} 4000.0 fsub fdup fmul fadd fneg 1900000.0 fdiv exp fmul fsub`;
+export function compileSinCos(batch) {
+  return batch.compileDirect('$0 sincos f. f.', ['f64'], ['f64', 'f64']);
 }
 
 export function compilePatrolMath(batch, uncertified) {

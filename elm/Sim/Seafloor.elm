@@ -54,30 +54,35 @@ floorSurface chart x north =
         v =
             (top - north) / cell
 
-        height : Float -> Float -> Float
-        height px py =
-            negate (Coast.chartDepth chart px py)
+        upperTriangle : Bool
+        upperTriangle =
+            u + v <= 1
+
+        corner : ( Float, Float )
+        corner =
+            if upperTriangle then
+                ( west, top )
+
+            else
+                ( west + cell, top - cell )
+
+        ( cornerDepth, bottomLeftDepth, topRightDepth ) =
+            Coast.chartDepths3 chart corner ( west, top - cell ) ( west + cell, top )
+
+        height : Float
+        height =
+            negate cornerDepth
 
         b : Float
         b =
-            height west (top - cell)
+            negate bottomLeftDepth
 
         d : Float
         d =
-            height (west + cell) top
+            negate topRightDepth
     in
-    if u + v <= 1 then
-        let
-            a : Float
-            a =
-                height west top
-        in
-        { height = a + (d - a) * u + (b - a) * v, slopeX = (d - a) / cell, slopeZ = (b - a) / cell }
+    if upperTriangle then
+        { height = height + (d - height) * u + (b - height) * v, slopeX = (d - height) / cell, slopeZ = (b - height) / cell }
 
     else
-        let
-            c : Float
-            c =
-                height (west + cell) (top - cell)
-        in
-        { height = c + (c - b) * (u - 1) + (c - d) * (v - 1), slopeX = (c - b) / cell, slopeZ = (c - d) / cell }
+        { height = height + (height - b) * (u - 1) + (height - d) * (v - 1), slopeX = (height - b) / cell, slopeZ = (height - d) / cell }

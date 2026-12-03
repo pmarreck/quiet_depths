@@ -10,7 +10,7 @@ import {drawSonarGlass, signalOpacity} from './instrument-damage.js';
 import {scopeWashed} from './environment.js';
 import {electricalStatus,equipmentOutput,matchingBearing,reportRadius} from './worker-readings.js';
 import {bearing, clamp, distance, rad} from './mechanics.js';
-import {gameMath as Math} from './game-math.js';
+import {gameMath as Math, sinCos} from './game-math.js';
 import {renderMath} from './render-math-elm.js';
 
 /** @param {number} angle */
@@ -75,15 +75,15 @@ export function drawSonar(canvas,mini,time,scene){
   const {bearing,range}=sonarContact(state,q);
   const fraction=sonarRangeFraction(range,scale);
   if(fraction===null)continue;
-  const a=rad(relativeBearing(bearing,state.heading)),r=fraction*R,x=cx+Math.sin(a)*r,y=cy-Math.cos(a)*r;
+  const a=rad(relativeBearing(bearing,state.heading)),[east,north]=sinCos(a),r=fraction*R,x=cx+east*r,y=cy-north*r;
   c.strokeStyle=q.id===selected?'#efd19a':'#a3bd78';const alpha=signalOpacity(health,q.bearing*.12,presentationSeconds,reducedMotion);c.globalAlpha=Math.max(.25,1-q.age/220)*alpha;c.lineWidth=q.id===selected?1.5:1;
-  if(range===null){c.beginPath();c.arc(cx,cy,r,a-Math.PI/2-.05,a-Math.PI/2+.05);c.stroke();c.setLineDash([2,5]);c.beginPath();c.moveTo(cx+Math.sin(a)*R*.2,cy-Math.cos(a)*R*.2);c.lineTo(x,y);c.stroke();c.setLineDash([]);}else{c.beginPath();c.moveTo(x,y-5);c.lineTo(x+5,y);c.lineTo(x,y+5);c.lineTo(x-5,y);c.closePath();c.stroke();}
+  if(range===null){c.beginPath();c.arc(cx,cy,r,a-Math.PI/2-.05,a-Math.PI/2+.05);c.stroke();c.setLineDash([2,5]);c.beginPath();c.moveTo(cx+east*R*.2,cy-north*R*.2);c.lineTo(x,y);c.stroke();c.setLineDash([]);}else{c.beginPath();c.moveTo(x,y-5);c.lineTo(x+5,y);c.lineTo(x,y+5);c.lineTo(x-5,y);c.closePath();c.stroke();}
   if(!mini)labels.push({q,x,y,range,alpha});c.globalAlpha=1;
  }
  for(const t of state.torpedoTracks){
   const f=sonarRangeFraction(distance(state,t),scale);if(f===null)continue;
-  const a=rad(relativeBearing(bearing(state,t),state.heading));
-  drawTorpedoMark(c,t,cx+Math.sin(a)*R*f,cy-Math.cos(a)*R*f,mini,state.heading,state.time);
+  const [east,north]=sinCos(rad(relativeBearing(bearing(state,t),state.heading)));
+  drawTorpedoMark(c,t,cx+east*R*f,cy-north*R*f,mini,state.heading,state.time);
  }
  /** @type {{x:number,y:number}[]} */
  const occupied=[];
@@ -118,7 +118,7 @@ export function drawHydrophones(canvas,time,scene){
  */
 function drawTorpedoMark(c,t,x,y,mini,up,now){
  c.save();c.translate(x,y);c.globalAlpha=now-t.time>8?.55:1;c.fillStyle=c.strokeStyle='#ffe49a';
- if(t.course!==null){const a=rad(t.course-up);c.beginPath();c.moveTo(0,0);c.lineTo(Math.sin(a)*12,-Math.cos(a)*12);c.stroke();}
+ if(t.course!==null){const [east,north]=sinCos(rad(t.course-up));c.beginPath();c.moveTo(0,0);c.lineTo(east*12,-north*12);c.stroke();}
  c.textAlign='left';c.font='bold 12px IBM Plex Mono,monospace';c.fillText(mini?'T':'T'+t.id,3,-3);c.restore();
 }
 /** @param {HTMLCanvasElement} canvas @param {CanvasScene} scene */
@@ -194,13 +194,15 @@ export function drawChart(canvas,scene){
    const depth=typeof q.depthEstimate==='number'&&Number.isFinite(q.depthEstimate)?(q.exact?'':'~')+Math.round(q.depthEstimate)+' M':'DEPTH ?';
    c.fillText(sub?(depth+' · '+motion+' · '+age):age,sx(e.x)+9,sy(e.y)+8);
   }else if(!q.exact){
-   c.moveTo(sx(state.x),sy(state.y));c.lineTo(sx(state.x+Math.sin(rad(q.bearing))*6500),sy(state.y+Math.cos(rad(q.bearing))*6500));c.stroke();
+   const [east,north]=sinCos(rad(q.bearing));
+   c.moveTo(sx(state.x),sy(state.y));c.lineTo(sx(state.x+east*6500),sy(state.y+north*6500));c.stroke();
   }
   c.setLineDash([]);c.globalAlpha=1;
  }
  for(const note of state.soundBearings){
   const age=state.time-note.time;if(age>90)continue;
-  const x=sx(note.x),y=sy(note.y),a=rad(note.bearing),dx=Math.sin(a),dy=-Math.cos(a),span=Math.max(w,h)*2;
+  const [east,north]=sinCos(rad(note.bearing));
+  const x=sx(note.x),y=sy(note.y),dx=east,dy=-north,span=Math.max(w,h)*2;
   c.save();c.globalAlpha=1-age/105;c.strokeStyle='#d5aa79';c.fillStyle=c.strokeStyle;c.setLineDash([3,6]);
   c.beginPath();c.moveTo(x,y);c.lineTo(x+dx*span,y+dy*span);c.stroke();c.font='10px monospace';
   c.fillText((note.kind==='launch'?'LAUNCH ':'SPLASH ')+deg(note.bearing)+'°',x+dx*56,y+dy*56);c.restore();
