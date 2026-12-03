@@ -1160,6 +1160,11 @@ widths are checked against the earlier package in the site artifact test.
 
 The hull response to waves is another sequential chain. Each wave's sine
 and cosine feed its height and slope, then the fold accumulates heave,
-pitch slope, and roll slope together. Those three values can share a future
-compiled entry point. Keep the authored wave order and each intermediate
-rounding when combining them.
+pitch slope, and roll slope together. A two-stage register probe used one
+lane per authored wave and matched the sums and the rendered pose on 384
+inputs. With broadcast phase and heading inputs it took 1.88 µs per hull
+sample versus 1.86 µs for the scalar loop in the single-CPU comparison.
+Register-frame `sincos` is the next candidate. Both tested upstream pins
+lower `sin` and `cos` as separate operations and declined the paired word.
+The CoreMath agent has the five-lane reproduction, timing, and the request
+to carry over the direct compiler's paired output order and exactness.
