@@ -209,7 +209,7 @@ propulsion s =
                             -- sources share one motor.
                             combined : Float
                             combined =
-                                cbrt (genKnots ^ 3 + (M.min battery shaft * electricKnots) ^ 3)
+                                combinedPropulsionSpeed genKnots (M.min battery shaft) electricKnots
 
                             assisted : Float
                             assisted =
@@ -276,6 +276,11 @@ dieselRoutingStatus s plant =
 
                 else
                     "BATTERY ASSIST READY"
+
+
+combinedPropulsionSpeed : Float -> Float -> Float -> Float
+combinedPropulsionSpeed generatorKnots batteryFraction electricRating =
+    cbrt (generatorKnots ^ 3 + (batteryFraction * electricRating) ^ 3)
 
 
 {-| Patrol-scale energy per simulation second. The fixed load keeps the

@@ -91,7 +91,7 @@ try{
 
   const projectionMatches=await page.evaluate(`(async()=>{
     const {gameMath,preparePatrolMath}=await import('./game-math.js');
-    const {project,projectContact,distance,separation,rudderYaw,planeFlow}=await preparePatrolMath();
+    const {project,projectContact,distance,separation,rudderYaw,planeFlow,combinedPropulsionSpeed}=await preparePatrolMath();
     for(let i=-1024;i<=1024;i++){
       const x=i*1.25,y=i/7,heading=i*0.75,speed=(i%23)*0.875,dt=(i%11)*0.125;
       const angle=heading*Math.PI/180;
@@ -109,6 +109,11 @@ try{
         if(!Object.is(rudderYaw(speed,rudder,0.25),3*flow*rudder*0.25)) return ['rudder yaw',String(speed),String(rudder)];
       }
       if(!Object.is(planeFlow(speed),flow*flow)) return ['dive-plane flow',String(speed)];
+    }
+    for(let i=0;i<=1024;i++){
+      const diesel=i/50, battery=(1024-i)/1024, electricRating=16;
+      const expected=gameMath.cbrt(gameMath.pow(diesel,3)+gameMath.pow(battery*electricRating,3));
+      if(!Object.is(combinedPropulsionSpeed(diesel,battery,electricRating),expected)) return ['combined propulsion',i];
     }
     return null;
   })()`);

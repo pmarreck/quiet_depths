@@ -22,6 +22,8 @@ export function linkCoreMath(source, patrol = false) {
     source = replaceBinding(source, '$author$project$Sim$Mechanics$range3', 'F6(patrolMath.separation)', true);
     source = replaceBinding(source, '$author$project$Sim$BoatMotion$rudderYaw', 'F3(patrolMath.rudderYaw)', true);
     source = replaceBinding(source, '$author$project$Sim$BoatMotion$planeFlow', 'patrolMath.planeFlow', true);
+    source = replaceBinding(source, '$author$project$Sim$PowerPlant$combinedPropulsionSpeed',
+      'F3(patrolMath.combinedPropulsionSpeed)', true);
   }
   for (const [, name] of source.matchAll(/\bMath\.([A-Za-z0-9_]+)/g)) {
     if (!stable.has(name) && !supplied.has(name))

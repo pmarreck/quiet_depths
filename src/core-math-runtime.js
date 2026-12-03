@@ -62,5 +62,9 @@ export function compilePatrolMath(batch) {
       '$0 5.0 fdiv tanh fdup fmul f.',
       ['f64'], ['f64'],
     ),
+    combinedPropulsionSpeed: batch.compileDirect(
+      '$0 3.0 pow $1 $2 fmul 3.0 pow fadd cbrt f.',
+      ['f64', 'f64', 'f64'], ['f64'],
+    ),
   });
 }

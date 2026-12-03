@@ -1,7 +1,7 @@
 {
   description = "Quiet Depths browser submarine game";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-  inputs.core-math-wasm.url = "github:pmarreck/core_math_wasm/9ca169cbd6a28d67d85e9278cffa3c3b637a9942";
+  inputs.core-math-wasm.url = "github:pmarreck/core_math_wasm/49c33240a1febde4df1400c43ac7bc9d1a75fdbe";
   inputs.performance-profile.url = "github:pmarreck/performance_profiling/ecf713b81a74a51f76719bf9debc44fe23a0b331";
   # The Elm compiler: the elm-compiler fork, upstream's 0.19.4 beta with its fixes (solver crashes
   # reported as type errors, the extensible-record unification that ran out of memory on this
