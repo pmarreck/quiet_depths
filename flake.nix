@@ -1,7 +1,7 @@
 {
   description = "Quiet Depths browser submarine game";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-  inputs.core-math-wasm.url = "github:pmarreck/core_math_wasm/f8a2fa319c27b577a3bf7e7e4cde505257918e14";
+  inputs.core-math-wasm.url = "github:pmarreck/core_math_wasm/3f166d20c75e809e6baa0e43e656c8ca90c48d8f";
   inputs.performance-profile.url = "github:pmarreck/performance_profiling/ecf713b81a74a51f76719bf9debc44fe23a0b331";
   # The Elm compiler: the elm-compiler fork, upstream's 0.19.4 beta with its fixes (solver crashes
   # reported as type errors, the extensible-record unification that ran out of memory on this
@@ -99,11 +99,12 @@
         elm make elm/SimHarness.elm --optimize --output="$out/SimHarness.js"
         elm make elm/ToastHarness.elm --optimize --output="$out/ToastHarness.js"
       '';
-      coreMathPackage = core-math-wasm.lib.mkScalar {
+      coreMathPackage = core-math-wasm.lib.mkBatch {
         inherit system;
+        simd = false;
         symbols = map (name: "cr_${name}") [
           "acos" "asin" "atan" "atan2" "cbrt" "cos" "exp" "expm1" "hypot" "log" "log2" "log10"
-          "pow" "sin" "tan" "tanh"
+          "pow" "sin" "sincos" "tan" "tanh"
         ];
       };
       build = { firstParentBase ? null, baseCommitCount ? null, mutationTests ? null, tooling ? false }: let
@@ -187,7 +188,6 @@
           node scripts/build.mjs "$out" ${nixpkgs.lib.escapeShellArg (builtins.toJSON buildProvenance)}
           install -m 0644 LICENSE "$out/LICENSE"
           cp mission-picker.js "$out/mission-picker.js"
-          cp sim-worker.js "$out/sim-worker.js"
           ${installElmLicenses}
           node scripts/package-core-math.mjs "$out" ${coreMathPackage} sim-worker.stock.js "$TMPDIR/render-math-core.js"
           node scripts/build-offline.mjs "$out" worker/service-worker.js

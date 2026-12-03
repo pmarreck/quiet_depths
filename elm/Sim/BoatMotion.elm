@@ -255,6 +255,9 @@ keepDepth dt powered s =
         horizontal : Float
         horizontal =
             throughWater * cos pitch
+
+        ( x, y ) =
+            Mechanics.project s.x s.y s.heading horizontal dt
     in
     { s
         | ballast = ballast
@@ -267,8 +270,8 @@ keepDepth dt powered s =
             else
                 verticalSpeed
         , depth = depth
-        , x = s.x + sin (Mechanics.rad s.heading) * horizontal * dt
-        , y = s.y + cos (Mechanics.rad s.heading) * horizontal * dt
+        , x = x
+        , y = y
     }
 
 

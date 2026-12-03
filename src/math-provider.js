@@ -51,8 +51,9 @@ export function providerSimulation(defaultProvider, open) {
       if (!save || typeof save !== 'object' || Array.isArray(save)) return null;
       const id = savedMathProvider(save);
       if (!id) return null;
-      const sim = await worker(id).catch(() => null);
-      if (!sim) return null;
+      // A save is a world snapshot. A retired digest describes its origin.
+      // The current provider can continue a snapshot the Elm decoder accepts.
+      const sim = id === defaultProvider ? await worker(id) : await worker(id).catch(() => worker(defaultProvider));
       const {mathProvider: _, ...legacyShape} = save;
       return adopt(sim, await sim.restore(JSON.stringify(legacyShape)));
     },

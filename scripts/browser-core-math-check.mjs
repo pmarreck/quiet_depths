@@ -89,16 +89,38 @@ try{
   for(const [i,actual] of browser.entries())assert.equal(actual,answers[i],'worker reply '+i);
   console.log('matching Node and Chromium worker replies',answers.length);
 
+  const projectionMatches=await page.evaluate(`(async()=>{
+    const {gameMath,preparePatrolMath}=await import('./game-math.js');
+    const {project}=await preparePatrolMath();
+    for(let i=-1024;i<=1024;i++){
+      const x=i*1.25,y=i/7,heading=i*0.75,speed=(i%23)*0.875,dt=(i%11)*0.125;
+      const angle=heading*Math.PI/180;
+      const [east,north]=project(x,y,heading,speed,dt);
+      if(!Object.is(east,x+gameMath.sin(angle)*speed*dt) ||
+         !Object.is(north,y+gameMath.cos(angle)*speed*dt)) return i;
+    }
+    return null;
+  })()`);
+  assert.equal(projectionMatches,null,'compiled projections match separately evaluated scalar operations');
+
   await beginSeededPatrol(page,site,'recon',1770);
   await page.until(`JSON.parse(localStorage.getItem('quiet-depths-v1'))?.mathProvider===${JSON.stringify(provenance.provider)}`);
   await page.until('!!navigator.serviceWorker.controller',60000);
+  const saved=JSON.parse(await page.evaluate("localStorage.getItem('quiet-depths-v1')"));
+  const previousProvider='core-math-wasm/sha256:545cf90905125a282b7e13385ecfebbf450d8e5e90474d65f8d4e1de2578a060';
+  saved.mathProvider=previousProvider;
+  // The game saves before navigating away. Install the fixture after leaving
+  // the running patrol so its autosave cannot overwrite the previous tag.
+  await page.setStorage(site,{'quiet-depths-v1':JSON.stringify(saved)});
   await page.send('Network.enable');
   await page.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   await page.load(site);
   await page.until("document.getElementById('briefing').open && !document.getElementById('resume').classList.contains('hidden')");
+  assert.equal(await page.evaluate("JSON.parse(localStorage.getItem('quiet-depths-v1')).mathProvider"),previousProvider,
+    'the persisted snapshot still carries the previous provider at the briefing');
   await page.evaluate("document.getElementById('resume').click()");
   await page.until("!document.getElementById('briefing').open");
-  assert.equal(await page.evaluate("JSON.parse(localStorage.getItem('quiet-depths-v1')).mathProvider"),provenance.provider);
-  console.log('resumed the tagged patrol offline',provenance.provider);
+  await page.until(`JSON.parse(localStorage.getItem('quiet-depths-v1'))?.mathProvider===${JSON.stringify(provenance.provider)}`);
+  console.log('resumed a patrol from the previous CoreMath digest offline',provenance.provider);
   assert.equal(heardSince(page.heard),'quiet');
 }finally{await page.close();}

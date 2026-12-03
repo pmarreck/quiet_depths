@@ -1,4 +1,4 @@
-module Sim.Mechanics exposing (CapsuleContact, LogEntry, LogKind(..), bearing, capsuleContact, delta, distance, log, logKindName, orZero, propellerState, rad, rand, separation)
+module Sim.Mechanics exposing (CapsuleContact, LogEntry, LogKind(..), bearing, capsuleContact, delta, distance, log, logKindName, orZero, project, propellerState, rad, rand, separation)
 
 {-| Geometry, the patrol's seeded random draws, the captain's log, hull
 contact and propeller cavitation. Coordinates: x east, y north, depth down;
@@ -15,6 +15,19 @@ import Sim.Math as M
 rad : Float -> Float
 rad d =
     d * pi / 180
+
+
+{-| Advance the two horizontal coordinates together. The packaged patrol
+worker links this operation to its compiled CoreMath program.
+-}
+project : Float -> Float -> Float -> Float -> Float -> ( Float, Float )
+project x y heading speed dt =
+    let
+        angle : Float
+        angle =
+            rad heading
+    in
+    ( x + sin angle * speed * dt, y + cos angle * speed * dt )
 
 
 {-| Compass bearing from one point to another, 0 to 360.

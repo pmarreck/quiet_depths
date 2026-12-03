@@ -364,7 +364,10 @@ sail watch i danger ship0 s0 =
 
             else
                 stopped.speed * 0.514444 * watch.dt
+
+        ( x, y ) =
+            Mechanics.project stopped.x stopped.y stopped.heading travel 1
     in
     ( raised
-    , put i { stopped | x = stopped.x + sin (Mechanics.rad stopped.heading) * travel, y = stopped.y + cos (Mechanics.rad stopped.heading) * travel } s3
+    , put i { stopped | x = x, y = y } s3
     )

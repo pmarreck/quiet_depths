@@ -259,7 +259,7 @@ await click('#reset-shortcuts');
 // Resume a surfaced patrol with exactly one visible, crossing aircraft.
 const crossing = await page.evaluate(`(async () => {
   const {elmSimulation,workerTransport}=await import('./elm-simulation.js');
-  const worker=new Worker('sim-worker.js');
+  const worker=new Worker('sim-worker-core-math.js');
   try {
     const sim=await elmSimulation(workerTransport(worker));
     const s=await sim.create('recon',31,{weather:'clear',timeOfDay:'day',changing:false});

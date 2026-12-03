@@ -18,7 +18,7 @@ for (const rate of [1, 4, 6]) {
   await page.send('Emulation.setCPUThrottlingRate', {rate});
   const result = await page.evaluate(`(async () => {
     const {elmSimulation, workerTransport} = await import('/elm-simulation.js'), {refreshMirror, refreshChanged} = await import('/world-mirror.js');
-    const worker = new Worker('/sim-worker.js'), replies = [];
+    const worker = new Worker('/sim-worker-core-math.js'), replies = [];
     // The worker as the adapter sees it, each reply also kept for timing.
     const seen = {postMessage: m => worker.postMessage(m), addEventListener: (type, l) => worker.addEventListener(type, e => { replies.push(e.data); l(e); })};
     const sim = await elmSimulation(workerTransport(seen));

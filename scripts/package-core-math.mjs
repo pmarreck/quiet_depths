@@ -1,7 +1,8 @@
 import {createHash} from 'node:crypto';
 import {cp, readFile, writeFile} from 'node:fs/promises';
-import {join} from 'node:path';
-import {instantiateCoreMath} from '../src/core-math-runtime.js';
+import {join, resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {compilePatrolMath, instantiateCoreMath} from '../src/core-math-runtime.js';
 import {linkCoreMath} from './link-core-math.mjs';
 import {workerScript} from './sim-worker-script.mjs';
 
@@ -9,16 +10,21 @@ const [site, pkg, stockWorker, coreRenderer] = process.argv.slice(2);
 const bytes = await readFile(join(pkg,'lib/core-math.wasm'));
 const digest = createHash('sha256').update(bytes).digest('hex');
 const provider = 'core-math-wasm/sha256:' + digest;
-const math = instantiateCoreMath(bytes, () => { throw new Error('Uncertified angle in the package check'); });
-if (math.hypot(3,4) !== 5 || math.sqrt(9) !== 3) throw new Error('The packaged math kernels failed their startup check');
 const metadata = join(pkg,'share/core-math');
+const batchHost = join(metadata, 'batch.mjs');
+const {Batch} = await import(pathToFileURL(resolve(batchHost)));
+const module = new WebAssembly.Module(bytes);
+const math = instantiateCoreMath(module, () => { throw new Error('Uncertified angle in the package check'); });
+const projected = compilePatrolMath(new Batch(module)).project(4, 3, 0, 2, 5);
+if (math.hypot(3,4) !== 5 || math.sqrt(9) !== 3 || projected[0] !== 4 || projected[1] !== 13)
+  throw new Error('The packaged math kernels failed their startup check');
 const inventory = JSON.parse(await readFile(join(metadata,'kernels.json'),'utf8'));
 const origin = JSON.parse(await readFile(join(metadata,'provenance.json'),'utf8'));
 if (!origin.commit || origin.target !== 'wasm32-freestanding') throw new Error('Unpinned or unexpected CoreMath package');
 
 const elmWorker = await readFile(stockWorker,'utf8');
 const elmUi = await readFile(join(site,'mission-picker.js'),'utf8');
-const runtime = `import {instantiateCoreMath} from './core-math-runtime.js';
+const runtime = `import {compilePatrolMath,instantiateCoreMath} from './core-math-runtime.js';
 export const defaultMathProvider = '${provider}';
 const url = new URL('./core-math.wasm', import.meta.url);
 const response = await fetch(url);
@@ -28,15 +34,21 @@ const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].
 if ('core-math-wasm/sha256:' + digest !== defaultMathProvider) throw new Error('CoreMath Wasm does not match the game build');
 let unresolved = false;
 export const mathUncertified = () => unresolved;
-export const gameMath = instantiateCoreMath(bytes, () => {
+const module = new WebAssembly.Module(bytes);
+export const gameMath = instantiateCoreMath(module, () => {
   unresolved = true;
   if (typeof document !== 'undefined') throw new Error('Could not certify a compass angle');
 });
+export async function preparePatrolMath() {
+  const {Batch} = await import('./core-math-batch.js');
+  return compilePatrolMath(new Batch(module));
+}
 `;
 const worker = `(() => {
   const pending = [];
   self.onmessage = event => pending.push(event);
-  import('./game-math.js').then(({gameMath:Math,mathUncertified}) => {
+  import('./game-math.js').then(async ({gameMath:Math,mathUncertified,preparePatrolMath}) => {
+    const patrolMath = await preparePatrolMath();
     (function() {
 ${linkCoreMath(elmWorker,true)}
     }).call(self);
@@ -57,6 +69,7 @@ ${linkCoreMath(elmUi)}
 `;
 await Promise.all([
   writeFile(join(site,'core-math.wasm'), bytes, {flag:'wx'}),
+  cp(batchHost,join(site,'core-math-batch.js')),
   writeFile(join(site,'core-math-provenance.json'), JSON.stringify({...origin, provider, sha256:digest, kernels:inventory})+'\n', {flag:'wx'}),
   writeFile(join(site,'game-math.js'), runtime),
   writeFile(join(site,'sim-worker-core-math.js'), worker, {flag:'wx'}),

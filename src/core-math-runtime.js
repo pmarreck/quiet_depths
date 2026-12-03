@@ -4,15 +4,7 @@ export const kernelNames = Object.freeze([
   'pow','sin','tan','tanh',
 ]);
 
-// An import-free module exporting f64.sqrt. It is an IEEE 754 operation
-// rather than a CORE-MATH libm kernel. See scripts/package-core-math.mjs.
-const sqrtInstruction = Uint8Array.of(
-  0,97,115,109,1,0,0,0,1,6,1,96,1,124,1,124,3,2,1,0,
-  7,8,1,4,115,113,114,116,0,0,10,7,1,5,0,32,0,159,11,
-);
-
-export function instantiateCoreMath(bytes, uncertified) {
-  const binary = new WebAssembly.Module(bytes);
+export function instantiateCoreMath(binary, uncertified) {
   if (WebAssembly.Module.imports(binary).length) throw new Error('Unexpected CoreMath imports');
   const kernels = new WebAssembly.Instance(binary).exports;
   const math = Object.create(globalThis.Math);
@@ -21,7 +13,8 @@ export function instantiateCoreMath(bytes, uncertified) {
     if (typeof kernel !== 'function') throw new Error('Missing CoreMath kernel: ' + name);
     math[name] = kernel;
   }
-  math.sqrt = new WebAssembly.Instance(new WebAssembly.Module(sqrtInstruction)).exports.sqrt;
+  if (typeof kernels.cm_sqrt64 !== 'function') throw new Error('Missing CoreMath square root');
+  math.sqrt = kernels.cm_sqrt64;
   math.atan2 = (y, x) => {
     const angle = kernels.cr_atan2(y, x);
     if (Number.isNaN(angle) && Number.isFinite(y) && Number.isFinite(x)) uncertified();
@@ -37,4 +30,16 @@ export function instantiateCoreMath(bytes, uncertified) {
     return length;
   };
   return Object.freeze(math);
+}
+
+// Parameters are x, y, heading in degrees, speed, and elapsed seconds.
+// Keep the multiply/divide order of Mechanics.project at both coordinates.
+export function compilePatrolMath(batch) {
+  return Object.freeze({
+    project: batch.compileDirect(
+      '$2 pi fmul 180.0 fdiv sincos $3 fmul $4 fmul $0 fadd f. $3 fmul $4 fmul $1 fadd f.',
+      ['f64', 'f64', 'f64', 'f64', 'f64'],
+      ['f64', 'f64'],
+    ),
+  });
 }

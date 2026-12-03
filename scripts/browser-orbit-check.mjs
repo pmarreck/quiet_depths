@@ -116,7 +116,7 @@ const rendering = await page.evaluate(`(async () => {
   const [{OceanScene}, {elmSimulation, workerTransport}, {bottom}, {renderMath}] = await Promise.all([
     import('./scene.js'), import('./elm-simulation.js'), import('./mechanics.js'), import('./render-math-elm.js')
   ]);
-  const worker = new Worker('sim-worker.js');
+  const worker = new Worker('sim-worker-core-math.js');
   let scene;
   try {
     const sim = await elmSimulation(workerTransport(worker));

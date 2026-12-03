@@ -45,7 +45,7 @@ if (elm) {
   await page.until('document.querySelectorAll("[data-mission]").length > 0');
   const bench = await page.evaluate(`(async () => {
     const {elmSimulation, workerTransport} = await import('/elm-simulation.js');
-    const sim = await elmSimulation(workerTransport(new Worker('/sim-worker.js')));
+    const sim = await elmSimulation(workerTransport(new Worker('/sim-worker-core-math.js')));
     const saves = ${JSON.stringify(saves)}, out = {};
     const median = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
     const perFrame = async (w, frame, n) => { for (let i = 0; i < 30; i++) await frame(w); const t = []; for (let i = 0; i < n; i++) { const t0 = performance.now(); await frame(w); t.push(performance.now() - t0); } return +median(t).toFixed(3); };

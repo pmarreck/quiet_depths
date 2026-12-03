@@ -253,6 +253,9 @@ fly dt s =
         depth =
             M.clamp 0 280 (d.depth + verticalSpeed * dt)
 
+        ( x, y ) =
+            Mechanics.project d.x d.y heading forward dt
+
         moved : Drone
         moved =
             { d
@@ -266,8 +269,8 @@ fly dt s =
 
                     else
                         d.targetDepth
-                , x = d.x + sin (Mechanics.rad heading) * forward * dt
-                , y = d.y + cos (Mechanics.rad heading) * forward * dt
+                , x = x
+                , y = y
             }
 
         afterHulls : Flying w

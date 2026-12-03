@@ -1,5 +1,5 @@
 import {elmSimulation,workerTransport} from './elm-simulation.js';
-import {nativeMathProvider,providerSimulation} from './math-provider.js';
+import {providerSimulation} from './math-provider.js';
 import {defaultMathProvider} from './game-math.js';
 
 /**
@@ -7,14 +7,13 @@ import {defaultMathProvider} from './game-math.js';
  * @param {(text: string) => void} toast
  */
 export async function startPatrolWorker(playRecording,toast) {
-  const active=await openWorker(defaultMathProvider,playRecording,toast);
+  const active=await openWorker(playRecording,toast);
   if(active.mathProvider!==defaultMathProvider)throw new Error('The game loaded the wrong math worker');
-  return providerSimulation(defaultMathProvider,id=>id===defaultMathProvider?active
-    :id===nativeMathProvider?openWorker(nativeMathProvider,playRecording,toast):null);
+  return providerSimulation(defaultMathProvider,id=>id===defaultMathProvider?active:null);
 }
 
-async function openWorker(provider,playRecording,toast) {
-  const worker=provider===nativeMathProvider?new Worker('sim-worker.js'):new Worker('sim-worker-core-math.js');
+async function openWorker(playRecording,toast) {
+  const worker=new Worker('sim-worker-core-math.js');
   /** @type {Promise<never>} */
   const failed=new Promise((_,reject)=>{
     worker.addEventListener('error',event=>reject(new Error(event.message||'the worker did not load')),{once:true});

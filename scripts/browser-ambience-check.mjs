@@ -12,7 +12,7 @@ try {
       {rememberReadings, readingsOf}] = await Promise.all([
       import('./crew-ambience.js'), import('./audio.js'), import('./elm-simulation.js'), import('./worker-readings.js')
     ]);
-    const worker = new Worker('sim-worker.js');
+    const worker = new Worker('sim-worker-core-math.js');
     let world;
     try {
       const sim = await elmSimulation(workerTransport(worker));

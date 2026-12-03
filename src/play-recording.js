@@ -110,8 +110,9 @@ export async function replayCalls(recording, sim, seen = () => { }, until = reco
     let result, threw;
     if (c.mathProvider !== undefined && (!MAKERS.has(c.call) || !mathProviderId(c.mathProvider)))
       throw new Error('Invalid math provider in recorded call ' + i);
+    const legacyMath = c.mathProvider === undefined || c.mathProvider === nativeMathProvider;
     const args = c.call === 'createGame'
-      ? [c.args[0], c.args[1], c.args[2], c.mathProvider ?? nativeMathProvider]
+      ? [c.args[0], c.args[1], c.args[2], legacyMath ? nativeMathProvider : undefined]
       : c.args;
     try {
       result = await sim[c.call](...(s ? [s] : []), ...args);
@@ -119,7 +120,11 @@ export async function replayCalls(recording, sim, seen = () => { }, until = reco
     catch (e) {
       threw = e instanceof Error ? e.message : String(e);
     }
-    if (c.mathProvider !== undefined && result?.mathProvider !== c.mathProvider)
+    // Keep native oracles separate. Across CoreMath builds the recorded
+    // results and world digests determine whether the replay agrees.
+    const actualProvider = result?.mathProvider;
+    if (c.mathProvider !== undefined && (!mathProviderId(actualProvider) ||
+        legacyMath !== (actualProvider === nativeMathProvider)))
       throw new Error('Recorded patrol requires math provider ' + c.mathProvider + ' at call ' + i);
     if (c.made !== undefined)
       patrols[c.made] = result;

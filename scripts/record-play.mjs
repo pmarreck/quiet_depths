@@ -6,19 +6,14 @@
 // (tests/saves) and gives the order its moment is for. Each recording is then replayed
 // in the same browser, through the Elm simulation, which shows the
 // recording missed nothing the page put in, and through the Elm worker;
-// the worker must reach the page's oracle. Node's oracle is added, and the
-// recording written, gzipped, to OUTDIR/<mission>.json.gz. Exits nonzero
+// the worker must reach the page's portable CoreMath oracle. The recording is
+// written, gzipped, to OUTDIR/<mission>.json.gz. Exits nonzero
 // if the console was not quiet or a replay parted from the page.
 //   scripts/run-reading-probe scripts/record-play.mjs CDP_URL SITE_URL OUTDIR [MISSIONS]
 // See scripts/cdp.mjs for starting the browser and serving the site.
 import {gzipSync} from 'node:zlib';
 import {mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {openPage, beginPatrol, pause, heardSince} from './cdp.mjs';
-import * as sim from '../src/simulation.js';
-import {elmSimulation} from '../src/elm-simulation.js';
-import {transport, strict} from '../tests/elm-simulation-harness.mjs';
-sim.useElmSimulation(await elmSimulation(transport(), strict));
-import {addOracle, exactJson, fromExactJson} from '../src/play-recording.js';
 
 const [cdp, site, out, only = ''] = process.argv.slice(2);
 if (!cdp || !site || !out) { console.error('usage: node scripts/record-play.mjs CDP_URL SITE_URL OUTDIR [MISSIONS]'); process.exit(2); }
@@ -67,10 +62,14 @@ const surfaced = () => page.evaluate(`!!document.querySelector('#open-gun') && !
 // Replays a recording in the browser, through a fresh Elm worker: where each first parts from the page's oracle, or null.
 const replayInBrowser = text => checker.evaluate(`(async () => {
   const sim = await import('/simulation.js'), rec = await import('/play-recording.js'), {elmSimulation, workerTransport} = await import('/elm-simulation.js');
+  const {providerSimulation} = await import('/math-provider.js');
   const recording = rec.fromExactJson(${JSON.stringify(text)});
-  const worker = new Worker('/sim-worker.js');
-  sim.useElmSimulation(await elmSimulation(workerTransport(worker)));
-  try { return {elm: await rec.checkReplay(recording, sim)}; } finally { sim.useElmSimulation(null); worker.terminate(); }
+  const worker = new Worker('/sim-worker-core-math.js');
+  try {
+    const active = await elmSimulation(workerTransport(worker));
+    sim.useElmSimulation(providerSimulation(active.mathProvider, id => id === active.mathProvider ? active : null));
+    return {elm: await rec.checkReplay(recording, sim)};
+  } finally { sim.useElmSimulation(null); worker.terminate(); }
 })()`);
 
 let noisy = false, parted = false;
@@ -136,19 +135,17 @@ await page.close();
 await checker.close();
 process.exit(noisy || parted ? 1 : 0);
 
-// Takes the page's recording, replays it in the browser, adds Node's oracle
-// and writes it, gzipped, to OUTDIR/<name>.json.gz.
+// Replays the page's recording in a fresh worker and writes it to OUTDIR.
 async function finish(name, from) {
   const text = await page.evaluate('quietDepthsRecording.text()');
   const summary = await page.evaluate(`(() => { const r = quietDepthsRecording.recording(), c = r.calls;
     return {calls: c.length, steps: c.filter(x => x.call === 'step').length, actions: [...new Set(c.filter(x => x.call !== 'step').map(x => x.call))].join(' '),
       digests: Object.keys(Object.values(r.oracles)[0].digests).length, status: JSON.parse(localStorage.getItem('quiet-depths-v1') ?? '{}').status}; })()`);
-  const replayed = await replayInBrowser(text), recording = fromExactJson(text), [recorded] = Object.values(recording.oracles);
-  const node = await addOracle(recording, sim, 'Node ' + process.versions.node), strange = Object.keys(node.threw).filter(i => !(i in recorded.threw));
-  const gz = gzipSync(exactJson(recording), {level: 9});
+  const replayed = await replayInBrowser(text);
+  const gz = gzipSync(text, {level: 9});
   writeFileSync(`${out}/${name}.json.gz`, gz);
   noisy ||= page.heard.length > from;
-  parted ||= replayed.elm !== null || strange.length > 0;
+  parted ||= replayed.elm !== null;
   console.log(name.padEnd(26), JSON.stringify(summary), `| gzipped ${(gz.length / 1024).toFixed(0)} KB | replayed in the browser:`, JSON.stringify(replayed),
-    strange.length ? `| THREW IN NODE at ${strange.join(', ')}: ${node.threw[strange[0]]}` : '', '| console:', heardSince(page.heard, from));
+    '| console:', heardSince(page.heard, from));
 }

@@ -97,13 +97,13 @@ test('new saves and recordings retain their worker math provider through restore
     const legacy=await page.restore(JSON.stringify(old));
     assert.equal(legacy.mathProvider,nativeMathProvider);
     assert.equal(await page.restore(JSON.stringify({...old,mathProvider:null})),null);
-    assert.equal(await page.restore(JSON.stringify({...old,mathProvider:unavailable})),null);
+    assert.equal((await page.restore(JSON.stringify({...old,mathProvider:unavailable}))).mathProvider,tagged);
     await page.step(legacy,.25);
     await page.step(state,.25);
     assert.deepEqual(opened,[tagged,nativeMathProvider,unavailable]);
   }finally{page.recordPlay(null);reports=null;}
   const recorded=fromExactJson(recorder.text());
-  assert.deepEqual(recorded.calls.filter(c=>c.made!==undefined).map(c=>c.mathProvider),[tagged,tagged,nativeMathProvider]);
+  assert.deepEqual(recorded.calls.filter(c=>c.made!==undefined).map(c=>c.mathProvider),[tagged,tagged,nativeMathProvider,tagged]);
   assert.equal(JSON.parse(recorded.calls.find(c=>c.call==='restore').args[0]).mathProvider,tagged);
   page.useElmSimulation(make(true));
   assert.equal(await checkReplay(recorded,page),null);
@@ -113,6 +113,9 @@ test('new saves and recordings retain their worker math provider through restore
   try{await page.createGame('recon',32);}
   finally{page.recordPlay(null);reports=null;}
   assert.deepEqual(Object.keys(onlyWasm.recording().oracles),[tagged]);
+  page.useElmSimulation(providerSimulation(unavailable,async id=>id===unavailable
+    ?{...await elmSimulation(transport({shipped:true})),mathProvider:unavailable}:null));
+  assert.equal(await checkReplay(onlyWasm.recording(),page),null,'the recorded oracle decides agreement across Wasm digests');
   page.useElmSimulation(providerSimulation(nativeMathProvider,async id=>id===nativeMathProvider
     ?elmSimulation(transport()):null));
   await assert.rejects(checkReplay(onlyWasm.recording(),page),/Recorded patrol requires math provider/);

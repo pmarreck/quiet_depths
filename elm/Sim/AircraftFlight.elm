@@ -147,13 +147,11 @@ fly visibility dt start s =
 
                     ( Nothing, Nothing ) ->
                         ( p, s )
+
+            ( x, y ) =
+                Mechanics.project pursued.x pursued.y pursued.heading pursued.speed dt
         in
-        ( { pursued
-            | x = pursued.x + sin (Mechanics.rad pursued.heading) * pursued.speed * dt
-            , y = pursued.y + cos (Mechanics.rad pursued.heading) * pursued.speed * dt
-          }
-        , after
-        )
+        ( { pursued | x = x, y = y }, after )
 
 
 {-| The aircraft turn home with enough flight time to reach Greybank
