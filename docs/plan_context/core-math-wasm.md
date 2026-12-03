@@ -728,3 +728,68 @@ across 17 recorded patrols in Node. The new worker also matched the same
 corpus in Node and Chromium. Linux WebKitGTK started and resumed the new
 package offline. The complete Nix gate passed 1,118 Node tests and 11
 Chromium checks.
+
+### 3D Essentials package and direct vessel response
+
+CoreMath `9ca169c` adds direct typed lowering for `asin`, `atan`, `expm1`,
+`tanh`, `acos`, `tan`, `log2` and `log10`. Quiet Depths uses its
+`3d-essentials` preset with upstream’s default SIMD setting. One cached
+module serves the patrol worker and the page, whose shared adapter also uses
+presentation kernels. Upstream’s smaller f64-only `3d-world` preset needs a
+worker-specific kernel binding and a separate plan for the page’s kernels.
+[Upstream release commit](https://github.com/pmarreck/core_math_wasm/commit/9ca169cbd6a28d67d85e9278cffa3c3b637a9942)
+
+The Wasm payload shrank from 653,888 to 546,838 bytes, or from 243,532
+to 218,815 bytes at gzip level 9. In Node, 50,225 inputs per operation
+matched the previous package on the shared binary64 API. The eight new
+direct kernels matched their scalar exports at both precisions on the
+same number of inputs, including signed zeros, subnormals and nonfinite
+values.
+
+GitHub Pages negotiates gzip for `application/wasm`. The preceding public
+build transferred 125,391 bytes with gzip and 282,927 bytes with identity.
+The decompressed response matched the published Wasm digest.
+
+The patrol worker compiles the rudder yaw and dive-plane flow equations once
+at startup. Each keeps the speed division, `tanh` and the original
+multiplication order in a single Worth function. Elm still owns the
+conditions for applying steering and plane authority.
+
+The previous and current packaged workers matched all 25,080 calls and
+world digests from 17 archived patrols. The current worker also matched
+that corpus between Node and Chromium. Linux WebKitGTK 2.54.2 started and
+resumed offline. The complete Nix gate passed 1,118 Node tests and all 11
+Chromium checks. The verified module SHA-256 is
+`b3e9446e7029db376b0e420dfa538d4e3cbda2aabb3a96b750a9f3f07078b151`.
+
+The direct compiler still needs floating-point comparisons, signed
+remainder, and rounding and negation words. Continue migrating straight-line
+kernels where the supported instructions preserve existing evaluation order.
+The upstream bulk SIMD work can improve independent rows within a call once
+it is available. Its prototype timings keep the output inside Wasm and
+measure neither the Elm boundary nor a complete tick. The current
+single-row direct compiler emits scalar code.
+
+### Bulk contact projection
+
+The first candidate for bulk Worth SIMD is contact extrapolation. The row
+contains east and north position, east and north velocity, and fix age. The
+two outputs are `x + vx * age` and `y + vy * age`. Keep multiplication and
+addition separately rounded and return contacts in input order. Gather
+only usable fixes. Retain existing readings for missing or invalid fixes.
+The upstream API needs a pinned release before game integration.
+
+Compare direct-per-contact, forced scalar rows, and automatic SIMD at 0,
+1, 2, 3, 4, 8, 12, and 32 contacts. Include column packing from the game's
+data, output gathering, realistic fix ages, odd tails and reusable buffers.
+The packed worker replay and end-to-end measurement decide whether and
+where bulk calls pay off. The published array API uses two f64 lanes on
+engines with standard SIMD. The lane count and timing of the prototype
+are not evidence about the complete worker.
+
+The upstream agent has the real contact program and the remaining direct
+operations requested for the full world migration. These include ordered
+comparisons and predicate selection, signed remainder, absolute value,
+negation, and rounding with the existing ties-toward-positive-infinity
+behavior. The open world-math item also requires migrating existing
+arithmetic call sites after those words are available.

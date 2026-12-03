@@ -88,7 +88,7 @@ two `float`s and return a `float`. `length` takes `vec2` or `vec3` and returns
 a `float`. `normalize` returns a vector of its input width.
 [Render-math bindings](../../scripts/build-render-math.mjs)
 
-## Direct Worth support at the new pin
+## Direct Worth support
 
 CoreMath `4216c22` adds direct `atan2`, `hypot` and `pow` over binary64,
 including qualified forms. Direct `atan2pi` is available if that export is
@@ -101,6 +101,12 @@ package, direct probes reported `not_lowerable` for `asin`, `atan`, `tan`,
 World-only work benefits most immediately from `asin`, `atan`, `expm1`,
 `tanh` and the float comparison, rounding and remainder operations.
 [Pinned upstream API](https://github.com/pmarreck/core_math_wasm/blob/4216c22e86af694450d15fa79e0af2ad57a795f9/docs/batch-runtime.md#compile-small-programs-to-a-direct-wasm-function)
+
+On December 3, `9ca169c` supplied direct lowering for all eight kernels
+listed above. The shared package now uses the 3D Essentials preset. The
+rudder yaw and dive-plane response each execute as a compiled binary64
+Worth program. The remaining instruction gaps and qualification evidence
+are tracked with the [CoreMath integration](core-math-wasm.md#3d-essentials-package-and-direct-vessel-response).
 
 ## Call-site index
 

@@ -8,7 +8,6 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 ## Playtest fixes (owner feedback 2026-12-02)
 
 - [ ] Keep OpenAI Sites publication on hold. GitHub Pages is authorized after the CoreMath build passes verification (owner 2026-12-02, context: docs/plan_context/december-2-playtest.md).
-- [x] Raise the alarm and beacon as soon as repairable damage occurs, retain other alarm causes, and make repeated damage lower the repair ceiling in proportion to the hit (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
 - [x] Verify enemy sub loss in replay and use crushed geometry only when its damaged hull actually implodes. (done 2026-12-02 15:55 EST, commit 44cae93).
 - [x] Texture the Moon and show the calendar's lit phase while preserving the reflection on the sea (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 15:55 EST, commit 44cae93).
 - [x] Offer visible aircraft and surface boats as deck-gun targets, lead aircraft and aim at boat waterlines, model projectile gravity and drag, and increase dispersion in poor visibility (context: docs/plan_context/december-2-playtest.md). (done 2026-12-02 16:12 EST, commit 6e57f54).
@@ -32,6 +31,8 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 		- [ ] Move all floating-point arithmetic that affects the authoritative patrol world into CoreMath, using reusable compiled Worth programs for whole calculations and exact cross-runtime replays as the acceptance check (owner, 2026-12-02, context: docs/plan_context/core-math-wasm.md).
 		- [x] Qualify the first compiled Worth movement program, the new CoreMath pin, and continuation and exact replay across checksums without bundling retired Wasm providers (owner, 2026-12-02, context: docs/plan_context/core-math-wasm.md). (done 2026-12-02 21:51 EST, commit 80b74ea).
 		- [x] Inventory the trig and transcendental call sites, qualify CoreMath 4216c22, and compile the authoritative 2D and 3D norms (context: docs/plan_context/world-math-inventory.md). (done 2026-12-02 22:30 EST, commit df97834).
+		- [x] Qualify CoreMath 9ca169c with the 3D Essentials preset and move rudder yaw and dive-plane response into compiled Worth (context: docs/plan_context/core-math-wasm.md). (done 2026-12-03 01:34 EST, commit 2b5c66b).
+		- [ ] Qualify the upstream bulk Worth SIMD API at game-sized contact counts, then route independent contact projections through it when the full call benefits and matches the scalar replay exactly (context: docs/plan_context/core-math-wasm.md).
 
 
 
