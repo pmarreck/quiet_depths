@@ -710,3 +710,21 @@ comparison, negation, rounding and remainder words are still awaiting a
 verified revision. Use the game's existing rounding and signed-remainder
 rules when binding them. In particular, nearest-even is a distinct rounding
 rule from the game's JavaScript `round` behavior at half-integers.
+
+### Direct binary kernels and range programs
+
+The `4216c22` pin exposes direct binary64 `atan2`, `hypot` and `pow`, with
+recoverable certification-failure behavior. The packaged API matched the
+corresponding scalar exports on 8,192 cases per operation, and ordinary
+power domain NaN remained a value. [Upstream change](https://github.com/pmarreck/core_math_wasm/commit/4216c22e86af694450d15fa79e0af2ad57a795f9)
+
+The worker now compiles 2D range and 3D separation so coordinate subtraction
+and norm evaluation happen together in Wasm. The 3D program preserves
+`hypot(hypot(dx, dy), dz)`. The remaining operations and their data flow
+are in the [trig and transcendental inventory](world-math-inventory.md).
+
+The preceding SIMD worker and the new worker matched on all 25,080 calls
+across 17 recorded patrols in Node. The new worker also matched the same
+corpus in Node and Chromium. Linux WebKitGTK started and resumed the new
+package offline. The complete Nix gate passed 1,118 Node tests and 11
+Chromium checks.

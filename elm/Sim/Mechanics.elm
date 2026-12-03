@@ -46,12 +46,22 @@ delta a b =
 
 distance : { a | x : Float, y : Float } -> { b | x : Float, y : Float } -> Float
 distance a b =
-    M.hypot2 (a.x - b.x) (a.y - b.y)
+    range2 a.x a.y b.x b.y
+
+
+range2 : Float -> Float -> Float -> Float -> Float
+range2 ax ay bx by =
+    M.hypot2 (ax - bx) (ay - by)
 
 
 separation : { a | x : Float, y : Float, depth : Float } -> { b | x : Float, y : Float, depth : Float } -> Float
 separation a b =
-    M.hypot3 (a.x - b.x) (a.y - b.y) (a.depth - b.depth)
+    range3 a.x a.y a.depth b.x b.y b.depth
+
+
+range3 : Float -> Float -> Float -> Float -> Float -> Float -> Float
+range3 ax ay az bx by bz =
+    M.hypot3 (ax - bx) (ay - by) (az - bz)
 
 
 {-| Xorshift over the patrol's saved state, shared by every seeded system:

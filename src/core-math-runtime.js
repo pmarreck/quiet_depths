@@ -46,5 +46,13 @@ export function compilePatrolMath(batch) {
       '$2 $4 fmul $0 fadd f. $3 $4 fmul $1 fadd f.',
       inputs, coordinates,
     ),
+    distance: batch.compileDirect(
+      '$0 $2 fsub $1 $3 fsub hypot f.',
+      ['f64', 'f64', 'f64', 'f64'], ['f64'],
+    ),
+    separation: batch.compileDirect(
+      '$0 $3 fsub $1 $4 fsub hypot $2 $5 fsub hypot f.',
+      ['f64', 'f64', 'f64', 'f64', 'f64', 'f64'], ['f64'],
+    ),
   });
 }

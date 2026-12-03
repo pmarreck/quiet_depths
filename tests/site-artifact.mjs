@@ -57,6 +57,8 @@ const mathWorker=await read('sim-worker-core-math.js');
 assert.match(mathWorker,/import\('\.\/game-math\.js'\)\.then\(async \(\{gameMath:Math,mathUncertified,preparePatrolMath\}/);
 assert.match(mathWorker,/\bpatrolMath\.project\(x, y, heading, speed, dt\)/);
 assert.match(mathWorker,/\bpatrolMath\.projectContact\(x, y, vx, vy, age\)/);
+assert.match(mathWorker,/F4\(patrolMath\.distance\)/);
+assert.match(mathWorker,/F6\(patrolMath\.separation\)/);
 assert.ok(files.includes('core-math-batch.js'));
 assert.ok(!files.includes('sim-worker.js'),'the development-only native worker is outside the site artifact');
 assert.ok(mathWorker.includes(mathOrigin.provider));
