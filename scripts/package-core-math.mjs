@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {cp, readFile, writeFile} from 'node:fs/promises';
+import {cp, mkdir, readFile, readdir, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {compilePatrolMath, instantiateCoreMath} from '../src/core-math-runtime.js';
@@ -12,6 +12,7 @@ const digest = createHash('sha256').update(bytes).digest('hex');
 const provider = 'core-math-wasm/sha256:' + digest;
 const metadata = join(pkg,'share/core-math');
 const batchHost = join(metadata, 'batch.mjs');
+const batchModules = (await readdir(metadata)).filter(name => /^batch(?:-.+)?\.mjs$/.test(name));
 const {Batch} = await import(pathToFileURL(resolve(batchHost)));
 const module = new WebAssembly.Module(bytes);
 const uncertified = () => { throw new Error('Uncertified angle in the package check'); };
@@ -27,7 +28,8 @@ const elmWorker = await readFile(stockWorker,'utf8');
 const elmUi = await readFile(join(site,'mission-picker.js'),'utf8');
 const runtime = `import {compilePatrolMath,compileSinCos,instantiateCoreMath} from './core-math-runtime.js';
 import {createChartDepthSamplers} from './chart-depth-frames.js';
-import {Batch} from './core-math-batch.js';
+import {createHullWaveSums} from './hull-wave-frame.js';
+import {Batch} from './core-math/batch.mjs';
 export const defaultMathProvider = '${provider}';
 const url = new URL('./core-math.wasm', import.meta.url);
 const response = await fetch(url);
@@ -49,6 +51,9 @@ export const registerFrame = options => batchMath().registerFrame(options);
 export const {sampleOffshoreDepth,sampleChartTriple} = createChartDepthSamplers(registerFrame);
 let sineCosine;
 export const sinCos = radians => (sineCosine ??= compileSinCos(batchMath()))(radians);
+let hullWaveSums;
+export const sampleHullWaves = (geometry, unwrap, x, y, angle, phase, speed, scale) =>
+  (hullWaveSums ??= createHullWaveSums(registerFrame, sinCos, unwrap(geometry)))(x, y, angle, phase, speed, scale);
 export async function preparePatrolMath() {
   return compilePatrolMath(batchMath(), uncertified);
 }
@@ -56,7 +61,7 @@ export async function preparePatrolMath() {
 const worker = `(() => {
   const pending = [];
   self.onmessage = event => pending.push(event);
-  import('./game-math.js').then(async ({gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple}) => {
+  import('./game-math.js').then(async ({gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves}) => {
     const patrolMath = await preparePatrolMath();
     (function() {
 ${linkCoreMath(elmWorker,'patrol')}
@@ -76,9 +81,11 @@ ${linkCoreMath(elmUi)}
 }).call(globalThis);
 });
 `;
+const browserBatch = join(site, 'core-math');
+await mkdir(browserBatch);
 await Promise.all([
   writeFile(join(site,'core-math.wasm'), bytes, {flag:'wx'}),
-  cp(batchHost,join(site,'core-math-batch.js')),
+  ...batchModules.map(name => cp(join(metadata,name),join(browserBatch,name))),
   writeFile(join(site,'core-math-provenance.json'), JSON.stringify({...origin, provider, sha256:digest, kernels:inventory})+'\n', {flag:'wx'}),
   writeFile(join(site,'game-math.js'), runtime),
   writeFile(join(site,'sim-worker-core-math.js'), worker, {flag:'wx'}),

@@ -54,12 +54,15 @@ assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(mathBytes)),[
 assert.ok(files.includes('licenses/core-math/CORE-MATH.txt'));
 assert.match(await read('mission-picker.js'),/import\('\.\/game-math\.js'\)/);
 const mathWorker=await read('sim-worker-core-math.js');
-assert.match(mathWorker,/import\('\.\/game-math\.js'\)\.then\(async \(\{gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple\}/);
+assert.match(mathWorker,/import\('\.\/game-math\.js'\)\.then\(async \(\{gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves\}/);
 assert.match(mathWorker,/\bpatrolMath\.project\(x, y, heading, speed, dt\)/);
 assert.match(mathWorker,/\bpatrolMath\.projectContact\(x, y, vx, vy, age\)/);
 assert.match(mathWorker,/F4\(patrolMath\.distance\)/);
 assert.match(mathWorker,/F6\(patrolMath\.separation\)/);
-assert.ok(files.includes('core-math-batch.js'));
+for(const consumer of [mathWorker,await read('render-math-elm.js')]){
+ assert.match(consumer,/sampleHullWaves\(geometry\.b, _Json_unwrap, x, y, angle, phase, speed, scale\)/);
+}
+assert.ok(files.includes('core-math/batch.mjs'));
 assert.ok(!files.includes('sim-worker.js'),'the development-only native worker is outside the site artifact');
 assert.ok(mathWorker.includes(mathOrigin.provider));
 
@@ -71,13 +74,31 @@ try {
  globalThis.fetch=(url,...options)=>url?.protocol==='file:'
   ?readFile(url).then(bytes=>new Response(bytes)):previousFetch(url,...options);
  const fromSite=name=>import(pathToFileURL(resolve(root,name)));
- const [{sampleLine},{wreckPlates},{chartContext,chartDepth,floorSample},{exactJson},{gameMath,sinCos}]=await Promise.all([
+ const [{sampleLine},{wreckPlates},{chartContext,chartDepth,floorSample,renderMath},{exactJson},{gameMath,sinCos}]=await Promise.all([
   fromSite('sonar-imager.js'),fromSite('wreck-plates.js'),fromSite('render-math-elm.js'),
   fromSite('exact-json.js'),fromSite('game-math.js'),
  ]);
  for(const angle of [-0,0,Number.MIN_VALUE,-Math.PI,Math.PI/2,Math.PI,2*Math.PI,0.43,-1.37,8.14]){
   assert.deepEqual(sinCos(angle),[gameMath.sin(angle),gameMath.cos(angle)],'paired float trig agrees with its scalar kernels');
  }
+
+ // Preserve the scalar hull poses across both phase sources, the five-wave
+ // SIMD tail, and the neighboring depths at the cutoff for wave motion.
+ const hullDigest=createHash('sha256');
+ function recordHull(boat,sea,time){
+  hullDigest.update(exactJson(renderMath({operation:'surfaceGeometry',kind:'motion',boat,sea,time})));
+ }
+ for(let i=0;i<384;i++){
+  const boat={x:(i*711)%39000-19500,y:(i*181)%39000-19500,heading:(i*7.3)%360,depth:(i%211)/14.25,pitch:(i%91)/137-0.34};
+  const sea={waveScale:0.05+(i%103)/54,waveSpeed:0.63+(i%91)/137,wavePhase:i%4===0?null:i*0.17,sampledAt:i*0.21-0.83};
+  recordHull(boat,sea,i*0.21);
+ }
+ for(const depth of [-0,0,14.999999999999998,15,15.000000000000002]){
+  const boat={x:-4300,y:8013,heading:360,depth,pitch:-0};
+  const sea={waveScale:0.875,waveSpeed:1.127,wavePhase:7989813.57};
+  recordHull(boat,sea,42000000);
+ }
+ assert.equal(hullDigest.digest('hex'),'0d1ebb79a5fbae0e2d272b06af1a871aecf228cab165429f185fd1ad63445df4');
 
  // Same single-depth and triangle outputs as the pre-batching renderer.
  const depthPositions=[[-7500,3100],[-4500,-4500],[-4480,-4452],[0,0],[4499.99,5599.99],[4500,5600],

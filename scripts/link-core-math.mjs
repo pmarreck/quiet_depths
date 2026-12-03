@@ -15,6 +15,8 @@ export function linkCoreMath(source, target) {
     source = replaceBinding(source, '$author$project$Sim$Math$' + name, binding, patrol);
   }
   if (patrol || target === 'renderer') {
+    source = replaceBinding(source, '$author$project$Sim$SurfaceMotion$hullWaveSums',
+      'F7((geometry, x, y, angle, phase, speed, scale) => _Utils_Tuple3(...sampleHullWaves(geometry.b, _Json_unwrap, x, y, angle, phase, speed, scale)))', true);
     source = replaceBinding(source, '$author$project$Sim$Coast$offshoreChartDepth',
       'F3((chart, x, y) => sampleOffshoreDepth(chart.a, chart.b, _Json_unwrap, x, y))', true);
     source = replaceBinding(source, '$author$project$Sim$Coast$sampleChartTriple',

@@ -7,6 +7,7 @@ its chances from.
 
 import Bitwise
 import Json.Decode as D
+import Json.Encode as E
 import Sim.HullDesign exposing (design)
 import Sim.Math as M
 
@@ -28,6 +29,34 @@ waveComponents =
     , { kx = 0.14, ky = 0.06, omega = 1.8, amplitude = 0.3 }
     , { kx = 0, ky = 0.31, omega = -2.3, amplitude = 0.11 }
     ]
+
+
+pitchArm : Float
+pitchArm =
+    23
+
+
+lagSeconds : Float
+lagSeconds =
+    1.25
+
+
+hullWaveGeometry : ( List Wave, E.Value )
+hullWaveGeometry =
+    ( waveComponents
+    , E.object
+        [ ( "waves"
+          , E.list
+                (\wave ->
+                    E.list E.float [ wave.kx, wave.ky, wave.omega, wave.amplitude ]
+                )
+                waveComponents
+          )
+        , ( "pitchArm", E.float pitchArm )
+        , ( "hullRadius", E.float design.hullRadius )
+        , ( "lagSeconds", E.float lagSeconds )
+        ]
+    )
 
 
 {-| `wavePhase` accumulates during play; `sampledAt` is when it was taken.
@@ -118,69 +147,8 @@ surfaceMotion boat sea time =
             angle =
                 boat.heading * pi / 180
 
-            east : Float
-            east =
-                sin angle
-
-            north : Float
-            north =
-                cos angle
-
-            arm : Float
-            arm =
-                23
-
-            phase : Float
-            phase =
-                wavePhaseAt time sea
-
             ( heave, pitchSlope, rollSlope ) =
-                List.foldl
-                    (\w ( h, p, r ) ->
-                        let
-                            at : Float
-                            at =
-                                boat.x * w.kx + boat.y * w.ky + phase * w.omega
-
-                            forward : Float
-                            forward =
-                                w.kx * east + w.ky * north
-
-                            starboard : Float
-                            starboard =
-                                w.kx * north - w.ky * east
-
-                            lag : Float
-                            lag =
-                                1.25 * w.omega * sea.waveSpeed
-
-                            scale : Float
-                            scale =
-                                w.amplitude * sea.waveScale / (1 + lag * lag)
-
-                            s : Float
-                            s =
-                                sin at
-
-                            c : Float
-                            c =
-                                cos at
-
-                            height : Float
-                            height =
-                                scale * (s - lag * c)
-
-                            slope : Float
-                            slope =
-                                scale * (c + lag * s)
-                        in
-                        ( h + height * (1 + cos (forward * arm)) / 2
-                        , p + slope * sin (forward * arm) / arm
-                        , r + slope * sin (starboard * hullRadius) / hullRadius
-                        )
-                    )
-                    ( 0, 0, 0 )
-                    waveComponents
+                hullWaveSums hullWaveGeometry boat.x boat.y angle (wavePhaseAt time sea) sea.waveSpeed sea.waveScale
 
             ( depth, pitch, roll ) =
                 waveDisplacedPose boat.depth boat.pitch response hullRadius heave pitchSlope rollSlope
@@ -192,6 +160,69 @@ surfaceMotion boat sea time =
         , pitch = pitch
         , roll = roll
         }
+
+
+hullWaveSums : ( List Wave, E.Value ) -> Float -> Float -> Float -> Float -> Float -> Float -> ( Float, Float, Float )
+hullWaveSums ( waves, _ ) x y angle phase speed waveScale =
+    let
+        east : Float
+        east =
+            sin angle
+
+        north : Float
+        north =
+            cos angle
+
+        hullRadius : Float
+        hullRadius =
+            design.hullRadius
+    in
+    List.foldl
+        (\w ( h, p, r ) ->
+            let
+                at : Float
+                at =
+                    x * w.kx + y * w.ky + phase * w.omega
+
+                front : Float
+                front =
+                    (w.kx * east + w.ky * north) * pitchArm
+
+                side : Float
+                side =
+                    (w.kx * north - w.ky * east) * hullRadius
+
+                lag : Float
+                lag =
+                    lagSeconds * w.omega * speed
+
+                scale : Float
+                scale =
+                    w.amplitude * waveScale / (1 + lag * lag)
+
+                s : Float
+                s =
+                    sin at
+
+                c : Float
+                c =
+                    cos at
+
+                height : Float
+                height =
+                    scale * (s - lag * c)
+
+                slope : Float
+                slope =
+                    scale * (c + lag * s)
+            in
+            ( h + height * (1 + cos front) / 2
+            , p + slope * sin front / pitchArm
+            , r + slope * sin side / hullRadius
+            )
+        )
+        ( 0, 0, 0 )
+        waves
 
 
 waveDisplacedPose : Float -> Float -> Float -> Float -> Float -> Float -> Float -> ( Float, Float, Float )
