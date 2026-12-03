@@ -931,3 +931,16 @@ package offline. The same
 whole-worker timing probe measured median paired wall-time changes of
 −0.61% with one CPU and −1.21% with twelve CPUs versus `49c3324`.
 The changes are small and this diagnostic has no accepted baseline.
+
+The full corpus also matched between Node and Linux WebKitGTK 2.54.2.
+WebKit compared each of the 25,080 replies and world digests before
+verifying offline resume.
+
+GitHub Pages deployed `r601-d73898` after both exact Mechatron targets
+passed. The published worker, host adapter, and Wasm matched the tested
+package byte for byte. Pages sent the 559,685-byte module in 225,528
+bytes with gzip. The first public smoke test matched all 47 worker
+replies and resumed offline, but a stylesheet request returned HTTP 503.
+After all four live stylesheets returned the correct bytes, the complete
+smoke test passed from a fresh Chromium profile.
+[GitHub Pages deployment](https://github.com/pmarreck/quiet_depths/actions/runs/47115114501)
