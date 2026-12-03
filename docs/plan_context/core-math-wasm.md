@@ -592,3 +592,40 @@ On the public site, Chromium matched all 47 Node worker replies, started
 a new tagged patrol, and resumed it with the browser offline. The same
 release carries the completed December 2 playtest fixes. Startup and
 offline resume on Apple Safari remain an open verification item.
+
+### Upstream scalar and Worth updates, December 2, 2026
+
+Upstream `a42bfbe` added built-in `cm_sqrt64` and `cm_sqrt32` to selected
+scalar packages, plus typed Worth compilation. `d1673cf` improves that
+compiler's paired sine and cosine calls. The binary64 square-root export
+uses the same Wasm instruction as the game's separately instantiated
+square root. The game's replay codec already encodes NaN and negative
+zero explicitly in JSON. It can keep the existing format and oracles.
+[Upstream square-root contract](https://github.com/pmarreck/core_math_wasm/blob/d1673cf5ade2fef8e882e9b4d977666511d7a5da/docs/llm-integration.md)
+[Worth direct compilation](https://github.com/pmarreck/core_math_wasm/blob/d1673cf5ade2fef8e882e9b4d977666511d7a5da/docs/batch-runtime.md#compile-small-programs-to-a-direct-wasm-function)
+
+Upstream reported 6,140 bit-identical boat projections from a compiled
+Worth function and a JavaScript wrapper using the same paired CoreMath
+kernel. Warmed Node medians for the compiled projection improved from
+171.5 to 129.4 ns on Linux and from 71.0 to 55.5 ns on M4 Max. The scalar
+wrapper took 78.4 ns and 43.9 ns respectively. These are upstream timings
+without Elm, compilation or startup. Keep the scalar path for now. Profile
+whole worker calls and package startup before adding a Worth artifact.
+
+Quiet Depths built the immutable `d1673cf` scalar package with the same
+16 selected kernels. In Node, all 16 operations and the built-in square
+root matched the released answers on 50,169 inputs per operation. The
+sample included signed zero, subnormals, infinities, NaN and seeded raw
+binary64 patterns. The new payload is 282,970 bytes, up from 282,927, and
+its SHA-256 is `7f65b68c6fa91009f7183c932b34f7aebf326a805ae57bd7d962dc9ee9ae73ce`.
+This check exercised the scalar API on Node. The worker corpus and
+browser qualification remain open for the candidate.
+
+The runtime currently resolves the default Wasm digest and `native-elm/1`.
+A different Wasm payload needs a new digest, and a simple repin would make
+saves tagged with the released digest unavailable. Preserve that digest's
+exact Wasm and adapter behavior as a lazy offline-capable worker before
+replacing the default. Verify restoration, continuation and replay with
+both digests in one session, and rerun the full recorded patrol corpus and
+worker timings on the candidate. Keep the existing `pow` compatibility and
+uncertified-angle behavior. The production pin remains `f8a2fa3`.

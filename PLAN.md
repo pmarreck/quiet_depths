@@ -31,6 +31,7 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 		- [x] Qualify the announced CoreMath Wasm pin f8a2fa3 for game math, worker failure handling, WebKit and packaged offline play (owner 2026-12-02, context: docs/plan_context/core-math-wasm.md). (done 2026-12-02 17:17 EST, commit b98d7d2).
 		- [ ] Confirm packaged CoreMath startup and offline resume in Safari on Apple hardware. Linux WebKit passed (context: docs/plan_context/core-math-wasm.md).
 		- [x] Deploy the verified CoreMath build and completed playtest fixes to GitHub Pages (owner 2026-12-02, context: docs/plan_context/core-math-wasm.md). (done 2026-12-02 17:43 EST, commit 8951592).
+		- [ ] Preserve the live CoreMath provider by digest, then qualify the newer scalar package and its built-in square root through the Elm worker, recorded patrols, and offline restore before repinning (context: docs/plan_context/core-math-wasm.md).
 
 
 
