@@ -1044,3 +1044,12 @@ packaged renderer. The single-CPU packaged patrol step probe measured
 a 2.2% lower median wall time and CPU time versus `07e2b99`. With twelve
 CPUs allowed the three process medians varied from 9.8% lower to 2.2% higher
 wall time. This is a diagnostic across a fixed seeded patrol.
+
+An offline probe reused the same compiled chart stages with one lane for a
+single-point query. It matched 3,296 points around recorded poses and around
+the shore, islands, and shelf, plus 20 exact boundary cases. Single-CPU
+process medians went from 1.8 µs to 0.21 µs on the inner shelf and 2.8 µs to
+1.1 µs offshore versus the packaged scalar chart. This identifies a reusable
+path for the authoritative worker's remaining offshore calculations. Its next check is
+exact replay through the worker with a stable encoded chart and a compiled
+frame held for the worker's lifetime.
