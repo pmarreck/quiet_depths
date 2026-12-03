@@ -20,6 +20,8 @@ export function linkCoreMath(source, patrol = false) {
       'F5((x, y, vx, vy, age) => _Utils_Tuple2(...patrolMath.projectContact(x, y, vx, vy, age)))', true);
     source = replaceBinding(source, '$author$project$Sim$Mechanics$range2', 'F4(patrolMath.distance)', true);
     source = replaceBinding(source, '$author$project$Sim$Mechanics$range3', 'F6(patrolMath.separation)', true);
+    source = replaceBinding(source, '$author$project$Sim$BoatMotion$rudderYaw', 'F3(patrolMath.rudderYaw)', true);
+    source = replaceBinding(source, '$author$project$Sim$BoatMotion$planeFlow', 'patrolMath.planeFlow', true);
   }
   for (const [, name] of source.matchAll(/\bMath\.([A-Za-z0-9_]+)/g)) {
     if (!stable.has(name) && !supplied.has(name))

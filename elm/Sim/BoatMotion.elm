@@ -145,12 +145,7 @@ drive dt powered power s =
         yaw : Float
         yaw =
             if M.truthy steering then
-                let
-                    flow : Float
-                    flow =
-                        M.tanh (speed / 5)
-                in
-                3 * flow * rudder * dt
+                rudderYaw speed rudder dt
 
             else
                 0
@@ -164,6 +159,21 @@ drive dt powered power s =
                 yaw
     in
     { s | speed = speed, rudder = rudder, heading = M.remainder (s.heading + swing + 360) 360 }
+
+
+rudderYaw : Float -> Float -> Float -> Float
+rudderYaw speed rudder dt =
+    3 * M.tanh (speed / 5) * rudder * dt
+
+
+planeFlow : Float -> Float
+planeFlow speed =
+    let
+        flow : Float
+        flow =
+            M.tanh (speed / 5)
+    in
+    flow * flow
 
 
 keepDepth : Float -> Bool -> Moving w -> Moving w
@@ -219,12 +229,7 @@ keepDepth dt powered s =
         authority : Float
         authority =
             if M.truthy planeAuthority then
-                let
-                    flow : Float
-                    flow =
-                        M.tanh (s.speed / 5)
-                in
-                flow * flow
+                planeFlow s.speed
 
             else
                 0

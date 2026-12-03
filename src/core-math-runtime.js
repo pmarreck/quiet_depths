@@ -54,5 +54,13 @@ export function compilePatrolMath(batch) {
       '$0 $3 fsub $1 $4 fsub hypot $2 $5 fsub hypot f.',
       ['f64', 'f64', 'f64', 'f64', 'f64', 'f64'], ['f64'],
     ),
+    rudderYaw: batch.compileDirect(
+      '3.0 $0 5.0 fdiv tanh fmul $1 fmul $2 fmul f.',
+      ['f64', 'f64', 'f64'], ['f64'],
+    ),
+    planeFlow: batch.compileDirect(
+      '$0 5.0 fdiv tanh fdup fmul f.',
+      ['f64'], ['f64'],
+    ),
   });
 }

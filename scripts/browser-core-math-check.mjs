@@ -91,7 +91,7 @@ try{
 
   const projectionMatches=await page.evaluate(`(async()=>{
     const {gameMath,preparePatrolMath}=await import('./game-math.js');
-    const {project,projectContact,distance,separation}=await preparePatrolMath();
+    const {project,projectContact,distance,separation,rudderYaw,planeFlow}=await preparePatrolMath();
     for(let i=-1024;i<=1024;i++){
       const x=i*1.25,y=i/7,heading=i*0.75,speed=(i%23)*0.875,dt=(i%11)*0.125;
       const angle=heading*Math.PI/180;
@@ -103,9 +103,16 @@ try{
       if(!Object.is(distance(x,y,speed,heading),gameMath.hypot(x-speed,y-heading))) return ['distance',i];
       if(!Object.is(separation(x,y,dt,speed,heading,0.125),gameMath.hypot(x-speed,y-heading,dt-0.125))) return ['separation',i];
     }
+    for(const speed of [-Infinity,-20,-0,0,Number.MIN_VALUE,4.75,20,Infinity,NaN]){
+      const flow=gameMath.tanh(speed/5);
+      for(const rudder of [-1,-0,0,0.43,1]){
+        if(!Object.is(rudderYaw(speed,rudder,0.25),3*flow*rudder*0.25)) return ['rudder yaw',String(speed),String(rudder)];
+      }
+      if(!Object.is(planeFlow(speed),flow*flow)) return ['dive-plane flow',String(speed)];
+    }
     return null;
   })()`);
-  assert.equal(projectionMatches,null,'compiled projections match separately evaluated scalar operations');
+  assert.equal(projectionMatches,null,'compiled patrol math matches separately evaluated scalar operations');
 
   await beginSeededPatrol(page,site,'recon',1770);
   await page.until(`JSON.parse(localStorage.getItem('quiet-depths-v1'))?.mathProvider===${JSON.stringify(provenance.provider)}`);
