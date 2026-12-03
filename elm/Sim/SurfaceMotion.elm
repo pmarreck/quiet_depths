@@ -181,14 +181,25 @@ surfaceMotion boat sea time =
                     )
                     ( 0, 0, 0 )
                     waveComponents
+
+            ( depth, pitch, roll ) =
+                waveDisplacedPose boat.depth boat.pitch response hullRadius heave pitchSlope rollSlope
         in
         { x = boat.x
         , y = boat.y
         , heading = boat.heading
-        , depth = boat.depth + response * (hullRadius / 2 - heave)
-        , pitch = boat.pitch + response * atan pitchSlope
-        , roll = response * 0.45 * atan rollSlope
+        , depth = depth
+        , pitch = pitch
+        , roll = roll
         }
+
+
+waveDisplacedPose : Float -> Float -> Float -> Float -> Float -> Float -> Float -> ( Float, Float, Float )
+waveDisplacedPose depth pitch response hullRadius heave pitchSlope rollSlope =
+    ( depth + response * (hullRadius / 2 - heave)
+    , pitch + response * atan pitchSlope
+    , response * 0.45 * atan rollSlope
+    )
 
 
 {-| A point on the boat in world coordinates. Roll, pitch and heading apply

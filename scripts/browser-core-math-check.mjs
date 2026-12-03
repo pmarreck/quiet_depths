@@ -94,6 +94,7 @@ try{
     const patrol=await preparePatrolMath();
     const {bearingFrom,bearingOfPoints,turnDelta,wrapHeading,hullLimit,pressureAt,leakOccurs,implosionOccurs}=patrol;
     const {project,projectContact,distance,separation,rudderYaw,planeFlow,combinedPropulsionSpeed}=patrol;
+    const {energyRates,waveDisplacedPose}=patrol;
     for(let i=-1024;i<=1024;i++){
       const x=i*1.25,y=i/7,heading=i*0.75,speed=(i%23)*0.875,dt=(i%11)*0.125;
       const angle=heading*Math.PI/180;
@@ -116,6 +117,19 @@ try{
       const diesel=i/50, battery=(1024-i)/1024, electricRating=16;
       const expected=gameMath.cbrt(gameMath.pow(diesel,3)+gameMath.pow(battery*electricRating,3));
       if(!Object.is(combinedPropulsionSpeed(diesel,battery,electricRating),expected)) return ['combined propulsion',i];
+      const speed=(i-512)/25, chargeRate=(i%128)/127, assistDrain=i/1024, surfaceRating=20.5;
+      const knots=Math.abs(speed);
+      const electric=0.009+0.18*gameMath.pow(knots/electricRating,3);
+      const fuel=0.004+0.032*Math.max(0,gameMath.pow(knots/surfaceRating,3)-
+        assistDrain/0.2*gameMath.pow(electricRating/surfaceRating,3))+0.1*chargeRate;
+      const [actualElectric,actualFuel]=energyRates(speed,chargeRate,assistDrain,electricRating,surfaceRating);
+      if(!Object.is(actualElectric,electric)||!Object.is(actualFuel,fuel)) return ['propulsion energy',i];
+      const depth=i/80,pitch=(i%64-32)/48,response=(i%128)/127,radius=1.4;
+      const heave=(i%256-128)/20,pitchSlope=(i%111-55)/700,rollSlope=(i%201-100)/128;
+      const [d,p,r]=waveDisplacedPose(depth,pitch,response,radius,heave,pitchSlope,rollSlope);
+      if(!Object.is(d,depth+response*(radius/2-heave))||
+         !Object.is(p,pitch+response*gameMath.atan(pitchSlope))||
+         !Object.is(r,response*0.45*gameMath.atan(rollSlope))) return ['wave-displaced pose',i];
     }
     const angles=[-Infinity,-1e308,-540.5,-360,-0,0,Number.MIN_VALUE,180,360,1e308,Infinity,NaN];
     const compass=(east,north)=>(gameMath.atan2(east,north)*180/Math.PI+360)%360;

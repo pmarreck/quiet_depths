@@ -103,5 +103,14 @@ export function compilePatrolMath(batch, uncertified) {
       '$2 $0 fneg $1 0.12 fsub fmul 0.035 fmul expm1 fneg f< .',
       ['f64', 'f64', 'f64'], ['i64'],
     ),
+    energyRates: batch.compileDirect(
+      '0.009 0.18 $0 fabs $3 fdiv 3.0 pow fmul fadd f. ' +
+      '0.004 0.032 0.0 $0 fabs $4 fdiv 3.0 pow $2 0.2 fdiv $3 $4 fdiv 3.0 pow fmul fsub fmax fmul fadd 0.1 $1 fmul fadd f.',
+      inputs, coordinates,
+    ),
+    waveDisplacedPose: batch.compileDirect(
+      '$0 $2 $3 2.0 fdiv $4 fsub fmul fadd f. $1 $2 $5 atan fmul fadd f. $2 0.45 fmul $6 atan fmul f.',
+      ['f64', 'f64', 'f64', 'f64', 'f64', 'f64', 'f64'], ['f64', 'f64', 'f64'],
+    ),
   });
 }

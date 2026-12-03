@@ -35,6 +35,10 @@ export function linkCoreMath(source, patrol = false) {
       'F3((dt, excess, roll) => patrolMath.leakOccurs(dt, excess, roll) !== 0n)', true);
     source = replaceBinding(source, '$author$project$Sim$Pressure$implosionOccurs',
       'F3((dt, excess, roll) => patrolMath.implosionOccurs(dt, excess, roll) !== 0n)', true);
+    source = replaceBinding(source, '$author$project$Sim$PowerPlant$energyRates',
+      'F5((speed, charge, assist, electric, surface) => _Utils_Tuple2(...patrolMath.energyRates(speed, charge, assist, electric, surface)))', true);
+    source = replaceBinding(source, '$author$project$Sim$SurfaceMotion$waveDisplacedPose',
+      'F7((depth, pitch, response, radius, heave, pitchSlope, rollSlope) => _Utils_Tuple3(...patrolMath.waveDisplacedPose(depth, pitch, response, radius, heave, pitchSlope, rollSlope)))', true);
   }
   for (const [, name] of source.matchAll(/\bMath\.([A-Za-z0-9_]+)/g)) {
     if (!stable.has(name) && !supplied.has(name))

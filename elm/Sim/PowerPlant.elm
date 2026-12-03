@@ -290,10 +290,19 @@ speed-power curve.
 energyDraw : Float -> Float -> Float -> { electric : Float, diesel : Float }
 energyDraw speed chargeRate assistDrain =
     let
+        ( electric, diesel ) =
+            energyRates speed chargeRate assistDrain electricKnots surfaceKnots
+    in
+    { electric = electric, diesel = diesel }
+
+
+energyRates : Float -> Float -> Float -> Float -> Float -> ( Float, Float )
+energyRates speed chargeRate assistDrain electricRating surfaceRating =
+    let
         knots : Float
         knots =
             M.abs speed
     in
-    { electric = 0.009 + 0.18 * (knots / electricKnots) ^ 3
-    , diesel = 0.004 + 0.032 * M.max 0 ((knots / surfaceKnots) ^ 3 - assistDrain / 0.2 * (electricKnots / surfaceKnots) ^ 3) + 0.1 * chargeRate
-    }
+    ( 0.009 + 0.18 * (knots / electricRating) ^ 3
+    , 0.004 + 0.032 * M.max 0 ((knots / surfaceRating) ^ 3 - assistDrain / 0.2 * (electricRating / surfaceRating) ^ 3) + 0.1 * chargeRate
+    )
