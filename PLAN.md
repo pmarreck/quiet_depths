@@ -32,7 +32,7 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 		- [x] Qualify CoreMath 9ca169c with the 3D Essentials preset and move rudder yaw and dive-plane response into compiled Worth (context: docs/plan_context/core-math-wasm.md). (done 2026-12-03 01:34 EST, commit 2b5c66b).
 		- [x] Qualify CoreMath 49c3324 and the SIMD row API, retain direct contact projection at observed sizes, and compile combined diesel-electric propulsion math (context: docs/plan_context/core-math-wasm.md). (done 2026-12-03 01:52 EST, commit 4a8dba5).
 		- [x] Verify GitHub Pages serves the qualified 49c3324 worker and Wasm with the expected digest and gzip negotiation (context: docs/plan_context/core-math-wasm.md). (done 2026-12-03 02:23 EST, commit 6502f21).
-		- [ ] Evaluate bulk SIMD for the game when upstream offers a lower-overhead direct pair or larger calculation coverage (context: docs/plan_context/core-math-wasm.md).
+		- [ ] Evaluate resident SIMD for a larger game calculation when it can cover the dominant work. The sonar pilot accelerated projection and found no complete-line speedup (context: docs/plan_context/core-math-wasm.md).
 
 
 

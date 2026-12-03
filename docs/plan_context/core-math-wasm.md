@@ -944,3 +944,49 @@ replies and resumed offline, but a stylesheet request returned HTTP 503.
 After all four live stylesheets returned the correct bytes, the complete
 smoke test passed from a fresh Chromium profile.
 [GitHub Pages deployment](https://github.com/pmarreck/quiet_depths/actions/runs/47115114501)
+
+### Resident register frame sonar pilot
+
+The local pilot uses CoreMath `30154ef` with the production sonar renderer.
+Each scribbler profile keeps one compiled frame and one resident table of
+band centers. Each scan writes its position, sine, and cosine into four
+uniform slots. The original terrain and echo pipeline reads the projected
+east and north coordinates from the Wasm views in pixel order. The full
+probe runs the packaged `sampleLine` entry point, including wreck overlays.
+
+Forty-eight poses came from four archived patrols. Node and packaged
+Chromium each matched 91,392 coordinates and 43,008 output pixels.
+The coordinate cases include signed zero. Deliberate corruption of the
+resident coordinates changed a pixel, confirming that the renderer used
+the returned columns.
+
+The projection timing includes the pose writes and reads two results per
+invocation. Complete-line timing includes the original scan setup and the
+per-pixel reads. The Node 24.22.2 medians below use nine interleaved samples
+in each of three fresh, single-CPU-affinity processes.
+
+| Samples | Inline projection | Copying SIMD rows | Scalar frame | SIMD frame |
+| ---: | ---: | ---: | ---: | ---: |
+| 384 | 507 ns | 713 ns | 301 ns | 191 ns |
+| 512 | 647 ns | 813 ns | 376 ns | 222 ns |
+
+| Samples | Original full line | Inline columns with pilot consumer | Scalar frame | SIMD frame |
+| ---: | ---: | ---: | ---: | ---: |
+| 384 | 1.623 ms | 1.609 ms | 1.630 ms | 1.662 ms |
+| 512 | 2.119 ms | 2.119 ms | 2.113 ms | 2.152 ms |
+
+At 512 samples and twelve CPUs allowed, the projection went from 646 to
+218 ns and the complete line from 2.073 to 2.130 ms. The corresponding
+paired whole-line medians were 1.62% slower at single-CPU affinity and
+3.35% slower with twelve CPUs allowed. These are diagnostic observations.
+The affinity setting controls the CPUs available to the process. The
+program runs on one thread.
+
+Chart-depth evaluation was on 3,821 of 4,508 in-scan samples in a baseline
+512-pixel V8 profile. A bigger terrain batch would need to cover ordered
+trigonometry, exponential attenuation, and guarded comparisons. The two
+binary64 frames reserve a combined 192 KiB with the API's three fixed
+register banks. Optional bank selection would help consumers that own
+many frames. These findings were sent upstream. The pilot code, raw
+timings, and browser proof are under
+`logs/core-math-production/register-frame-pilot/`.
