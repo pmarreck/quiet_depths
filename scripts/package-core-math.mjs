@@ -26,6 +26,7 @@ if (!origin.commit || origin.target !== 'wasm32-freestanding') throw new Error('
 const elmWorker = await readFile(stockWorker,'utf8');
 const elmUi = await readFile(join(site,'mission-picker.js'),'utf8');
 const runtime = `import {compilePatrolMath,instantiateCoreMath} from './core-math-runtime.js';
+import {Batch} from './core-math-batch.js';
 export const defaultMathProvider = '${provider}';
 const url = new URL('./core-math.wasm', import.meta.url);
 const response = await fetch(url);
@@ -41,9 +42,11 @@ const uncertified = () => {
   if (typeof document !== 'undefined') throw new Error('Could not certify a compass angle');
 };
 export const gameMath = instantiateCoreMath(module, uncertified);
+let batch;
+const batchMath = () => batch ??= new Batch(module);
+export const registerFrame = options => batchMath().registerFrame(options);
 export async function preparePatrolMath() {
-  const {Batch} = await import('./core-math-batch.js');
-  return compilePatrolMath(new Batch(module), uncertified);
+  return compilePatrolMath(batchMath(), uncertified);
 }
 `;
 const worker = `(() => {

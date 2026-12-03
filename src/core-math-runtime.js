@@ -45,6 +45,13 @@ function certifiedBearing(program, uncertified) {
   };
 }
 
+// The patrol samples one point. Sonar evaluates the same surveyed shelf in rows.
+export function surveyedShelfDepth(x, y) {
+  return `230.0 30.0 ${x} 1100.0 fdiv sin fmul ${y} 900.0 fdiv cos fmul fadd ` +
+    `155.0 ${x} 1900.0 fsub fdup fmul ${y} 700.0 fsub fdup fmul fadd fneg 470000.0 fdiv exp fmul fsub ` +
+    `460.0 ${x} 3800.0 fadd fdup fmul ${y} 4000.0 fsub fdup fmul fadd fneg 1900000.0 fdiv exp fmul fsub`;
+}
+
 export function compilePatrolMath(batch, uncertified) {
   const inputs = ['f64', 'f64', 'f64', 'f64', 'f64'];
   const coordinates = ['f64', 'f64'];
@@ -117,10 +124,7 @@ export function compilePatrolMath(batch, uncertified) {
       ['u32'], ['f64'],
     ),
     innerShelfDepth: batch.compileDirect(
-      '230.0 30.0 $0 1100.0 fdiv sin fmul $1 900.0 fdiv cos fmul fadd ' +
-      '155.0 $0 1900.0 fsub fdup fmul $1 700.0 fsub fdup fmul fadd fneg 470000.0 fdiv exp fmul fsub ' +
-      '460.0 $0 3800.0 fadd fdup fmul $1 4000.0 fsub fdup fmul fadd fneg 1900000.0 fdiv exp fmul fsub f.',
-      coordinates, ['f64'],
+      surveyedShelfDepth('$0', '$1') + ' f.', coordinates, ['f64'],
     ),
   });
 }

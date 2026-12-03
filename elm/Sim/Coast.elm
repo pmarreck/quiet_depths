@@ -1,9 +1,10 @@
-module Sim.Coast exposing (Coastline, Island, Outcrop, chartDepth, coastline, shelfOutcrops)
+module Sim.Coast exposing (Coastline, Island, Outcrop, chartDepth, coastline, encodeChart, shelfOutcrops)
 
 {-| The patrol chart's seabed: the surveyed inner shelf, and beyond it a
 seeded coast of islands and a mainland shore.
 -}
 
+import Json.Encode as E
 import Sim.Math as M exposing (exp)
 import Sim.SurfaceMotion exposing (hash01)
 
@@ -14,6 +15,35 @@ type alias Island =
 
 type alias Coastline =
     { phase : Float, second : Float, islands : List Island, mainland : Float }
+
+
+encodeChart : Maybe Coastline -> E.Value
+encodeChart chart =
+    case chart of
+        Nothing ->
+            E.null
+
+        Just coast ->
+            E.object
+                [ ( "phase", E.float coast.phase )
+                , ( "second", E.float coast.second )
+                , ( "mainland", E.float coast.mainland )
+                , ( "islands", E.list encodeIsland coast.islands )
+                ]
+
+
+encodeIsland : Island -> E.Value
+encodeIsland island =
+    E.object
+        [ ( "x", E.float island.x )
+        , ( "y", E.float island.y )
+        , ( "length", E.float island.length )
+        , ( "width", E.float island.width )
+        , ( "cos", E.float island.cos )
+        , ( "sin", E.float island.sin )
+        , ( "height", E.float island.height )
+        , ( "phase", E.float island.phase )
+        ]
 
 
 {-| Draws from the seed in sequence, as the TypeScript's `roll()` does.

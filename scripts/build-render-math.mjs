@@ -149,7 +149,8 @@ for (const [name, symbol] of Object.entries(scalar)) {
 }
 const assignments = Object.entries(scalar).map(([name, symbol]) => `scope.${name} = ${symbol};`).join('\n');
 const body = source.slice(0, source.indexOf(exportStart));
-const moduleText = "import {gameMath as Math} from './game-math.js';\nconst render = {};\n" + body + `
+const header = "import {gameMath as Math} from './game-math.js';\nconst render = {};\n";
+const moduleText = body + `
 scope.calculate = input => _Json_unwrap(${calculate}(_Json_wrap(input)));
 ${assignments}
 scope.signalOpacity = (health, phase, seconds, reducedMotion) => A4(${opacity}, health, phase, seconds, reducedMotion);
@@ -299,9 +300,16 @@ scope.printSonarWreck = (line, bands, echo, altitude) =>
     index => echo.plate.data[index] ?? 0, index => line[index], writeWreckPixel,
     _Json_wrap({length: line.length, altitude, echo}), line);
 scope.sonarRocks = (chart, site, seed) => _Json_unwrap(A3(${sonarRocks}, chart, _Json_wrap(site), seed));
-scope.scanSonarLine = (chart, world, rocks, scan, bands, line) =>
-  _Json_unwrap(A9(${sonarScan}, chart, wreckHypot, nativeHypot, bandReader(bands), writeWreckPixel,
-    _Json_wrap(world), _Json_wrap(rocks), _Json_wrap(scan), line).b);
+scope.scanSonarLine = (chart, world, rocks, scan, bands, line) => {
+  const sample = sonarDepthSampler === null ? $elm$core$Maybe$Nothing : $elm$core$Maybe$Just(F8(
+    (coast, encodeChart, east, north, sine, cosine, depth, rangeSquared) => {
+      const [x, y, bottom, offset] = sonarDepthSampler(bands, coast, value => _Json_unwrap(encodeChart(value)),
+        east, north, sine, cosine, depth, rangeSquared);
+      return index => _Utils_Tuple3(x[index], y[index], _Utils_Tuple2(bottom[index], offset[index]));
+    }));
+  return _Json_unwrap(A9(${sonarScan}, chart, wreckHypot, nativeHypot, _Utils_Tuple2(bandReader(bands), sample),
+    writeWreckPixel, _Json_wrap(world), _Json_wrap(rocks), _Json_wrap(scan), line).b);
+};
 const checkPaperBytes = F2((length, raw) => {
   const bytes = _Json_unwrap(raw);
   return Array.isArray(bytes) && bytes.length === length &&
@@ -389,5 +397,10 @@ export const sceneLighting = input => answer(render.sceneLighting(input));
 export const sceneVessels = input => answer(render.sceneVessels(input));
 export const tetherPath = input => answer(render.tetherPath(input));
 `;
-writeFileSync(output, moduleText);
-if (core) writeFileSync(core, linkCoreMath(moduleText));
+writeFileSync(output, header + 'const sonarDepthSampler = null;\n' + moduleText);
+if (core) {
+  const sampler = "import {registerFrame} from './game-math.js';\n" +
+    "import {createSonarDepthSampler} from './sonar-chart-depths.js';\n" +
+    'const sonarDepthSampler = createSonarDepthSampler(registerFrame);\n';
+  writeFileSync(core, header + sampler + linkCoreMath(moduleText));
+}

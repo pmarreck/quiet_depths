@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile,readdir} from 'node:fs/promises';
-import {join,relative} from 'node:path';
+import {join,relative,resolve} from 'node:path';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 
 // Exercise the installed site, including the cache requests made on first install.
 const root=process.argv[2];
@@ -62,6 +62,38 @@ assert.match(mathWorker,/F6\(patrolMath\.separation\)/);
 assert.ok(files.includes('core-math-batch.js'));
 assert.ok(!files.includes('sim-worker.js'),'the development-only native worker is outside the site artifact');
 assert.ok(mathWorker.includes(mathOrigin.provider));
+
+// Frozen scalar-renderer output for both recorder widths, covering the old
+// chart, two shelf boundaries, offshore water, the mainland, an island and
+// bottom outside the beam. Each line includes the ordinary wreck overlay.
+const previousFetch=globalThis.fetch;
+try {
+ globalThis.fetch=(url,...options)=>url?.protocol==='file:'
+  ?readFile(url).then(bytes=>new Response(bytes)):previousFetch(url,...options);
+ const fromSite=name=>import(pathToFileURL(resolve(root,name)));
+ const [{sampleLine},{wreckPlates}]=await Promise.all([fromSite('sonar-imager.js'),fromSite('wreck-plates.js')]);
+ const positions=[
+  [0,0,85,0], [4499,5599,120,32,1], [-4499,-4499,125,44,1], [11000,-1000,65,270,1],
+  [0,15800,8,62,1], [-12183,912,18,38,1], [0,0,240,183,1],
+ ];
+ const expected={
+  survey:'18f7fa5ccae19825513b16fcb2364b1be55bb435583e7618301622669091e4bb',
+  detail:'1a89a1ffbbdf19066dee95a4d3f39f4cd8a6e558058db806bb92f7b0d396dd43',
+ };
+ for(const [profile,reference] of Object.entries(expected)){
+  const digest=createHash('sha256');
+  for(const [x,y,depth,heading,chartSeed] of positions){
+   const world={x,y,depth,heading,time:0,environment:{chartSeed},patrol:{seed:1},ships:[
+    {x:x+18,y:y-4,depth:0,sinkDepth:depth+27,hull:0,settled:true,kind:'merchant',heading:45},
+   ]};
+   digest.update(sampleLine(world,'scribbler',profile,7,wreckPlates));
+  }
+  assert.equal(digest.digest('hex'),reference,profile+' scribbler pixels match the scalar chart');
+ }
+}finally{
+ globalThis.fetch=previousFetch;
+}
+
 const scope='https://example.invalid/game/';
 const handlers=new Map();
 const retiredCache='quiet-depths:'+scope+':previous';

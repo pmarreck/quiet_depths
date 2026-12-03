@@ -68,6 +68,14 @@ type alias Band =
     Int -> Bool -> Float
 
 
+type alias ReadDepth =
+    Int -> ( Float, Float, ( Float, Float ) )
+
+
+type alias SampleTrack =
+    Maybe Coastline -> (Maybe Coastline -> E.Value) -> Float -> Float -> Float -> Float -> Float -> Float -> ReadDepth
+
+
 type alias Write a =
     Int -> Float -> a -> a
 
@@ -81,7 +89,7 @@ decoder =
                     "line" ->
                         D.map3
                             (\world rocks input ->
-                                scanLine Nothing M.hypot2 M.hypot3 (\_ _ -> 0) (\_ _ value -> value) world rocks input ()
+                                scanLine Nothing M.hypot2 M.hypot3 ( \_ _ -> 0, Nothing ) (\_ _ value -> value) world rocks input ()
                                     |> Tuple.second
                             )
                             (D.field "world" D.value)
@@ -191,18 +199,18 @@ request =
         (D.field "scan" scanDecoder)
 
 
-scanLine : Maybe Coastline -> Hypot2 -> Hypot3 -> Band -> Write a -> D.Value -> D.Value -> D.Value -> a -> ( a, E.Value )
-scanLine chart hypot2 hypot3 band write rawWorld rawRocks rawScan buffer =
+scanLine : Maybe Coastline -> Hypot2 -> Hypot3 -> ( Band, Maybe SampleTrack ) -> Write a -> D.Value -> D.Value -> D.Value -> a -> ( a, E.Value )
+scanLine chart hypot2 hypot3 track write rawWorld rawRocks rawScan buffer =
     case D.decodeValue request (E.object [ ( "world", rawWorld ), ( "rocks", rawRocks ), ( "scan", rawScan ) ]) of
         Ok ( world, scan ) ->
-            prepare chart hypot2 hypot3 band write world scan buffer
+            prepare chart hypot2 hypot3 track write world scan buffer
 
         Err _ ->
             ( buffer, E.null )
 
 
-prepare : Maybe Coastline -> Hypot2 -> Hypot3 -> Band -> Write a -> World -> Scan -> a -> ( a, E.Value )
-prepare chart hypot2 hypot3 band write world scan buffer =
+prepare : Maybe Coastline -> Hypot2 -> Hypot3 -> ( Band, Maybe SampleTrack ) -> Write a -> World -> Scan -> a -> ( a, E.Value )
+prepare chart hypot2 hypot3 ( band, sampleTrack ) write world scan buffer =
     let
         pose : Pose
         pose =
@@ -232,8 +240,22 @@ prepare chart hypot2 hypot3 band write world scan buffer =
                     echoes : List TrackEcho
                     echoes =
                         List.filterMap (trackEcho view) targets.echoes
+
+                    bottom : Int -> Float -> Float
+                    bottom =
+                        case sampleTrack of
+                            Nothing ->
+                                \_ across -> seabed world view True 0 across
+
+                            Just sample ->
+                                let
+                                    readDepth : ReadDepth
+                                    readDepth =
+                                        sample chart Coast.encodeChart pose.x pose.y view.sn view.cs pose.depth view.rangeSquared
+                                in
+                                trackSeabed world view readDepth
                 in
-                trackPixel world view band echoes
+                trackPixel bottom band echoes
 
             else
                 let
@@ -445,8 +467,8 @@ scopePixel world scan view hypot echoes index =
     List.foldl tone bottom echoes
 
 
-trackPixel : World -> View -> Band -> List TrackEcho -> Int -> Float
-trackPixel world view band echoes index =
+trackPixel : (Int -> Float -> Float) -> Band -> List TrackEcho -> Int -> Float
+trackPixel bottom band echoes index =
     let
         across : Float
         across =
@@ -482,7 +504,7 @@ trackPixel world view band echoes index =
                 else
                     shade
     in
-    List.foldl tone (seabed world view True 0 across) echoes
+    List.foldl tone (bottom index across) echoes
 
 
 point : Pose -> View -> Float -> Float -> ( Float, Float )
@@ -499,39 +521,68 @@ seabed world view scribbler along across =
         depth : Float
         depth =
             Coast.chartDepth view.chart x y
-
-        drop : Float
-        drop =
-            depth - world.pose.depth
     in
-    if scribbler && (drop < 0 || view.rangeSquared < across * across + drop * drop) then
+    if scribbler && outsideTrack world view across depth then
         0
 
     else
         let
-            slope : Float
-            slope =
-                (Coast.chartDepth view.chart (x + 5 * view.cs) (y - 5 * view.sn) - depth) / 5
-
-            ripple : Float
-            ripple =
-                sin (x * 0.088 + sin (y * 0.051) * 1.5 + y * 0.117)
-
-            grain : Float
-            grain =
-                hash01 world.seed (toFloat (floor (x / 3)) * 7919 + toFloat (floor (y / 3)))
-
-            texture : Float
-            texture =
-                52 + 22 * ripple + 32 * grain + 100 * M.clamp -0.4 0.4 slope * M.sign across + 13 * sin (depth * 0.31)
+            offsetDepth : Float
+            offsetDepth =
+                Coast.chartDepth view.chart (x + 5 * view.cs) (y - 5 * view.sn)
         in
-        if scribbler then
-            let
-                overhead : Float
-                overhead =
-                    view.altitude / (view.altitude + M.abs across * 6)
-            in
-            texture + (68 - texture) * 0.5 * overhead
+        seabedTexture world view scribbler across x y depth offsetDepth
 
-        else
-            texture
+
+trackSeabed : World -> View -> ReadDepth -> Int -> Float -> Float
+trackSeabed world view readDepth index across =
+    let
+        ( x, y, ( depth, offsetDepth ) ) =
+            readDepth index
+    in
+    if outsideTrack world view across depth then
+        0
+
+    else
+        seabedTexture world view True across x y depth offsetDepth
+
+
+outsideTrack : World -> View -> Float -> Float -> Bool
+outsideTrack world view across depth =
+    let
+        drop : Float
+        drop =
+            depth - world.pose.depth
+    in
+    drop < 0 || view.rangeSquared < across * across + drop * drop
+
+
+seabedTexture : World -> View -> Bool -> Float -> Float -> Float -> Float -> Float -> Float
+seabedTexture world view scribbler across x y depth offsetDepth =
+    let
+        slope : Float
+        slope =
+            (offsetDepth - depth) / 5
+
+        ripple : Float
+        ripple =
+            sin (x * 0.088 + sin (y * 0.051) * 1.5 + y * 0.117)
+
+        grain : Float
+        grain =
+            hash01 world.seed (toFloat (floor (x / 3)) * 7919 + toFloat (floor (y / 3)))
+
+        texture : Float
+        texture =
+            52 + 22 * ripple + 32 * grain + 100 * M.clamp -0.4 0.4 slope * M.sign across + 13 * sin (depth * 0.31)
+    in
+    if scribbler then
+        let
+            overhead : Float
+            overhead =
+                view.altitude / (view.altitude + M.abs across * 6)
+        in
+        texture + (68 - texture) * 0.5 * overhead
+
+    else
+        texture
