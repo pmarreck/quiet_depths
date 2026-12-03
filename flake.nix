@@ -101,7 +101,6 @@
       '';
       coreMathPackage = core-math-wasm.lib.mkBatch {
         inherit system;
-        simd = false;
         symbols = map (name: "cr_${name}") [
           "acos" "asin" "atan" "atan2" "cbrt" "cos" "exp" "expm1" "hypot" "log" "log2" "log10"
           "pow" "sin" "sincos" "tan" "tanh"

@@ -65,9 +65,9 @@ usableFix fix =
             Nothing
 
 
-projectedPosition : Fix -> Float -> { x : Float, y : Float }
-projectedPosition fix age =
-    { x = fix.x + fix.vx * age, y = fix.y + fix.vy * age }
+projectedPosition : Float -> Float -> Float -> Float -> Float -> ( Float, Float )
+projectedPosition x y vx vy age =
+    ( x + vx * age, y + vy * age )
 
 
 {-| JavaScript's `value || 0`.
@@ -171,11 +171,10 @@ estimateAt maybeContact time =
                                 else
                                     orZero contact.bearing
 
-                            at : { x : Float, y : Float }
-                            at =
-                                projectedPosition fix age
+                            ( x, y ) =
+                                projectedPosition fix.x fix.y fix.vx fix.vy age
                         in
-                        Just { x = at.x, y = at.y, major = major, minor = minor, angle = angle, age = age, hasFix = True }
+                        Just { x = x, y = y, major = major, minor = minor, angle = angle, age = age, hasFix = True }
 
 
 {-| The bearing and range the sonar shows for a contact. Old saves may have a
@@ -188,7 +187,11 @@ sonarReading observer contact =
         point =
             case usableFix contact.fix of
                 Just fix ->
-                    Just (projectedPosition fix (M.max 0 (observer.time - fix.time)))
+                    let
+                        ( x, y ) =
+                            projectedPosition fix.x fix.y fix.vx fix.vy (M.max 0 (observer.time - fix.time))
+                    in
+                    Just { x = x, y = y }
 
                 Nothing ->
                     if M.truthy contact.range then

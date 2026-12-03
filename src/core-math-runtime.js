@@ -32,14 +32,19 @@ export function instantiateCoreMath(binary, uncertified) {
   return Object.freeze(math);
 }
 
-// Parameters are x, y, heading in degrees, speed, and elapsed seconds.
-// Keep the multiply/divide order of Mechanics.project at both coordinates.
 export function compilePatrolMath(batch) {
+  const inputs = ['f64', 'f64', 'f64', 'f64', 'f64'];
+  const coordinates = ['f64', 'f64'];
   return Object.freeze({
+    // Position, heading in degrees, speed, and elapsed seconds.
     project: batch.compileDirect(
       '$2 pi fmul 180.0 fdiv sincos $3 fmul $4 fmul $0 fadd f. $3 fmul $4 fmul $1 fadd f.',
-      ['f64', 'f64', 'f64', 'f64', 'f64'],
-      ['f64', 'f64'],
+      inputs, coordinates,
+    ),
+    // Fix position, east and north velocity, and fix age in seconds.
+    projectContact: batch.compileDirect(
+      '$2 $4 fmul $0 fadd f. $3 $4 fmul $1 fadd f.',
+      inputs, coordinates,
     ),
   });
 }

@@ -91,13 +91,15 @@ try{
 
   const projectionMatches=await page.evaluate(`(async()=>{
     const {gameMath,preparePatrolMath}=await import('./game-math.js');
-    const {project}=await preparePatrolMath();
+    const {project,projectContact}=await preparePatrolMath();
     for(let i=-1024;i<=1024;i++){
       const x=i*1.25,y=i/7,heading=i*0.75,speed=(i%23)*0.875,dt=(i%11)*0.125;
       const angle=heading*Math.PI/180;
       const [east,north]=project(x,y,heading,speed,dt);
       if(!Object.is(east,x+gameMath.sin(angle)*speed*dt) ||
-         !Object.is(north,y+gameMath.cos(angle)*speed*dt)) return i;
+         !Object.is(north,y+gameMath.cos(angle)*speed*dt)) return ['movement',i];
+      const [contactEast,contactNorth]=projectContact(x,y,speed,heading,dt);
+      if(!Object.is(contactEast,x+speed*dt) || !Object.is(contactNorth,y+heading*dt)) return ['contact',i];
     }
     return null;
   })()`);

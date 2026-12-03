@@ -16,6 +16,8 @@ export function linkCoreMath(source, patrol = false) {
   if (patrol) {
     source = replaceBinding(source, '$author$project$Sim$Mechanics$project',
       'F5((x, y, heading, speed, dt) => _Utils_Tuple2(...patrolMath.project(x, y, heading, speed, dt)))', true);
+    source = replaceBinding(source, '$author$project$Sim$ContactReadings$projectedPosition',
+      'F5((x, y, vx, vy, age) => _Utils_Tuple2(...patrolMath.projectContact(x, y, vx, vy, age)))', true);
   }
   for (const [, name] of source.matchAll(/\bMath\.([A-Za-z0-9_]+)/g)) {
     if (!stable.has(name) && !supplied.has(name))

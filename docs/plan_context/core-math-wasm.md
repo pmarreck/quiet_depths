@@ -676,3 +676,37 @@ and `cr_pow`. Their exact typed lowering and the floating comparison and
 rounding operations were requested upstream. The world conversion is still
 open. Multiplayer lockstep would also require fixed tick scheduling, a
 shared initial world and ordered inputs.
+
+### SIMD default and contact projection
+
+Quiet Depths removed its `simd = false` override and uses upstream's default
+SIMD batch package. The same revision emits byte-identical direct Wasm for
+both horizontal movement and contact position extrapolation with either
+package setting. In Node, the baseline and SIMD packages matched on 50,100
+inputs per scalar operation and per projection. This comparison includes
+signed zero, nonfinite inputs and seeded raw binary64 patterns. The same
+build also keeps both projected contact coordinates inside Worth, retaining
+multiplication before addition. The selected SIMD module is 648,991 bytes
+raw or 241,953 bytes with gzip level 9, up 19,112 and 7,833 bytes respectively.
+
+All 25,080 calls across 17 recorded patrols matched between the baseline
+build and the SIMD candidate in Node. The candidate's results also matched
+between Node and Chromium on the same corpus. Linux WebKitGTK started and
+resumed the SIMD candidate offline.
+
+An interleaved Node 24.22.1 measurement of the same direct projection
+functions used seven pairs in each of three fresh processes at one CPU and
+at twelve CPUs. The median paired wall-time changes with SIMD were +1.24%
+and +0.12% for vessel movement and −2.75% and −1.48% for contact projection.
+CPU time tracked the paired wall results. The movement changes varied in
+direction between processes. These are diagnostic timings of warmed calls
+with consumed, checked outputs. They exclude startup, worker message
+transport and rendering. Identical emitted programs give no evidence that
+SIMD accelerated either projection.
+
+Upstream acknowledged direct binary64 `atan2`, `hypot` and `pow`, including
+certification-failure controls and buffered multi-value returns. Planned
+comparison, negation, rounding and remainder words are still awaiting a
+verified revision. Use the game's existing rounding and signed-remainder
+rules when binding them. In particular, nearest-even is a distinct rounding
+rule from the game's JavaScript `round` behavior at half-integers.
