@@ -908,3 +908,26 @@ complete reusable programs and audit that coverage. Prioritize the
 remaining propulsion and boat dynamics, sea state and terrain, then
 contact and vessel rules. Preserve guarded calculations and match the
 recorded evaluation order at each cutover.
+
+The direct compiler still declines `to_float` and `to_int`. The
+interpreter exposes both. The packaged API confirmed `not_lowerable`
+on both typed direct signatures. The upstream agent has the request for
+checked conversions, with the patrol's unsigned 32-bit random draw as
+one use case. The Float-only calculations can continue in the meantime.
+
+### Diesel and electric draw and wave response
+
+The worker computes both energy draw rates as one Worth program. It
+retains the cubic speed curves, the battery assist clamp and the fixed
+loads. Another program combines the wave sums into the hull's depth,
+pitch and roll. Elm still decides whether the hull is shallow enough to
+respond to waves and accumulates the individual wave contributions.
+
+Each program matched 8,193 independent scalar reference cases. All
+25,080 calls across the 17 archived patrols still matched the previous
+package and agreed between Node and Chromium. The full Nix gate passed
+1,118 Node tests and 11 Chromium checks, and Linux WebKit resumed the
+package offline. The same
+whole-worker timing probe measured median paired wall-time changes of
+−0.61% with one CPU and −1.21% with twelve CPUs versus `49c3324`.
+The changes are small and this diagnostic has no accepted baseline.
