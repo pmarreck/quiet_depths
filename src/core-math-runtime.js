@@ -32,9 +32,24 @@ export function instantiateCoreMath(binary, uncertified) {
   return Object.freeze(math);
 }
 
-export function compilePatrolMath(batch) {
+// Keep the worker's existing refusal path for an uncertified finite angle.
+function certifiedBearing(program, uncertified) {
+  return (...args) => {
+    try {
+      return program(...args);
+    } catch (error) {
+      if (error?.code !== 'unresolved_rounding') throw error;
+      uncertified();
+      return NaN;
+    }
+  };
+}
+
+export function compilePatrolMath(batch, uncertified) {
   const inputs = ['f64', 'f64', 'f64', 'f64', 'f64'];
   const coordinates = ['f64', 'f64'];
+  const bearing = 'atan2 180.0 fmul pi fdiv 360.0 fadd 360.0 fmod f.';
+  const hullLimit = '0.15 0.35 $0 fmul 100.0 fdiv fadd 0.5 $1 fmul 100.0 fdiv fadd 220.0 fmul fround';
   return Object.freeze({
     // Position, heading in degrees, speed, and elapsed seconds.
     project: batch.compileDirect(
@@ -65,6 +80,28 @@ export function compilePatrolMath(batch) {
     combinedPropulsionSpeed: batch.compileDirect(
       '$0 3.0 pow $1 $2 fmul 3.0 pow fadd cbrt f.',
       ['f64', 'f64', 'f64'], ['f64'],
+    ),
+    bearingFrom: certifiedBearing(
+      batch.compileDirect('$0 $1 ' + bearing, coordinates, ['f64']), uncertified,
+    ),
+    bearingOfPoints: certifiedBearing(
+      batch.compileDirect('$2 $0 fsub $3 $1 fsub ' + bearing, ['f64', 'f64', 'f64', 'f64'], ['f64']),
+      uncertified,
+    ),
+    turnDelta: batch.compileDirect('$0 $1 fsub 540.0 fadd 360.0 fmod 180.0 fsub f.', coordinates, ['f64']),
+    wrapHeading: batch.compileDirect('$0 360.0 fmod 360.0 fadd 360.0 fmod f.', ['f64'], ['f64']),
+    hullLimit: batch.compileDirect(hullLimit + ' f.', coordinates, ['f64']),
+    pressureAt: batch.compileDirect(
+      '2 1 0 ' + hullLimit + ' fdup $2 f< select 1.12 fmul $2 f< select .',
+      ['f64', 'f64', 'f64'], ['i64'],
+    ),
+    leakOccurs: batch.compileDirect(
+      '$2 $0 fneg 0.012 0.075 $1 fmul fadd fmul expm1 fneg f< .',
+      ['f64', 'f64', 'f64'], ['i64'],
+    ),
+    implosionOccurs: batch.compileDirect(
+      '$2 $0 fneg $1 0.12 fsub fmul 0.035 fmul expm1 fneg f< .',
+      ['f64', 'f64', 'f64'], ['i64'],
     ),
   });
 }

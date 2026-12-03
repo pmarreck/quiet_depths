@@ -14,8 +14,9 @@ const metadata = join(pkg,'share/core-math');
 const batchHost = join(metadata, 'batch.mjs');
 const {Batch} = await import(pathToFileURL(resolve(batchHost)));
 const module = new WebAssembly.Module(bytes);
-const math = instantiateCoreMath(module, () => { throw new Error('Uncertified angle in the package check'); });
-const projected = compilePatrolMath(new Batch(module)).project(4, 3, 0, 2, 5);
+const uncertified = () => { throw new Error('Uncertified angle in the package check'); };
+const math = instantiateCoreMath(module, uncertified);
+const projected = compilePatrolMath(new Batch(module), uncertified).project(4, 3, 0, 2, 5);
 if (math.hypot(3,4) !== 5 || math.sqrt(9) !== 3 || projected[0] !== 4 || projected[1] !== 13)
   throw new Error('The packaged math kernels failed their startup check');
 const inventory = JSON.parse(await readFile(join(metadata,'kernels.json'),'utf8'));
@@ -35,13 +36,14 @@ if ('core-math-wasm/sha256:' + digest !== defaultMathProvider) throw new Error('
 let unresolved = false;
 export const mathUncertified = () => unresolved;
 const module = new WebAssembly.Module(bytes);
-export const gameMath = instantiateCoreMath(module, () => {
+const uncertified = () => {
   unresolved = true;
   if (typeof document !== 'undefined') throw new Error('Could not certify a compass angle');
-});
+};
+export const gameMath = instantiateCoreMath(module, uncertified);
 export async function preparePatrolMath() {
   const {Batch} = await import('./core-math-batch.js');
-  return compilePatrolMath(new Batch(module));
+  return compilePatrolMath(new Batch(module), uncertified);
 }
 `;
 const worker = `(() => {

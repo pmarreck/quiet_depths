@@ -90,8 +90,10 @@ try{
   console.log('matching Node and Chromium worker replies',answers.length);
 
   const projectionMatches=await page.evaluate(`(async()=>{
-    const {gameMath,preparePatrolMath}=await import('./game-math.js');
-    const {project,projectContact,distance,separation,rudderYaw,planeFlow,combinedPropulsionSpeed}=await preparePatrolMath();
+    const {gameMath,mathUncertified,preparePatrolMath}=await import('./game-math.js');
+    const patrol=await preparePatrolMath();
+    const {bearingFrom,bearingOfPoints,turnDelta,wrapHeading,hullLimit,pressureAt,leakOccurs,implosionOccurs}=patrol;
+    const {project,projectContact,distance,separation,rudderYaw,planeFlow,combinedPropulsionSpeed}=patrol;
     for(let i=-1024;i<=1024;i++){
       const x=i*1.25,y=i/7,heading=i*0.75,speed=(i%23)*0.875,dt=(i%11)*0.125;
       const angle=heading*Math.PI/180;
@@ -114,6 +116,35 @@ try{
       const diesel=i/50, battery=(1024-i)/1024, electricRating=16;
       const expected=gameMath.cbrt(gameMath.pow(diesel,3)+gameMath.pow(battery*electricRating,3));
       if(!Object.is(combinedPropulsionSpeed(diesel,battery,electricRating),expected)) return ['combined propulsion',i];
+    }
+    const angles=[-Infinity,-1e308,-540.5,-360,-0,0,Number.MIN_VALUE,180,360,1e308,Infinity,NaN];
+    const compass=(east,north)=>(gameMath.atan2(east,north)*180/Math.PI+360)%360;
+    for(const a of angles){
+      if(!Object.is(wrapHeading(a),(a%360+360)%360)) return ['heading wrap',String(a)];
+      for(const b of angles){
+        if(!Object.is(turnDelta(a,b),(a-b+540)%360-180)) return ['turn delta',String(a),String(b)];
+        if(!Object.is(bearingFrom(a,b),compass(a,b))) return ['displacement bearing',String(a),String(b)];
+        if(!Object.is(bearingOfPoints(1,-2,a,b),compass(a-1,b+2))) return ['point bearing',String(a),String(b)];
+      }
+    }
+    if(mathUncertified()) return ['ordinary nonfinite inputs poisoned certification'];
+    for(const [outer,hull] of [[100,100],[95,82],[12,32],[0,0],[-40,-5],[NaN,60]]){
+      const expected=Math.round(220*(0.15+0.35*outer/100+0.5*hull/100));
+      if(!Object.is(hullLimit(outer,hull),expected)) return ['hull depth limit',outer,hull];
+      for(const depth of [expected,expected+0.1,expected*1.12,expected*1.12+0.1,NaN]){
+        const level=expected*1.12<depth?2n:expected<depth?1n:0n;
+        if(pressureAt(outer,hull,depth)!==level) return ['pressure level',outer,hull,depth];
+      }
+    }
+    for(const dt of [-0,0,0.125,0.25,1]){
+      for(const excess of [-0,0,0.12,0.125,0.5,2,NaN]){
+        const leak=-gameMath.expm1(-dt*(0.012+0.075*excess));
+        const collapse=-gameMath.expm1(-dt*(excess-0.12)*0.035);
+        for(const roll of [0,leak,collapse,0.01,0.99,NaN]){
+          if((leakOccurs(dt,excess,roll)!==0n)!==(roll<leak)) return ['leak threshold',dt,excess,roll];
+          if((implosionOccurs(dt,excess,roll)!==0n)!==(roll<collapse)) return ['collapse threshold',dt,excess,roll];
+        }
+      }
     }
     return null;
   })()`);

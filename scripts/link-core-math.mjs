@@ -24,6 +24,17 @@ export function linkCoreMath(source, patrol = false) {
     source = replaceBinding(source, '$author$project$Sim$BoatMotion$planeFlow', 'patrolMath.planeFlow', true);
     source = replaceBinding(source, '$author$project$Sim$PowerPlant$combinedPropulsionSpeed',
       'F3(patrolMath.combinedPropulsionSpeed)', true);
+    source = replaceBinding(source, '$author$project$Sim$Mechanics$bearingFrom', 'F2(patrolMath.bearingFrom)', true);
+    source = replaceBinding(source, '$author$project$Sim$Mechanics$bearingOfPoints', 'F4(patrolMath.bearingOfPoints)', true);
+    source = replaceBinding(source, '$author$project$Sim$Mechanics$delta', 'F2(patrolMath.turnDelta)', true);
+    source = replaceBinding(source, '$author$project$Sim$CombatGeometry$wrap', 'patrolMath.wrapHeading', true);
+    source = replaceBinding(source, '$author$project$Sim$Pressure$hullLimit', 'F2(patrolMath.hullLimit)', true);
+    source = replaceBinding(source, '$author$project$Sim$Pressure$pressureAt',
+      'F3((outerHull, hull, depth) => Number(patrolMath.pressureAt(outerHull, hull, depth)))', true);
+    source = replaceBinding(source, '$author$project$Sim$Pressure$leakOccurs',
+      'F3((dt, excess, roll) => patrolMath.leakOccurs(dt, excess, roll) !== 0n)', true);
+    source = replaceBinding(source, '$author$project$Sim$Pressure$implosionOccurs',
+      'F3((dt, excess, roll) => patrolMath.implosionOccurs(dt, excess, roll) !== 0n)', true);
   }
   for (const [, name] of source.matchAll(/\bMath\.([A-Za-z0-9_]+)/g)) {
     if (!stable.has(name) && !supplied.has(name))

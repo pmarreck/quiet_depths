@@ -16,21 +16,46 @@ import Sim.Status exposing (Status(..))
 
 depthLimit : { a | outerHull : Float, hull : Float } -> Float
 depthLimit s =
-    toFloat (round (220 * (0.15 + 0.35 * s.outerHull / 100 + 0.5 * s.hull / 100)))
+    hullLimit s.outerHull s.hull
+
+
+hullLimit : Float -> Float -> Float
+hullLimit outerHull hull =
+    toFloat (round (220 * (0.15 + 0.35 * outerHull / 100 + 0.5 * hull / 100)))
 
 
 {-| 0 within tolerance, 1 beyond it, 2 beyond 112% of it.
 -}
 pressureLevel : { a | depth : Float, outerHull : Float, hull : Float } -> Int
 pressureLevel s =
-    if depthLimit s * 1.12 < s.depth then
+    pressureAt s.outerHull s.hull s.depth
+
+
+pressureAt : Float -> Float -> Float -> Int
+pressureAt outerHull hull depth =
+    let
+        limit : Float
+        limit =
+            hullLimit outerHull hull
+    in
+    if limit * 1.12 < depth then
         2
 
-    else if depthLimit s < s.depth then
+    else if limit < depth then
         1
 
     else
         0
+
+
+leakOccurs : Float -> Float -> Float -> Bool
+leakOccurs dt excess roll =
+    roll < negate (expm1 (negate dt * (0.012 + 0.075 * excess)))
+
+
+implosionOccurs : Float -> Float -> Float -> Bool
+implosionOccurs dt excess roll =
+    roll < negate (expm1 (negate dt * (excess - 0.12) * 0.035))
 
 
 type alias Boat a r =
@@ -118,7 +143,7 @@ updatePressure dt s0 =
 
             s2 : Boat a r
             s2 =
-                if leakRoll < negate (expm1 (negate dt * (0.012 + 0.075 * excess))) then
+                if leakOccurs dt excess leakRoll then
                     let
                         ( size, rng2 ) =
                             rand rng1
@@ -139,7 +164,7 @@ updatePressure dt s0 =
                 s3 =
                     { s2 | rng = rng3 }
             in
-            if implodeRoll < negate (expm1 (negate dt * (excess - 0.12) * 0.035)) then
+            if implosionOccurs dt excess implodeRoll then
                 let
                     text : String
                     text =

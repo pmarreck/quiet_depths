@@ -6,6 +6,7 @@ the fix ages.
 -}
 
 import Sim.Math as M
+import Sim.Mechanics exposing (bearingFrom)
 import Sim.SurfaceMotion exposing (hash01)
 import Sim.Text exposing (codeUnits)
 
@@ -79,13 +80,6 @@ orZero value =
 
     else
         0
-
-
-{-| A bearing in degrees, 0 to 360, toward a displacement east and north.
--}
-bearingTo : Float -> Float -> Float
-bearingTo east north =
-    M.remainder (atan2 east north * 180 / pi + 360) 360
 
 
 type alias Estimate =
@@ -166,7 +160,7 @@ estimateAt maybeContact time =
                             angle : Float
                             angle =
                                 if speed > 0.01 then
-                                    bearingTo fix.vx fix.vy
+                                    bearingFrom fix.vx fix.vy
 
                                 else
                                     orZero contact.bearing
@@ -223,6 +217,6 @@ sonarReading observer contact =
                     contact.bearing
 
                 else
-                    bearingTo dx dy
+                    bearingFrom dx dy
             , range = Just range
             }

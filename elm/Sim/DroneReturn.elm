@@ -101,7 +101,7 @@ returnOrder dt s =
         targetHeading : Float
         targetHeading =
             if magnitude > 0.02 then
-                M.remainder (atan2 requestX requestY * 180 / pi + 360) 360
+                Mechanics.bearingFrom requestX requestY
 
             else
                 d.targetHeading

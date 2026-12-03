@@ -1,4 +1,4 @@
-module Sim.Mechanics exposing (CapsuleContact, LogEntry, LogKind(..), bearing, capsuleContact, delta, distance, log, logKindName, orZero, project, propellerState, rad, rand, separation)
+module Sim.Mechanics exposing (CapsuleContact, LogEntry, LogKind(..), bearing, bearingFrom, capsuleContact, delta, distance, log, logKindName, orZero, project, propellerState, rad, rand, separation)
 
 {-| Geometry, the patrol's seeded random draws, the captain's log, hull
 contact and propeller cavitation. Coordinates: x east, y north, depth down;
@@ -34,7 +34,19 @@ project x y heading speed dt =
 -}
 bearing : { a | x : Float, y : Float } -> { b | x : Float, y : Float } -> Float
 bearing a b =
-    M.remainder (atan2 (b.x - a.x) (b.y - a.y) * 180 / pi + 360) 360
+    bearingOfPoints a.x a.y b.x b.y
+
+
+bearingOfPoints : Float -> Float -> Float -> Float -> Float
+bearingOfPoints ax ay bx by =
+    bearingFrom (bx - ax) (by - ay)
+
+
+{-| Compass bearing of a displacement east and north.
+-}
+bearingFrom : Float -> Float -> Float
+bearingFrom east north =
+    M.remainder (atan2 east north * 180 / pi + 360) 360
 
 
 {-| The signed turn from bearing b to bearing a, -180 to 180.

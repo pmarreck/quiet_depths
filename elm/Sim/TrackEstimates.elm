@@ -10,6 +10,7 @@ import Set exposing (Set)
 import Sim.Contact as Contact exposing (Contact, SavedFix, Sighting(..))
 import Sim.ContactReadings as Readings
 import Sim.Math as M
+import Sim.Mechanics as Mechanics
 import Sim.Ship exposing (Ship)
 import Sim.Vessel exposing (Kind(..), Side(..))
 
@@ -280,7 +281,7 @@ apply at ( track, o ) s =
                                 | x = o.x
                                 , y = o.y
                                 , range = M.hypot2 (e.x - at.x) (e.y - at.y)
-                                , bearing = M.remainder (atan2 (e.x - at.x) (e.y - at.y) * 180 / pi + 360) 360
+                                , bearing = Mechanics.bearing at e
                                 , confidence =
                                     case o.positionSigma of
                                         Just sigma ->
