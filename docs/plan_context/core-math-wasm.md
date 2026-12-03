@@ -990,3 +990,57 @@ register banks. Optional bank selection would help consumers that own
 many frames. These findings were sent upstream. The pilot code, raw
 timings, and browser proof are under
 `logs/core-math-production/register-frame-pilot/`.
+
+### Worth conversions and batched sonar terrain
+
+CoreMath `3e32af8` adds direct checked float/integer conversion, binary64-only
+register frames, and ordered trig and `exp` in guarded frame programs. The
+patrol now normalizes its unsigned xorshift word in a compiled program and
+evaluates the surveyed inner shelf and both shoals as one compiled binary64
+depth. The signed xorshift state and the order of the draw are unchanged.
+The new build's module is 581,934 bytes with SHA-256
+`fe271fd07b10a7e14b8eeb8a38bd7b7641fd24ba3804fadc40ea6a9e8cc0c95c`.
+All 25,080 calls in 17 recordings matched the previous package. A second
+comparison checked the exact serialization of each canonical world against
+the previous package, including signed zero. The release candidate matched
+Node replay digests in Chromium and Linux WebKitGTK. WebKit resumed an
+offline patrol. [CoreMath guard and register API](https://github.com/pmarreck/core_math_wasm/blob/3e32af857135d5947813e8387286192dcd452cd9/docs/batch-runtime.md#run-worth-in-a-register-frame)
+
+The scribbler now prepares both terrain queries for one line in resident
+columns. Elm still draws the recorder paper and supplies a stable chart
+description when the cache first sees a chart. Each width keeps a primary
+frame and an offset frame. The primary shelf program uses SIMD when available.
+Offset samples outside the beam skip their depth query. The guarded offshore
+shelf, shore, and island stages are cached by chart and width, and a strip
+entirely inside the surveyed shelf skips those stages. The four frames use
+256 KiB of linear memory in total. The scalar reference and the authoritative
+worker keep their existing chart interfaces.
+
+The Chromium prototype matched 108,416 primary depths and 108,105 active
+offset depths bit for bit, plus 43,008 scribbler pixels. Deliberately changing
+the computed depths changed a rendered pixel. The two production packages
+also matched 43,008 scribbler pixels and 10,176 painter pixels across 48
+recorded poses. The retained site artifact check compares both widths with
+frozen scalar outputs for the legacy chart, shelf boundaries, offshore water,
+mainland, island and out-of-beam bottom, including the wreck overlay.
+
+| Full line | Packaged Chromium before | Packaged Chromium batched | Packaged Node before | Packaged Node batched |
+| --- | ---: | ---: | ---: | ---: |
+| Survey (384 pixels) | 1.585 ms | 0.375 ms | 1.654 ms | 0.383 ms |
+| Detail (512 pixels) | 2.085 ms | 0.454 ms | 2.140 ms | 0.459 ms |
+
+The timings include scan preparation, both terrain samples, drawing the
+complete strip and wreck overlays. They measure warmed scans across the
+recorded poses. In Chromium one cold offshore scan per width took 9.1 ms
+and 5.9 ms, including on-demand program compilation. A subsequent scan
+at the same location took 1.3 ms at each width. Instrumentation observed no
+recompiles across 100 warm lines. Raw pilot and production measurements are in
+`logs/core-math-production/guarded-terrain-pilot/`. The CoreMath agent received
+the measured result and feedback about reporting the missing `else` token
+in register compile errors.
+
+Chromium and Linux WebKitGTK returned the same 53,184 pixels from the
+packaged renderer. The single-CPU packaged patrol step probe measured
+a 2.2% lower median wall time and CPU time versus `07e2b99`. With twelve
+CPUs allowed the three process medians varied from 9.8% lower to 2.2% higher
+wall time. This is a diagnostic across a fixed seeded patrol.
