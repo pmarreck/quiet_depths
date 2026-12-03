@@ -21,17 +21,17 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 		- [ ] Once the number rules make NaN and negative zero impossible, remove the simulation's emulations of JavaScript's NaN and signed-zero handling (Sim.Math's notLess, isZero, max, min, abs, truthy and their uses), returning to Elm's operators (owner 2026-11-29: "remove our workarounds"; the fork's fixes cover none of them; context: docs/plan_context/numerics.md, "Pinning the fork's 0.19.4 beta").
 	- [ ] The cutover (owner 2026-11-30 13:04 EST: "Let's do the cutover"; tests ported too), in five stages (context: docs/plan_context/simulation-to-elm.md, "The cutover"):
 		- [ ] Confirm packaged CoreMath startup and offline resume in Safari on Apple hardware. Linux WebKit passed (context: docs/plan_context/core-math-wasm.md).
-		- [ ] Move all floating-point arithmetic that affects the authoritative patrol world into CoreMath, using reusable compiled Worth programs for whole calculations and exact cross-runtime replays as the acceptance check (owner, 2026-12-02, context: docs/plan_context/core-math-wasm.md).
+		- [ ] Move authoritative float calculations into reusable Worth programs and qualify them with exact cross-runtime replays. Prioritize multi-point calculations and sequential stages that share intermediates. Keep headings floating point (owner, 2026-12-03, context: docs/plan_context/core-math-wasm.md).
 		- [x] Qualify the 07e2b99 float-control pin with compiled navigation and pressure math (context: docs/plan_context/core-math-wasm.md). (done 2026-12-03 08:02 EST, commit ed21a91).
 		- [x] Compile both propulsion energy draw rates and the hull's wave displacement, pitch, and roll response (context: docs/plan_context/core-math-wasm.md). (done 2026-12-03 08:13 EST, commit be06dad).
 		- [x] Deploy the qualified 07e2b99 worker to GitHub Pages and verify its live worker and Wasm (context: docs/plan_context/core-math-wasm.md). (done 2026-12-03 08:40 EST, commit d738985).
-		- [x] Qualify the first compiled Worth movement program, the new CoreMath pin, and continuation and exact replay across checksums without bundling retired Wasm providers (owner, 2026-12-02, context: docs/plan_context/core-math-wasm.md). (done 2026-12-02 21:51 EST, commit 80b74ea).
 		- [x] Inventory the trig and transcendental call sites, qualify CoreMath 4216c22, and compile the authoritative 2D and 3D norms (context: docs/plan_context/world-math-inventory.md). (done 2026-12-02 22:30 EST, commit df97834).
 		- [x] Qualify CoreMath 9ca169c with the 3D Essentials preset and move rudder yaw and dive-plane response into compiled Worth (context: docs/plan_context/core-math-wasm.md). (done 2026-12-03 01:34 EST, commit 2b5c66b).
 		- [x] Qualify CoreMath 49c3324 and the SIMD row API, retain direct contact projection at observed sizes, and compile combined diesel-electric propulsion math (context: docs/plan_context/core-math-wasm.md). (done 2026-12-03 01:52 EST, commit 4a8dba5).
 		- [x] Verify GitHub Pages serves the qualified 49c3324 worker and Wasm with the expected digest and gzip negotiation (context: docs/plan_context/core-math-wasm.md). (done 2026-12-03 02:23 EST, commit 6502f21).
 		- [x] Qualify CoreMath 3e32af8 and compile unsigned random normalization and the surveyed inner shelf in the authoritative worker (context: docs/plan_context/core-math-wasm.md; done 2026-12-03 13:19 EST; commit ff47497).
 		- [x] Qualify resident sonar chart sampling for both scribbler widths. The complete 512-pixel line runs in 0.45 ms versus 2.09 ms in packaged Chromium, with identical pixels (context: docs/plan_context/core-math-wasm.md; done 2026-12-03 13:33 EST; commit a213f39).
+		- [x] Share resident chart programs across original sonar strips, offshore point depths, and seabed triangles. Use the paired float trig entry point for chart and sonar drawing (context: docs/plan_context/core-math-wasm.md; done 2026-12-03 17:06 EST; commit b0e9075).
 
 
 

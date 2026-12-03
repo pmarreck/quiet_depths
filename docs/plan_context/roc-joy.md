@@ -15,6 +15,16 @@ and command boundaries, separates browser/rendering concerns, and preserves
 behavior in acceptance tests and captured answers. Those should provide useful
 foundations for a later port; the research should check which can carry over.
 
+Keep numeric kernels behind inputs and outputs a different host can supply.
+The chart sampler takes a plain coastline description and ordered meters
+east and north, then returns meter depths in the same order. Both a single
+point and a batch use the same Worth source. Scalar CPU trigonometry is
+supplied through the game math provider, and paired trig takes radians and
+returns sine followed by cosine. Elm-specific chart handles, decoding, and
+compiler linkage stay in the host adapter. These interfaces let a later
+Roc + Joy prototype reuse the numerical programs and verify their outputs
+against the same patrol and rendering fixtures.
+
 When this is taken up, evaluate numeric and replay determinism across supported
 targets, Joy's platform/rendering fit, compatibility with deterministic math,
 representative runtime performance, and migration/testing cost. Compare against

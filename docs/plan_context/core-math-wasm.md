@@ -1053,3 +1053,113 @@ process medians went from 1.8 µs to 0.21 µs on the inner shelf and 2.8 µs to
 path for the authoritative worker's remaining offshore calculations. Its next check is
 exact replay through the worker with a stable encoded chart and a compiled
 frame held for the worker's lifetime.
+
+### Binary angle arithmetic in Worth
+
+Upstream `e8d6b81` adds explicit `wrap_add`, `wrap_sub`, and `wrap_mul`
+for the unsigned 32-bit angle representation. The shortest-turn error
+is the signed interpretation of the wrapped target-minus-heading word.
+Either direction across an exact half-turn gives −180°, matching the
+current steering convention. Ordinary integer arithmetic still reports
+overflow. A register-frame guard missing `else` now names `then` and its
+UTF-8 byte offset.
+
+An independent check of the Nix-built 3D SIMD package matched the integer
+reference for 8,256 operand pairs and an 8,192-step heading trace. All 19 current
+patrol math bindings also matched the deployed CoreMath pin across 77,824
+sampled calls. On the separate representation check, converting the 48
+recorded headings to BAM and back changed every value, with a maximum
+error of about 0.0000000393°. An integer replay gives exact agreement on
+identical integer commands. Existing float recordings would need their
+original heading path to retain their world digests.
+
+The upstream two-result benchmark measured 42 ns for JavaScript integer
+arithmetic, 48 ns for raw generated Wasm, and 219 ns through the public
+BigInt adapter on Linux. M4 Max measured 22, 24, and 92 ns. Those timings
+cover the heading update and error calculation only. [Upstream BAM benchmark](https://github.com/pmarreck/core_math_wasm/blob/e8d6b81b6b0abb633dbbba6e82c4021a6a9ff609/docs/boundary-benchmark.md#binary-angle-heading-updates)
+
+### Fused steering experiment
+
+The probe replaced the packaged worker's rudder/yaw/heading calculation
+with one Wasm call, importing the same CoreMath `tanh`. It compared the
+shipped worker, a fused floating-point control, and a fused BAM update.
+The BAM worker exposes its heading as an exact degree value on the BAM
+grid for the existing Elm model. The separate integer-kernel benchmark
+passes BAM words directly, including the heading carried between updates.
+Each tick depends on its previous rudder and heading, so this probe uses
+scalar Wasm.
+
+| Measurement | CPUs allowed | Shipped | Fused float | Fused BAM, degree interface | Fused BAM, integer interface |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Steering calculation | 1 | N/A | 150 ns | 144 ns | 128 ns |
+| Steering calculation | 12 | N/A | 142 ns | 143 ns | 131 ns |
+| Whole patrol worker tick | 1 | 1.600 ms | 1.614 ms | 1.578 ms | N/A |
+| Whole patrol worker tick | 12 | 1.635 ms | 1.631 ms | 1.638 ms | N/A |
+
+Each value is a median across three warmed Node processes. The whole-worker
+probe ran nine interleaved 384-tick blocks per process, including worker
+messages. The paired BAM wall-time medians versus the shipped worker were
+0.43% and 1.29% lower, with process medians on both sides of zero in both
+CPU settings. The whole-patrol effect stayed within run-to-run variation.
+
+Across four archived patrols, the fused float control reproduced all 8,486
+call results and world digests. Two runs of the BAM worker also matched
+each other's results and digests. Against the float patrols, BAM changed the
+world digest on the first moving step. The furthest divergence was 0.00000193° and 9.6 µm,
+with the same call results and patrol statuses in these traces. In a
+separate 4,096-update trace that stored headings as unsigned integers, all
+373 JSON save/load round trips were exact, and Node, Chromium, and Linux
+WebKit produced identical steering state bytes. That removes serialization
+drift from BAM headings. The difference from the archived float trajectory
+comes from rounding steering increments to whole BAM units.
+
+The owner chose to keep floating-point headings and continue moving chains
+of calculations into reusable Worth programs, especially when several points
+or stages share data.
+
+### Shared terrain frames and paired CPU trigonometry
+
+Offshore point samples, seabed triangle samples, and the sonar strips use
+the same compiled shelf, shore, and island stages. Intermediate depth, blend,
+and island values stay in registers across stages. The triangle entry point
+takes the three corners the caller needs and reads all three depths from one
+frame. The authoritative worker retains its direct program for individual
+points on the surveyed inner shelf. Each host supplies the same plain chart
+description through its encoder, and the sampler compiles offshore stages on
+the first use of a chart in each frame. This keeps Elm's record layout out of
+the Worth code and gives a future host the same numeric interface.
+
+Packaged Elm and game-authored browser code already get scalar CPU trig from
+the shared game math provider. The same provider compiles and caches a paired
+sine/cosine operation that consumes radians. The chart and sonar canvas use
+that pair once per bearing, including when one bearing draws both a trace and
+its contact mark. The historical replay fingerprint samples the native math
+engine so it can identify the original provider. The GPU retains its own
+shader arithmetic.
+
+| Packaged renderer operation | Before | Shared register frames |
+| --- | ---: | ---: |
+| Point depth, offshore | 2.60 µs | 1.07 µs |
+| Seabed triangle, inner shelf | 5.46 µs | 0.76 µs |
+| Seabed triangle, shelf boundary | 6.82 µs | 1.97 µs |
+| Seabed triangle, offshore | 8.09 µs | 2.58 µs |
+
+The table uses single-CPU medians from three warmed Node processes, each
+with nine interleaved samples. The twelve-CPU affinity run showed the same
+shape. Paired trig matched the scalar kernels on 4,099 inputs (including
+signed zero) and took 48 ns versus 144 ns for two scalar calls in a separate
+single-CPU diagnostic. Complete seeded patrol steps were within run-to-run
+variation. These are focused performance measurements, separate from the
+whole-worker replay results.
+
+All 25,080 archived calls and their canonical worlds matched byte for byte
+between the old and new packages. Chromium and Linux WebKit matched the
+Node replay, and the packaged Chromium rebuilt the same 53,184 reference
+sonar pixels on an offline reload. The existing seabed outputs and both sonar
+widths are checked against the earlier package in the site artifact test.
+
+The hull response to waves is another sequential chain. Each wave's sine
+and cosine feed its height and slope, then the fold accumulates heave,
+pitch slope, and roll slope together. Those three values can share a future
+compiled entry point. Keep the authored wave order and each intermediate
+rounding when combining them.
