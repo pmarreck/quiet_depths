@@ -852,3 +852,12 @@ of Chromium and Linux WebKitGTK, including partial vectors and reused
 arrays. Linux WebKitGTK started and resumed a patrol offline. The complete
 Nix gate passed 1,118 Node tests and 11 Chromium checks. Apple Safari
 hardware verification remains open.
+
+GitHub Pages deployed `r596-6502f2` with the two Mechatron checks green
+for the same commit. The live Wasm transferred 222,102 bytes with gzip
+and 553,368 bytes with identity. Both responses decoded to the qualified
+digest. The live batch adapter, game math module, and simulation worker
+matched the locally qualified package byte for byte. Chromium matched all
+47 packaged Node worker replies against the public site and resumed a
+patrol offline from a snapshot tagged with an earlier CoreMath digest.
+[GitHub Pages deployment](https://github.com/pmarreck/quiet_depths/actions/runs/47054540874)
