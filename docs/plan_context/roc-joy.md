@@ -25,6 +25,14 @@ compiler linkage stay in the host adapter. These interfaces let a later
 Roc + Joy prototype reuse the numerical programs and verify their outputs
 against the same patrol and rendering fixtures.
 
+The hull wave sampler takes authored wave coefficients and hull geometry,
+east and north positions in meters, heading in radians, accumulated wave
+phase, wave speed, and wave scale. It returns ordered sums for heave, pitch
+slope, and roll slope. The register programs handle paired trig and wave
+response, and the host preserves the authored fold order across lanes. A
+future host can supply the same values and use the same packed pose fixture
+to check rounding at the depth cutoff.
+
 When this is taken up, evaluate numeric and replay determinism across supported
 targets, Joy's platform/rendering fit, compatibility with deterministic math,
 representative runtime performance, and migration/testing cost. Compare against

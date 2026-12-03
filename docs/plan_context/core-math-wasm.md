@@ -1180,3 +1180,43 @@ maximum was eight usable fixes. A game-side comparison should include the
 actual fix updates and the independently clamped age of each fix. Keeping
 unchanged position, velocity, and fix-time columns resident is the setup to
 test against the existing direct calls. [Upstream contact benchmark](https://github.com/pmarreck/core_math_wasm/blob/101d24909a1a/docs/boundary-benchmark.md#resident-contact-batches)
+
+### Paired trigonometry for hull waves
+
+CoreMath `db2109b3` adds paired `sincos` to f64 register frames. Quiet
+Depths uses it for each wave's local phase and forward lever. A five-lane
+frame runs two SIMD pairs and one scalar tail. The patrol worker and renderer
+share the two compiled programs. The host folds heave, pitch slope, and roll
+slope in the authored wave order to preserve the original rounding.
+
+The five-wave benchmark includes phase, heading, lag, lever angles, register
+writes, and output folds. Each cohort contains three fresh optimized Node
+processes. On one CPU the medians were 1.907 µs for scalar kernel calls,
+1.044 µs for direct pairs, 1.828 µs for registers with separate trig, 1.369 µs
+for paired wave phase, and 0.851 µs for paired wave phase and forward lever.
+With twelve-CPU affinity the scalar and double-paired paths took 1.947 and
+0.866 µs. The packaged renderer call, including Elm decoding and pose
+output, took 5.989 versus 4.962 µs on one CPU and 4.974 versus 3.852 µs with
+twelve-CPU affinity. These measurements cover hull calculations on Linux x86-64.
+
+All five paths matched the three scalar wave sums on 384 poses. The packaged
+renderer preserves the previous pose digest for those cases and five depth
+cutoff and signed-zero cases. The pin's split batch adapter is published
+together under `core-math/`. The preview serves its `.mjs` files with a
+JavaScript MIME type, and the offline cache includes each module.
+[Upstream paired wave benchmark](https://github.com/pmarreck/core_math_wasm/blob/db2109b377b9d0c146d60dc23aeaa8072da6feab/docs/boundary-benchmark.md#five-wave-hull-response-with-paired-sine-and-cosine)
+
+An ordered Worth fold of fifteen output values passed the same pose
+comparison. A separate direct call raised the complete wave sample from
+0.909 to 1.067 µs on one CPU and from 0.919 to 1.066 µs with twelve-CPU
+affinity. The host fold stays on the hot path. The resident reduction requested
+upstream needs a positive-zero accumulator and one addition per lane in order,
+including the tail. CoreMath queued a reducer that reads the same frame memory
+and returns the three sums in one call, followed by an in-program reduction
+if that boundary still costs useful time. Once the candidate is available,
+compare it with the frozen sums and full pose, then rerun the corpus.
+
+The full local gate passed all 1,118 Node tests and 11 Chromium checks. Node
+matched the preceding release's 25,080 replay calls and canonical world
+states. Chromium and Linux WebKit matched the same 25,080 Node replay calls.
+Linux WebKit also resumed a patrol offline with the new package.
