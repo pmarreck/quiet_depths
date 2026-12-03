@@ -1168,3 +1168,15 @@ Register-frame `sincos` is the next candidate. Both tested upstream pins
 lower `sin` and `cos` as separate operations and declined the paired word.
 The CoreMath agent has the five-lane reproduction, timing, and the request
 to carry over the direct compiler's paired output order and exactness.
+Upstream queued it after its integer work and plans to test the five-lane
+tail and the same ordered wave sums.
+
+Upstream `101d249` measured contact projection at 32 resident contacts.
+The register frame and native JavaScript took 60 and 137 ns respectively on
+one Linux CPU, and 31 and 56 ns on M4 Max, including reading both outputs.
+When all five columns were refilled every tick, the first clear win over
+JavaScript was at 64 contacts on Linux and 256 on M4 Max. The game's recorded
+maximum was eight usable fixes. A game-side comparison should include the
+actual fix updates and the independently clamped age of each fix. Keeping
+unchanged position, velocity, and fix-time columns resident is the setup to
+test against the existing direct calls. [Upstream contact benchmark](https://github.com/pmarreck/core_math_wasm/blob/101d24909a1a/docs/boundary-benchmark.md#resident-contact-batches)
