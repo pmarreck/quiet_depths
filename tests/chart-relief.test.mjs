@@ -2,6 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {chartRelief} from '../src/chart-relief.js';
+import {createTilePrefetch} from '../src/chart-tile-prefetch.js';
+import {tileKey} from '../src/chart-tile-pixels.js';
 import {renderMath} from '../src/render-math-elm.js';
 
 function chartTileTrace(chartRelief) {
@@ -72,4 +74,25 @@ function chartTileTrace(chartRelief) {
 
 test('the chart preserves packaged pixels, tile placements and cache eviction',()=>{
   assert.deepEqual(chartTileTrace(chartRelief),{"draws":224,"allocated":172,"hash":"9217c3387250ad10859426de286d5b62340b2a52bf5f63d345251841b42da761"});
+});
+
+test('the prefetch keeps one job in flight and ignores completed tiles past the viewport',()=>{
+  const jobs=[];
+  const worker={postMessage:tile=>jobs.push(tile)};
+  const prefetch=createTilePrefetch(worker);
+  const job=(column,seed)=>({column,row:2,scale:.125,seed});
+  const previous=job(0,1972), skipped=job(1,1972), latest=job(2,1973), next=job(3,1973);
+  prefetch.schedule([previous,skipped]);
+  assert.deepEqual(jobs,[],'jobs wait while the worker loads CoreMath');
+  worker.onmessage({data:null});
+  prefetch.schedule([latest,next]);
+  assert.deepEqual(jobs,[previous]);
+  worker.onmessage({data:new Uint8ClampedArray([11])});
+  assert.equal(prefetch.take(tileKey(previous)),undefined);
+  assert.deepEqual(jobs,[previous,latest]);
+  const pixels=new Uint8ClampedArray([223]);
+  worker.onmessage({data:pixels});
+  assert.equal(prefetch.take(tileKey(latest)),pixels);
+  assert.equal(prefetch.take(tileKey(latest)),undefined);
+  assert.deepEqual(jobs,[previous,latest,next]);
 });

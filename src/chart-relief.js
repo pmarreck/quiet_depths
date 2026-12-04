@@ -1,18 +1,17 @@
-import {chartFor} from './coast.js';
-import {renderMath, chartGrid, chartPixel} from './render-math-elm.js';
+import {renderMath} from './render-math-elm.js';
 import {gameMath as Math} from './game-math.js';
-
-/** @type {{tileSize: number, cacheLimit: number}} */
-const {tileSize, cacheLimit} = renderMath({operation: 'chartTile', kind: 'constants'});
+import {rasterTile, tileSize, cacheLimit, tileKey} from './chart-tile-pixels.js';
+import {startTilePrefetch} from './chart-tile-prefetch.js';
 
 /** @typedef {{column: number, row: number, left: number, top: number}} Placement */
-/** @typedef {{tiles: Map<string, HTMLCanvasElement>, view: (number|undefined)[], range: string}} Relief */
+/** @typedef {import('./chart-tile-pixels.js').Tile} Tile */
+/** @typedef {{tiles: Map<string, HTMLCanvasElement>, view: (number|undefined)[], range: string, prefetch: ReturnType<typeof startTilePrefetch>}} Relief */
 /** @type {WeakMap<HTMLElement, Relief>} */
 const reliefLayers = new WeakMap();
 
-/** @param {Relief['tiles']} tiles @param {number} column @param {number} row @param {number} scale @param {number} [seed] */
-function tile(tiles, column, row, scale, seed) {
-  const key = [seed, column, row, scale].join('/');
+/** @param {Relief} relief @param {Tile} job */
+function tile({tiles, prefetch}, job) {
+  const key = tileKey(job);
   const existing = tiles.get(key);
   if (existing) return existing;
 
@@ -21,18 +20,32 @@ function tile(tiles, column, row, scale, seed) {
   const context = canvas.getContext('2d');
   if (!context) throw new Error('This browser cannot draw a chart tile.');
   const image = context.createImageData(tileSize, tileSize);
-  const pixels = new DataView(image.data.buffer, image.data.byteOffset, image.data.byteLength);
-  const grid = new Float32Array(chartGrid(chartFor(seed), column, row, scale));
-  const get = index => grid[index];
-  for (let y = 0; y < tileSize; y++) {
-    for (let x = 0; x < tileSize; x++) {
-      pixels.setUint32(4 * (y * tileSize + x), chartPixel(get, x, y), true);
-    }
-  }
+  const prepared = prefetch?.take(key);
+  if (prepared) image.data.set(prepared);
+  else rasterTile(job, image.data);
   context.putImageData(image, 0, 0);
   if (tiles.size >= cacheLimit) tiles.delete(tiles.keys().next().value);
   tiles.set(key, canvas);
   return canvas;
+}
+
+/** @param {Relief} relief @param {Placement} first @param {Placement} last @param {number} scale @param {number} [seed] */
+function prefetchBorder(relief, first, last, scale, seed) {
+  if (!relief.prefetch) return;
+  const pending = [];
+  const add = (column, row) => {
+    const job = {column, row, scale, seed};
+    if (!relief.tiles.has(tileKey(job))) pending.push(job);
+  };
+  for (let row = first.row; row <= last.row; row++) {
+    add(first.column - 1, row);
+    add(last.column + 1, row);
+  }
+  for (let column = first.column - 1; column <= last.column + 1; column++) {
+    add(column, first.row - 1);
+    add(column, last.row + 1);
+  }
+  relief.prefetch.schedule(pending);
 }
 
 /**
@@ -48,7 +61,7 @@ export function chartRelief(layer, width, height, cx, cy, scale, seed) {
   const view = [width, height, cx, cy, scale, seed];
   let relief = reliefLayers.get(layer);
   if (!relief) {
-    relief = {tiles: new Map(), view: [], range: ''};
+    relief = {tiles: new Map(), view: [], range: '', prefetch: startTilePrefetch()};
     reliefLayers.set(layer, relief);
   }
   if (view.every((value, index) => value === relief.view[index])) return;
@@ -61,6 +74,7 @@ export function chartRelief(layer, width, height, cx, cy, scale, seed) {
   const first = layout.tiles[0];
   if (!first) {
     layer.replaceChildren();
+    relief.prefetch?.schedule([]);
     relief.range = '';
     return;
   }
@@ -74,11 +88,12 @@ export function chartRelief(layer, width, height, cx, cy, scale, seed) {
   const range = [seed, layout.scale, first.column, first.row, last.column, last.row].join('/');
   if (range === relief.range) return;
   const visible = layout.tiles.map(({column, row}) => {
-    const canvas = tile(relief.tiles, column, row, layout.scale, seed);
+    const canvas = tile(relief, {column, row, scale: layout.scale, seed});
     canvas.style.left = `${(column - first.column) * tileSize}px`;
     canvas.style.top = `${(row - first.row) * tileSize}px`;
     return canvas;
   });
   layer.replaceChildren(...visible);
   relief.range = range;
+  prefetchBorder(relief, first, last, layout.scale, seed);
 }

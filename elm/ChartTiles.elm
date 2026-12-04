@@ -28,6 +28,119 @@ stride =
     tileSize // spacing + 1
 
 
+type alias Paint buffer =
+    Int -> Float -> Float -> Float -> buffer -> buffer
+
+
+fillPixels : (Int -> Float) -> (Int -> Float -> Float -> Float -> buffer -> buffer) -> buffer -> buffer
+fillPixels get write buffer =
+    fillCells get write 0 0 buffer
+
+
+fillCells : (Int -> Float) -> Paint buffer -> Int -> Int -> buffer -> buffer
+fillCells get write x y buffer =
+    if y == stride - 1 then
+        buffer
+
+    else if x == stride - 1 then
+        fillCells get write 0 (y + 1) buffer
+
+    else
+        let
+            index : Int
+            index =
+                y * stride + x
+
+            top : Float
+            top =
+                get index
+
+            bottom : Float
+            bottom =
+                get (index + stride)
+
+            cell : Cell
+            cell =
+                { top = top
+                , bottom = bottom
+                , upperDelta = get (index + 1) - top
+                , lowerDelta = get (index + stride + 1) - bottom
+                }
+        in
+        fillCells get
+            write
+            (x + 1)
+            y
+            (fillColumns write cell ((y * tileSize + x) * spacing) 0 buffer)
+
+
+type alias Cell =
+    { top : Float, bottom : Float, upperDelta : Float, lowerDelta : Float }
+
+
+fillColumns : Paint buffer -> Cell -> Int -> Int -> buffer -> buffer
+fillColumns write cell start x buffer =
+    if x == spacing then
+        buffer
+
+    else
+        let
+            u : Float
+            u =
+                (toFloat x + 0.5) / toFloat spacing
+
+            top : Float
+            top =
+                cell.top + cell.upperDelta * u
+
+            bottom : Float
+            bottom =
+                cell.bottom + cell.lowerDelta * u
+
+            column : Column
+            column =
+                { top = top, delta = bottom - top, upperDelta = cell.upperDelta, lowerDelta = cell.lowerDelta }
+        in
+        fillColumns write cell start (x + 1) (fillColumn write column (start + x) 0 buffer)
+
+
+type alias Column =
+    { top : Float, delta : Float, upperDelta : Float, lowerDelta : Float }
+
+
+fillColumn : Paint buffer -> Column -> Int -> Int -> buffer -> buffer
+fillColumn write column start y buffer =
+    if y == spacing then
+        buffer
+
+    else
+        let
+            v : Float
+            v =
+                (toFloat y + 0.5) / toFloat spacing
+
+            depth : Float
+            depth =
+                column.top + column.delta * v
+
+            slope : Float
+            slope =
+                (abs (column.upperDelta * (1 - v) + column.lowerDelta * v) + abs column.delta) / toFloat spacing
+
+            lift : Float
+            lift =
+                contourLift depth slope
+
+            ( red, green, blue ) =
+                ink depth
+        in
+        fillColumn write
+            column
+            start
+            (y + 1)
+            (write (start + y * tileSize) (red + lift) (green + lift) (blue + lift) buffer)
+
+
 decoder : D.Decoder E.Value
 decoder =
     D.field "kind" D.string
@@ -58,6 +171,16 @@ decoder =
                             (D.field "grid" (D.array D.float))
                             (D.field "x" D.int)
                             (D.field "y" D.int)
+
+                    "pixels" ->
+                        D.map
+                            (\grid ->
+                                fillPixels (\index -> Array.get index grid |> Maybe.withDefault (0 / 0))
+                                    (\index red green blue -> Array.set index (packedPixel red green blue))
+                                    (Array.repeat (tileSize * tileSize) 0)
+                                    |> E.array E.int
+                            )
+                            (D.field "grid" (D.array D.float))
 
                     _ ->
                         D.fail ("Unknown chart tile operation " ++ kind)
@@ -172,59 +295,90 @@ pixel get x y =
         slope =
             (abs (upperDelta * (1 - v) + lowerDelta * v) + abs (low - top)) / toFloat spacing
 
-        stroke : Float
-        stroke =
-            if 0.001 < slope then
-                let
-                    line : Float
-                    line =
-                        if depth < 0 || 255 < depth then
-                            abs depth
-
-                        else
-                            abs (depth - 40 * toFloat (round (depth / 40)))
-                in
-                M.max 0 (1 - line / (0.65 * slope))
-
-            else
-                0
-
         lift : Float
         lift =
-            stroke
-                * (if abs depth < 4 then
-                    65
-
-                   else
-                    25
-                  )
+            contourLift depth slope
 
         ( r, g, blue ) =
             ink depth
     in
+    packedPixel (r + lift) (g + lift) (blue + lift)
+
+
+packedPixel : Float -> Float -> Float -> Int
+packedPixel red green blue =
     Bitwise.or 0xFF000000
         (Bitwise.or
-            (Bitwise.shiftLeftBy 16 (byte (blue + lift)))
-            (Bitwise.or (Bitwise.shiftLeftBy 8 (byte (g + lift))) (byte (r + lift)))
+            (Bitwise.shiftLeftBy 16 (byte blue))
+            (Bitwise.or (Bitwise.shiftLeftBy 8 (byte green)) (byte red))
         )
+
+
+contourLift : Float -> Float -> Float
+contourLift depth slope =
+    if 0.001 < slope then
+        let
+            line : Float
+            line =
+                if depth < 0 || 255 < depth then
+                    abs depth
+
+                else
+                    abs (depth - 40 * toFloat (round (depth / 40)))
+        in
+        M.max 0 (1 - line / (0.65 * slope))
+            * (if abs depth < 4 then
+                65
+
+               else
+                25
+              )
+
+    else
+        0
+
+
+landInk : ( Float, Float, Float )
+landInk =
+    ( 83, 103, 80 )
+
+
+shallowInk : ( Float, Float, Float )
+shallowInk =
+    ( 56, 89, 87 )
+
+
+shelfInk : ( Float, Float, Float )
+shelfInk =
+    ( 38, 72, 73 )
+
+
+slopeInk : ( Float, Float, Float )
+slopeInk =
+    ( 27, 55, 59 )
+
+
+deepInk : ( Float, Float, Float )
+deepInk =
+    ( 20, 42, 45 )
 
 
 ink : Float -> ( Float, Float, Float )
 ink depth =
     if depth < 0 then
-        ( 83, 103, 80 )
+        landInk
 
     else if depth < 60 then
-        ( 56, 89, 87 )
+        shallowInk
 
     else if depth < 120 then
-        ( 38, 72, 73 )
+        shelfInk
 
     else if depth < 180 then
-        ( 27, 55, 59 )
+        slopeInk
 
     else
-        ( 20, 42, 45 )
+        deepInk
 
 
 {-| The contour adds at most 65 to any channel. Match the clamped canvas

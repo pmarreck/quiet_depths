@@ -126,3 +126,24 @@ export function createChartDepthSamplers(registerFrame) {
 
   return {sampleOffshoreDepth, sampleChartTriple};
 }
+
+// Chart tiles are rectangular, so opposite corners bound the shelf test.
+export function createChartGridSampler(registerFrame, tileSize, spacing) {
+  const stride = tileSize / spacing + 1;
+  const frame = createChartDepthFrame(registerFrame, stride * stride, {ordered:true});
+  const {rf64_0: east, rf64_1: north, rf64_2: depth} = frame.registers;
+  const charts = new WeakMap();
+  return (chart, encode, column, row, scale) => {
+    if (!charts.has(chart)) charts.set(chart, encode(chart));
+    for (let y = 0; y < stride; y++) {
+      const latitude = -(row * tileSize + y * spacing) / scale;
+      for (let x = 0; x < stride; x++) {
+        const index = y * stride + x;
+        east[index] = (column * tileSize + x * spacing) / scale;
+        north[index] = latitude;
+      }
+    }
+    frame.sample(charts.get(chart));
+    return depth.slice();
+  };
+}

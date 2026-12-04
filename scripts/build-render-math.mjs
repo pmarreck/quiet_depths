@@ -43,6 +43,10 @@ const chartDepth = '$author$project$Sim$Coast$chartDepth';
 const floorSample = '$author$project$RenderTerrain$floorSample';
 const chartGrid = '$author$project$ChartTiles$sampleGrid';
 const chartPixel = '$author$project$ChartTiles$pixel';
+const fillChartPixels = '$author$project$ChartTiles$fillPixels';
+const chartTileSize = '$author$project$ChartTiles$tileSize';
+const chartTileSpacing = '$author$project$ChartTiles$spacing';
+const encodeChart = '$author$project$Sim$Coast$encodeChart';
 const frameElapsed = '$author$project$FramePlan$elapsed';
 const reconEligible = '$author$project$ReconEvidence$eligible';
 const replayWheelScale = '$author$project$ReplayGestures$wheelScale';
@@ -99,6 +103,10 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + floorSample + ' = F3(') ||
   !source.includes('var ' + chartGrid + ' = F4(') ||
   !source.includes('var ' + chartPixel + ' = F3(') ||
+  !source.includes('var ' + fillChartPixels + ' = F3(') ||
+  !source.includes('var ' + chartTileSize + ' = ') ||
+  !source.includes('var ' + chartTileSpacing + ' = ') ||
+  !source.includes('var ' + encodeChart + ' = function (') ||
   !source.includes('var ' + frameElapsed + ' = F2(') ||
   !source.includes('var ' + reconEligible + ' = F4(') ||
   !source.includes('var ' + replayWheelScale + ' = F2(') ||
@@ -229,8 +237,22 @@ scope.separation = (a, b) => A6(${separation}, a.x, a.y, a.depth, b.x, b.y, b.de
 scope.chartContext = (seeded, seed) => A2(${chartContext}, seeded, seed);
 scope.chartDepth = (chart, x, y) => A3(${chartDepth}, chart, x, y);
 scope.floorSample = (chart, x, north) => _Json_unwrap(A3(${floorSample}, chart, x, north));
-scope.chartGrid = (chart, column, row, scale) => _List_toArray(A4(${chartGrid}, chart, column, row, scale));
+let tileSampler;
+scope.chartGrid = (chart, column, row, scale) => {
+  if (!chartDepthGrid) return _List_toArray(A4(${chartGrid}, chart, column, row, scale));
+  tileSampler ??= chartDepthGrid(${chartTileSize}, ${chartTileSpacing});
+  return tileSampler(chart, value => _Json_unwrap(${encodeChart}(value)), column, row, scale);
+};
 scope.chartPixel = (get, x, y) => A3(${chartPixel}, get, x, y);
+const writeChartPixel = F5((index, red, green, blue, buffer) => {
+  const offset = index * 4;
+  buffer[offset] = red;
+  buffer[offset + 1] = green;
+  buffer[offset + 2] = blue;
+  buffer[offset + 3] = 255;
+  return buffer;
+});
+scope.fillChartPixels = (grid, buffer) => A3(${fillChartPixels}, index => grid[index], writeChartPixel, buffer);
 scope.frameElapsed = (now, previous) => A2(${frameElapsed}, now, previous);
 scope.reconEligible = (phase, packet, sequence, archived) => A4(${reconEligible}, phase, packet, sequence, archived);
 scope.replayWheelScale = delta => A2(${replayWheelScale}, Math.exp, delta);
@@ -367,7 +389,7 @@ export const {sonarRangeFraction, hydrophoneStrength, hydrophoneTrace} = render;
 export const {surfaceHeight, surfaceHash} = render;
 export const {rad, clamp, delta, bearing, distance, separation} = render;
 export const {chartContext, chartDepth, floorSample} = render;
-export const {chartGrid, chartPixel} = render;
+export const {chartGrid, chartPixel, fillChartPixels} = render;
 export const {frameElapsed} = render;
 export const {reconEligible} = render;
 export const {replayWheelScale} = render;
@@ -397,10 +419,12 @@ export const sceneLighting = input => answer(render.sceneLighting(input));
 export const sceneVessels = input => answer(render.sceneVessels(input));
 export const tetherPath = input => answer(render.tetherPath(input));
 `;
-writeFileSync(output, header + 'const sonarDepthSampler = null;\n' + moduleText);
+writeFileSync(output, header + 'const sonarDepthSampler = null;\nconst chartDepthGrid = null;\n' + moduleText);
 if (core) {
   const sampler = "import {registerFrame,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts,sampleHullAxes} from './game-math.js';\n" +
     "import {createSonarDepthSampler} from './sonar-chart-depths.js';\n" +
-    'const sonarDepthSampler = createSonarDepthSampler(registerFrame);\n';
+    "import {createChartGridSampler} from './chart-depth-frames.js';\n" +
+    'const sonarDepthSampler = createSonarDepthSampler(registerFrame);\n' +
+    'const chartDepthGrid = (size, spacing) => createChartGridSampler(registerFrame, size, spacing);\n';
   writeFileSync(core, header + sampler + linkCoreMath(moduleText, 'renderer'));
 }

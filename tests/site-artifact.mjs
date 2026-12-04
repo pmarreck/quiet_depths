@@ -88,7 +88,7 @@ try {
  globalThis.fetch=(url,...options)=>url?.protocol==='file:'
   ?readFile(url).then(bytes=>new Response(bytes)):previousFetch(url,...options);
  const fromSite=name=>import(pathToFileURL(resolve(root,name)));
- const [{sampleLine},{wreckPlates},{chartContext,chartDepth,floorSample,renderMath},{exactJson},{gameMath,sinCos,sampleHullAxes}]=await Promise.all([
+ const [{sampleLine},{wreckPlates},{chartContext,chartDepth,chartGrid,chartPixel,fillChartPixels,floorSample,renderMath},{exactJson},{gameMath,sinCos,sampleHullAxes}]=await Promise.all([
   fromSite('sonar-imager.js'),fromSite('wreck-plates.js'),fromSite('render-math-elm.js'),
   fromSite('exact-json.js'),fromSite('game-math.js'),
  ]);
@@ -103,6 +103,24 @@ try {
   for(const [pitch,roll] of [[-0,0],[0.2,-0.7],[-0.6,0.15]]){
    const angle=heading*gameMath.PI/180;
    assert.deepEqual(sampleHullAxes(heading,pitch,roll),[angle,pitch,roll].flatMap(a=>[gameMath.sin(a),gameMath.cos(a)]));
+  }
+ }
+
+ const {tileSize}=renderMath({operation:'chartTile',kind:'constants'});
+ for(const [seed,column,row,scale] of [[0,0,0,0.5],[1972,-2,-2,0.0625],[55,2,-2,0.0625]]){
+  const chart=chartContext(seed!==0,seed), depthGrid=chartGrid(chart,column,row,scale);
+  const spacing=6, stride=tileSize/spacing+1;
+  for(let y=0;y<stride;y++)for(let x=0;x<stride;x++){
+   const east=(column*tileSize+x*spacing)/scale, north=-(row*tileSize+y*spacing)/scale;
+   assert.equal(depthGrid[y*stride+x],chartDepth(chart,east,north),'batched chart depth');
+  }
+  const grid=new Float32Array(depthGrid);
+  const bytes=new Uint8ClampedArray(tileSize*tileSize*4);
+  fillChartPixels(grid,bytes);
+  const pixels=new DataView(bytes.buffer), get=index=>grid[index];
+  for(let y=0;y<tileSize;y++)for(let x=0;x<tileSize;x++){
+   const index=y*tileSize+x;
+   assert.equal(pixels.getInt32(index*4,true),chartPixel(get,x,y),'batched chart tile pixel');
   }
  }
 

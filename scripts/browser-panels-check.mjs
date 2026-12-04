@@ -103,6 +103,22 @@ for (const station of ['scope', 'sonar', 'chart', 'drone', 'tower', 'gun', 'phot
     })`);
     assert.ok(copy.tiles > 0 && copy.same, 'the stationary chart keeps its terrain tiles attached');
     assert.equal(copy.copies, 0, 'the tactical overlay does not copy the terrain');
+    assert.equal(await page.evaluate(`(async () => {
+      const {rasterTile,tileSize}=await import('./chart-tile-pixels.js');
+      const tile={column:-4,row:-3,scale:.0625,seed:1972};
+      const expected=new Uint8ClampedArray(tileSize*tileSize*4);
+      rasterTile(tile,expected);
+      const worker=new Worker('./chart-tile-worker.js',{type:'module'});
+      try {
+        return await new Promise((done,fail)=>{
+          worker.onerror=event=>fail(new Error(event.message));
+          worker.onmessage=({data})=>{
+            if(data===null)worker.postMessage(tile);
+            else done(data instanceof Uint8ClampedArray && data.length===expected.length && data.every((byte,i)=>byte===expected[i]));
+          };
+        });
+      } finally {worker.terminate();}
+    })()`), true, 'the live chart worker returns the same tile bytes');
   });
 }
 assert.equal(seen.scope.label, 'OPTICAL OBSERVATION');
