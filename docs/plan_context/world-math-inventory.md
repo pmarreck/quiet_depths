@@ -1,5 +1,8 @@
 # Quiet Depths trig and transcendental math inventory
 
+For the packaged trig migration, timing results, and determinism boundaries,
+see the [current trig port catalog](trig-port-catalog.md).
+
 This covers authored game code in Elm, JavaScript and GLSL as of December 2,
 2026. It includes square roots, norms and powers because they share the same
 numeric boundary. The call-site index groups direct calls, operator uses and

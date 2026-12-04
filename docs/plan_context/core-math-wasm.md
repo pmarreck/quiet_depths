@@ -1280,3 +1280,33 @@ Across CoreMath digests the workers matched 25,080 calls and canonical
 world states. Chromium and Linux WebKit reproduced all 25,080 calls.
 Linux WebKit also resumed offline. CoreMath received the full timing,
 rounding controls, replay results, and packaging comparison.
+
+### Dive travel and propeller state
+
+The patrol worker now calls compiled Worth for the boat's vertical speed,
+depth, and horizontal speed. The shared pitch sine and cosine are evaluated
+together. Helm policy, ballast and dive-plane transitions, and the
+surface-stop rule stay in Elm. The horizontal position still uses the
+existing compiled projection.
+
+The worker also calculates propeller RPM, cavitation number, and bubble
+fraction in one program. This reuses dynamic pressure and squares the
+two velocities by multiplication. The housing radius and operating
+fraction continue to come from Elm. An independent comparison matched
+multiplication against the previous CoreMath power call for 131,072
+binary64 bit patterns.
+
+On Linux x86-64, the dive-motion benchmark including horizontal projection
+fell from 373 to 310 ns on one CPU and from 352 to 315 ns with twelve-CPU
+affinity. The propeller calculation fell from 747 to 121 ns and from
+728 to 103 ns, respectively. The propeller control retaining both general
+power calls took 821 and 823 ns. Each figure is a warmed median across
+three fresh optimized Node processes. The checks matched 384 dive poses
+and 604 propeller inputs, including signed zeros, subnormals, and
+nonfinite inputs. These measurements cover the individual calculations.
+
+The hull axes and recorder changes complete the packaged CPU trig boundary
+recorded in the [trig port catalog](trig-port-catalog.md). The worker and
+renderer share a single Worth program for the three orientation pairs. The
+Canvas sonar sweep and chart heading use the existing paired entry point
+to form their rotation matrices.
