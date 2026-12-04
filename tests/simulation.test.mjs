@@ -22,7 +22,7 @@ test('time batching preserves simulation outcomes (metamorphic)',()=>{
 test('electric/diesel resource direction follows the declared tradeoff',()=>{
  const e=createGame(),d=createGame();e.scope=d.scope=false;d.engine='diesel';step(e,30);step(d,30);assert.ok(e.battery<92);assert.ok(d.battery>92);assert.ok(d.fuel<86);assert.ok(d.oxygen>=e.oxygen);assert.ok(d.noise>e.noise);
 });
-test('drowned diesel cannot propel or charge the boat',()=>{const s=createGame();s.engine='diesel';s.depth=s.targetDepth=90;s.speed=0;step(s,20);assert.equal(s.speed,0);assert.ok(s.battery<92);assert.equal(s.fuel,86);});
+test('a submerged patrol with diesel selected runs on battery instead',()=>{const s=createGame();s.engine='diesel';s.depth=s.targetDepth=90;s.speed=0;step(s,20);assert.equal(s.engine,'electric');assert.ok(s.speed>0);assert.ok(s.battery<92);assert.equal(s.fuel,86);});
 test('seafloor collision and test depth cause actual damage',()=>{const a=createGame();a.x=1900;a.y=700;a.depth=a.targetDepth=bottom(a.x,a.y)+10;a.verticalSpeed=2.6;const h=a.hull;step(a,1);assert.ok(a.hull<h); // Exceed a weakened hull's test depth in open water, so only pressure can cause the damage.
  const b=createGame();b.outerHull=0;b.depth=b.targetDepth=200;b.verticalSpeed=0;step(b,30);assert.equal(b.bottomed,false);assert.ok(b.hull<100);});
 test('save/restore is an exact state round trip and invalid inputs are rejected',()=>{const s=createGame();step(s,30);ping(s);assert.deepEqual(restore(save(s)),s);for(const raw of ['garbage','null','{}','{"version":2}'])assert.equal(restore(raw),null);});

@@ -3,6 +3,7 @@ module Sim.PowerPlant exposing
     , EngineMode(..)
     , Plant
     , Propulsion
+    , automaticElectricNotice
     , batteryOutput
     , dieselModeLabel
     , dieselRoutingStatus
@@ -10,6 +11,7 @@ module Sim.PowerPlant exposing
     , energyDraw
     , generatorOutput
     , propulsion
+    , snorkelDepth
     , surfaceKnots
     , throttleDetent
     , throttleOrder
@@ -33,6 +35,16 @@ surfaceKnots =
 electricKnots : Float
 electricKnots =
     16
+
+
+snorkelDepth : Float
+snorkelDepth =
+    14
+
+
+automaticElectricNotice : String
+automaticElectricNotice =
+    "Below snorkel depth. Switched to electric propulsion."
 
 
 type EngineMode
@@ -78,7 +90,7 @@ type alias Plant a c =
 -}
 generatorOutput : Plant a c -> Float
 generatorOutput s =
-    if s.engine == Diesel && s.depth <= 14 && s.fuel > 0 then
+    if s.engine == Diesel && s.depth <= snorkelDepth && s.fuel > 0 then
         M.min (operatingFraction s.systems.diesel) (operatingFraction s.systems.fuelTank)
 
     else

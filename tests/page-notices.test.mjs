@@ -5,6 +5,7 @@ import {call,createGame} from './elm-sim.mjs';
 import {seeded} from './sim-harness.mjs';
 import {pageActions} from '../src/page-actions.js';
 import {stepReadings} from '../src/page-loop.js';
+import {stepEffects} from '../src/step-notices.js';
 import {rememberReadings} from '../src/worker-readings.js';
 
 function noticeTrace(api, random, readings) {
@@ -55,4 +56,23 @@ test('completed patrol steps preserve the order of sounds, rate changes and extr
  const trace=noticeTrace({pageActions,stepReadings,rememberReadings},seeded(617),call('sim.readings',createGame()));
  assert.equal(trace.length,2048);
  assert.equal(createHash('sha256').update(JSON.stringify(trace)).digest('hex'),'25f1a818ef371e649d42d4735d49c15171ff671948b2fae908336d356e228966');
+});
+
+test('each automatic diesel transfer reaches the toast behind a newer log entry',()=>{
+ const state=createGame(), text='Below snorkel depth. Switched to electric propulsion.';
+ const settings={armed:false,rate:1,lastToast:text};
+ state.engine='diesel';
+ for(let pass=0;pass<2;pass++){
+  state.engine='diesel';
+  const prior=stepReadings(state);
+  state.engine='electric';
+  state.time+=.25;
+  state.events=[{t:state.time,text:'A newer log entry',kind:'info'},{t:state.time,text,kind:'info'},...state.events];
+  assert.deepEqual(stepEffects(prior,state,settings).filter(effect=>effect.kind==='toast'),[{kind:'toast',text}]);
+ }
+ state.engine='diesel';
+ const prior=stepReadings(state);
+ state.engine='electric';
+ state.time+=.25;
+ assert.deepEqual(stepEffects(prior,state,settings).filter(effect=>effect.kind==='toast'),[],'manual switching does not announce an automatic transfer');
 });

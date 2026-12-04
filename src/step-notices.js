@@ -14,6 +14,8 @@ export function stepReadings(patrol) {
     electrical:electricalStatus(patrol),
     pressure:patrol.pressureAlarm,
     event:patrol.events[0],
+    time:patrol.time,
+    engine:patrol.engine,
     alert:patrol.alert,
     outsidePickup:/** @type {boolean} */ (notices('outside',{boat:patrol,home:patrol.home})),
     rescued:patrol.operation?.rescued || 0,
@@ -51,6 +53,9 @@ export function stepEffects(before, patrol, page) {
       extraction:extractionPrompt(page.armed,patrol),
       showSuspicion:!!patrol.difficulty.showSuspicion,
       event:before.event!==event ? event ?? null : null,
+      propulsionEvents:before.engine==='diesel'&&patrol.engine==='electric'
+        ? patrol.events.filter(entry=>entry.t>before.time).map(entry=>entry.text)
+        : [],
       rate:page.rate,
       lastToast:page.lastToast,
     },

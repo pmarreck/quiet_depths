@@ -10,6 +10,7 @@ import PatrolMission exposing (Mission(..))
 import Sim.EarlyEnd as Extraction
 import Sim.Mechanics exposing (distance)
 import Sim.PatrolPhase exposing (Phase(..))
+import Sim.PowerPlant exposing (automaticElectricNotice)
 
 
 type alias Point =
@@ -46,6 +47,7 @@ type alias After =
     , event : Maybe Event
     , rate : Float
     , lastToast : String
+    , propulsionEvents : List String
     }
 
 
@@ -170,7 +172,7 @@ effects before after =
             fromEvent =
                 Maybe.map (eventEffects detected rate after.lastToast) after.event |> Maybe.withDefault []
         in
-        prelude ++ fromEvent
+        prelude ++ fromEvent ++ when (List.member automaticElectricNotice after.propulsionEvents) [ Toast automaticElectricNotice ]
 
 
 encodeTone : Tone -> String
@@ -248,8 +250,8 @@ readingsDecoder =
 
 afterDecoder : D.Decoder After
 afterDecoder =
-    D.map2
-        (\initial lastToast -> initial lastToast)
+    D.map3
+        (\initial lastToast propulsionEvents -> initial lastToast propulsionEvents)
         (D.map8 After
             (D.field "readings" readingsDecoder)
             (D.field "blackout" D.bool)
@@ -261,6 +263,7 @@ afterDecoder =
             (D.field "rate" D.float)
         )
         (D.field "lastToast" D.string)
+        (D.oneOf [ D.field "propulsionEvents" (D.list D.string), D.succeed [] ])
 
 
 decoder : D.Decoder E.Value

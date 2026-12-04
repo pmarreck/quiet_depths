@@ -1,4 +1,4 @@
-module Sim.Mechanics exposing (CapsuleContact, LogEntry, LogKind(..), bearing, bearingFrom, capsuleContact, delta, distance, log, logKindName, orZero, project, propellerState, rad, rand, separation)
+module Sim.Mechanics exposing (CapsuleContact, LogEntry, LogKind(..), bearing, bearingFrom, capsuleContact, delta, distance, log, logKindName, orZero, project, propellerState, rad, rand, recordLog, separation)
 
 {-| Geometry, the patrol's seeded random draws, the captain's log, hull
 contact and propeller cavitation. Coordinates: x east, y north, depth down;
@@ -144,10 +144,17 @@ log text kind s =
                 s
 
             else
-                { s | events = List.take 45 ({ t = s.time, text = text, kind = kind } :: s.events) }
+                recordLog text kind s
 
         [] ->
-            { s | events = [ { t = s.time, text = text, kind = kind } ] }
+            recordLog text kind s
+
+
+{-| Record a distinct transition even if it has the same wording as the last entry.
+-}
+recordLog : String -> LogKind -> { a | events : List LogEntry, time : Float } -> { a | events : List LogEntry, time : Float }
+recordLog text kind s =
+    { s | events = List.take 45 ({ t = s.time, text = text, kind = kind } :: s.events) }
 
 
 {-| JavaScript's `value || 0`.

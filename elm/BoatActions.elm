@@ -9,6 +9,7 @@ import Json.Decode as D
 import Json.Encode as E
 import Sim.Equipment as Equipment
 import Sim.Math as M
+import Sim.PowerPlant exposing (snorkelDepth)
 
 
 type Effect
@@ -101,7 +102,7 @@ toggleEngine current depth fuel =
     if current == "diesel" then
         [ electric ]
 
-    else if depth > 14 || fuel <= 0 then
+    else if snorkelDepth < depth || fuel <= 0 then
         [ Toast "Diesel needs air above 14 m and fuel." ]
 
     else
@@ -115,7 +116,7 @@ chooseEngine choice depth fuel generator =
             [ electric, Log "Electric motors engaged." Nothing ]
 
         "diesel" ->
-            if depth > 14 then
+            if snorkelDepth < depth then
                 [ Toast "Diesel needs air. Rise to 14 meters or less first." ]
 
             else if fuel <= 0 then

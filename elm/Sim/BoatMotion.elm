@@ -12,7 +12,7 @@ import Sim.Equipment as Equipment
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
 import Sim.Periscope as Periscope
-import Sim.PowerPlant as Plant exposing (Propulsion)
+import Sim.PowerPlant as Plant exposing (EngineMode(..), Propulsion)
 import Sim.Pressure as Pressure
 import Sim.SeabedContact exposing (seabed)
 import Sim.Status as Status
@@ -31,24 +31,57 @@ updateBoat dt start =
             powered =
                 Electrical.online start
 
+            ready : Moving w
+            ready =
+                switchBelowSnorkel powered start
+
             power : Propulsion
             power =
-                if powered then
-                    Plant.propulsion start
+                availablePower powered ready
+
+            moved : Moving w
+            moved =
+                ready |> drive dt powered power |> keepDepth dt powered
+
+            afloat : Moving w
+            afloat =
+                switchBelowSnorkel powered moved
+
+            plantPower : Propulsion
+            plantPower =
+                if afloat.engine == moved.engine then
+                    power
 
                 else
-                    { generator = 0, drive = 0, ahead = 0, astern = 0, chargeRate = 0, assistDrain = 0 }
+                    availablePower (Electrical.online afloat) afloat
 
             diesel : Bool
             diesel =
-                power.generator > 0
+                plantPower.generator > 0
         in
-        start
-            |> drive dt powered power
-            |> keepDepth dt powered
-            |> runPlant dt power diesel
+        afloat
+            |> runPlant dt plantPower diesel
             |> Result.map (afterPlant dt diesel)
             |> unwrap diesel
+
+
+availablePower : Bool -> Moving w -> Propulsion
+availablePower powered boat =
+    if powered then
+        Plant.propulsion boat
+
+    else
+        { generator = 0, drive = 0, ahead = 0, astern = 0, chargeRate = 0, assistDrain = 0 }
+
+
+switchBelowSnorkel : Bool -> Moving w -> Moving w
+switchBelowSnorkel powered boat =
+    -- During a blackout, an emergency diesel start waits for the intake to clear.
+    if powered && boat.engine == Diesel && Plant.snorkelDepth < boat.depth then
+        Mechanics.recordLog Plant.automaticElectricNotice Info { boat | engine = Electric }
+
+    else
+        boat
 
 
 unwrap : Bool -> Result (Moving w) (Moving w) -> ( Moving w, Bool )

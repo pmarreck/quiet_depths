@@ -151,15 +151,41 @@ test('damage separates diesel generation, battery storage, electric drive and fu
  assert.ok(run('diesel','fuelTank',50).fuel<=50);assert.ok(run('diesel','batteryBank',50).battery<=50);
 });
 
-test('the same throttle slows while diving on diesel and the intake closes below 14 m',()=>{
+test('diesel slows on the snorkel and electric propulsion takes over below 14 m',()=>{
  const steady=(engine,depth,dieselMode='drive')=>{
   const s=boat();Object.assign(s,{engine,depth,targetDepth:depth,targetSpeed:17,ships:[],dieselMode,battery:40});
   step(s,60);return s;
  };
  assert.equal(steady('diesel',0).speed,20.5);assert.equal(steady('diesel',3).speed,16.75);
- assert.equal(steady('diesel',14).speed,13);assert.equal(steady('diesel',14,'charge').speed,9);assert.equal(steady('diesel',14.1).speed,0);
+ assert.equal(steady('diesel',14).speed,13);assert.equal(steady('diesel',14,'charge').speed,9);
+ const deep=steady('diesel',14.1);
+ assert.equal(deep.engine,'electric');assert.equal(deep.speed,16);
  assert.equal(steady('electric',60).speed,16);
  const half=steady('diesel',0);half.targetSpeed=8.5;step(half,60);assert.equal(half.speed,10.25);
+});
+
+test('crossing snorkel depth cuts diesel on the same tick and logs each automatic transfer',()=>{
+ const s=boat(), notice='Below snorkel depth. Switched to electric propulsion.';
+ Object.assign(s,{engine:'diesel',dieselMode:'charge',depth:13.99,targetDepth:25,verticalSpeed:1,speed:4,targetSpeed:6,ships:[],battery:55});
+ const fuel=s.fuel;
+ step(s,.25);
+ assert.ok(s.depth>14);
+ assert.equal(s.engine,'electric');
+ assert.equal(s.fuel,fuel,'the diesel does not consume fuel after the intake closes');
+ assert.ok(s.battery<55);
+ assert.equal(s.events.filter(entry=>entry.text===notice).length,1);
+ step(s,.25);
+ assert.equal(s.events.filter(entry=>entry.text===notice).length,1);
+ assert.equal(restore(save(s)).engine,'electric');
+
+ const priorNotice=s.events.find(entry=>entry.text===notice);
+ Object.assign(s,{depth:13.99,verticalSpeed:1,engine:'diesel'});
+ step(s,.25);
+ assert.equal(s.engine,'electric');
+ assert.ok(s.events.find(entry=>entry.text===notice).t>priorNotice.t,'a repeat dive generates a fresh notice');
+ Object.assign(s,{depth:13,targetDepth:13,verticalSpeed:0});
+ step(s,.25);
+ assert.equal(s.engine,'electric','surfacing does not select diesel again');
 });
 test('diesel routing trades stored charge for speed through one motor at the surface and on the snorkel',()=>{
  for(const [depth,ratings] of [[0,[18.5,20.5,22]],[12,[9,13,17]]]){
