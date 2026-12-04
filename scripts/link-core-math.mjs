@@ -42,6 +42,10 @@ export function linkCoreMath(source, target) {
     source = replaceBinding(source, '$author$project$Sim$Mechanics$range3', 'F6(patrolMath.separation)', true);
     source = replaceBinding(source, '$author$project$Sim$BoatMotion$rudderYaw', 'F3(patrolMath.rudderYaw)', true);
     source = replaceBinding(source, '$author$project$Sim$BoatMotion$planeFlow', 'patrolMath.planeFlow', true);
+    source = replaceBinding(source, '$author$project$Sim$BoatMotion$diveTravel',
+      'F6((vertical, depth, throughWater, pitch, buoyancy, dt) => _Utils_Tuple3(...patrolMath.diveTravel(vertical, depth, throughWater, pitch, buoyancy, dt)))', true);
+    source = replaceBinding(source, '$author$project$Sim$Mechanics$propellerSample',
+      'F4((speed, depth, fraction, radius) => _Utils_Tuple3(...patrolMath.propellerSample(speed, depth, fraction, radius)))', true);
     source = replaceBinding(source, '$author$project$Sim$PowerPlant$combinedPropulsionSpeed',
       'F3(patrolMath.combinedPropulsionSpeed)', true);
     source = replaceBinding(source, '$author$project$Sim$Mechanics$bearingFrom', 'F2(patrolMath.bearingFrom)', true);

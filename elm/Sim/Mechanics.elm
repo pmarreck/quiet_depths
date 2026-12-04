@@ -177,13 +177,18 @@ tuning.
 propellerState : Float -> Float -> Float -> { rpm : Float, sigma : Float, cavitation : Float }
 propellerState speed depth health =
     let
+        ( rpm, sigma, cavitation ) =
+            propellerSample speed depth (operatingFraction health) design.propellerRadius
+    in
+    { rpm = rpm, sigma = sigma, cavitation = cavitation }
+
+
+propellerSample : Float -> Float -> Float -> Float -> ( Float, Float, Float )
+propellerSample speed depth fraction radius =
+    let
         rpm : Float
         rpm =
-            speed * 13 * operatingFraction health
-
-        radius : Float
-        radius =
-            design.propellerRadius
+            speed * 13 * fraction
 
         omega : Float
         omega =
@@ -201,12 +206,11 @@ propellerState speed depth health =
             else
                 1 / 0
     in
-    { rpm = rpm
-    , sigma = sigma
-    , cavitation =
-        if not (M.isZero rpm) && q > 0 then
-            M.clamp 0 1 ((1.25 - sigma) / 1.25)
+    ( rpm
+    , sigma
+    , if not (M.isZero rpm) && q > 0 then
+        M.clamp 0 1 ((1.25 - sigma) / 1.25)
 
-        else
-            0
-    }
+      else
+        0
+    )

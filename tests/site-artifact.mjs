@@ -60,6 +60,8 @@ assert.match(mathWorker,/\bpatrolMath\.project\(x, y, heading, speed, dt\)/);
 assert.match(mathWorker,/\bpatrolMath\.projectContact\(x, y, vx, vy, age\)/);
 assert.match(mathWorker,/F4\(patrolMath\.distance\)/);
 assert.match(mathWorker,/F6\(patrolMath\.separation\)/);
+assert.match(mathWorker,/\bpatrolMath\.diveTravel\(vertical, depth, throughWater, pitch, buoyancy, dt\)/);
+assert.match(mathWorker,/\bpatrolMath\.propellerSample\(speed, depth, fraction, radius\)/);
 for(const consumer of [mathWorker,await read('render-math-elm.js')]){
  assert.match(consumer,/sampleHullWaves\(geometry\.b, _Json_unwrap, x, y, angle, phase, speed, scale\)/);
  assert.match(consumer,/sampleWaveHeight\(geometry\.b, _Json_unwrap, x, y, phase, scale\)/);

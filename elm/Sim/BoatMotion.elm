@@ -176,6 +176,19 @@ planeFlow speed =
     flow * flow
 
 
+{-| Integrate vertical speed and depth alongside the horizontal speed, so
+the compiled patrol can share the pitch sine and cosine.
+-}
+diveTravel : Float -> Float -> Float -> Float -> Float -> Float -> ( Float, Float, Float )
+diveTravel verticalSpeed depth throughWater pitch buoyancy dt =
+    let
+        nextVertical : Float
+        nextVertical =
+            M.clamp -2.8 3.2 (verticalSpeed + (buoyancy + (negate throughWater * sin pitch - verticalSpeed) * 0.8) * dt)
+    in
+    ( nextVertical, M.clamp 0 330 (depth + nextVertical * dt), throughWater * cos pitch )
+
+
 keepDepth : Float -> Bool -> Moving w -> Moving w
 keepDepth dt powered s =
     let
@@ -249,17 +262,8 @@ keepDepth dt powered s =
                 + s.water
                 * 0.008
 
-        verticalSpeed : Float
-        verticalSpeed =
-            M.clamp -2.8 3.2 (v + (buoyancy + (negate throughWater * sin pitch - v) * 0.8) * dt)
-
-        depth : Float
-        depth =
-            M.clamp 0 330 (s.depth + verticalSpeed * dt)
-
-        horizontal : Float
-        horizontal =
-            throughWater * cos pitch
+        ( verticalSpeed, depth, horizontal ) =
+            diveTravel v s.depth throughWater pitch buoyancy dt
 
         ( x, y ) =
             Mechanics.project s.x s.y s.heading horizontal dt

@@ -83,6 +83,26 @@ export function compilePatrolMath(batch, uncertified) {
       '$0 5.0 fdiv tanh fdup fmul f.',
       ['f64'], ['f64'],
     ),
+    // Vertical speed, depth, through-water speed, pitch, buoyancy, and dt.
+    diveTravel: batch.compileDirect(`
+      $3 sincos
+      $2 fneg fmul $0 fsub 0.8 fmul
+      $4 fswap fadd $5 fmul $0 fswap fadd 3.2 fmin -2.8 fmax
+      fdup f. $5 fmul $1 fadd 330.0 fmin 0.0 fmax f.
+      $2 fmul f.
+    `, ['f64', 'f64', 'f64', 'f64', 'f64', 'f64'], ['f64', 'f64', 'f64']),
+    // Speed in knots, depth, operating fraction, and propeller radius.
+    // Keep dynamic pressure on the stack for both sigma and cavitation.
+    propellerSample: batch.compileDirect(`
+      $0 13.0 fmul $2 fmul fdup f.
+      fdup pi fmul 30.0 fdiv $3 fmul fdup fmul
+      $0 0.514444 fmul fdup fmul fswap fadd 512.5 fmul
+      fdup 0.0 f> fdup
+      101325.0 1025.0 9.81 fmul 0.0 $1 $3 fsub fmax fmul fadd 2300.0 fsub fswap fdiv
+      1.0 0.0 fdiv fselect fdup f.
+      fswap 0.0 f> fswap 0.0 f<>
+      1.25 fswap fsub 1.25 fdiv 1.0 fmin 0.0 fmax 0.0 fselect 0.0 fselect f.
+    `, ['f64', 'f64', 'f64', 'f64'], ['f64', 'f64', 'f64']),
     combinedPropulsionSpeed: batch.compileDirect(
       '$0 3.0 pow $1 $2 fmul 3.0 pow fadd cbrt f.',
       ['f64', 'f64', 'f64'], ['f64'],

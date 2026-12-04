@@ -94,7 +94,7 @@ try{
     const patrol=await preparePatrolMath();
     const {bearingFrom,bearingOfPoints,turnDelta,wrapHeading,hullLimit,pressureAt,leakOccurs,implosionOccurs}=patrol;
     const {project,projectContact,distance,separation,rudderYaw,planeFlow,combinedPropulsionSpeed}=patrol;
-    const {energyRates,waveDisplacedPose}=patrol;
+    const {diveTravel,propellerSample,energyRates,waveDisplacedPose}=patrol;
     const {randomUnit,innerShelfDepth}=patrol;
     for(let i=-1024;i<=1024;i++){
       const x=i*1.25,y=i/7,heading=i*0.75,speed=(i%23)*0.875,dt=(i%11)*0.125;
@@ -113,6 +113,29 @@ try{
         if(!Object.is(rudderYaw(speed,rudder,0.25),3*flow*rudder*0.25)) return ['rudder yaw',String(speed),String(rudder)];
       }
       if(!Object.is(planeFlow(speed),flow*flow)) return ['dive-plane flow',String(speed)];
+    }
+    for(const v of [-Infinity,-4,-0,0,3.3,Infinity,NaN]){
+      for(const depth of [-0,0,0.01,30,329.99,330]){
+        for(const [speed,pitch,buoyancy,dt] of [[0,-0,0,-0],[-4,-0.2,0.8,0.25],[9,0.4,-0.3,0.5],[1,NaN,0,0.25]]){
+          const vertical=Math.max(-2.8,Math.min(3.2,v+(buoyancy+(-speed*gameMath.sin(pitch)-v)*0.8)*dt));
+          const expected=[vertical,Math.max(0,Math.min(330,depth+vertical*dt)),speed*gameMath.cos(pitch)];
+          if(diveTravel(v,depth,speed,pitch,buoyancy,dt).some((value,i)=>!Object.is(value,expected[i])))
+            return ['dive travel',String(v),depth,speed,pitch];
+        }
+      }
+    }
+    for(const speed of [-Infinity,-18,-1e-160,-0,0,1e-160,12,20,Infinity,NaN]){
+      for(const depth of [-0,1.9,30,220,330,NaN]){
+        for(const fraction of [0,0.2,0.7,1,NaN]){
+          const radius=1.9, rpm=speed*13*fraction, omega=rpm*Math.PI/30;
+          const q=0.5*1025*(gameMath.pow(speed*0.514444,2)+gameMath.pow(omega*radius,2));
+          const sigma=q>0?(101325+1025*9.81*Math.max(0,depth-radius)-2300)/q:Infinity;
+          const cavitation=rpm!==0&&q>0?Math.max(0,Math.min(1,(1.25-sigma)/1.25)):0;
+          const expected=[rpm,sigma,cavitation];
+          if(propellerSample(speed,depth,fraction,radius).some((value,i)=>!Object.is(value,expected[i])))
+            return ['propeller sample',String(speed),depth,fraction];
+        }
+      }
     }
     for(let i=0;i<=1024;i++){
       const diesel=i/50, battery=(1024-i)/1024, electricRating=16;
