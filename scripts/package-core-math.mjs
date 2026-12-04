@@ -29,6 +29,7 @@ const elmUi = await readFile(join(site,'mission-picker.js'),'utf8');
 const runtime = `import {compilePatrolMath,compileSinCos,instantiateCoreMath} from './core-math-runtime.js';
 import {createChartDepthSamplers} from './chart-depth-frames.js';
 import {createHullWaveSums} from './hull-wave-frame.js';
+import {compileSurfaceHeight,createWakeCutSampler} from './wake-cut-frame.js';
 import {Batch} from './core-math/batch.mjs';
 export const defaultMathProvider = '${provider}';
 const url = new URL('./core-math.wasm', import.meta.url);
@@ -54,6 +55,11 @@ export const sinCos = radians => (sineCosine ??= compileSinCos(batchMath()))(rad
 let hullWaveSums;
 export const sampleHullWaves = (geometry, unwrap, x, y, angle, phase, speed, scale) =>
   (hullWaveSums ??= createHullWaveSums(registerFrame, sinCos, unwrap(geometry)))(x, y, angle, phase, speed, scale);
+let waveHeight, wakeCuts;
+export const sampleWaveHeight = (waves, unwrap, x, y, phase, scale) =>
+  (waveHeight ??= compileSurfaceHeight(batchMath(), unwrap(waves)))(x, y, phase, scale);
+export const sampleWakeCuts = (waves, unwrap, origin, angles, sea, columns) =>
+  (wakeCuts ??= createWakeCutSampler(registerFrame, sinCos, unwrap(waves)))(origin, angles, sea, columns);
 export async function preparePatrolMath() {
   return compilePatrolMath(batchMath(), uncertified);
 }
@@ -61,7 +67,7 @@ export async function preparePatrolMath() {
 const worker = `(() => {
   const pending = [];
   self.onmessage = event => pending.push(event);
-  import('./game-math.js').then(async ({gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves}) => {
+  import('./game-math.js').then(async ({gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts}) => {
     const patrolMath = await preparePatrolMath();
     (function() {
 ${linkCoreMath(elmWorker,'patrol')}

@@ -1,4 +1,4 @@
-module Sim.SurfaceMotion exposing (Offset, Point, Pose, Sea, Wave, boatLocal, boatPoint, hash01, periscopeDepth, seaDecoder, surfaceHeight, surfaceMotion, waveComponents, wavePhaseAt)
+module Sim.SurfaceMotion exposing (Offset, Point, Pose, Sea, Wave, boatLocal, boatPoint, centerlineCuts, hash01, periscopeDepth, seaDecoder, surfaceHeight, surfaceMotion, waveComponents, wavePhaseAt)
 
 {-| The sea surface, how a hull near it rides the waves, conversions between
 the boat's own axes and the world, and the seeded hash the whole patrol draws
@@ -45,17 +45,18 @@ hullWaveGeometry : ( List Wave, E.Value )
 hullWaveGeometry =
     ( waveComponents
     , E.object
-        [ ( "waves"
-          , E.list
-                (\wave ->
-                    E.list E.float [ wave.kx, wave.ky, wave.omega, wave.amplitude ]
-                )
-                waveComponents
-          )
+        [ ( "waves", Tuple.second waveHeightGeometry )
         , ( "pitchArm", E.float pitchArm )
         , ( "hullRadius", E.float design.hullRadius )
         , ( "lagSeconds", E.float lagSeconds )
         ]
+    )
+
+
+waveHeightGeometry : ( List Wave, E.Value )
+waveHeightGeometry =
+    ( waveComponents
+    , E.list (\wave -> E.list E.float [ wave.kx, wave.ky, wave.omega, wave.amplitude ]) waveComponents
     )
 
 
@@ -103,12 +104,40 @@ wavePhaseAt time sea =
 
 surfaceHeight : Float -> Float -> Float -> Sea a -> Float
 surfaceHeight x y time sea =
+    waveHeightAtPhase waveHeightGeometry x y (wavePhaseAt time sea) sea.waveScale
+
+
+waveHeightAtPhase : ( List Wave, E.Value ) -> Float -> Float -> Float -> Float -> Float
+waveHeightAtPhase ( waves, _ ) x y phase scale =
+    scale * List.foldl (\w sum -> sum + w.amplitude * sin (x * w.kx + y * w.ky + phase * w.omega)) 0 waves
+
+
+{-| Projects each centerline column's upper and lower points. Each sample
+contains east, north, and clearance above the waves, in meters.
+-}
+centerlineCuts : Pose -> Sea a -> Float -> List ( Float, Float, Float ) -> List ( ( Float, Float, Float ), ( Float, Float, Float ) )
+centerlineCuts hull sea time columns =
+    sampleCenterline waveHeightGeometry
+        ( hull.x, hull.y, hull.depth )
+        ( hull.heading, orZero hull.pitch, orZero hull.roll )
+        ( wavePhaseAt time sea, sea.waveScale )
+        columns
+
+
+sampleCenterline : ( List Wave, E.Value ) -> ( Float, Float, Float ) -> ( Float, Float, Float ) -> ( Float, Float ) -> List ( Float, Float, Float ) -> List ( ( Float, Float, Float ), ( Float, Float, Float ) )
+sampleCenterline geometry ( x, y, depth ) ( heading, pitch, roll ) ( phase, scale ) columns =
     let
-        phase : Float
-        phase =
-            wavePhaseAt time sea
+        sample : Float -> Float -> ( Float, Float, Float )
+        sample forward down =
+            let
+                point : Point
+                point =
+                    boatPoint { x = x, y = y, depth = depth, heading = heading, pitch = pitch, roll = roll }
+                        { side = 0, forward = forward, down = down }
+            in
+            ( point.x, point.y, negate point.depth - waveHeightAtPhase geometry point.x point.y phase scale )
     in
-    sea.waveScale * List.foldl (\w sum -> sum + w.amplitude * sin (x * w.kx + y * w.ky + phase * w.omega)) 0 waveComponents
+    List.map (\( forward, upper, lower ) -> ( sample forward upper, sample forward lower )) columns
 
 
 {-| JavaScript's `value || 0`.

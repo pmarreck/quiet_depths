@@ -15,6 +15,14 @@ export function linkCoreMath(source, target) {
     source = replaceBinding(source, '$author$project$Sim$Math$' + name, binding, patrol);
   }
   if (patrol || target === 'renderer') {
+    source = replaceBinding(source, '$author$project$Sim$SurfaceMotion$waveHeightAtPhase',
+      'F5((geometry, x, y, phase, scale) => sampleWaveHeight(geometry.b, _Json_unwrap, x, y, phase, scale))', true);
+    source = replaceBinding(source, '$author$project$Sim$SurfaceMotion$sampleCenterline',
+      'F5((geometry, origin, angles, sea, columns) => {\n' +
+      '  const triple = tuple => [tuple.a, tuple.b, tuple.c];\n' +
+      '  const cuts = sampleWakeCuts(geometry.b, _Json_unwrap, triple(origin), triple(angles), [sea.a, sea.b], _List_toArray(columns).map(triple));\n' +
+      '  return _List_fromArray(cuts.map(([upper, lower]) => _Utils_Tuple2(_Utils_Tuple3(...upper), _Utils_Tuple3(...lower))));\n' +
+      '})', true);
     source = replaceBinding(source, '$author$project$Sim$SurfaceMotion$hullWaveSums',
       'F7((geometry, x, y, angle, phase, speed, scale) => _Utils_Tuple3(...sampleHullWaves(geometry.b, _Json_unwrap, x, y, angle, phase, speed, scale)))', true);
     source = replaceBinding(source, '$author$project$Sim$Coast$offshoreChartDepth',

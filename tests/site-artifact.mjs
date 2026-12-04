@@ -5,6 +5,7 @@ import {join,relative,resolve} from 'node:path';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {wakeCases,waveHeightCases} from './wake-cases.mjs';
 
 // Exercise the installed site, including the cache requests made on first install.
 const root=process.argv[2];
@@ -54,13 +55,15 @@ assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(mathBytes)),[
 assert.ok(files.includes('licenses/core-math/CORE-MATH.txt'));
 assert.match(await read('mission-picker.js'),/import\('\.\/game-math\.js'\)/);
 const mathWorker=await read('sim-worker-core-math.js');
-assert.match(mathWorker,/import\('\.\/game-math\.js'\)\.then\(async \(\{gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves\}/);
+assert.match(mathWorker,/import\('\.\/game-math\.js'\)\.then\(async \(\{gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts\}/);
 assert.match(mathWorker,/\bpatrolMath\.project\(x, y, heading, speed, dt\)/);
 assert.match(mathWorker,/\bpatrolMath\.projectContact\(x, y, vx, vy, age\)/);
 assert.match(mathWorker,/F4\(patrolMath\.distance\)/);
 assert.match(mathWorker,/F6\(patrolMath\.separation\)/);
 for(const consumer of [mathWorker,await read('render-math-elm.js')]){
  assert.match(consumer,/sampleHullWaves\(geometry\.b, _Json_unwrap, x, y, angle, phase, speed, scale\)/);
+ assert.match(consumer,/sampleWaveHeight\(geometry\.b, _Json_unwrap, x, y, phase, scale\)/);
+ assert.match(consumer,/sampleWakeCuts\(geometry\.b, _Json_unwrap, triple\(origin\), triple\(angles\)/);
 }
 assert.ok(files.includes('core-math/batch.mjs'));
 assert.ok(!files.includes('sim-worker.js'),'the development-only native worker is outside the site artifact');
@@ -99,6 +102,16 @@ try {
   recordHull(boat,sea,42000000);
  }
  assert.equal(hullDigest.digest('hex'),'0d1ebb79a5fbae0e2d272b06af1a871aecf228cab165429f185fd1ad63445df4');
+
+ // The installed frame retains the scalar renderer's crossings, including
+ // missing crossings, flat water, reverse travel, and both scope profiles.
+ const wakes=wakeCases(384).map(renderMath);
+ assert.equal(wakes.filter(point=>point!==null).length,295);
+ assert.equal(createHash('sha256').update(exactJson(wakes)).digest('hex'),
+  '76a0e9dc5ab424347b500e83ec05b6be6405bf6ca6d31e9268aadccd02b0bd9e');
+ const heights=waveHeightCases(384).map(renderMath);
+ assert.equal(createHash('sha256').update(exactJson(heights)).digest('hex'),
+  '4cb9b4cf6f025a864ea59b13ab01f91c3638a0742e02dd516207539729c9c67c');
 
  // Same single-depth and triangle outputs as the pre-batching renderer.
  const depthPositions=[[-7500,3100],[-4500,-4500],[-4480,-4452],[0,0],[4499.99,5599.99],[4500,5600],

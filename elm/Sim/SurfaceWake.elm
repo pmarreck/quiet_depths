@@ -11,7 +11,7 @@ import Sim.HullDesign exposing (design)
 import Sim.Math as M
 import Sim.Periscope exposing (scopeExtension, scopeEyeHeight)
 import Sim.SaveCodec exposing (andMap)
-import Sim.SurfaceMotion as Motion exposing (Sea, boatPoint, surfaceHeight)
+import Sim.SurfaceMotion as Motion exposing (Sea)
 
 
 type alias WakeSample =
@@ -45,11 +45,12 @@ type alias Crossing =
     { leading : Maybe { along : Float, x : Float, y : Float }, exposure : Float }
 
 
-{-| One station cut through the hull: its upper and lower points and their
-clearance above the water.
--}
+type alias Sample =
+    ( Float, Float, Float )
+
+
 type alias Cut =
-    { upper : Motion.Point, lower : Motion.Point, high : Float, low : Float }
+    ( Sample, Sample )
 
 
 hullProfile : List Column
@@ -83,6 +84,24 @@ sailProfile =
             }
         )
         (List.range 0 8)
+
+
+sections : List ( Bool, Column )
+sections =
+    let
+        profile : List Column -> List ( Bool, Column )
+        profile =
+            List.indexedMap (\index column -> ( index > 0, column ))
+    in
+    profile hullProfile
+        ++ profile sailProfile
+        -- Upper rudder, deck mount, bridge, fixed snorkel, and aerial.
+        ++ [ ( False, { forward = -29.6, top = 4.3, base = 0.8, beam = 0.13 } )
+           , ( False, { forward = 16.7, top = 5.95, base = 5.15, beam = 0.7 } )
+           , ( False, { forward = negate design.bridgeZ, top = design.bridgeRoof + 0.97, base = design.bridgeRoof, beam = 0.55 } )
+           , ( False, { forward = 2.6, top = 15, base = 11, beam = 0.09 } )
+           , ( False, { forward = 1.6, top = 13.5, base = 10.5, beam = 0.06 } )
+           ]
 
 
 type alias Boat a c =
@@ -167,20 +186,16 @@ surfaceCrossingAt s sea speed angle =
         north =
             sign * cos angle
 
-        clearance : Motion.Point -> Float
-        clearance p =
-            negate p.depth - surfaceHeight p.x p.y s.time sea
-
-        consider : Motion.Point -> Motion.Point -> Float -> Crossing -> Crossing
-        consider a b f found =
+        consider : Sample -> Sample -> Float -> Crossing -> Crossing
+        consider ( ax, ay, _ ) ( bx, by, _ ) f found =
             let
                 px : Float
                 px =
-                    a.x + (b.x - a.x) * f
+                    ax + (bx - ax) * f
 
                 py : Float
                 py =
-                    a.y + (b.y - a.y) * f
+                    ay + (by - ay) * f
 
                 along : Float
                 along =
@@ -192,8 +207,8 @@ surfaceCrossingAt s sea speed angle =
             else
                 found
 
-        intersection : Motion.Point -> Motion.Point -> Float -> Float -> Crossing -> Crossing
-        intersection a b high low found =
+        intersection : Sample -> Sample -> Crossing -> Crossing
+        intersection (( _, _, high ) as a) (( _, _, low ) as b) found =
             case ratio high (high - low) of
                 Just fraction ->
                     consider a b fraction found
@@ -201,103 +216,63 @@ surfaceCrossingAt s sea speed angle =
                 Nothing ->
                     found
 
-        section : Column -> Crossing -> ( Cut, Crossing )
-        section col found =
+        visit : ( ( Bool, Column ), Cut ) -> ( Maybe Cut, Crossing ) -> ( Maybe Cut, Crossing )
+        visit ( ( joined, column ), ( ( _, _, high ) as upper, ( _, _, low ) as lower ) as cut ) ( previous, found ) =
             let
-                upper : Motion.Point
-                upper =
-                    boatPoint hull { side = 0, forward = col.forward, down = negate col.top }
+                throughColumn : Crossing
+                throughColumn =
+                    if high >= 0 && low <= 0 then
+                        let
+                            met : Crossing
+                            met =
+                                if high == low then
+                                    consider upper lower 0 found
 
-                lower : Motion.Point
-                lower =
-                    boatPoint hull { side = 0, forward = col.forward, down = negate col.base }
+                                else
+                                    intersection upper lower found
+                        in
+                        { met | exposure = M.max met.exposure (M.min high column.beam) }
 
-                high : Float
-                high =
-                    clearance upper
+                    else
+                        found
 
-                low : Float
-                low =
-                    clearance lower
+                crossEdge : Sample -> Sample -> Crossing -> Crossing
+                crossEdge (( _, _, from ) as a) (( _, _, to ) as b) result =
+                    if (from > 0) /= (to > 0) then
+                        intersection a b result
+
+                    else
+                        result
             in
-            ( { upper = upper, lower = lower, high = high, low = low }
-            , if high >= 0 && low <= 0 then
-                let
-                    met : Crossing
-                    met =
-                        if high == low then
-                            consider upper lower 0 found
+            ( Just cut
+            , case ( joined, previous ) of
+                ( True, Just ( priorUpper, priorLower ) ) ->
+                    -- A pitched-up bow can meet the water along its underside.
+                    throughColumn
+                        |> crossEdge priorUpper upper
+                        |> crossEdge priorLower lower
 
-                        else
-                            intersection upper lower high low found
-                in
-                { met | exposure = M.max met.exposure (M.min high col.beam) }
-
-              else
-                found
+                _ ->
+                    throughColumn
             )
 
-        only : Column -> Crossing -> Crossing
-        only col found =
-            Tuple.second (section col found)
-
-        -- The leading intersection usually falls between two model
-        -- stations; a pitched-up bow can meet the water along its underside.
-        profile : List Column -> Crossing -> Crossing
-        profile columns found =
-            case columns of
-                [] ->
-                    found
-
-                first :: rest ->
-                    List.foldl
-                        (\col ( a, acc ) ->
-                            let
-                                ( b, cut ) =
-                                    section col acc
-
-                                withTop : Crossing
-                                withTop =
-                                    if (a.high > 0) /= (b.high > 0) then
-                                        intersection a.upper b.upper a.high b.high cut
-
-                                    else
-                                        cut
-
-                                withBottom : Crossing
-                                withBottom =
-                                    if (a.low > 0) /= (b.low > 0) then
-                                        intersection a.lower b.lower a.low b.low withTop
-
-                                    else
-                                        withTop
-                            in
-                            ( b, withBottom )
-                        )
-                        (section first found)
-                        rest
-                        |> Tuple.second
-
-        scope : Crossing -> Crossing
-        scope found =
+        sampledSections : List ( Bool, Column )
+        sampledSections =
             if scopeExtension s > 0 && not (M.isZero s.systems.periscope) then
-                only { forward = negate design.scopeZ, top = scopeEyeHeight s, base = scopeEyeHeight s - 6, beam = 0.16 } found
+                sections ++ [ ( False, { forward = negate design.scopeZ, top = scopeEyeHeight s, base = scopeEyeHeight s - 6, beam = 0.16 } ) ]
 
             else
-                found
+                sections
+
+        offsets : List ( Float, Float, Float )
+        offsets =
+            List.map (\( _, column ) -> ( column.forward, negate column.top, negate column.base )) sampledSections
 
         crossing : Crossing
         crossing =
-            { leading = Nothing, exposure = 0 }
-                |> profile hullProfile
-                |> profile sailProfile
-                -- Upper rudder, when backing down; deck mount; bridge; fixed snorkel; aerial.
-                |> only { forward = -29.6, top = 4.3, base = 0.8, beam = 0.13 }
-                |> only { forward = 16.7, top = 5.95, base = 5.15, beam = 0.7 }
-                |> only { forward = negate design.bridgeZ, top = design.bridgeRoof + 0.97, base = design.bridgeRoof, beam = 0.55 }
-                |> only { forward = 2.6, top = 15, base = 11, beam = 0.09 }
-                |> only { forward = 1.6, top = 13.5, base = 10.5, beam = 0.06 }
-                |> scope
+            List.map2 Tuple.pair sampledSections (Motion.centerlineCuts hull sea s.time offsets)
+                |> List.foldl visit ( Nothing, { leading = Nothing, exposure = 0 } )
+                |> Tuple.second
     in
     if not (M.truthy crossing.exposure) then
         Nothing
