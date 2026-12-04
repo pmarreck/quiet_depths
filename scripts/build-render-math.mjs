@@ -399,7 +399,7 @@ export const tetherPath = input => answer(render.tetherPath(input));
 `;
 writeFileSync(output, header + 'const sonarDepthSampler = null;\n' + moduleText);
 if (core) {
-  const sampler = "import {registerFrame,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts} from './game-math.js';\n" +
+  const sampler = "import {registerFrame,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts,sampleHullAxes} from './game-math.js';\n" +
     "import {createSonarDepthSampler} from './sonar-chart-depths.js';\n" +
     'const sonarDepthSampler = createSonarDepthSampler(registerFrame);\n';
   writeFileSync(core, header + sampler + linkCoreMath(moduleText, 'renderer'));

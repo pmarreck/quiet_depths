@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {wakeCases,waveHeightCases} from './wake-cases.mjs';
+import {auditTrigonometry} from './core-math-bindings.mjs';
 
 // Exercise the installed site, including the cache requests made on first install.
 const root=process.argv[2];
@@ -42,6 +43,13 @@ if(info.status==='verified'){
 
 const files=(await readdir(root,{recursive:true,withFileTypes:true})).filter(f=>f.isFile())
  .map(f=>relative(root,join(f.parentPath,f.name)));
+for(const unbound of ['Math.sin(x)', 'const {atan2: bearing} = Math', 'globalThis.Math["cos"](x)']){
+ assert.throws(()=>auditTrigonometry('unlinked.js',unbound),/Math|CoreMath/);
+}
+const trigOperations=new Set();
+for(const file of files.filter(file=>/\.(js|mjs)$/.test(file)&&!file.startsWith('vendor/'))){
+ for(const operation of auditTrigonometry(file,await read(file))) trigOperations.add(operation);
+}
 const mathOrigin=JSON.parse(await read('core-math-provenance.json'));
 const mathBytes=await readFile(join(root,'core-math.wasm'));
 const mathDigest=createHash('sha256').update(mathBytes).digest('hex');
@@ -55,7 +63,7 @@ assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(mathBytes)),[
 assert.ok(files.includes('licenses/core-math/CORE-MATH.txt'));
 assert.match(await read('mission-picker.js'),/import\('\.\/game-math\.js'\)/);
 const mathWorker=await read('sim-worker-core-math.js');
-assert.match(mathWorker,/import\('\.\/game-math\.js'\)\.then\(async \(\{gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts\}/);
+assert.match(mathWorker,/import\('\.\/game-math\.js'\)\.then\(async \(\{gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts,sampleHullAxes\}/);
 assert.match(mathWorker,/\bpatrolMath\.project\(x, y, heading, speed, dt\)/);
 assert.match(mathWorker,/\bpatrolMath\.projectContact\(x, y, vx, vy, age\)/);
 assert.match(mathWorker,/F4\(patrolMath\.distance\)/);
@@ -66,6 +74,7 @@ for(const consumer of [mathWorker,await read('render-math-elm.js')]){
  assert.match(consumer,/sampleHullWaves\(geometry\.b, _Json_unwrap, x, y, angle, phase, speed, scale\)/);
  assert.match(consumer,/sampleWaveHeight\(geometry\.b, _Json_unwrap, x, y, phase, scale\)/);
  assert.match(consumer,/sampleWakeCuts\(geometry\.b, _Json_unwrap, triple\(origin\), triple\(angles\)/);
+ assert.match(consumer,/sampleHullAxes\(heading, pitch, roll\)/);
 }
 assert.ok(files.includes('core-math/batch.mjs'));
 assert.ok(!files.includes('sim-worker.js'),'the development-only native worker is outside the site artifact');
@@ -79,12 +88,22 @@ try {
  globalThis.fetch=(url,...options)=>url?.protocol==='file:'
   ?readFile(url).then(bytes=>new Response(bytes)):previousFetch(url,...options);
  const fromSite=name=>import(pathToFileURL(resolve(root,name)));
- const [{sampleLine},{wreckPlates},{chartContext,chartDepth,floorSample,renderMath},{exactJson},{gameMath,sinCos}]=await Promise.all([
+ const [{sampleLine},{wreckPlates},{chartContext,chartDepth,floorSample,renderMath},{exactJson},{gameMath,sinCos,sampleHullAxes}]=await Promise.all([
   fromSite('sonar-imager.js'),fromSite('wreck-plates.js'),fromSite('render-math-elm.js'),
   fromSite('exact-json.js'),fromSite('game-math.js'),
  ]);
+ for(const operation of trigOperations){
+  assert.equal(typeof gameMath[operation],'function',operation+' is callable');
+  assert.notEqual(gameMath[operation],globalThis.Math[operation],operation+' uses a library kernel');
+ }
  for(const angle of [-0,0,Number.MIN_VALUE,-Math.PI,Math.PI/2,Math.PI,2*Math.PI,0.43,-1.37,8.14]){
   assert.deepEqual(sinCos(angle),[gameMath.sin(angle),gameMath.cos(angle)],'paired float trig agrees with its scalar kernels');
+ }
+ for(const heading of [-360,-0,0,90,270,360,1e308]){
+  for(const [pitch,roll] of [[-0,0],[0.2,-0.7],[-0.6,0.15]]){
+   const angle=heading*gameMath.PI/180;
+   assert.deepEqual(sampleHullAxes(heading,pitch,roll),[angle,pitch,roll].flatMap(a=>[gameMath.sin(a),gameMath.cos(a)]));
+  }
  }
 
  // Preserve the scalar hull poses across both phase sources, the five-wave

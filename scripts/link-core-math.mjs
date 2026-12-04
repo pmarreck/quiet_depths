@@ -15,6 +15,11 @@ export function linkCoreMath(source, target) {
     source = replaceBinding(source, '$author$project$Sim$Math$' + name, binding, patrol);
   }
   if (patrol || target === 'renderer') {
+    source = replaceBinding(source, '$author$project$Sim$SurfaceMotion$hullAxes',
+      'F3((heading, pitch, roll) => {\n' +
+      '  const [sn, cs, sp, cp, sr, cr] = sampleHullAxes(heading, pitch, roll);\n' +
+      '  return _Utils_Tuple3(_Utils_Tuple2(sn, cs), _Utils_Tuple2(sp, cp), _Utils_Tuple2(sr, cr));\n' +
+      '})', true);
     source = replaceBinding(source, '$author$project$Sim$SurfaceMotion$waveHeightAtPhase',
       'F5((geometry, x, y, phase, scale) => sampleWaveHeight(geometry.b, _Json_unwrap, x, y, phase, scale))', true);
     source = replaceBinding(source, '$author$project$Sim$SurfaceMotion$sampleCenterline',

@@ -12,7 +12,7 @@ export function compileSurfaceHeight(batch, waves) {
     ['f64', 'f64', 'f64', 'f64'], ['f64']);
 }
 
-export function createWakeCutSampler(registerFrame, sinCos, waves) {
+export function createWakeCutSampler(registerFrame, hullAxes, waves) {
   const frames = new Map();
 
   function build(lanes) {
@@ -55,12 +55,16 @@ export function createWakeCutSampler(registerFrame, sinCos, waves) {
       down[lane] = upper;
       down[lane + 1] = lower;
     }
-    [input5[0], input6[0]] = sinCos(roll);
+    const [headingSin, headingCos, pitchSin, pitchCos, rollSin, rollCos] = hullAxes(heading, pitch, roll);
+    input5[0] = rollSin;
+    input6[0] = rollCos;
     frame.roll();
-    [input5[0], input6[0]] = sinCos(pitch);
+    input5[0] = pitchSin;
+    input6[0] = pitchCos;
     input7[0] = depth;
     frame.pitch();
-    [input5[0], forward[0]] = sinCos(heading * Math.PI / 180);
+    input5[0] = headingSin;
+    forward[0] = headingCos;
     input6[0] = y;
     input7[0] = x;
     frame.heading();

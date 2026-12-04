@@ -14,8 +14,10 @@ test('scope, sonar and gun preserve the earlier native drawing commands',t=>{
     else delete globalThis.devicePixelRatio;
   });
   const traces=[];
+  let rotations=0;
   for(let i=0;i<384;i++){
     const method=['scope','sonar','gun'][i%3],variant=Math.floor(i/3),commands=[];
+    const time=variant*17.3-5;
     globalThis.devicePixelRatio=[1,1.25,2,3][variant%4];
     const width=[0,393,591,600,1280][variant%5],height=[0,282,419,420,700][Math.floor(variant/5)%5];
     let id=0;
@@ -23,6 +25,16 @@ test('scope, sonar and gun preserve the earlier native drawing commands',t=>{
       get(target,key){
         if(Object.hasOwn(target,key))return target[key];
         return (...args)=>{
+          if(key==='transform'){
+            assert.equal(method,'sonar');
+            const angle=(time*0.18)%(Math.PI*2);
+            const sine=Math.sin(angle),cosine=Math.cos(angle);
+            assert.deepEqual(args,[cosine,sine,-sine,cosine,0,0]);
+            // The archive describes this same matrix with the earlier Canvas call.
+            commands.push(['rotate',angle]);
+            rotations++;
+            return;
+          }
           commands.push([key,...args]);
           if(key==='createRadialGradient'||key==='createConicGradient'){
             const label=++id;
@@ -54,11 +66,12 @@ test('scope, sonar and gun preserve the earlier native drawing commands',t=>{
     const scene={state,instrument:'bearings',sonarRange:3000,selected:state.contacts[variant%12].id,
       presentationSeconds:variant*1.35,reducedMotion:variant%2===0,zoom:[1,1.1,1.5,2,5,8][variant%6]};
     if(method==='scope')drawScope(canvas,scene);
-    else if(method==='sonar')drawSonar(canvas,variant%2===0,variant*17.3-5,scene);
+    else if(method==='sonar')drawSonar(canvas,variant%2===0,time,scene);
     else drawGun(canvas);
     traces.push([method,width,height,canvas.width,canvas.height,commands]);
   }
   assert.equal(traces.length,384);
+  assert.ok(rotations>0,'the sonar sweep applies rotation matrices');
   assert.equal(createHash('sha256').update(exactJson(traces)).digest('hex'),
     '81d1f4d81bb159aa1c1049533fd81db6a5978f2ba020f3802c92f23b1ebbcb9c');
 });

@@ -51,6 +51,11 @@ export function compileSinCos(batch) {
   return batch.compileDirect('$0 sincos f. f.', ['f64'], ['f64', 'f64']);
 }
 
+export function compileHullAxes(batch) {
+  return batch.compileDirect('$0 pi fmul 180.0 fdiv sincos f. f. $1 sincos f. f. $2 sincos f. f.',
+    ['f64', 'f64', 'f64'], ['f64', 'f64', 'f64', 'f64', 'f64', 'f64']);
+}
+
 export function compilePatrolMath(batch, uncertified) {
   const inputs = ['f64', 'f64', 'f64', 'f64', 'f64'];
   const coordinates = ['f64', 'f64'];

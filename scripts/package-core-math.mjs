@@ -26,7 +26,7 @@ if (!origin.commit || origin.target !== 'wasm32-freestanding') throw new Error('
 
 const elmWorker = await readFile(stockWorker,'utf8');
 const elmUi = await readFile(join(site,'mission-picker.js'),'utf8');
-const runtime = `import {compilePatrolMath,compileSinCos,instantiateCoreMath} from './core-math-runtime.js';
+const runtime = `import {compileHullAxes,compilePatrolMath,compileSinCos,instantiateCoreMath} from './core-math-runtime.js';
 import {createChartDepthSamplers} from './chart-depth-frames.js';
 import {createHullWaveSums} from './hull-wave-frame.js';
 import {compileSurfaceHeight,createWakeCutSampler} from './wake-cut-frame.js';
@@ -50,8 +50,9 @@ let batch;
 const batchMath = () => batch ??= new Batch(module);
 export const registerFrame = options => batchMath().registerFrame(options);
 export const {sampleOffshoreDepth,sampleChartTriple} = createChartDepthSamplers(registerFrame);
-let sineCosine;
+let sineCosine, hullAxes;
 export const sinCos = radians => (sineCosine ??= compileSinCos(batchMath()))(radians);
+export const sampleHullAxes = (heading, pitch, roll) => (hullAxes ??= compileHullAxes(batchMath()))(heading, pitch, roll);
 let hullWaveSums;
 export const sampleHullWaves = (geometry, unwrap, x, y, angle, phase, speed, scale) =>
   (hullWaveSums ??= createHullWaveSums(registerFrame, sinCos, unwrap(geometry)))(x, y, angle, phase, speed, scale);
@@ -59,7 +60,7 @@ let waveHeight, wakeCuts;
 export const sampleWaveHeight = (waves, unwrap, x, y, phase, scale) =>
   (waveHeight ??= compileSurfaceHeight(batchMath(), unwrap(waves)))(x, y, phase, scale);
 export const sampleWakeCuts = (waves, unwrap, origin, angles, sea, columns) =>
-  (wakeCuts ??= createWakeCutSampler(registerFrame, sinCos, unwrap(waves)))(origin, angles, sea, columns);
+  (wakeCuts ??= createWakeCutSampler(registerFrame, sampleHullAxes, unwrap(waves)))(origin, angles, sea, columns);
 export async function preparePatrolMath() {
   return compilePatrolMath(batchMath(), uncertified);
 }
@@ -67,7 +68,7 @@ export async function preparePatrolMath() {
 const worker = `(() => {
   const pending = [];
   self.onmessage = event => pending.push(event);
-  import('./game-math.js').then(async ({gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts}) => {
+  import('./game-math.js').then(async ({gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts,sampleHullAxes}) => {
     const patrolMath = await preparePatrolMath();
     (function() {
 ${linkCoreMath(elmWorker,'patrol')}

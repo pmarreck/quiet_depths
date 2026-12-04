@@ -16,6 +16,12 @@ import {renderMath} from './render-math-elm.js';
 /** @param {number} angle */
 const deg = angle => String(Math.round(wrapHeading(angle)) % 360).padStart(3, '0');
 
+/** @param {CanvasRenderingContext2D} context @param {number} angle */
+function rotateCanvas(context, angle) {
+ const [sine, cosine] = sinCos(angle);
+ context.transform(cosine, sine, -sine, cosine, 0, 0);
+}
+
 // A fix's velocity, or null for a fix without one (an old save's, which drew no motion line and
 // read NaN knots before this module was typed).
 /** @param {{vx?:number,vy?:number}} [fix] */
@@ -68,7 +74,7 @@ export function drawSonar(canvas,mini,time,scene){
  c.fillStyle='#9cb794';c.font=(mini?'12':'14')+'px IBM Plex Mono, monospace';c.textAlign='center';
  for(const mark of dial.marks)c.fillText(mark.label,mark.labelX,mark.labelY);
  c.fillStyle='#d7b77d';c.font='12px IBM Plex Mono,monospace';c.fillText('N',dial.northX,dial.northY);
- c.save();c.translate(cx,cy);c.rotate(dial.sweep);const sg=c.createConicGradient(-.5,0,0);sg.addColorStop(0,'#b0bc6d00');sg.addColorStop(.06,'#a0bc6d25');sg.addColorStop(.08,'#b8ce8020');sg.addColorStop(.081,'#b0bc6d00');sg.addColorStop(1,'#b0bc6d00');c.fillStyle=sg;c.beginPath();c.arc(0,0,R,0,Math.PI*2);c.fill();c.restore();
+ c.save();c.translate(cx,cy);rotateCanvas(c,dial.sweep);const sg=c.createConicGradient(-.5,0,0);sg.addColorStop(0,'#b0bc6d00');sg.addColorStop(.06,'#a0bc6d25');sg.addColorStop(.08,'#b8ce8020');sg.addColorStop(.081,'#b0bc6d00');sg.addColorStop(1,'#b0bc6d00');c.fillStyle=sg;c.beginPath();c.arc(0,0,R,0,Math.PI*2);c.fill();c.restore();
  if(dial.ping){c.strokeStyle=`rgba(192,209,136,${dial.ping.alpha})`;c.beginPath();c.arc(cx,cy,dial.ping.radius,0,Math.PI*2);c.stroke();}
  const labels=[];
  for(const q of state.contacts){
@@ -227,7 +233,7 @@ export function drawChart(canvas,scene){
  drawReconArea(c,sx,sy,k,scene);
 
  if(state.route){c.setLineDash([4,5]);c.strokeStyle='#d7bd82';c.beginPath();c.moveTo(sx(state.x),sy(state.y));c.lineTo(sx(state.route.x),sy(state.route.y));c.stroke();c.setLineDash([]);c.beginPath();c.arc(sx(state.route.x),sy(state.route.y),6,0,Math.PI*2);c.stroke();}
- c.save();c.translate(sx(state.x),sy(state.y));c.rotate(rad(state.heading));c.fillStyle='#e5d3a4';c.beginPath();c.moveTo(0,-11);c.lineTo(6,8);c.lineTo(0,5);c.lineTo(-6,8);c.closePath();c.fill();c.restore();c.fillStyle='#ced9c1';c.textAlign='left';c.font='12px IBM Plex Mono,monospace';c.fillText('YOU · '+Math.round(state.depth)+' M',sx(state.x)+15,sy(state.y)+22);
+ c.save();c.translate(sx(state.x),sy(state.y));rotateCanvas(c,rad(state.heading));c.fillStyle='#e5d3a4';c.beginPath();c.moveTo(0,-11);c.lineTo(6,8);c.lineTo(0,5);c.lineTo(-6,8);c.closePath();c.fill();c.restore();c.fillStyle='#ced9c1';c.textAlign='left';c.font='12px IBM Plex Mono,monospace';c.fillText('YOU · '+Math.round(state.depth)+' M',sx(state.x)+15,sy(state.y)+22);
  c.strokeStyle='#b3c6a6';c.beginPath();c.moveTo(w-55,95);c.lineTo(w-55,132);c.stroke();c.fillStyle='#b3c6a6';c.textAlign='center';c.font='14px IBM Plex Mono,monospace';c.fillText('N',w-55,87);c.fillText('▲',w-55,106);
  c.font='12px IBM Plex Mono,monospace';c.textAlign='right';c.fillText((grid<1000?grid+' M':(grid/1000)+' KM')+' GRID',w-25,h-116);
 }

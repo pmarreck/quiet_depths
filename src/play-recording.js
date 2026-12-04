@@ -5,20 +5,17 @@
 // orders are everything the page puts into the simulation, and replaying
 // them must reach the same worlds.
 //
-// What the calls gave back is kept apart, as an oracle for each way of
-// computing transcendental functions: each call's result and a digest of
-// the world after it (after every action and every 30th step). Engines
-// differ there: Chromium 158 rounds sin, exp, log and the rest correctly,
-// Node 24 does not, and one unit in the last place grows into a different
-// patrol (docs/plan_context/simulation-to-elm.md, "Replaying real play").
-// The page writes the oracle for its own engine, `addOracle` one for
-// another, and a replay is held to the oracle of its own engine's math.
+// What the calls gave back is kept apart: each call's result and a digest
+// of the world after it (after every action and every 30th step). The page
+// keys new oracles by the patrol's math provider. Historical native
+// recordings key their oracles by the tool's host math fingerprint.
 //
 // The page records Elm under `?record`. Historical TypeScript-verified
 // oracles stay unchanged; new recordings and additional oracles use Elm.
 import { PAGE_FIELDS } from './page-patrol.js';
 import { ORDER_FIELDS } from './page-catalog.js';
 import { exactJson } from './exact-json.js';
+import { gameMath as Math } from './game-math.js';
 import { renderMath, replayDigest, replaySampled } from './render-math-elm.js';
 import { mathProviderId, nativeMathProvider } from './math-provider.js';
 
@@ -38,7 +35,7 @@ export { ORDER_FIELDS };
 const codec = input => renderMath({operation: 'replayCodec', ...input});
 const {places: PLACES, makers} = codec({kind: 'metadata'});
 const MAKERS = new Set(makers);
-const probes = codec({kind: 'fingerprint'});
+let probes;
 const hash = /** @param {string} text */ text => replayDigest(text).toString(36);
 
 // A digest of a world as both simulations hold it: without the page's own
@@ -72,6 +69,7 @@ const sorted = (v) => {
 // arguments: two engines with one fingerprint compute the simulation alike.
 export function mathFingerprint() {
   const out = [];
+  probes ??= codec({kind: 'fingerprint'});
   for (const [x, y] of probes) {
     out.push(Math.sin(x), Math.cos(x), Math.tan(x), Math.exp(y / 40), Math.log(Math.abs(x) + 1e-3), Math.atan(x), Math.atan2(x, y), Math.asin(Math.sin(x)), Math.acos(Math.cos(x)), Math.cbrt(x), Math.log10(Math.abs(y) + 1), Math.expm1(y / 300), Math.hypot(x, y), Math.pow(Math.abs(x) + 1, y / 100));
   }
@@ -199,9 +197,10 @@ function withoutPageFields(raw) {
 /** @param {string} engine @returns {PlayRecorder} */
 export function playRecorder(engine) {
   const calls = [], oracle = { engine, results: {}, threw: {}, digests: {} };
-  const patrols = new WeakMap(), fingerprint = mathFingerprint();
+  const patrols = new WeakMap();
+  let fingerprint;
   let made = 0, steps = 0, reporting = true;
-  const recording = () => ({ format: RECORDING_FORMAT, orderFields: ORDER_FIELDS, calls, oracles: { [oracleKey(calls, () => fingerprint)]: oracle } });
+  const recording = () => ({ format: RECORDING_FORMAT, orderFields: ORDER_FIELDS, calls, oracles: { [oracleKey(calls, () => (fingerprint ??= mathFingerprint()))]: oracle } });
   const text = () => exactJson(recording());
   // A call as the recording keeps it: its arguments, and the patrol it acts on.
   const begin = (name, s, args) => {

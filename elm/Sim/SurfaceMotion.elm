@@ -262,39 +262,27 @@ waveDisplacedPose depth pitch response hullRadius heave pitchSlope rollSlope =
     )
 
 
+{-| Heading in degrees, pitch and roll in radians. Each axis returns sine
+followed by cosine in the same order as the compiled Worth program.
+-}
+hullAxes : Float -> Float -> Float -> ( ( Float, Float ), ( Float, Float ), ( Float, Float ) )
+hullAxes heading pitch roll =
+    let
+        angle : Float
+        angle =
+            heading * pi / 180
+    in
+    ( ( sin angle, cos angle ), ( sin pitch, cos pitch ), ( sin roll, cos roll ) )
+
+
 {-| A point on the boat in world coordinates. Roll, pitch and heading apply
 in the same order as the renderer's YXZ hull transform.
 -}
 boatPoint : { a | x : Float, y : Float, heading : Float, depth : Float, pitch : Float, roll : Float } -> Offset -> Point
 boatPoint boat offset =
     let
-        angle : Float
-        angle =
-            boat.heading * pi / 180
-
-        sn : Float
-        sn =
-            sin angle
-
-        cs : Float
-        cs =
-            cos angle
-
-        cp : Float
-        cp =
-            cos (orZero boat.pitch)
-
-        sp : Float
-        sp =
-            sin (orZero boat.pitch)
-
-        cr : Float
-        cr =
-            cos (orZero boat.roll)
-
-        sr : Float
-        sr =
-            sin (orZero boat.roll)
+        ( ( sn, cs ), ( sp, cp ), ( sr, cr ) ) =
+            hullAxes boat.heading (orZero boat.pitch) (orZero boat.roll)
 
         right : Float
         right =
@@ -319,33 +307,8 @@ boatPoint boat offset =
 boatLocal : { a | x : Float, y : Float, heading : Float, depth : Float, pitch : Float, roll : Float } -> Point -> Offset
 boatLocal boat at =
     let
-        angle : Float
-        angle =
-            boat.heading * pi / 180
-
-        sn : Float
-        sn =
-            sin angle
-
-        cs : Float
-        cs =
-            cos angle
-
-        cp : Float
-        cp =
-            cos (orZero boat.pitch)
-
-        sp : Float
-        sp =
-            sin (orZero boat.pitch)
-
-        cr : Float
-        cr =
-            cos (orZero boat.roll)
-
-        sr : Float
-        sr =
-            sin (orZero boat.roll)
+        ( ( sn, cs ), ( sp, cp ), ( sr, cr ) ) =
+            hullAxes boat.heading (orZero boat.pitch) (orZero boat.roll)
 
         dx : Float
         dx =
