@@ -45,6 +45,14 @@ async function saves() {
   const out = [];
   const created = {};
   for (const mission of MISSIONS) out.push([mission, created[mission] = saved(await page.createGame(mission, 11))]);
+  const present = new Set(out.flatMap(([, world]) => world.ships.map(v => v.kind)));
+  for (let seed = 1; seed <= 30 && WORDS.kinds.some(kind => !present.has(kind)); seed++) {
+    const world = saved(await page.createGame('survey', seed, {weather:'clear'}));
+    if (world.ships.some(v => !present.has(v.kind))) {
+      out.push(['civilian traffic on survey seed ' + seed, world]);
+      for (const ship of world.ships) present.add(ship.kind);
+    }
+  }
   out.push(['a long patrol, with its search area', saved(await page.createGame('recon', 9, {difficulty: {longPatrol: true}}))]);
   const fleet = await page.createGame('tiebreaker', 7);
   for (let k = 0; k < 3; k++) await page.step(fleet, 1, {timeRate: 1});

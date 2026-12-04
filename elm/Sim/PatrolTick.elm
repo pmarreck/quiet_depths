@@ -441,7 +441,7 @@ afloat dt input env diesel ( approaching, formationTravel ) s0 =
 
         s4 : World
         s4 =
-            PatrolHearing.advanceTraffic (env.holiday /= Nothing) s3
+            PatrolHearing.advanceTraffic env s3
                 |> (\s ->
                         if s.mission == Tiebreaker && not approaching then
                             Missions.updateFleetBattle s

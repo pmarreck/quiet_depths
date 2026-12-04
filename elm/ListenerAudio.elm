@@ -167,6 +167,18 @@ engine ship l =
                 "fishing" ->
                     ( 0.19, 68 )
 
+                "tanker" ->
+                    ( 0.33, 29 )
+
+                "sailboat" ->
+                    ( 0, 34 )
+
+                "motorboat" ->
+                    ( 0.15, 85 )
+
+                "speedboat" ->
+                    ( 0.22, 110 )
+
                 "sub" ->
                     ( 0.12, 25 )
 

@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame, step, save, restore} from './elm-sim.mjs';
 import {missions} from '../src/mission-catalog.js';
+import {VESSEL_KINDS} from '../src/page-world.js';
 import {trackEstimates} from './elm-modules.mjs';
 const {designation}=trackEstimates;
 import {elm, sameResults} from './sim-harness.mjs';
@@ -25,20 +26,22 @@ function savedPatrols() {
 // Absent and null tracking mean the same; the Elm record keeps one of them.
 const normalized = v => { const c = structuredClone(v); if (c.tracking === null) delete c.tracking; return c; };
 
-// A ship carrying every one of the 47 fields of patrol-world.ts's Ship.
+// A ship carrying every field of the save record.
 const everything = (base, now) => ({...base, military: true, side: 'hostile', depth: 40, sinkDepth: 3, flood: 2, disabled: false, playerDamaged: true, neutralHitAt: 12,
   wreckMark: {x: 1, y: 2, observed: false}, lampFix: {text: 'E1 N2 D3 C4 K5', x: 10, y: 20, time: 5, radius: 10, sender: 'a', number: 1, target: 'b', depth: 3, course: 4, speed: 5},
   nextSweep: 30, incidental: true, roll: .1, verticalSpeed: -.5, fixedWreck: false, groundedAt: 40, clue: {x: 600, y: 900, time: now}, nextInquiry: 50,
   report: {x: 1, y: 2, depth: 30, heading: 90, speed: 4, time: now, reason: 'raised periscope'}, tracking: 'decoy', patrolSpeed: 6, lastAttackAt: 20,
   parley: {against: 'player', level: 2, order: 'warn', range: 900, next: 30, cruise: 7, origin: {x: 5, y: 6, time: 7}}, lights: true, blackout: false, pitch: .02, noise: 80,
-  torpedoDecoys: 2, lastTubeSide: -1, lastHitLog: 33, directHits: 1, settled: true, sunkAt: 60, nextCreak: 70, collapsed: true, collapsedAt: 80, fighterCount: 2});
+  torpedoDecoys: 2, lastTubeSide: -1, lastHitLog: 33, directHits: 1, settled: true, sunkAt: 60, nextCreak: 70, collapsed: true, collapsedAt: 80, fighterCount: 2,
+  depthCharges: 0, escortResupply: {x: 100, y: 200, heading: 38, speed: 6, readyAt: now + 30}});
 
 test('saved ships from every mission round-trip through the Elm ship record unchanged', async () => {
   const calls = [];
   for (const state of savedPatrols()) for (const v of state.ships) calls.push([v, state.time]);
-  assert.ok(calls.length > 500 && new Set(calls.map(([v]) => v.kind)).size === 5, 'ships of every kind');
+  assert.ok(calls.length > 500, 'hundreds of saved ships');
+  assert.deepEqual([...new Set(calls.map(([v]) => v.kind))].sort(), [...VESSEL_KINDS].sort(), 'ships of every kind');
   const full = everything(calls.find(([v]) => v.kind === 'escort')[0], 100);
-  assert.equal(Object.keys(full).length, 47, 'the fixture carries every field');
+  assert.equal(Object.keys(full).length, 49, 'the fixture carries every field');
   calls.push([full, 100]);
   sameResults(await elm('ship.roundTrip', calls), calls.map(([v]) => normalized(v)));
 });

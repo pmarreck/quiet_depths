@@ -4,10 +4,12 @@ module SurfaceShipModel exposing (decoder)
 waterline hull profile is shared with the other render and sim geometry.
 -}
 
+import CivilianShipModel
 import Json.Decode as D
 import Json.Encode as E
 import ModelPlan exposing (Part, Point, Shape(..), part, rotated)
 import Sim.Math as M
+import Sim.Vessel as Vessel
 
 
 type Class
@@ -42,7 +44,11 @@ decoder =
             (\kind ->
                 case kind of
                     "classes" ->
-                        D.succeed (E.list E.string [ "merchant", "escort", "fishing" ])
+                        D.succeed
+                            (Vessel.kinds
+                                |> List.filter (\vessel -> vessel /= Vessel.Submarine && vessel /= Vessel.Surface Vessel.Carrier)
+                                |> E.list (E.string << Vessel.kindName)
+                            )
 
                     "model" ->
                         D.field "class" D.string
@@ -59,7 +65,12 @@ decoder =
                                             D.succeed fishing
 
                                         _ ->
-                                            D.fail ("Unknown surface ship " ++ name)
+                                            case Vessel.fromName name of
+                                                Just (Vessel.Surface (Vessel.Civilian civilian)) ->
+                                                    D.succeed (CivilianShipModel.design civilian)
+
+                                                _ ->
+                                                    D.fail ("Unknown surface ship " ++ name)
                                 )
 
                     _ ->

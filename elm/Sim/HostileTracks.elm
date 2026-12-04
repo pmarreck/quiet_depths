@@ -12,6 +12,7 @@ are functions the caller supplies.
 import Sim.Acoustics as Acoustics
 import Sim.Boat exposing (Systems)
 import Sim.Debrief as Debrief
+import Sim.EscortTactics as Escort
 import Sim.HunterReports as Reports exposing (Track)
 import Sim.InvalidNumber exposing (InvalidNumber)
 import Sim.Math as M
@@ -35,7 +36,7 @@ type alias Shell =
 
 
 type alias Charge =
-    { x : Float, y : Float, depth : Float, delay : Float }
+    Escort.Charge
 
 
 {-| What the weather allows: how far a submarine can be seen, and how stormy
@@ -331,46 +332,59 @@ or an escort's depth charge.
 pursueAndAttack : Float -> Attacks w d -> Track -> Ship -> Hunting w d -> ( Ship, Hunting w d )
 pursueAndAttack dt attacks track ship s =
     let
+        escort : Bool
+        escort =
+            ship.kind == Surface Escort
+
+        hunting : Ship
+        hunting =
+            { ship | patrolSpeed = Just (Maybe.withDefault ship.speed ship.patrolSpeed) }
+
         closing : Ship
         closing =
-            { ship
-                | patrolSpeed = Just (Maybe.withDefault ship.speed ship.patrolSpeed)
-                , heading = M.remainder (ship.heading + M.clamp (negate dt * 2.5) (dt * 2.5) (Mechanics.delta (Mechanics.bearing ship track) ship.heading) + 360) 360
-                , speed =
-                    if ship.kind == Surface Escort then
-                        15
+            if escort then
+                Escort.order dt s.time track hunting
 
-                    else
-                        8
-            }
-
-        range : Float
-        range =
-            Mechanics.distance closing track
+            else
+                { hunting
+                    | heading = M.remainder (ship.heading + M.clamp (negate dt * 2.5) (dt * 2.5) (Mechanics.delta (Mechanics.bearing ship track) ship.heading) + 360) 360
+                    , speed = 8
+                }
 
         guns : Bool
         guns =
-            closing.kind == Surface Escort && track.depth <= 2
+            escort && (track.depth <= 2 || track.reason == Just "surfaced hull")
+    in
+    if escort && not guns then
+        Escort.dropCharge dt attacks.dropCharge track closing s
+
+    else
+        fireInRange dt attacks track guns closing s
+
+
+fireInRange : Float -> Attacks w d -> Track -> Bool -> Ship -> Hunting w d -> ( Ship, Hunting w d )
+fireInRange dt attacks track guns ship s =
+    let
+        range : Float
+        range =
+            Mechanics.distance ship track
 
         reach : Float
         reach =
             if guns then
                 2600
 
-            else if closing.kind == Submarine then
-                2300
-
             else
-                420
+                2300
     in
-    if closing.alert <= 55 || M.notLess range reach then
-        ( closing, s )
+    if ship.alert <= 55 || M.notLess range reach then
+        ( ship, s )
 
     else
         let
             timed : Ship
             timed =
-                { closing | attack = closing.attack - dt }
+                { ship | attack = ship.attack - dt }
         in
         if 0 < timed.attack then
             ( timed, s )
@@ -404,26 +418,5 @@ fire attacks track range guns ship s =
         ( _, _, Submarine ) ->
             attacks.launchTorpedo { ship | attack = 35 } track s
 
-        ( Just report, False, _ ) ->
-            let
-                ( r, drawn ) =
-                    Systems.draw s
-
-                depth : Float
-                depth =
-                    M.clamp 0 220 (track.depth + (r - 0.5) * (12 + track.age * 0.35))
-
-                delay : Float
-                delay =
-                    M.max 4 (depth / 4.5)
-
-                ( point, aimed ) =
-                    Reports.scatterAim (70 + range * 0.48 + track.age * 1.4) (Reports.projectedReport s.time delay report) drawn
-            in
-            ( { ship | attack = 35 }
-            , attacks.dropCharge { x = point.x, y = point.y, depth = depth, delay = delay } aimed
-                |> Systems.addDebrief (ship.name ++ " dropped a depth charge.")
-            )
-
-        ( Nothing, _, _ ) ->
+        _ ->
             ( ship, s )

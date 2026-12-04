@@ -8,7 +8,7 @@ test('passive observation never reveals a range or world coordinate',()=>{
  assert.ok(s.contacts.length>0);for(const c of s.contacts){assert.equal(c.range,0);assert.equal(c.identified,false);assert.equal(c.x,0);assert.equal(c.y,0);}
 });
 test('active sonar buys ranges at a detection cost; cooldown prevents free spam',()=>{
- const s=createGame();assert.equal(ping(s),true);assert.ok(s.contacts.every(c=>c.range>0));assert.ok(s.ships.some(v=>v.kind==='escort'&&v.alert>=65));const risk=s.alert;assert.equal(ping(s),false);assert.equal(s.alert,risk);assert.ok(s.contacts.every(c=>!c.identified));
+ const s=createGame();s.rng=1;assert.equal(ping(s),true);assert.ok(s.contacts.every(c=>c.range>0));assert.ok(s.ships.some(v=>v.kind==='escort'&&v.alert>=65));const risk=s.alert;assert.equal(ping(s),false);assert.equal(s.alert,risk);assert.ok(s.contacts.every(c=>!c.identified));
 });
 test('scope cannot see from deep water or through a lowered mast',()=>{
  const s=createGame(),ship=s.ships[0];assert.ok(isVisible(s,ship,bearing(s,ship)));s.scope=false;assert.ok(!isVisible(s,ship));s.scope=true;s.depth=20;assert.ok(!isVisible(s,ship));assert.equal(photograph(s,bearing(s,ship)),false);

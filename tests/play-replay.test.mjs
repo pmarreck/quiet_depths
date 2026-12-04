@@ -1,5 +1,5 @@
-// Recorded browser play, including the TypeScript-verified historical corpus,
-// reaches its pinned results and digests through each Elm worker transport.
+// Recorded browser play reaches the pinned results and current patrol-rule
+// digests through each Elm worker transport.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';

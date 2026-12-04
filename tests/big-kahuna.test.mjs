@@ -28,8 +28,9 @@ test('Big Kahuna seeds a reproducible unsuspecting fleet, with no automatic air 
   const s=createGame('big-kahuna',seed);assert.equal(s.mission,'big-kahuna');assert.equal(s.phase,'objective');
   assert.deepEqual(restore(save(s)),s);assert.deepEqual(createGame('big-kahuna',seed),s);
   assert.equal(s.ships.filter(v=>v.kind==='carrier').length,1);
-  counts.add(s.ships.filter(v=>v.kind==='escort').length);wings.add(carrier(s).fighterCount);
-  assert.ok(s.ships.every(v=>v.military&&v.alert===0&&!v.report));assert.equal(s.contacts.length,0);
+  const escorts=s.ships.filter(v=>v.kind==='escort');
+  counts.add(escorts.length);wings.add(carrier(s).fighterCount);
+  assert.ok([carrier(s),...escorts].every(v=>v.military&&v.alert===0&&!v.report));assert.equal(s.contacts.length,0);
   Object.assign(s,{depth:30,targetDepth:30,speed:0,targetSpeed:0,scope:false});
   step(s,10);assert.equal(s.airSupport.status,'idle');assert.equal(s.aircraft.length,0);
  }

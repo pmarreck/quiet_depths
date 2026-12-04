@@ -60,41 +60,21 @@ flag name =
 
 surfaceShip : D.Decoder Vessel.SurfaceShip
 surfaceShip =
-    D.string
+    Vessel.kindDecoder
         |> D.andThen
-            (\name ->
-                case name of
-                    "merchant" ->
-                        D.succeed Vessel.Merchant
+            (\kind ->
+                case kind of
+                    Vessel.Surface ship ->
+                        D.succeed ship
 
-                    "escort" ->
-                        D.succeed Vessel.Escort
-
-                    "fishing" ->
-                        D.succeed Vessel.Fishing
-
-                    "carrier" ->
-                        D.succeed Vessel.Carrier
-
-                    _ ->
-                        D.fail ("not a surface ship: " ++ name)
+                    Vessel.Submarine ->
+                        D.fail "Expected surface ship"
             )
 
 
 vesselKind : D.Decoder Vessel.Kind
 vesselKind =
-    D.oneOf
-        [ D.string
-            |> D.andThen
-                (\k ->
-                    if k == "sub" then
-                        D.succeed Vessel.Submarine
-
-                    else
-                        D.fail "surface"
-                )
-        , D.map Vessel.Surface surfaceShip
-        ]
+    Vessel.kindDecoder
 
 
 {-| JavaScript's `Number.isInteger`: a finite whole number of any size.

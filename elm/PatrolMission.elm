@@ -9,7 +9,7 @@ import PatrolCriteria exposing (PhotoCriteria, RescueCriteria, SurveyCriteria, T
 
 startingTorpedoes : Int
 startingTorpedoes =
-    6
+    8
 
 
 {-| A longer mission's protected transit ends once the sub has spent

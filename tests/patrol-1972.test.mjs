@@ -96,7 +96,7 @@ test('every mission has its briefed ammunition and two loaded bow tubes',()=>{
  for(const m of MISSIONS){
   const s=createGame(m.id,19),target=s.ships.find(v=>v.military&&v.side!=='friendly');
   contact(s,target,'active');
-  assert.equal(s.torps,6,m.id);
+  assert.equal(s.torps,8,m.id);
   assert.ok(fire(s,target.id),m.id);assert.ok(fire(s,target.id),m.id);
   assert.deepEqual(s.projectiles.map(p=>p.tubeSide),[-1,1]);
   const before=save(s);
@@ -117,13 +117,14 @@ test('each tube reloads on its own patrol clock and retains its deadline in a sa
  step(s,2.75);assert.equal(fire(s,target.id),false);
  step(s,.25);assert.ok(fire(s,target.id));assert.equal(s.projectiles.at(-1).tubeSide,1);
  step(s,20);assert.ok(fire(s,target.id));assert.ok(fire(s,target.id));
+ step(s,20);assert.ok(fire(s,target.id));assert.ok(fire(s,target.id));
  step(s,20);assert.equal(s.torps,0);assert.equal(fire(s,target.id),false);
 });
 test('loaded tubes, the last spare and legacy saves all respect the remaining ammunition',async()=>{
  const {torpedoTubes}=await import('../src/worker-readings.js');
  const s=createGame('undersea-rescue',18);
  delete s.tubeReadyAt;
- for(const remaining of [0,1,3,6]){
+ for(const remaining of [0,1,3,6,8]){
   s.torps=remaining;const old=restore(save(s));assert.ok(old);
   assert.equal(old.torps,remaining);
   const tubes=torpedoTubes(old);

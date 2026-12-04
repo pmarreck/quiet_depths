@@ -1,7 +1,7 @@
 import {renderMath} from './render-math-elm.js';
 
 /** @typedef {typeof import('./vendor/three.module.js')} Three */
-/** @typedef {'merchant' | 'escort' | 'fishing' | 'carrier' | 'launch'} HullClass */
+/** @typedef {'merchant' | 'escort' | 'fishing' | 'carrier' | 'launch' | 'tanker' | 'sailboat' | 'motorboat' | 'speedboat'} HullClass */
 /** @typedef {{positions: number[], indices: number[], palette: number[], pigments: number[]}} HullMesh */
 
 /** @type {Map<HullClass, HullMesh>} */

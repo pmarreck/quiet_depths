@@ -235,10 +235,12 @@ export class OceanScene {
    flag.position.set(...flagAt);
    g.add(flag);
   }
-  for(const lamp of fittings('shipLights',{bridge:bridgeAt,signal:signalAt})){
+  const navigation=root.userData.navigation??fittings('shipLights',{bridge:bridgeAt,signal:signalAt});
+  for(const lamp of navigation){
    const sprite=new T.Sprite(new T.SpriteMaterial({map:this.glowTexture(),color:lamp.color,transparent:true,depthWrite:false,fog:false,toneMapped:false,blending:T.AdditiveBlending}));
    sprite.position.set(...lamp.position);
    sprite.scale.set(lamp.size,lamp.size,1);
+   sprite.userData.sector=lamp.sector;
    lights.add(sprite);
   }
   if(ship.wreck){damageWreck(T,root,false);lights.visible=false;}
@@ -385,7 +387,10 @@ export class OceanScene {
    if(plan.wreck&&!mesh.userData.wreck)damageWreck(T,mesh,plan.sub);
    const {body,lights}=mesh.userData;
    mesh.visible=plan.normalVisible||!!(body&&plan.revealLights)||plan.signal;
-   if(lights)lights.visible=plan.navigation;
+   if(lights){
+    lights.visible=plan.navigation;
+    if(plan.lightSectors)for(const lamp of lights.children)lamp.visible=plan.lightSectors.includes(lamp.userData.sector);
+   }
    if(body)body.visible=plan.showBody;
    if(plan.signal){
     let lamp=mesh.userData.signalLamp;

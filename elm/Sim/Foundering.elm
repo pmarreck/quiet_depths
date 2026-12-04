@@ -31,6 +31,14 @@ profile kind =
         Carrier ->
             Profile 1.55 0.57 -0.32 53.36
 
+        Civilian civilian ->
+            let
+                hull : Vessel.CivilianSize
+                hull =
+                    Vessel.civilianSize civilian
+            in
+            Profile (hull.halfLength / 65) -0.7 0.28 (hull.height + 3)
+
 
 ease : Float -> Float -> Float -> Float
 ease from to value =

@@ -52,6 +52,7 @@ const velocity=fix=>fix&&fix.vx!==undefined&&fix.vy!==undefined?{vx:fix.vx,vy:fi
 /** @param {string} kind @param {object} fields */
 const presentation=(kind,fields)=>renderMath({operation:'canvasPresentation',kind,...fields});
 const reticles=presentation('reticles',{});
+const greybank=presentation('greybank',{});
 
 /** @param {HTMLCanvasElement} c */
 function canvasContext(c){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio,2);if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);}const ctx=c.getContext('2d');if(!ctx)throw new Error('This browser cannot draw a 2D canvas.');ctx.setTransform(d,0,0,d,0,0);return{ctx,w:r.width,h:r.height};}
@@ -156,7 +157,16 @@ export function drawChart(canvas,terrain,scene){
  c.stroke();c.beginPath();
  for(const y of grid.horizontal){c.moveTo(0,y);c.lineTo(w,y);}
  c.stroke();
- c.textAlign='center';c.font='14px IBM Plex Mono,monospace';c.fillStyle='#b9c5a4';c.fillText('GREYBANK ISLAND',sx(-3800),sy(4000));c.fillStyle='#9ab29f';c.font='12px IBM Plex Mono,monospace';c.fillText('REEF · 65–110 M',sx(1900),sy(700));
+ const [[islandX,islandY],airbase,navalBase]=greybank;
+ c.textAlign='center';c.font='14px IBM Plex Mono,monospace';c.fillStyle='#b9c5a4';
+ c.fillText('GREYBANK ISLAND',sx(islandX),sy(islandY)-11);
+ c.font='12px IBM Plex Mono,monospace';
+ for(const [[wx,wy],label,align] of [[airbase,'AIRBASE','right'],[navalBase,'NAVAL BASE','left']]){
+  const x=sx(wx),y=sy(wy);
+  c.fillRect(x-2,y-2,4,4);c.textAlign=align;
+  c.fillText(label,x+(align==='left'?7:-7),y+4);
+ }
+ c.textAlign='center';c.fillStyle='#9ab29f';c.fillText('REEF · 65–110 M',sx(1900),sy(700));
  if(state.search&&!state.search.located){
   const a=state.search;c.strokeStyle='#e6c58b';c.fillStyle='#d6ad650b';c.setLineDash([8,6]);c.beginPath();
   c.arc(sx(a.x),sy(a.y),a.radius*k,0,Math.PI*2);c.fill();c.stroke();c.setLineDash([]);

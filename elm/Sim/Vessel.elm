@@ -1,4 +1,4 @@
-module Sim.Vessel exposing (Kind(..), Side(..), SurfaceShip(..), kindDecoder, kindName, kinds, sideName, sides)
+module Sim.Vessel exposing (Civilian(..), CivilianSize, Kind(..), Side(..), SurfaceShip(..), civilianSize, fromName, isCivilian, kindDecoder, kindName, kinds, sideName, sides)
 
 {-| The kinds of vessel at sea in a patrol, and the side a fleet ship fights
 on, with the names saves use for them.
@@ -12,11 +12,49 @@ type SurfaceShip
     | Escort
     | Fishing
     | Carrier
+    | Civilian Civilian
+
+
+type Civilian
+    = Tanker
+    | Sailboat
+    | Motorboat
+    | Speedboat
+
+
+type alias CivilianSize =
+    { halfLength : Float, halfBeam : Float, draft : Float, freeboard : Float, height : Float }
+
+
+civilianSize : Civilian -> CivilianSize
+civilianSize civilian =
+    case civilian of
+        Tanker ->
+            CivilianSize 96 16 9 7 28
+
+        Sailboat ->
+            CivilianSize 7.8 2.15 1.8 1.15 14.5
+
+        Motorboat ->
+            CivilianSize 5.9 1.85 0.7 0.88 2.9
+
+        Speedboat ->
+            CivilianSize 5.2 1.35 0.44 0.61 1.55
 
 
 type Kind
     = Surface SurfaceShip
     | Submarine
+
+
+isCivilian : Kind -> Bool
+isCivilian kind =
+    case kind of
+        Surface (Civilian _) ->
+            True
+
+        _ ->
+            False
 
 
 type Side
@@ -39,6 +77,18 @@ kindName kind =
         Surface Carrier ->
             "carrier"
 
+        Surface (Civilian Tanker) ->
+            "tanker"
+
+        Surface (Civilian Sailboat) ->
+            "sailboat"
+
+        Surface (Civilian Motorboat) ->
+            "motorboat"
+
+        Surface (Civilian Speedboat) ->
+            "speedboat"
+
         Submarine ->
             "sub"
 
@@ -48,13 +98,18 @@ kindDecoder =
     D.string
         |> D.andThen
             (\name ->
-                case List.filter (\kind -> kindName kind == name) kinds |> List.head of
+                case fromName name of
                     Just kind ->
                         D.succeed kind
 
                     Nothing ->
                         D.fail ("Unknown vessel kind " ++ name)
             )
+
+
+fromName : String -> Maybe Kind
+fromName name =
+    List.filter (\kind -> kindName kind == name) kinds |> List.head
 
 
 {-| Every kind. A new one must be given its place in this chain before the
@@ -77,6 +132,18 @@ kinds =
                             from (Surface Carrier)
 
                         Surface Carrier ->
+                            from (Surface (Civilian Tanker))
+
+                        Surface (Civilian Tanker) ->
+                            from (Surface (Civilian Sailboat))
+
+                        Surface (Civilian Sailboat) ->
+                            from (Surface (Civilian Motorboat))
+
+                        Surface (Civilian Motorboat) ->
+                            from (Surface (Civilian Speedboat))
+
+                        Surface (Civilian Speedboat) ->
                             from Submarine
 
                         Submarine ->

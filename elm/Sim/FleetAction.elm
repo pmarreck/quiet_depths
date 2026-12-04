@@ -170,7 +170,7 @@ sideFires onEvent round roll ( index, side ) s =
 
         others : List Ship
         others =
-            List.filter (\v -> v.incidental /= Just True && v.side /= Just side && v.hull > 0) s.ships
+            List.filter (\v -> v.incidental /= Just True && v.side /= Nothing && v.side /= Just side && v.hull > 0) s.ships
     in
     case ( team, others ) of
         ( first :: _, _ :: _ ) ->

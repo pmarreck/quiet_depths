@@ -10,11 +10,13 @@ import Json.Decode as D
 import PatrolMission exposing (Mission(..))
 import Sim.AirSupport exposing (Sortie(..))
 import Sim.BoatSensors as BoatSensors
+import Sim.CivilianTraffic as CivilianTraffic
 import Sim.Coast as Coast exposing (Coastline)
 import Sim.Cooldown as Cooldown
 import Sim.Difficulty as Difficulty
 import Sim.Drone as Drone exposing (Drone)
 import Sim.Environment as Env
+import Sim.Greybank as Greybank
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogEntry, LogKind(..))
 import Sim.Missions as Missions
@@ -283,7 +285,7 @@ createGame missionId seed options =
             , runSetting = 4320
             , projectiles = []
             , aircraft = []
-            , airSupport = { status = Idle, requestedAt = Nothing, launchAt = Nothing, base = { x = -3200, y = 3400 }, lastKnown = Nothing, convoySearch = Nothing }
+            , airSupport = { status = Idle, requestedAt = Nothing, launchAt = Nothing, base = Greybank.airbase, lastKnown = Nothing, convoySearch = Nothing }
             , blasts = []
             , gunRounds = []
             , noisemaker = Nothing
@@ -344,8 +346,21 @@ createGame missionId seed options =
 
             else
                 laidOut
+
+        storm : Float
+        storm =
+            (Env.weather searched.environment.startWeather).storm
+
+        sonarClearance : Float
+        sonarClearance =
+            if searched.search == Nothing then
+                0
+
+            else
+                6000
     in
-    updateWatchWarnings searched
+    updateWatchWarnings
+        { searched | ships = searched.ships ++ CivilianTraffic.spawn { watch = -1, storm = storm, sonarClearance = sonarClearance } searched }
 
 
 {-| A long patrol starts outside a seeded search area; the fleet action's

@@ -9,12 +9,14 @@ as the TypeScript changes ships in place.
 
 import PatrolMission exposing (Mission(..))
 import Sim.BoatSensors as BoatSensors
+import Sim.CivilianTraffic as CivilianTraffic
 import Sim.ColdWatch as ColdWatch
 import Sim.Combat as Combat
 import Sim.Contact exposing (Sighting(..))
 import Sim.ContactReports as ContactReports
 import Sim.Environment exposing (Environment)
 import Sim.Equipment as Equipment
+import Sim.EscortTactics as EscortTactics
 import Sim.FleetTheater as FleetTheater
 import Sim.HostileTracks as HostileTracks
 import Sim.HunterReports exposing (Track)
@@ -27,7 +29,7 @@ import Sim.Ship exposing (Ship)
 import Sim.SonarTransmitters exposing (Instrument(..), Profile)
 import Sim.Suspicion as Suspicion exposing (Clue)
 import Sim.Systems
-import Sim.Vessel exposing (Kind(..), SurfaceShip(..))
+import Sim.Vessel exposing (Civilian(..), Kind(..), SurfaceShip(..))
 import Sim.World exposing (World)
 
 
@@ -127,11 +129,21 @@ sight watch ship s0 =
 
         reach : Float
         reach =
-            (if ship.kind == Surface Fishing then
-                2300
+            (case ship.kind of
+                Surface (Civilian Sailboat) ->
+                    900
 
-             else
-                5600
+                Surface (Civilian Motorboat) ->
+                    1850
+
+                Surface (Civilian Speedboat) ->
+                    3700
+
+                Surface Fishing ->
+                    2300
+
+                _ ->
+                    5600
             )
                 * (1 - watch.env.storm * 0.25 * M.exp (negate s0.depth / 80))
                 * sonar
@@ -263,7 +275,15 @@ hunt watch i danger ship0 s0 =
 
             signaled : Ship
             signaled =
-                if track /= Nothing && searched.incidental /= Just True && searched.parley == Nothing && 80 <= searched.alert then
+                if
+                    track
+                        /= Nothing
+                        && searched.incidental
+                        /= Just True
+                        && ((searched.parley == Nothing && 80 <= searched.alert)
+                                || (convoyEscort s2 searched && 55 < searched.alert && not (ColdWatch.canAttackPlayer s2 searched))
+                           )
+                then
                     ColdWatch.playerSignal True (Maybe.map (\r -> { x = r.x, y = r.y }) searched.report) s2 searched
 
                 else
@@ -276,6 +296,11 @@ hunt watch i danger ship0 s0 =
 
     else
         ( raised, held, s0 )
+
+
+convoyEscort : World -> Ship -> Bool
+convoyEscort s ship =
+    s.mission == Convoy && ship.kind == Surface Escort
 
 
 {-| With no track but a clue due a search, the hunter sweeps at once.
@@ -327,9 +352,18 @@ sail watch i danger ship0 s0 =
         s1 =
             sight watch ship0 s0
 
+        civilian : Maybe Civilian
+        civilian =
+            case ship0.kind of
+                Surface (Civilian kind) ->
+                    Just kind
+
+                _ ->
+                    Nothing
+
         turned : Ship
         turned =
-            if watch.approaching && s1.battle == Nothing && ship0.incidental /= Just True && ship0.report == Nothing then
+            if watch.approaching && s1.battle == Nothing && ship0.incidental /= Just True && ship0.report == Nothing && civilian == Nothing then
                 { ship0 | heading = M.remainder (ship0.heading + watch.dt * 0.36) 360 }
 
             else
@@ -343,7 +377,14 @@ sail watch i danger ship0 s0 =
                 ( turned, s1 )
 
         ( raised, hunted, s3 ) =
-            if FleetTheater.isOpponent swept && swept.disabled /= Just True then
+            if FleetTheater.isOpponent swept && swept.disabled /= Just True && EscortTactics.isResupplying swept then
+                let
+                    ( sailing, updated ) =
+                        EscortTactics.resupply watch.dt swept s2
+                in
+                ( danger, sailing, updated )
+
+            else if FleetTheater.isOpponent swept && swept.disabled /= Just True then
                 hunt watch i danger swept s2
 
             else
@@ -355,11 +396,16 @@ sail watch i danger ship0 s0 =
                 { hunted | speed = 0 }
 
             else
-                hunted
+                case civilian of
+                    Just kind ->
+                        CivilianTraffic.course s3.chart watch.env.storm watch.dt kind hunted
+
+                    Nothing ->
+                        hunted
 
         travel : Float
         travel =
-            if watch.approaching && s3.battle /= Nothing && stopped.incidental /= Just True && stopped.report == Nothing && stopped.disabled /= Just True then
+            if watch.approaching && s3.battle /= Nothing && stopped.incidental /= Just True && stopped.report == Nothing && stopped.disabled /= Just True && civilian == Nothing && not (EscortTactics.isResupplying swept) then
                 watch.formationTravel
 
             else

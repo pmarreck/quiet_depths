@@ -14,7 +14,7 @@ import Sim.ReplayEvents as Replay
 import Sim.Ship exposing (Ship)
 import Sim.Site as MissionSite
 import Sim.Systems as Systems
-import Sim.Vessel exposing (Kind(..), SurfaceShip(..))
+import Sim.Vessel as Vessel exposing (Kind(..), SurfaceShip(..))
 
 
 type alias Obstacle =
@@ -51,6 +51,14 @@ obstacles s =
 
                         Surface Fishing ->
                             { half = 19, radius = 5 }
+
+                        Surface (Civilian civilian) ->
+                            let
+                                hull : Vessel.CivilianSize
+                                hull =
+                                    Vessel.civilianSize civilian
+                            in
+                            { half = hull.halfLength - hull.halfBeam, radius = hull.halfBeam }
 
                         _ ->
                             { half = 45, radius = 9 }

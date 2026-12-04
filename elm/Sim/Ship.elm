@@ -1,4 +1,4 @@
-module Sim.Ship exposing (Order(..), Parley, Pursuit(..), Report, Ship, decoder, encode, fresh)
+module Sim.Ship exposing (EscortResupply, Order(..), Parley, Pursuit(..), Report, Ship, decoder, depthChargeCapacity, encode, fresh, isMissionShip)
 
 {-| One vessel at sea, as saves hold it. The record mirrors the TypeScript
 field for field while both implementations change together: the fields a
@@ -41,6 +41,15 @@ type alias Parley =
 -}
 type alias Report =
     { x : Float, y : Float, depth : Float, heading : Float, speed : Float, time : Float, reason : Maybe String }
+
+
+type alias EscortResupply =
+    { x : Float, y : Float, heading : Float, speed : Float, readyAt : Maybe Float }
+
+
+depthChargeCapacity : Int
+depthChargeCapacity =
+    8
 
 
 type alias Ship =
@@ -91,7 +100,18 @@ type alias Ship =
     , collapsed : Maybe Bool
     , collapsedAt : Maybe Float
     , fighterCount : Maybe Float
+    , depthCharges : Maybe Int
+    , escortResupply : Maybe EscortResupply
     }
+
+
+{-| Mission rosters exclude the watch's passing traffic and ambient civilians.
+-}
+isMissionShip : Ship -> Bool
+isMissionShip ship =
+    ship.incidental
+        /= Just True
+        && not (Vessel.isCivilian ship.kind && ship.military == Just False && ship.side == Nothing)
 
 
 
@@ -306,6 +326,17 @@ decoder now =
         |> andMap (optional "collapsed" D.bool)
         |> andMap (optional "collapsedAt" timer)
         |> andMap (optional "fighterCount" D.float)
+        |> andMap (optional "depthCharges" (check "depth charge magazine" (\n -> 0 <= n && n <= depthChargeCapacity) D.int))
+        |> andMap
+            (optional "escortResupply"
+                (D.map5 EscortResupply
+                    (D.field "x" finite)
+                    (D.field "y" finite)
+                    (D.field "heading" finite)
+                    (D.field "speed" finite)
+                    (optional "readyAt" timer)
+                )
+            )
 
 
 
@@ -412,6 +443,15 @@ encode s =
                 , field "collapsed" E.bool s.collapsed
                 , field "collapsedAt" E.float s.collapsedAt
                 , field "fighterCount" E.float s.fighterCount
+                , field "depthCharges" E.int s.depthCharges
+                , field "escortResupply"
+                    (\r ->
+                        E.object
+                            ([ ( "x", E.float r.x ), ( "y", E.float r.y ), ( "heading", E.float r.heading ), ( "speed", E.float r.speed ) ]
+                                ++ List.filterMap identity [ field "readyAt" E.float r.readyAt ]
+                            )
+                    )
+                    s.escortResupply
                 ]
         )
 
@@ -468,4 +508,6 @@ fresh v =
     , collapsed = Nothing
     , collapsedAt = Nothing
     , fighterCount = Nothing
+    , depthCharges = Nothing
+    , escortResupply = Nothing
     }

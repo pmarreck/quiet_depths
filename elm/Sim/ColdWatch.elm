@@ -13,6 +13,7 @@ types `Sim.Stands`, and each ship's turn `Sim.StandDecisions`.
 
 import PatrolMission exposing (Mission)
 import Sim.Carrier as Carrier
+import Sim.EscortTactics as EscortTactics
 import Sim.FleetVolleys exposing (Volley)
 import Sim.Math as M
 import Sim.Ship exposing (Order(..), Parley, Ship)
@@ -188,7 +189,7 @@ shipTurn : Bool -> Signal s p -> Int -> Int -> Watching s p -> Watching s p
 shipTurn holiday signal turn i s =
     case nth i s.ships of
         Just v ->
-            if v.hull <= 0 || not (military v) then
+            if v.hull <= 0 || not (military v) || EscortTactics.isResupplying v then
                 s
 
             else

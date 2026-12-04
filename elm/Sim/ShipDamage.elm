@@ -21,7 +21,7 @@ import Sim.Ship exposing (Ship)
 import Sim.Sound exposing (Sound)
 import Sim.SurfaceMotion exposing (hash01)
 import Sim.Systems as Systems exposing (Impact)
-import Sim.Vessel exposing (Kind(..), SurfaceShip(..))
+import Sim.Vessel as Vessel exposing (Kind(..), SurfaceShip(..))
 
 
 {-| The patrol fields ship damage reads and writes.
@@ -179,11 +179,16 @@ sinking dt v0 s0 =
 
         clearance : Float
         clearance =
-            if sub || v0.kind == Surface Fishing then
-                3
+            case v0.kind of
+                Surface (Civilian civilian) ->
+                    (Vessel.civilianSize civilian).draft
 
-            else
-                8
+                _ ->
+                    if sub || v0.kind == Surface Fishing then
+                        3
+
+                    else
+                        8
 
         bed : Float
         bed =

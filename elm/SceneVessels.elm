@@ -9,10 +9,10 @@ import Json.Encode as E
 import ModelPlan exposing (Point, coordinates)
 import Sim.Foundering as Foundering
 import Sim.Math as M
-import Sim.Mechanics exposing (rad)
+import Sim.Mechanics exposing (bearing, delta, rad)
 import Sim.SaveCodec exposing (andMap)
 import Sim.SurfaceMotion as Motion
-import Sim.Vessel exposing (Kind(..))
+import Sim.Vessel exposing (Kind(..), SurfaceShip(..))
 
 
 type alias Vessel =
@@ -223,20 +223,58 @@ pose hypot context ship =
                 E.null
     in
     E.object
-        [ ( "id", E.string ship.id )
-        , ( "sub", E.bool sub )
-        , ( "wreck", E.bool wreck )
-        , ( "normalVisible", E.bool ((seeSubs || not sub) && distance < area) )
-        , ( "revealLights", E.bool beyondBody )
-        , ( "showBody", E.bool (not beyondBody || distance < optical) )
-        , ( "navigation", E.bool (surfaceLights && navigationLights && ship.lights && not ship.blackedOut) )
-        , ( "signal", E.bool signal )
-        , ( "vacant", E.int vacancy )
-        , ( "position", encodePoint ( motion.x, altitude, -motion.y ) )
-        , ( "rotation", encodePoint ( pitch, -(rad motion.heading), roll ) )
-        , ( "scale", crushScale )
-        , ( "screw", E.float (sceneTime * ship.speed * 0.8) )
-        ]
+        ([ ( "id", E.string ship.id )
+         , ( "sub", E.bool sub )
+         , ( "wreck", E.bool wreck )
+         , ( "normalVisible", E.bool ((seeSubs || not sub) && distance < area) )
+         , ( "revealLights", E.bool beyondBody )
+         , ( "showBody", E.bool (not beyondBody || distance < optical) )
+         , ( "navigation", E.bool (surfaceLights && navigationLights && ship.lights && not ship.blackedOut) )
+         , ( "signal", E.bool signal )
+         , ( "vacant", E.int vacancy )
+         , ( "position", encodePoint ( motion.x, altitude, -motion.y ) )
+         , ( "rotation", encodePoint ( pitch, -(rad motion.heading), roll ) )
+         , ( "scale", crushScale )
+         , ( "screw", E.float (sceneTime * ship.speed * 0.8) )
+         ]
+            ++ (case ship.damage.kind of
+                    Surface (Civilian _) ->
+                        [ ( "lightSectors"
+                          , if surfaceLights && navigationLights then
+                                E.list E.string (runningLightSectors (delta (bearing motion origin) motion.heading))
+
+                            else
+                                E.list E.string []
+                          )
+                        ]
+
+                    _ ->
+                        []
+               )
+        )
+
+
+runningLightSectors : Float -> List String
+runningLightSectors fromBow =
+    "all"
+        :: (if M.abs fromBow <= 112.5 then
+                "forward"
+                    :: List.filterMap identity
+                        [ if fromBow <= 0 then
+                            Just "port"
+
+                          else
+                            Nothing
+                        , if 0 <= fromBow then
+                            Just "starboard"
+
+                          else
+                            Nothing
+                        ]
+
+            else
+                [ "stern" ]
+           )
 
 
 decoder : (Float -> Float -> Float) -> D.Decoder E.Value

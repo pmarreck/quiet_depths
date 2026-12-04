@@ -6,6 +6,7 @@ browser applies strokes, fills and text to its native context.
 
 import Json.Decode as D
 import Json.Encode as E
+import Sim.Greybank as Greybank
 import Sim.Math as M
 import Sim.Mechanics exposing (delta, rad)
 import Sim.SurfaceMotion exposing (periscopeDepth)
@@ -47,6 +48,12 @@ decoder =
                             (D.field "bottomRight" point)
                             (D.field "center" point)
                             (D.field "scale" D.float)
+
+                    "greybank" ->
+                        D.succeed
+                            (E.list (\p -> E.list E.float [ p.x, p.y ])
+                                [ Greybank.island, Greybank.airbase, Greybank.navalBase ]
+                            )
 
                     "sonarDial" ->
                         D.map5 sonarDial

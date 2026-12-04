@@ -17,7 +17,7 @@ function ready(seed=23){
 test('an equally matched battle is already in progress at arrival and survives saves mid-exchange',()=>{
  for(let seed=1;seed<=12;seed++){
   const s=ready(seed);
-  assert.deepEqual(sidesAfloat(s.ships),{friendly:4,hostile:4});assert.equal(s.torps,6);
+  assert.deepEqual(sidesAfloat(s.ships),{friendly:4,hostile:4});assert.equal(s.torps,8);
   for(const side of ['friendly','hostile']){
    const cast=s.ships.filter(v=>v.side===side);assert.equal(cast.filter(v=>v.kind==='sub').length,1);
    assert.ok(s.battle.volleys.some(v=>cast.some(ship=>ship.id===v.source)));
@@ -29,6 +29,17 @@ test('an equally matched battle is already in progress at arrival and survives s
   assert.deepEqual(patrolKills(s),{ships:0,submarines:0});
  }
 });
+test('the fleet stops firing when only neutral traffic remains',()=>{
+ const s=ready();
+ for(const ship of s.ships.filter(v=>v.side==='hostile'))ship.hull=0;
+ s.ships.push({id:'civilian-fixture',name:'Northstar',kind:'tanker',military:false,
+  x:s.x+1700,y:s.y,heading:0,speed:12,hull:100,attack:0,alert:0});
+ s.battle.volleys=[];s.battle.next=0;
+ const before=s.battle.round;
+ step(s,.25);
+ assert.equal(s.battle.round,before+1,'the fleets took a firing turn');
+ assert.deepEqual(s.battle.volleys,[]);
+});
 test('briefed areas favor friendly recognition; passive bearings and friendly forecasts never disclose a live fix',()=>{
  const s=ready(),ally=s.ships.find(v=>v.side==='friendly'),enemy=s.ships.find(v=>v.side==='hostile');
  const a=contact(s,ally,'passive');assert.equal(a.range,0);assert.equal(a.side,undefined);assert.equal(a.probableSide,undefined);
@@ -39,7 +50,7 @@ test('briefed areas favor friendly recognition; passive bearings and friendly fo
  // The opt-in live enemy chart still uses observations for friendly vessels.
  s.difficulty.omniscientChart=true;assert.equal(chartContacts(s).find(v=>v.id===ally.id).exact,undefined);
  assert.equal(chartContacts(s).find(v=>v.id===enemy.id).exact,true);
- contact(s,ally,'visual');assert.equal(affiliation(s,a),'FRIENDLY');assert.equal(fire(s,ally.id),false);assert.equal(s.torps,6);
+ contact(s,ally,'visual');assert.equal(affiliation(s,a),'FRIENDLY');assert.equal(fire(s,ally.id),false);assert.equal(s.torps,8);
  ally.playerDamaged=true;ally.hull=0;assert.equal(patrolKills(s).ships,0);assert.match(disciplinaryFinding(s).reason,/Friendly fire/);
 });
 test('surface pickup stays locked at a one-vessel lead and stays open once a two-vessel lead has been earned',()=>{

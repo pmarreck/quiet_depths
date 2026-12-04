@@ -76,7 +76,7 @@ validTheater s =
             /= 2
             || List.any (\a -> not (finite a.x && finite a.y && finite a.radius && 0 < a.radius)) s.areas
         )
-        && List.length (List.filter (\v -> v.incidental /= Just True) s.ships)
+        && List.length (List.filter Ship.isMissionShip s.ships)
         == 8
         && List.all (taskGroupPresent s.ships) [ Friendly, Hostile ]
         && List.length s.volleys
@@ -156,7 +156,7 @@ validVolley s v =
         )
         && (case ( ship v.source, ship v.target ) of
                 ( Just source, Just target ) ->
-                    source.side /= target.side
+                    source.side /= Nothing && target.side /= Nothing && source.side /= target.side
 
                 _ ->
                     False

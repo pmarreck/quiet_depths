@@ -16,7 +16,7 @@ import Sim.Carrier exposing (carrierSize)
 import Sim.Finite as F exposing (Finite, Pending, Settled(..))
 import Sim.Math as M
 import Sim.Mechanics exposing (rad)
-import Sim.Vessel exposing (Kind(..), SurfaceShip(..))
+import Sim.Vessel as Vessel exposing (Kind(..), SurfaceShip(..))
 
 
 type alias Aloft =
@@ -112,49 +112,68 @@ from her Float dimensions, so it exists only if all of them settle.
 -}
 bounds : Maybe Kind -> Maybe (List ( Finite, Finite ))
 bounds kind =
-    if kind == Just (Surface Carrier) then
-        let
-            faces : Float -> Float -> Maybe ( Finite, Finite )
-            faces low high =
-                Maybe.map2 Tuple.pair (within (F.fromFloat low)) (within (F.fromFloat high))
-        in
-        Maybe.map3 (\across along up -> [ across, along, up ])
-            (faces (negate carrierSize.halfBeam) carrierSize.halfBeam)
-            (faces (negate carrierSize.halfLength) carrierSize.halfLength)
-            (faces -7 carrierSize.deckHeight)
+    case kind of
+        Just (Surface Carrier) ->
+            boxBounds carrierSize.halfBeam carrierSize.halfLength 7 carrierSize.deckHeight
 
-    else
-        let
-            size : F.Unit
-            size =
-                case kind of
-                    Just (Surface Fishing) ->
-                        F.unitLiteral 0.38
+        Just (Surface (Civilian civilian)) ->
+            let
+                hull : Vessel.CivilianSize
+                hull =
+                    Vessel.civilianSize civilian
+            in
+            boxBounds hull.halfBeam hull.halfLength hull.draft hull.height
 
-                    Just (Surface Escort) ->
-                        F.unitLiteral 0.78
+        _ ->
+            standardBounds kind
 
-                    Just Submarine ->
-                        F.unitLiteral 0.5
 
-                    _ ->
-                        F.unitLiteral 1
+boxBounds : Float -> Float -> Float -> Float -> Maybe (List ( Finite, Finite ))
+boxBounds beam halfLength draft height =
+    let
+        faces : Float -> Float -> Maybe ( Finite, Finite )
+        faces low high =
+            Maybe.map2 Tuple.pair (within (F.fromFloat low)) (within (F.fromFloat high))
+    in
+    Maybe.map3 (\across along up -> [ across, along, up ])
+        (faces (negate beam) beam)
+        (faces (negate halfLength) halfLength)
+        (faces (negate draft) height)
 
-            symmetric : Finite -> ( Finite, Finite )
-            symmetric half =
-                ( F.negative (F.scale size half), F.scale size half )
-        in
-        Just
-            [ symmetric (F.literal 14)
-            , symmetric (F.literal 65)
-            , ( F.literal -7
-              , if kind == Just Submarine then
-                    F.literal 7
 
-                else
-                    F.scale size (F.literal 23)
-              )
-            ]
+standardBounds : Maybe Kind -> Maybe (List ( Finite, Finite ))
+standardBounds kind =
+    let
+        size : F.Unit
+        size =
+            case kind of
+                Just (Surface Fishing) ->
+                    F.unitLiteral 0.38
+
+                Just (Surface Escort) ->
+                    F.unitLiteral 0.78
+
+                Just Submarine ->
+                    F.unitLiteral 0.5
+
+                _ ->
+                    F.unitLiteral 1
+
+        symmetric : Finite -> ( Finite, Finite )
+        symmetric half =
+            ( F.negative (F.scale size half), F.scale size half )
+    in
+    Just
+        [ symmetric (F.literal 14)
+        , symmetric (F.literal 65)
+        , ( F.literal -7
+          , if kind == Just Submarine then
+                F.literal 7
+
+            else
+                F.scale size (F.literal 23)
+          )
+        ]
 
 
 {-| One axis of the slab test: the part of the path's span inside the box's

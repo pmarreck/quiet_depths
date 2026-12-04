@@ -122,11 +122,13 @@ test('each foundering surface model heels before trimming, exposes just one end,
 });
 
 test('only modeled vessel kinds reach the ship models, and an unknown kind fails by name',()=>{
- assert.deepEqual(['merchant','escort','fishing','carrier','sub','launch','tanker'].filter(isShipClass),['merchant','escort','fishing']);
- assert.deepEqual(['merchant','escort','fishing','carrier','sub','launch','tanker'].filter(isSurfaceShip),['merchant','escort','fishing','carrier']);
+ const civilian=['tanker','sailboat','motorboat','speedboat'];
+ const kinds=['merchant','escort','fishing','carrier','sub','launch','unknown',...civilian];
+ assert.deepEqual(kinds.filter(isShipClass),['merchant','escort','fishing',...civilian]);
+ assert.deepEqual(kinds.filter(isSurfaceShip),['merchant','escort','fishing','carrier',...civilian]);
  assert.equal(isShipClass('toString'),false,'inherited names are not vessel kinds');
  const sunk={hull:0,settled:true,collapsed:true,sunkAt:0,sinkDepth:200};
  assert.equal(wreckVisible({...sunk,kind:'sub'},500),true);
  assert.equal(wreckVisible({...sunk,kind:'merchant'},500),true);
- assert.throws(()=>wreckVisible({...sunk,kind:'tanker'},500),/Unknown vessel kind tanker/);
+ assert.throws(()=>wreckVisible({...sunk,kind:'unknown'},500),/Unknown vessel kind unknown/);
 });

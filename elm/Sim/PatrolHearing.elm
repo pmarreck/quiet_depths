@@ -9,10 +9,12 @@ challenge pings to the shots answering the boat.
 
 import Sim.Acoustics as Acoustics exposing (Kind(..))
 import Sim.Boat as Boat
+import Sim.CivilianTraffic as CivilianTraffic
 import Sim.ColdWatch as ColdWatch
 import Sim.Contact exposing (Contact, Sighting(..))
 import Sim.ContactReports as ContactReports
 import Sim.Debrief as Debrief
+import Sim.Environment exposing (Environment)
 import Sim.Equipment as Equipment
 import Sim.FleetVolleys exposing (Volley)
 import Sim.HunterReports as HunterReports
@@ -446,14 +448,14 @@ launchOrGun volley v s =
 
 {-| The coastal traffic's turn, its signals heard and recorded by the patrol.
 -}
-advanceTraffic : Bool -> World -> World
-advanceTraffic holiday s =
+advanceTraffic : Environment -> World -> World
+advanceTraffic env s =
     case s.traffic of
         Just traffic ->
             let
                 after : Listening
                 after =
-                    ColdWatch.advanceTraffic holiday
+                    ColdWatch.advanceTraffic (env.holiday /= Nothing)
                         trafficSignal
                         { x = s.x
                         , y = s.y
@@ -475,7 +477,12 @@ advanceTraffic holiday s =
                         }
             in
             { s
-                | ships = after.ships
+                | ships =
+                    if traffic.window == after.traffic.window then
+                        after.ships
+
+                    else
+                        after.ships ++ CivilianTraffic.spawn { watch = after.traffic.window, storm = env.storm, sonarClearance = 0 } { s | ships = after.ships }
                 , traffic = Just after.traffic
                 , weaponSequence = after.weaponSequence
                 , debrief = after.debrief

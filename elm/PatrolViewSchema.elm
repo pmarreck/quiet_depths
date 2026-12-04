@@ -4,6 +4,7 @@ module PatrolViewSchema exposing (droneModeWords, shape, sideWords, sightingWord
 -}
 
 import PageSchema exposing (Shape(..))
+import Sim.Vessel as Vessel
 
 
 sideWords : List String
@@ -13,7 +14,7 @@ sideWords =
 
 vesselWords : List String
 vesselWords =
-    [ "merchant", "escort", "fishing", "carrier", "sub" ]
+    List.map Vessel.kindName Vessel.kinds
 
 
 sightingWords : List String

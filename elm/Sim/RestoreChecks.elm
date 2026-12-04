@@ -253,7 +253,7 @@ patrolRecord m f =
 
                                 load : Float
                                 load =
-                                    toFloat PatrolMission.startingTorpedoes
+                                    6
 
                                 patrol : Bool
                                 patrol =

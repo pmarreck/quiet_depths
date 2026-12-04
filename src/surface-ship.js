@@ -29,5 +29,6 @@ export function surfaceShip(T, kind) {
   root.userData.signalAt = [...design.signalAt];
   root.userData.flagAt = [...design.flagAt];
   root.userData.bridgeAt = [...design.bridgeAt];
+  root.userData.navigation = design.navigation;
   return root;
 }

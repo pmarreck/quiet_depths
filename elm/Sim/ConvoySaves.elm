@@ -8,7 +8,7 @@ signal lamp shows.
 import Sim.ConvoyWatch exposing (AlliedLamp, Convoy, convoyIds)
 import Sim.FleetTheater exposing (Battle)
 import Sim.Math as M
-import Sim.Ship exposing (Ship)
+import Sim.Ship as Ship exposing (Ship)
 import Sim.SignalLamp exposing (Estimate, LampFix, Transmission)
 import Sim.SignalLampSaves as SignalLampSaves
 import Sim.Vessel exposing (Kind(..), Side(..), SurfaceShip(..))
@@ -53,7 +53,7 @@ validConvoy s =
 
                 present : Bool
                 present =
-                    List.length (List.filter (\v -> v.incidental /= Just True) s.ships)
+                    List.length (List.filter Ship.isMissionShip s.ships)
                         == List.length cast
                         && List.all (\( id, side, kind ) -> List.any (\v -> v.id == id && v.side == Just side && v.kind == kind) s.ships) cast
 

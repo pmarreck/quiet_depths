@@ -70,6 +70,9 @@ contactMark c =
             "fishing" ->
                 "△"
 
+            "sailboat" ->
+                "△"
+
             _ ->
                 "◇"
 

@@ -39,8 +39,36 @@ lines model =
         Ship Carrier ->
             Lines 105 16.5 10.2 8.5 0.25 1.4 [ 0.015, 0.27, 0.59, 0.88, 0.99, 1, 1, 0.98, 0.88, 0.7, 0.52 ] [ 0x00546269, 0x0029363C, 0x00734438, 0x00596568 ]
 
+        Ship (Civilian kind) ->
+            civilianLines kind
+
         Launch ->
             Lines 3.05 1.05 0.44 0.55 0.34 0.33 [ 0.018, 0.21, 0.47, 0.74, 0.94, 1, 0.99, 0.93, 0.81, 0.73, 0.66 ] [ 0x00B86A34, 0x00E6C995, 0x00814831, 0x00A88961 ]
+
+
+civilianLines : Vessel.Civilian -> Lines
+civilianLines kind =
+    let
+        size : Vessel.CivilianSize
+        size =
+            Vessel.civilianSize kind
+
+        draw : Float -> Float -> List Float -> List Int -> Lines
+        draw =
+            Lines size.halfLength size.halfBeam size.draft size.freeboard
+    in
+    case kind of
+        Vessel.Tanker ->
+            draw 0.12 1.2 [ 0.025, 0.29, 0.65, 0.94, 1, 1, 1, 1, 0.95, 0.78, 0.6 ] [ 0x00272D31, 0x00231F20, 0x00833D32, 0x0069544E ]
+
+        Vessel.Sailboat ->
+            draw 0.16 0.43 [ 0.015, 0.13, 0.33, 0.61, 0.92, 1, 0.99, 0.87, 0.63, 0.42, 0.28 ] [ 0x00EEE2C5, 0x001C4F56, 0x00884B36, 0x00A27B51 ]
+
+        Vessel.Motorboat ->
+            draw 0.24 0.29 [ 0.02, 0.23, 0.53, 0.75, 0.94, 1, 1, 0.99, 0.92, 0.83, 0.76 ] [ 0x00E1D9C6, 0x0033656B, 0x002D3D3E, 0x00AB8D63 ]
+
+        Vessel.Speedboat ->
+            draw 0.33 0.2 [ 0.013, 0.1, 0.22, 0.41, 0.68, 0.88, 0.98, 1, 1, 0.98, 0.91 ] [ 0x00F6EAD5, 0x00BA3930, 0x00374447, 0x00E4D6C3 ]
 
 
 type alias Point =

@@ -42,7 +42,8 @@ function liveTorpedo(s){
 test('all mission families start with torpedoes and explicit combat state',()=>{
  for(const mission of ['recon','shadow','intercept','seek-and-destroy','survey','undersea-rescue','surface-rescue']){
   const s=createGame(mission,13);
-  assert.ok(Number.isInteger(s.torps)&&s.torps>0,mission);
+  assert.equal(s.torps,8,mission);
+  assert.equal(s.patrol.startingTorpedoes,8,mission);
   assert.ok(Number.isInteger(s.gun.ammo)&&s.gun.ammo>0,mission);
   assert.equal(s.gun.shots,0);
   assert.equal(s.gun.cooldown,0);
@@ -63,7 +64,7 @@ test('an enemy tube launches a moving underwater object from the hunter, using i
  assert.equal(p.owner,'enemy');assert.equal(p.launcher,hunter.id);assert.equal(s.blasts.length,0);
  assert.ok(p.path[0].y>510&&p.path[0].y<525&&Math.abs(p.path[0].depth-60)<2);
  assert.ok(p.y<p.path[0].y&&p.y>500);
- assert.equal(s.torps,6);
+ assert.equal(s.torps,8);
  const saved=restore(save(s));assert.deepEqual(saved,s);
  step(saved,10,{paused:true});assert.deepEqual(saved,s);
  // Move one player well away. Until collision, both shots must follow the

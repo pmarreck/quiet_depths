@@ -11,6 +11,7 @@ import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.SurfaceMotion exposing (Offset, Point, boatPoint)
+import Sim.Vessel as Vessel
 
 
 {-| Anything with a hull: kinds are the TypeScript's strings, `Nothing` for
@@ -58,6 +59,16 @@ is kind body =
     body.kind == Just kind
 
 
+civilianHull : Body -> Maybe Vessel.CivilianSize
+civilianHull body =
+    case Maybe.andThen Vessel.fromName body.kind of
+        Just (Vessel.Surface (Vessel.Civilian kind)) ->
+            Just (Vessel.civilianSize kind)
+
+        _ ->
+            Nothing
+
+
 {-| Rounded hulls and a separate sail, in the visible boat's coordinates.
 -}
 hullParts : Body -> List Part
@@ -89,19 +100,29 @@ hullParts body =
             [ part (along -27.5) (along 27.5) 5, part { side = 0, forward = 5, down = -4 } { side = 0, forward = 5, down = -11 } 2.1 ]
 
         else
-            let
-                size : Float
-                size =
-                    if is "fishing" body || is "surface" body then
-                        0.38
+            case civilianHull body of
+                Just hull ->
+                    let
+                        end : Float
+                        end =
+                            hull.halfLength - hull.halfBeam
+                    in
+                    [ part (along (negate end)) (along end) hull.halfBeam ]
 
-                    else if is "escort" body then
-                        0.78
+                Nothing ->
+                    let
+                        size : Float
+                        size =
+                            if is "fishing" body || is "surface" body then
+                                0.38
 
-                    else
-                        1
-            in
-            [ part (along (-52 * size)) (along (52 * size)) (12 * size) ]
+                            else if is "escort" body then
+                                0.78
+
+                            else
+                                1
+                    in
+                    [ part (along (-52 * size)) (along (52 * size)) (12 * size) ]
 
 
 type alias V3 =
@@ -307,13 +328,13 @@ weight body isSite =
     else if is "carrier" body then
         0.15
 
-    else if is "merchant" body then
+    else if is "merchant" body || is "tanker" body then
         0.28
 
     else if is "escort" body then
         0.55
 
-    else if is "fishing" body || is "surface" body then
+    else if List.any (\kind -> is kind body) [ "fishing", "surface", "sailboat", "motorboat", "speedboat" ] then
         1.6
 
     else
@@ -340,6 +361,10 @@ keelLimit body chart =
             else
                 1
 
+        civilian : Maybe Vessel.CivilianSize
+        civilian =
+            civilianHull body
+
         half : Float
         half =
             if is "carrier" body then
@@ -349,7 +374,7 @@ keelLimit body chart =
                 27.5
 
             else
-                52 * scale
+                Maybe.withDefault (52 * scale) (Maybe.map .halfLength civilian)
 
         draft : Float
         draft =
@@ -357,7 +382,7 @@ keelLimit body chart =
                 5
 
             else
-                5 * scale
+                Maybe.withDefault (5 * scale) (Maybe.map .draft civilian)
 
         floorAt : Float -> Float
         floorAt forward =

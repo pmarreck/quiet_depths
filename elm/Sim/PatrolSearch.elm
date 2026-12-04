@@ -8,7 +8,7 @@ import PatrolMission exposing (Mission(..))
 import Set
 import Sim.Math as M
 import Sim.SurfaceMotion exposing (hash01)
-import Sim.Vessel exposing (Kind(..), Side(..), SurfaceShip(..))
+import Sim.Vessel as Vessel exposing (Kind(..), Side(..), SurfaceShip(..))
 
 
 type alias Point =
@@ -70,7 +70,7 @@ objectives mission ships =
             keep (\v -> v.kind == Surface Merchant)
 
         _ ->
-            ships
+            keep (not << Vessel.isCivilian << .kind)
 
 
 {-| A seeded search area around the site, or around the objective ships, and
