@@ -33,6 +33,11 @@ response, and the host preserves the authored fold order across lanes. A
 future host can supply the same values and use the same packed pose fixture
 to check rounding at the depth cutoff.
 
+The wake sampler adds ordered centerline cuts. It takes the hull pose, sea
+phase and scale, and upper and lower offsets for each column. It returns
+world positions and their clearance above the water in the same order. The
+caller still decides which columns connect and which crossing leads.
+
 When this is taken up, evaluate numeric and replay determinism across supported
 targets, Joy's platform/rendering fit, compatibility with deterministic math,
 representative runtime performance, and migration/testing cost. Compare against

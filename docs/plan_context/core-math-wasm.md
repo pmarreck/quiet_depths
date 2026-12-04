@@ -1220,3 +1220,63 @@ The full local gate passed all 1,118 Node tests and 11 Chromium checks. Node
 matched the preceding release's 25,080 replay calls and canonical world
 states. Chromium and Linux WebKit matched the same 25,080 Node replay calls.
 Linux WebKit also resumed a patrol offline with the new package.
+
+### Wake crossings and surface height
+
+The wake calculation samples 25 hull, sail, and topside columns. The raised
+scope can add a 26th. The worker and renderer now submit their 50 or 52
+upper and lower points together. Reusable f64 register programs project
+each point through roll, pitch, and heading and keep the projected position
+resident while sampling the five waves. Three paired rotations serve the
+whole group. Elm retains the vertical and adjacent-edge intersection order.
+Single-point surface height uses the same Worth wave sum, with the original
+five-term addition order in both paths.
+
+In optimized Node on Linux x86-64, three fresh processes per cohort timed
+384 packaged renderer inputs after warmup. With one CPU the complete
+wake crossing fell from 57.08 to 35.21 µs per call, including JSON decoding
+and crossing assembly. With twelve-CPU affinity it fell from 66.51 to
+44.47 µs. Single-point wave height fell from 1.70 to 1.58 µs on one CPU
+and from 1.65 to 1.56 µs with twelve-CPU affinity. These timings cover the
+calculation and its language boundary.
+
+The installed test freezes 384 wave heights and 384 wake answers, including
+295 crossings. The corpus exercises flat seas, both wave-phase sources,
+forward and reverse travel, and both scope profiles. All four stages use two
+f64 lanes at both frame sizes. An independent run
+compared 6,464 point results against the same source compiled with scalar
+lanes. The full local gate passed 1,118 Node tests and 11 Chromium checks.
+Node matched the preceding worker's 25,080 calls and canonical worlds.
+Chromium and Linux WebKit matched all 25,080 candidate Node calls.
+
+### Ordered resident sums for hull response
+
+CoreMath `aaef564` lets the hull response return heave, pitch slope, and
+roll slope in the same call that writes their three resident columns.
+Quiet Depths uses columns 0, 1, and 4 in that order. The frame adds from
+positive zero in authored wave order, including the fifth wave after two
+SIMD pairs. The pin retains the same four JavaScript adapter modules.
+
+On one Linux x86-64 CPU, three fresh optimized Node processes measured
+1.061 µs per full wave sample on the released pin, 1.060 µs with the new
+pin and old host fold, and 1.021 µs with the resident fold. The corresponding
+twelve-CPU-affinity medians were 1.021, 1.008, and 1.012 µs. This includes
+filling the registers, heading trig, and the two Worth stages. The complete
+packaged renderer call measured 4.873 to 5.053 µs on one CPU and 4.581 to
+4.671 µs with twelve-CPU affinity. The differences are small relative to
+run-to-run spread. The resident fold moves these sums into the shared
+Wasm program while keeping the measured cost comparable.
+
+The three paths matched the f64 sums on all 384 poses. The resident path
+also matched the packaged pose for each case, the cancellation sequence
+`[1e20, 1, -1e20, 2, 3]` with result 5, and five negative zeros with
+positive-zero output. Those controls passed with both SIMD and scalar
+lanes. The combined package passed the existing digest for 389 hull
+poses and the new wake and surface-height digests.
+[CoreMath ordered-sum API](https://github.com/pmarreck/core_math_wasm/blob/aaef5641c7a2ddf736683d8302f187c54daa6e04/docs/batch-runtime.md#sum-resident-columns-in-order)
+
+The combined build passed all 1,118 Node tests and 11 Chromium checks.
+Across CoreMath digests the workers matched 25,080 calls and canonical
+world states. Chromium and Linux WebKit reproduced all 25,080 calls.
+Linux WebKit also resumed offline. CoreMath received the full timing,
+rounding controls, replay results, and packaging comparison.
