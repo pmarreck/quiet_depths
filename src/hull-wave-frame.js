@@ -25,7 +25,7 @@ export function createHullWaveSums(registerFrame, sinCos, {waves, pitchArm, hull
     sin rf64_3 fmul ${radius} fdiv wf64_4
     sincos rf64_3 fmul ${arm} fdiv wf64_1
     1.0 fadd rf64_2 fmul 2.0 fdiv wf64_0
-  `, {uniform: ['rf64_5', 'rf64_6', 'rf64_7']});
+  `, {uniform: ['rf64_5', 'rf64_6', 'rf64_7'], sum: ['rf64_0', 'rf64_1', 'rf64_4']});
 
   return (x, y, angle, seaPhase, speed, scale) => {
     const [headingEast, headingNorth] = sinCos(angle);
@@ -42,15 +42,7 @@ export function createHullWaveSums(registerFrame, sinCos, {waves, pitchArm, hull
     input5[0] = headingEast;
     input6[0] = headingNorth;
     input7[0] = scale;
-    response();
-
-    // Preserve the scalar fold's addition order across SIMD pairs and tail.
-    let heave = 0, pitchSlope = 0, rollSlope = 0;
-    for (let index = 0; index < waves.length; index++) {
-      heave += east[index];
-      pitchSlope += north[index];
-      rollSlope += amplitude[index];
-    }
-    return [heave, pitchSlope, rollSlope];
+    // The response call folds the three columns in authored wave order.
+    return response();
   };
 }
