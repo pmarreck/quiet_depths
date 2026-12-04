@@ -8,6 +8,8 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 ## Playtest fixes
 
 - [ ] Keep OpenAI Sites publication on hold. GitHub Pages is authorized after the CoreMath build passes verification (owner 2026-12-02, context: docs/plan_context/december-2-playtest.md).
+- [x] Reduce Firefox Chart hitches on cold tile boundaries with batched CoreMath depth sampling, batched Elm pixel shading and background preparation. In two 240-frame pans, gaps above 25 ms dropped from 19–33 to 13–15 (owner 2026-12-03, done 2026-12-04 00:39 EST, commit a3ceb5f).
+- [x] Switch a powered dive from diesel to electric below 14 m and show a toast and log entry. Preserve emergency diesel recovery on ascent after a blackout (owner 2026-12-04, done 2026-12-04 00:39 EST, commit 975aff7).
 - [x] Fix Firefox Chart stutter by retaining the terrain layer and drawing tactical marks over it. At 2× display scaling the 95th-percentile frame interval went from 34–50 ms to 17 ms for a running patrol and from 50 ms to 33 ms while panning in the multicore Firefox checks (owner 2026-12-03, done 2026-12-03 22:42 EST, commit 600102b).
 
 
@@ -28,8 +30,6 @@ Elm owns the patrol engine and rule-derived page readings. Keep paired frontend 
 			- [x] Adopt CoreMath aaef564's ordered hull-wave reduction after the bit-exact pilot, replay comparison, and full gate. Send the measurements and packaging results to CoreMath (context: docs/plan_context/core-math-wasm.md, done 2026-12-03 20:10 EST, commit deb9305).
 		- [x] Batch wake geometry and waterline sampling in f64 register lanes and compile the shared single-point wave height (context: docs/plan_context/core-math-wasm.md, done 2026-12-03 19:57 EST, commit 3c1e1b0).
 		- [x] Qualify CoreMath db2109b3 and use paired wave-phase and forward-lever trig in the shared five-wave hull calculation (context: docs/plan_context/core-math-wasm.md, done 2026-12-03 17:53 EST, commit fa9cf05).
-		- [x] Deploy the qualified 07e2b99 worker to GitHub Pages and verify its live worker and Wasm (context: docs/plan_context/core-math-wasm.md). (done 2026-12-03 08:40 EST, commit d738985).
-		- [x] Qualify CoreMath 3e32af8 and compile unsigned random normalization and the surveyed inner shelf in the authoritative worker (context: docs/plan_context/core-math-wasm.md; done 2026-12-03 13:19 EST; commit ff47497).
 		- [x] Qualify resident sonar chart sampling for both scribbler widths. The complete 512-pixel line runs in 0.45 ms versus 2.09 ms in packaged Chromium, with identical pixels (context: docs/plan_context/core-math-wasm.md; done 2026-12-03 13:33 EST; commit a213f39).
 		- [x] Share resident chart programs across original sonar strips, offshore point depths, and seabed triangles. Use the paired float trig entry point for chart and sonar drawing (context: docs/plan_context/core-math-wasm.md; done 2026-12-03 17:06 EST; commit b0e9075).
 
