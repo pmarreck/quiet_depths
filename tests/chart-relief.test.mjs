@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {chartRelief} from '../src/chart-relief.js';
+import {renderMath} from '../src/render-math-elm.js';
 
 function chartTileTrace(chartRelief) {
   const prior = Object.getOwnPropertyDescriptor(globalThis,'document');
@@ -10,7 +11,7 @@ function chartTileTrace(chartRelief) {
   Object.defineProperty(globalThis,'document',{configurable:true,value:{
     createElement(name) {
       if (name !== 'canvas') throw new Error('Unexpected native element ' + name);
-      const canvas = {id: ++allocated, pixels: ''};
+      const canvas = {id: ++allocated, pixels: '', style: {}};
       canvas.getContext = type => {
         if(type !== '2d') throw new Error('Unexpected native context ' + type);
         return {
@@ -22,7 +23,11 @@ function chartTileTrace(chartRelief) {
     },
   }});
   try {
-    const ctx = {drawImage(canvas,...position) {trace.push([canvas.id,canvas.width,canvas.height,canvas.pixels,position]);}};
+    const layer={
+      style:{setProperty(name,value){this[name]=value;}},
+      children:[], replacements:0,
+      replaceChildren(...children){this.children=children;this.replacements++;},
+    };
     const cases=[
       [800,470,416,240,.045,1972],
       [800,470,416,240,.045,1972],
@@ -37,7 +42,27 @@ function chartTileTrace(chartRelief) {
       ...Array.from({length:8},(_,index)=>[220,325,17,22,.085,500+index]),
       [800,470,416,240,.045,1972],
     ];
-    for(const args of cases)chartRelief(ctx,...args);
+    for(const [index, args] of cases.entries()){
+      const [width,height,cx,cy,scale]=args;
+      const previous=layer.children;
+      const replacements=layer.replacements;
+      chartRelief(layer,...args);
+      if(index===1){
+        assert.equal(layer.children,previous,'an unchanged viewport keeps its attached canvases');
+        assert.equal(layer.replacements,replacements);
+      }
+      const layout=renderMath({operation:'chartTile',kind:'layout',width,height,cx,cy,scale,logScale:Math.log2(scale)});
+      const [,left,top,ratio]=layer.style.transform.match(/^translate\(([^,]+)px, (.+)px\) scale\((.+)\)$/).map(Number);
+      const extent=parseFloat(layer.style['--chart-tile-extent'])*ratio;
+      assert.equal(layer.children.length,layout.tiles.length);
+      assert.ok(Math.abs(extent-layout.extent)<1e-8);
+      for(const [index,canvas] of layer.children.entries()){
+        const place=layout.tiles[index];
+        assert.ok(Math.abs(left+parseFloat(canvas.style.left)*ratio-place.left)<1e-8);
+        assert.ok(Math.abs(top+parseFloat(canvas.style.top)*ratio-place.top)<1e-8);
+        trace.push([canvas.id,canvas.width,canvas.height,canvas.pixels,[place.left,place.top,layout.extent,layout.extent]]);
+      }
+    }
     return {draws:trace.length,allocated,hash:createHash('sha256').update(JSON.stringify(trace)).digest('hex')};
   } finally {
     if(prior)Object.defineProperty(globalThis,'document',prior);

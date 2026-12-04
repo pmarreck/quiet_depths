@@ -86,7 +86,7 @@ test('the chart grid keeps its pixels at every spacing threshold',()=>{
       for(let x=Math.floor(topLeft.x/step)*step;x<bottomRight.x;x+=step)vertical.push(center.x+x*scale);
       for(let y=Math.floor(bottomRight.y/step)*step;y<topLeft.y;y+=step)horizontal.push(center.y-y*scale);
       assert.deepEqual(renderMath({operation:'canvasPresentation',kind:'chartGrid',zoom,topLeft,bottomRight,center,scale}),
-        {vertical,horizontal});
+        {vertical,horizontal,step});
     }
   }
 });

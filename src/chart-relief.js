@@ -2,15 +2,16 @@ import {chartFor} from './coast.js';
 import {renderMath, chartGrid, chartPixel} from './render-math-elm.js';
 import {gameMath as Math} from './game-math.js';
 
-/** @typedef {{column: number, row: number, left: number, top: number}} Placement */
 /** @type {{tileSize: number, cacheLimit: number}} */
 const {tileSize, cacheLimit} = renderMath({operation: 'chartTile', kind: 'constants'});
 
-/** @type {Map<string, HTMLCanvasElement>} */
-const tiles = new Map();
+/** @typedef {{column: number, row: number, left: number, top: number}} Placement */
+/** @typedef {{tiles: Map<string, HTMLCanvasElement>, view: (number|undefined)[], range: string}} Relief */
+/** @type {WeakMap<HTMLElement, Relief>} */
+const reliefLayers = new WeakMap();
 
-/** @param {number} column @param {number} row @param {number} scale @param {number} [seed] */
-function tile(column, row, scale, seed) {
+/** @param {Relief['tiles']} tiles @param {number} column @param {number} row @param {number} scale @param {number} [seed] */
+function tile(tiles, column, row, scale, seed) {
   const key = [seed, column, row, scale].join('/');
   const existing = tiles.get(key);
   if (existing) return existing;
@@ -35,7 +36,7 @@ function tile(column, row, scale, seed) {
 }
 
 /**
- * @param {CanvasRenderingContext2D} context
+ * @param {HTMLElement} layer
  * @param {number} width
  * @param {number} height
  * @param {number} cx
@@ -43,13 +44,41 @@ function tile(column, row, scale, seed) {
  * @param {number} scale
  * @param {number} [seed]
  */
-export function chartRelief(context, width, height, cx, cy, scale, seed) {
+export function chartRelief(layer, width, height, cx, cy, scale, seed) {
+  const view = [width, height, cx, cy, scale, seed];
+  let relief = reliefLayers.get(layer);
+  if (!relief) {
+    relief = {tiles: new Map(), view: [], range: ''};
+    reliefLayers.set(layer, relief);
+  }
+  if (view.every((value, index) => value === relief.view[index])) return;
+  relief.view = view;
+
   /** @type {{scale: number, extent: number, tiles: Placement[]}} */
   const layout = renderMath({
     operation: 'chartTile', kind: 'layout', width, height, cx, cy, scale, logScale: Math.log2(scale),
   });
-  for (const place of layout.tiles) {
-    const canvas = tile(place.column, place.row, layout.scale, seed);
-    context.drawImage(canvas, place.left, place.top, layout.extent, layout.extent);
+  const first = layout.tiles[0];
+  if (!first) {
+    layer.replaceChildren();
+    relief.range = '';
+    return;
   }
+  const last = layout.tiles.at(-1);
+  const ratio = scale / layout.scale;
+  // The compositor moves the cached terrain, while the tactical canvas redraws
+  // only the grid and marks. Anchor the layer at its first tile to keep its size bounded.
+  layer.style.transform = `translate(${first.left}px, ${first.top}px) scale(${ratio})`;
+  layer.style.setProperty('--chart-tile-extent', `${layout.extent / ratio}px`);
+
+  const range = [seed, layout.scale, first.column, first.row, last.column, last.row].join('/');
+  if (range === relief.range) return;
+  const visible = layout.tiles.map(({column, row}) => {
+    const canvas = tile(relief.tiles, column, row, layout.scale, seed);
+    canvas.style.left = `${(column - first.column) * tileSize}px`;
+    canvas.style.top = `${(row - first.row) * tileSize}px`;
+    return canvas;
+  });
+  layer.replaceChildren(...visible);
+  relief.range = range;
 }

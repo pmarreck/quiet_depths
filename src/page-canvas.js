@@ -127,16 +127,17 @@ function drawTorpedoMark(c,t,x,y,mini,up,now){
  if(t.course!==null){const [east,north]=sinCos(rad(t.course-up));c.beginPath();c.moveTo(0,0);c.lineTo(east*12,-north*12);c.stroke();}
  c.textAlign='left';c.font='bold 12px IBM Plex Mono,monospace';c.fillText(mini?'T':'T'+t.id,3,-3);c.restore();
 }
-/** @param {HTMLCanvasElement} canvas @param {CanvasScene} scene */
-export function drawChart(canvas,scene){
+/** @param {HTMLCanvasElement} canvas @param {HTMLElement} terrain @param {CanvasScene} scene */
+export function drawChart(canvas,terrain,scene){
  const {state,chart,selected}=scene;
  if(electricalStatus(state).blackout){
   const {ctx:c,w,h}=canvasContext(canvas);
   const fix=state.blackoutFix;
   c.clearRect(0,0,w,h);
+  terrain.hidden=!fix;
   if(!fix)return;
   const {cx,cy,scale}=chartTransform({...chart,follow:true},w,h,fix);
-  chartRelief(c,w,h,cx,cy,scale,state.environment.chartSeed);
+  chartRelief(terrain,w,h,cx,cy,scale,state.environment.chartSeed);
   const x=cx+fix.x*scale,y=cy-fix.y*scale;
   c.strokeStyle=c.fillStyle='#d6c4a1';c.lineWidth=1;c.beginPath();c.arc(x,y,6,0,Math.PI*2);c.stroke();
   c.font='12px IBM Plex Mono,monospace';c.textAlign='left';
@@ -144,12 +145,17 @@ export function drawChart(canvas,scene){
   return;
  }
  const {ctx:c,w,h}=canvasContext(canvas),p=chartTransform(chart,w,h,state),{scale:k,cx,cy}=p,sx=x=>cx+x*k,sy=y=>cy-y*k;
+ c.clearRect(0,0,w,h);
+ terrain.hidden=false;
  const tl=chartWorldAt(chart,0,0,w,h,state),br=chartWorldAt(chart,w,h,w,h,state);
- chartRelief(c,w,h,cx,cy,k,state.environment.chartSeed);
+ chartRelief(terrain,w,h,cx,cy,k,state.environment.chartSeed);
  c.strokeStyle='#759a8133';c.lineWidth=.6;
  const grid=presentation('chartGrid',{zoom:chart.zoom,topLeft:tl,bottomRight:br,center:{x:cx,y:cy},scale:k});
- for(const x of grid.vertical){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}
- for(const y of grid.horizontal){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}
+ c.beginPath();
+ for(const x of grid.vertical){c.moveTo(x,0);c.lineTo(x,h);}
+ c.stroke();c.beginPath();
+ for(const y of grid.horizontal){c.moveTo(0,y);c.lineTo(w,y);}
+ c.stroke();
  c.textAlign='center';c.font='14px IBM Plex Mono,monospace';c.fillStyle='#b9c5a4';c.fillText('GREYBANK ISLAND',sx(-3800),sy(4000));c.fillStyle='#9ab29f';c.font='12px IBM Plex Mono,monospace';c.fillText('REEF · 65–110 M',sx(1900),sy(700));
  if(state.search&&!state.search.located){
   const a=state.search;c.strokeStyle='#e6c58b';c.fillStyle='#d6ad650b';c.setLineDash([8,6]);c.beginPath();
@@ -235,7 +241,7 @@ export function drawChart(canvas,scene){
  if(state.route){c.setLineDash([4,5]);c.strokeStyle='#d7bd82';c.beginPath();c.moveTo(sx(state.x),sy(state.y));c.lineTo(sx(state.route.x),sy(state.route.y));c.stroke();c.setLineDash([]);c.beginPath();c.arc(sx(state.route.x),sy(state.route.y),6,0,Math.PI*2);c.stroke();}
  c.save();c.translate(sx(state.x),sy(state.y));rotateCanvas(c,rad(state.heading));c.fillStyle='#e5d3a4';c.beginPath();c.moveTo(0,-11);c.lineTo(6,8);c.lineTo(0,5);c.lineTo(-6,8);c.closePath();c.fill();c.restore();c.fillStyle='#ced9c1';c.textAlign='left';c.font='12px IBM Plex Mono,monospace';c.fillText('YOU · '+Math.round(state.depth)+' M',sx(state.x)+15,sy(state.y)+22);
  c.strokeStyle='#b3c6a6';c.beginPath();c.moveTo(w-55,95);c.lineTo(w-55,132);c.stroke();c.fillStyle='#b3c6a6';c.textAlign='center';c.font='14px IBM Plex Mono,monospace';c.fillText('N',w-55,87);c.fillText('▲',w-55,106);
- c.font='12px IBM Plex Mono,monospace';c.textAlign='right';c.fillText((grid<1000?grid+' M':(grid/1000)+' KM')+' GRID',w-25,h-116);
+ c.font='12px IBM Plex Mono,monospace';c.textAlign='right';c.fillText((grid.step<1000?grid.step+' M':(grid.step/1000)+' KM')+' GRID',w-25,h-116);
 }
 
 /**

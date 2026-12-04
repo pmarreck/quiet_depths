@@ -8,6 +8,7 @@ export function loopFixture(factory=pageLoop){
  const context=new Proxy({},{get:(_,key)=>String(key).endsWith('Gradient')?()=>({addColorStop(){}}):()=>{}});
  const node={width:0,height:0,hidden:true,dataset:{online:'false'},getContext:()=>context,getBoundingClientRect:()=>({width:0,height:0}),style:{setProperty:(...a)=>trace.push(['style',...a])}};
  const nodes=Object.fromEntries(['viewport','world','scope-overlay','tactical','hydrophones','hydrophone-trace','mini-sonar'].map(id=>[id,{...node,dataset:{...node.dataset}}]));
+ nodes['chart-relief']={hidden:true,style:{setProperty(){}},replaceChildren(){}};
  nodes.briefing={open:true,addEventListener:(kind,fn)=>listeners.set(kind,fn)};
  for(const [key,value]of Object.entries({performance:{now:()=>now},requestAnimationFrame:fn=>{const id=++sequence;frames.set(id,fn);return id;},cancelAnimationFrame:id=>frames.delete(id),devicePixelRatio:1}))Object.defineProperty(globalThis,key,{configurable:true,writable:true,value});
  const patrol=createGame('recon',31);patrol.imagers={scribbler:'survey',painter:'detail'};

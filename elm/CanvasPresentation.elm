@@ -215,6 +215,7 @@ chartGrid zoom topLeft bottomRight center scale =
     E.object
         [ ( "vertical", E.list E.float (positions (\x -> center.x + x * scale) step (start topLeft.x) bottomRight.x []) )
         , ( "horizontal", E.list E.float (positions (\y -> center.y - y * scale) step (start bottomRight.y) topLeft.y []) )
+        , ( "step", E.float step )
         ]
 
 

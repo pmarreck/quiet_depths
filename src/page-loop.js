@@ -21,7 +21,7 @@ import { frameElapsed, renderMath } from './render-math-elm.js';
 /** @typedef {object} Track */
 /** @typedef {ReturnType<typeof stepReadings>} StepReadings */
 /** @typedef {{briefing:HTMLDialogElement, viewport:HTMLElement, world:HTMLCanvasElement,
- * 'scope-overlay':HTMLCanvasElement, tactical:HTMLCanvasElement, hydrophones:HTMLElement,
+ * 'scope-overlay':HTMLCanvasElement, tactical:HTMLCanvasElement, 'chart-relief':HTMLElement, hydrophones:HTMLElement,
  * 'hydrophone-trace':HTMLCanvasElement, 'mini-sonar':HTMLCanvasElement}} FrameNodes */
 /**
  * @typedef {object} PageFrame
@@ -198,7 +198,7 @@ export function pageLoop(page) {
             drawSonar($('tactical'), false, renderClock, canvasView);
             if (page.instrument === 'bearings' && !$('hydrophones').hidden) drawHydrophones($('hydrophone-trace'), renderClock, canvasView);
         }
-        if (page.view === 'chart') drawChart($('tactical'), canvasView);
+        if (page.view === 'chart') drawChart($('tactical'), $('chart-relief'), canvasView);
         drawSonar($('mini-sonar'), true, renderClock, canvasView);
         page.captureEvidence();
         const refresh = renderMath({

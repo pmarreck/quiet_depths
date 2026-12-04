@@ -40,6 +40,9 @@ body.loss #result-dialog{border-color:#d79377;background:#28191cf5;box-shadow:0 
 #status-ticker[hidden],#ticker-next[hidden],#hydrophones[hidden]{display:none}
 .viewport{--trace-height:clamp(52px,8dvh,70px)}
 .viewport:has(#hydrophones:not([hidden])) #tactical{height:calc(100% - var(--trace-height))}
+#chart-relief{display:none;position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0;will-change:transform}
+#viewport[data-station=chart] #chart-relief:not([hidden]){display:block}
+#chart-relief canvas{position:absolute;width:var(--chart-tile-extent);height:var(--chart-tile-extent)}
 .viewport:has(#hydrophones:not([hidden])) .view-bottom{display:none}
 #hydrophones{box-sizing:border-box;position:absolute;bottom:0;left:0;right:0;height:var(--trace-height);margin:0;padding:2px 20px;display:grid;grid-template-rows:14px minmax(0,1fr) 13px;background:#0e1f21;border-top:1px solid #32473e;color:#a0b49c;font:11px/13px var(--mono);text-transform:uppercase;pointer-events:none}
 #hydrophone-trace{position:static;display:block;width:100%;height:100%;min-height:0}

@@ -89,6 +89,21 @@ for (const station of ['scope', 'sonar', 'chart', 'drone', 'tower', 'gun', 'phot
   await page.until(`document.getElementById('viewport').dataset.station === ${JSON.stringify(station)}`);
   await page.frames(2);
   seen[station] = show('header at ' + station, await header());
+  assert.equal(await page.evaluate("getComputedStyle(document.getElementById('chart-relief')).display !== 'none'"), station === 'chart');
+  if (station === 'chart') await withClockHeld(async () => {
+    const copy = await page.evaluate(`new Promise(done => {
+      const terrain = document.getElementById('chart-relief'), tactical = document.getElementById('tactical');
+      const before = Array.from(terrain.children), ctx = tactical.getContext('2d'), drawImage = ctx.drawImage;
+      let copies = 0;
+      ctx.drawImage = function(...args) { copies++; return drawImage.apply(this,args); };
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        delete ctx.drawImage;
+        done({tiles: before.length, same: before.length === terrain.children.length && before.every((tile,i) => tile === terrain.children[i]), copies});
+      }));
+    })`);
+    assert.ok(copy.tiles > 0 && copy.same, 'the stationary chart keeps its terrain tiles attached');
+    assert.equal(copy.copies, 0, 'the tactical overlay does not copy the terrain');
+  });
 }
 assert.equal(seen.scope.label, 'OPTICAL OBSERVATION');
 assert.ok(seen.scope.bow && seen.scope.compass, 'the scope shows its bow readout and compass');
