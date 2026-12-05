@@ -234,6 +234,61 @@ test('octopus arms sit against the sloping triangles of the displayed seabed',as
  }
 });
 
+test('reef life and swimmers remain submerged along a seeded shoreline',async()=>{
+ const {bottom}=await import('../src/mechanics.js');
+ const {floorSurface}=await import('../src/seafloor.js');
+ const world=new THREE.Scene(),life=new UnderseaLife(world,()=>new THREE.Group(),()=>new THREE.Group());
+ const s=createGame('recon',21),seed=s.environment.chartSeed;
+ const bounds=new THREE.Box3(),matrix=new THREE.Matrix4(),point=new THREE.Vector3();
+ life.fish.geometry.computeBoundingBox();
+ function verify(anchor){
+  const state={...s,...anchor,site:null,depth:0};
+  let swimmers=0,fish=0,reef=0;
+  for(const time of [0,31,65,131,256,511]){
+   state.time=time;
+   life.update(state,environmentAt(state));world.updateMatrixWorld(true);
+   for(const animal of life.animals.filter(a=>a.visible)){
+    bounds.setFromObject(animal,true);
+    assert.ok(bounds.max.y<0,`${animal.name} above water at ${time}s`);
+    assert.ok(animal.position.y>floorSurface(animal.position.x,-animal.position.z,seed).height);
+    swimmers++;
+   }
+   for(let i=0;i<life.fish.count;i++){
+    life.fish.getMatrixAt(i,matrix);
+    if(matrix.determinant()===0)continue;
+    point.setFromMatrixPosition(matrix);
+    bounds.copy(life.fish.geometry.boundingBox).applyMatrix4(matrix);
+    assert.ok(bounds.max.y<0,`school fish above water at ${time}s`);
+    assert.ok(point.y>floorSurface(point.x,-point.z,seed).height);
+    fish++;
+   }
+  }
+  for(const animal of life.staticRoot.children.filter(child=>child.name==='Octopus'||child.name==='Kelp'||child.name==='Sponges')){
+   bounds.setFromObject(animal,true);
+   assert.ok(bounds.max.y<0,`${animal.name} above water`);
+   reef++;
+  }
+  return {swimmers,fish,reef};
+ }
+ // Locate mainland and island waterlines independently of the wildlife layout.
+ for(const [water,land,point] of [
+  [5000,50000,y=>({x:0,y})],
+  [7500,10500,x=>({x,y:-2500})],
+ ]){
+  const depth=distance=>{const {x,y}=point(distance);return bottom(x,y,seed);};
+  assert.ok(depth(water)>0&&depth(land)<0);
+  let wet=water,dry=land;
+  while(dry-wet>1){
+   const middle=(dry+wet)/2;
+   if(depth(middle)>0)wet=middle;else dry=middle;
+  }
+  verify(point(wet-40));
+ }
+ const offshore=verify({x:0,y:0});
+ assert.equal(offshore.swimmers,24);
+ assert.ok(offshore.fish>400&&offshore.reef>=5);
+});
+
 test('the humpback stroke travels through its visible torso before reaching the tail',()=>{
  const world=new THREE.Scene(),life=new UnderseaLife(world,()=>new THREE.Group(),()=>new THREE.Group());
  const s=createGame('recon',73);s.x=450;s.y=-900;

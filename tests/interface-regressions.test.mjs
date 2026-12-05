@@ -156,7 +156,8 @@ test('dragging right in orbit increases yaw, dragging up lowers the viewing angl
 
 test('heavy seas increase bounded optical motion while a paused observation stays repeatable',()=>{
  assert.equal(typeof environment.boatSurfacePose,'function');
- const calm=createGame('recon',1972,{timeOfDay:'day',weather:'clear',changing:false}),storm=createGame('recon',1972,{timeOfDay:'day',weather:'storm',changing:false});
+ const calm=createGame('recon',2,{timeOfDay:'day',weather:'clear',changing:false}),storm=createGame('recon',2,{timeOfDay:'day',weather:'storm',changing:false});
+ assert.ok(environment.environmentAt(calm).wind<12&&environment.environmentAt(storm).wind>50);
  let calmPower=0,stormPower=0;
  for(let t=0;t<60;t+=.25){
   calm.time=storm.time=t;refreshReadings(calm);refreshReadings(storm);

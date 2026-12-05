@@ -1,4 +1,4 @@
-module Sim.SurfaceMotion exposing (Offset, Point, Pose, Sea, Wave, boatLocal, boatPoint, centerlineCuts, hash01, periscopeDepth, seaDecoder, surfaceHeight, surfaceMotion, waveComponents, wavePhaseAt)
+module Sim.SurfaceMotion exposing (Offset, Point, Pose, Sea, Wave, boatLocal, boatPoint, centerlineCuts, hash01, heightBound, hullSupport, periscopeDepth, seaDecoder, surfaceHeight, surfaceMotion, waveComponents, wavePhaseAt)
 
 {-| The sea surface, how a hull near it rides the waves, conversions between
 the boat's own axes and the world, and the seeded hash the whole patrol draws
@@ -10,6 +10,7 @@ import Json.Decode as D
 import Json.Encode as E
 import Sim.HullDesign exposing (design)
 import Sim.Math as M
+import Sim.WavePacket as Packet
 
 
 periscopeDepth : Float
@@ -104,7 +105,30 @@ wavePhaseAt time sea =
 
 surfaceHeight : Float -> Float -> Float -> Sea a -> Float
 surfaceHeight x y time sea =
-    waveHeightAtPhase waveHeightGeometry x y (wavePhaseAt time sea) sea.waveScale
+    completeHeight waveHeightGeometry x y (wavePhaseAt time sea) sea.waveScale
+
+
+heightBound : Float -> Float
+heightBound scale =
+    scale * List.foldl (\wave sum -> sum + M.abs wave.amplitude) 0 waveComponents + Packet.amplitude scale
+
+
+completeHeight : ( List Wave, E.Value ) -> Float -> Float -> Float -> Float -> Float
+completeHeight geometry x y phase scale =
+    let
+        base : Float
+        base =
+            waveHeightAtPhase geometry x y phase scale
+
+        packet : Float
+        packet =
+            Packet.height x y phase scale
+    in
+    if M.isZero packet then
+        base
+
+    else
+        base + packet
 
 
 waveHeightAtPhase : ( List Wave, E.Value ) -> Float -> Float -> Float -> Float -> Float
@@ -134,8 +158,23 @@ sampleCenterline geometry ( x, y, depth ) ( heading, pitch, roll ) ( phase, scal
                 point =
                     boatPoint { x = x, y = y, depth = depth, heading = heading, pitch = pitch, roll = roll }
                         { side = 0, forward = forward, down = down }
+
+                clearance : Float
+                clearance =
+                    negate point.depth - waveHeightAtPhase geometry point.x point.y phase scale
+
+                packet : Float
+                packet =
+                    Packet.height point.x point.y phase scale
             in
-            ( point.x, point.y, negate point.depth - waveHeightAtPhase geometry point.x point.y phase scale )
+            ( point.x
+            , point.y
+            , if M.isZero packet then
+                clearance
+
+              else
+                clearance - packet
+            )
     in
     List.map (\( forward, upper, lower ) -> ( sample forward upper, sample forward lower )) columns
 
@@ -179,8 +218,25 @@ surfaceMotion boat sea time =
             ( heave, pitchSlope, rollSlope ) =
                 hullWaveSums hullWaveGeometry boat.x boat.y angle (wavePhaseAt time sea) sea.waveSpeed sea.waveScale
 
+            phaseAfterLag : Float
+            phaseAfterLag =
+                wavePhaseAt time sea - 0.82 * sea.waveSpeed
+
+            ( groupHeave, groupPitch, groupRoll ) =
+                if Packet.canReach boat.x boat.y phaseAfterLag sea.waveScale pitchArm then
+                    hullSupport (\x y -> Packet.height x y phaseAfterLag sea.waveScale) boat pitchArm hullRadius
+
+                else
+                    ( 0, 0, 0 )
+
             ( depth, pitch, roll ) =
-                waveDisplacedPose boat.depth boat.pitch response hullRadius heave pitchSlope rollSlope
+                waveDisplacedPose boat.depth
+                    boat.pitch
+                    response
+                    hullRadius
+                    (heave + 0.48 * groupHeave)
+                    (pitchSlope + 0.48 * groupPitch)
+                    (rollSlope + 0.48 * groupRoll)
         in
         { x = boat.x
         , y = boat.y
@@ -189,6 +245,46 @@ surfaceMotion boat sea time =
         , pitch = pitch
         , roll = roll
         }
+
+
+{-| Five support points, at the center and the ends of the longitudinal and
+transverse levers. The returned slopes use the bow and starboard axes.
+-}
+hullSupport : (Float -> Float -> Float) -> { a | x : Float, y : Float, heading : Float } -> Float -> Float -> ( Float, Float, Float )
+hullSupport sample hull arm beam =
+    let
+        angle : Float
+        angle =
+            hull.heading * pi / 180
+
+        east : Float
+        east =
+            sin angle
+
+        north : Float
+        north =
+            cos angle
+
+        fore : Float
+        fore =
+            sample (hull.x + east * arm) (hull.y + north * arm)
+
+        aft : Float
+        aft =
+            sample (hull.x - east * arm) (hull.y - north * arm)
+
+        starboard : Float
+        starboard =
+            sample (hull.x + north * beam) (hull.y - east * beam)
+
+        portSide : Float
+        portSide =
+            sample (hull.x - north * beam) (hull.y + east * beam)
+    in
+    ( (2 * sample hull.x hull.y + fore + aft + starboard + portSide) / 6
+    , (fore - aft) / (2 * arm)
+    , (starboard - portSide) / (2 * beam)
+    )
 
 
 hullWaveSums : ( List Wave, E.Value ) -> Float -> Float -> Float -> Float -> Float -> Float -> ( Float, Float, Float )

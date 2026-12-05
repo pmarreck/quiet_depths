@@ -26,7 +26,11 @@ export function linkCoreMath(source, target) {
       'F5((geometry, origin, angles, sea, columns) => {\n' +
       '  const triple = tuple => [tuple.a, tuple.b, tuple.c];\n' +
       '  const cuts = sampleWakeCuts(geometry.b, _Json_unwrap, triple(origin), triple(angles), [sea.a, sea.b], _List_toArray(columns).map(triple));\n' +
-      '  return _List_fromArray(cuts.map(([upper, lower]) => _Utils_Tuple2(_Utils_Tuple3(...upper), _Utils_Tuple3(...lower))));\n' +
+      '  const point = ([x, y, clearance]) => {\n' +
+      '    const packet = A4($author$project$Sim$WavePacket$height, x, y, sea.a, sea.b);\n' +
+      '    return _Utils_Tuple3(x, y, packet === 0 ? clearance : clearance - packet);\n' +
+      '  };\n' +
+      '  return _List_fromArray(cuts.map(([upper, lower]) => _Utils_Tuple2(point(upper), point(lower))));\n' +
       '})', true);
     source = replaceBinding(source, '$author$project$Sim$SurfaceMotion$hullWaveSums',
       'F7((geometry, x, y, angle, phase, speed, scale) => _Utils_Tuple3(...sampleHullWaves(geometry.b, _Json_unwrap, x, y, angle, phase, speed, scale)))', true);

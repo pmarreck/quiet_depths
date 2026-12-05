@@ -30,6 +30,7 @@ import Sim.SonarTransmitters exposing (Instrument(..), Profile)
 import Sim.Suspicion as Suspicion exposing (Clue)
 import Sim.Systems
 import Sim.Vessel exposing (Civilian(..), Kind(..), SurfaceShip(..))
+import Sim.VesselSea as VesselSea
 import Sim.World exposing (World)
 
 
@@ -379,10 +380,10 @@ sail watch i danger ship0 s0 =
         ( raised, hunted, s3 ) =
             if FleetTheater.isOpponent swept && swept.disabled /= Just True && EscortTactics.isResupplying swept then
                 let
-                    ( sailing, updated ) =
+                    ( resupplying, updated ) =
                         EscortTactics.resupply watch.dt swept s2
                 in
-                ( danger, sailing, updated )
+                ( danger, resupplying, updated )
 
             else if FleetTheater.isOpponent swept && swept.disabled /= Just True then
                 hunt watch i danger swept s2
@@ -403,17 +404,37 @@ sail watch i danger ship0 s0 =
                     Nothing ->
                         hunted
 
+        helmed : Ship
+        helmed =
+            if EscortTactics.isResupplying swept || stopped.report /= Nothing || watch.approaching && s3.battle /= Nothing && civilian == Nothing && stopped.incidental /= Just True then
+                { stopped | weatherCourse = Nothing }
+
+            else
+                VesselSea.helm s3.chart watch.env.waveScale watch.dt stopped
+
         travel : Float
         travel =
-            if watch.approaching && s3.battle /= Nothing && stopped.incidental /= Just True && stopped.report == Nothing && stopped.disabled /= Just True && civilian == Nothing && not (EscortTactics.isResupplying swept) then
+            if watch.approaching && s3.battle /= Nothing && helmed.weatherCourse == Nothing && helmed.incidental /= Just True && helmed.report == Nothing && helmed.disabled /= Just True && civilian == Nothing && not (EscortTactics.isResupplying swept) then
                 watch.formationTravel
 
             else
-                stopped.speed * 0.514444 * watch.dt
+                helmed.speed * 0.514444 * watch.dt
 
         ( x, y ) =
-            Mechanics.project stopped.x stopped.y stopped.heading travel 1
+            Mechanics.project helmed.x helmed.y helmed.heading travel 1
+
+        sailing : Ship
+        sailing =
+            VesselSea.weatherMotion s3.chart watch.env s3.time watch.dt { helmed | x = x, y = y }
+
+        passage : World
+        passage =
+            if Maybe.withDefault 0 sailing.roll /= Maybe.withDefault 0 ship0.roll && pi / 2 < M.abs (Maybe.withDefault 0 sailing.roll) then
+                Sim.Systems.addDebrief (sailing.name ++ " capsized in heavy seas.") s3
+
+            else
+                s3
     in
     ( raised
-    , put i { stopped | x = x, y = y } s3
+    , put i sailing passage
     )

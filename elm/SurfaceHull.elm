@@ -28,22 +28,27 @@ lines : Model -> Lines
 lines model =
     case model of
         Ship Merchant ->
-            Lines 65 13.4 8.2 7.9 0.18 3.7 [ 0.012, 0.15, 0.43, 0.77, 0.96, 1, 1, 0.97, 0.79, 0.48, 0.16 ] [ 0x00303E42, 0x00202C30, 0x00804735, 0x00746859 ]
+            fromSize (Vessel.surfaceSize Merchant) 0.18 3.7 [ 0.012, 0.15, 0.43, 0.77, 0.96, 1, 1, 0.97, 0.79, 0.48, 0.16 ] [ 0x00303E42, 0x00202C30, 0x00804735, 0x00746859 ]
 
         Ship Escort ->
-            Lines 65 10.3 6.6 6.4 0.28 4.4 [ 0.012, 0.086, 0.25, 0.5, 0.81, 0.98, 1, 0.95, 0.82, 0.68, 0.55 ] [ 0x0065777C, 0x00293537, 0x00764638, 0x00505D60 ]
+            fromSize (Vessel.surfaceSize Escort) 0.28 4.4 [ 0.012, 0.086, 0.25, 0.5, 0.81, 0.98, 1, 0.95, 0.82, 0.68, 0.55 ] [ 0x0065777C, 0x00293537, 0x00764638, 0x00505D60 ]
 
         Ship Fishing ->
-            Lines 59 14.2 8.4 6.7 0.26 6 [ 0.015, 0.22, 0.54, 0.84, 0.98, 1, 0.99, 0.94, 0.85, 0.64, 0.41 ] [ 0x002B6669, 0x00DDD4AC, 0x00874C39, 0x00826E50 ]
+            fromSize (Vessel.surfaceSize Fishing) 0.26 6 [ 0.015, 0.22, 0.54, 0.84, 0.98, 1, 0.99, 0.94, 0.85, 0.64, 0.41 ] [ 0x002B6669, 0x00DDD4AC, 0x00874C39, 0x00826E50 ]
 
         Ship Carrier ->
-            Lines 105 16.5 10.2 8.5 0.25 1.4 [ 0.015, 0.27, 0.59, 0.88, 0.99, 1, 1, 0.98, 0.88, 0.7, 0.52 ] [ 0x00546269, 0x0029363C, 0x00734438, 0x00596568 ]
+            fromSize (Vessel.surfaceSize Carrier) 0.25 1.4 [ 0.015, 0.27, 0.59, 0.88, 0.99, 1, 1, 0.98, 0.88, 0.7, 0.52 ] [ 0x00546269, 0x0029363C, 0x00734438, 0x00596568 ]
 
         Ship (Civilian kind) ->
             civilianLines kind
 
         Launch ->
-            Lines 3.05 1.05 0.44 0.55 0.34 0.33 [ 0.018, 0.21, 0.47, 0.74, 0.94, 1, 0.99, 0.93, 0.81, 0.73, 0.66 ] [ 0x00B86A34, 0x00E6C995, 0x00814831, 0x00A88961 ]
+            fromSize Vessel.launchSize 0.34 0.33 [ 0.018, 0.21, 0.47, 0.74, 0.94, 1, 0.99, 0.93, 0.81, 0.73, 0.66 ] [ 0x00B86A34, 0x00E6C995, 0x00814831, 0x00A88961 ]
+
+
+fromSize : Vessel.SurfaceSize -> Float -> Float -> List Float -> List Int -> Lines
+fromSize size =
+    Lines size.halfLength size.halfBeam size.draft size.freeboard
 
 
 civilianLines : Vessel.Civilian -> Lines

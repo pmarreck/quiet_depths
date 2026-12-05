@@ -33,7 +33,7 @@ const everything = (base, now) => ({...base, military: true, side: 'hostile', de
   report: {x: 1, y: 2, depth: 30, heading: 90, speed: 4, time: now, reason: 'raised periscope'}, tracking: 'decoy', patrolSpeed: 6, lastAttackAt: 20,
   parley: {against: 'player', level: 2, order: 'warn', range: 900, next: 30, cruise: 7, origin: {x: 5, y: 6, time: 7}}, lights: true, blackout: false, pitch: .02, noise: 80,
   torpedoDecoys: 2, lastTubeSide: -1, lastHitLog: 33, directHits: 1, settled: true, sunkAt: 60, nextCreak: 70, collapsed: true, collapsedAt: 80, fighterCount: 2,
-  depthCharges: 0, escortResupply: {x: 100, y: 200, heading: 38, speed: 6, readyAt: now + 30}});
+  depthCharges: 0, escortResupply: {x: 100, y: 200, heading: 38, speed: 6, readyAt: now + 30}, weatherCourse: 123});
 
 test('saved ships from every mission round-trip through the Elm ship record unchanged', async () => {
   const calls = [];
@@ -41,7 +41,7 @@ test('saved ships from every mission round-trip through the Elm ship record unch
   assert.ok(calls.length > 500, 'hundreds of saved ships');
   assert.deepEqual([...new Set(calls.map(([v]) => v.kind))].sort(), [...VESSEL_KINDS].sort(), 'ships of every kind');
   const full = everything(calls.find(([v]) => v.kind === 'escort')[0], 100);
-  assert.equal(Object.keys(full).length, 49, 'the fixture carries every field');
+  assert.equal(Object.keys(full).length, 50, 'the fixture carries every field');
   calls.push([full, 100]);
   sameResults(await elm('ship.roundTrip', calls), calls.map(([v]) => normalized(v)));
 });

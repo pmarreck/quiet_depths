@@ -23,7 +23,7 @@ test('the Elm weather and time tables match the TypeScript', async () => {
   assert.deepEqual((await elm('environment.constants'))[0], {WEATHER: {...env.WEATHER}, TIMES: {...env.TIMES}});
 });
 
-test('Elm hull motion, the periscope eye and soundings preserve the original readings', async () => {
+test('Elm hull motion, the periscope eye and soundings agree with the independent sea and hull model', async () => {
   const random = seeded(103), boats = [];
   for (let i = 0; i < 3000; i++) {
     const s = {environment: conditions(random, i), time: when(random, i), x: (random() - .5) * 4000, y: (random() - .5) * 4000, heading: random() * 360,
@@ -34,7 +34,7 @@ test('Elm hull motion, the periscope eye and soundings preserve the original rea
     boats.push([s]);
   }
   const skies = await elm('environment.environmentAt', boats);
-  const poses = boats.map(([s], i) => surfaceMotion(s, skies[i], s.time));
+  const poses = boats.map(([s], i) => surfaceMotion(s, skies[i], s.time, true));
   sameResults(await elm('environment.boatSurfacePose', boats), poses);
   sameResults(boats.map(([s], i) => env.boatSurfacePose(s, skies[i])), poses);
   const eyes = boats.map(([s], i) => [{x: s.x, y: s.y, heading: s.heading, depth: s.depth, pitch: s.pitch, ...(i % 2 ? {roll: s.roll} : {})}, ...(i % 3 ? [{scope: s.scope, ...(s.scopeTravel === undefined ? {} : {scopeTravel: s.scopeTravel})}] : [])]);

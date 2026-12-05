@@ -1,0 +1,109 @@
+// Compare the actual GPU surface to the packaged CPU sampler in and around
+// a rough-water group, then render the wind effects in the game scene.
+import assert from 'node:assert/strict';
+import {heardSince, openPage} from './cdp.mjs';
+
+const [cdp,site]=process.argv.slice(2);
+const page=await openPage(cdp);
+
+async function sampleSea(){
+  const {SEA_SAMPLE_GLSL}=await import('./sea-shading.js');
+  const {surfaceHeight}=await import('./surface-motion.js');
+  const gl=document.createElement('canvas').getContext('webgl2');
+  if(!gl)throw new Error('WebGL 2 is required');
+  function shader(type,source){
+    const compiled=gl.createShader(type);
+    gl.shaderSource(compiled,source);
+    gl.compileShader(compiled);
+    if(!gl.getShaderParameter(compiled,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(compiled));
+    return compiled;
+  }
+  const vertex=[
+    '#version 300 es','precision highp float;',
+    'uniform float waveScale, wavePhase; in vec2 location; out vec3 answer;',
+    SEA_SAMPLE_GLSL,'void main(){answer=seaSample(location);gl_Position=vec4(0.,0.,0.,1.);}'
+  ].join('\n');
+  const program=gl.createProgram();
+  gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));
+  gl.attachShader(program,shader(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;out vec4 pixel;void main(){pixel=vec4(1.);}'));
+  gl.transformFeedbackVaryings(program,['answer'],gl.INTERLEAVED_ATTRIBS);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const input=gl.createBuffer(), output=gl.createBuffer(), feedback=gl.createTransformFeedback();
+  const location=gl.getAttribLocation(program,'location');
+  gl.bindBuffer(gl.ARRAY_BUFFER,input);
+  gl.enableVertexAttribArray(location);
+  gl.vertexAttribPointer(location,2,gl.FLOAT,false,0,0);
+  gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,feedback);
+  gl.enable(gl.RASTERIZER_DISCARD);
+  const worst={height:0,slope:0};
+  let count=0;
+  for(const [scale,phase] of [[0.8,0],[3.4,0],[3.4,47],[4.1,850]]){
+    const xy=[];
+    for(let i=-8;i<=8;i++)for(let j=-7;j<=7;j++)xy.push(700-4.4*phase+i*18,420+j*29);
+    const points=new Float32Array(xy),result=new Float32Array(points.length/2*3);
+    gl.uniform1f(gl.getUniformLocation(program,'waveScale'),scale);
+    gl.uniform1f(gl.getUniformLocation(program,'wavePhase'),phase);
+    gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW);
+    gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER,output);
+    gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER,result.byteLength,gl.DYNAMIC_READ);
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,output);
+    gl.beginTransformFeedback(gl.POINTS);
+    gl.drawArrays(gl.POINTS,0,points.length/2);
+    gl.endTransformFeedback();
+    gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER,0,result);
+    const level=(x,y)=>surfaceHeight(x,y,phase,{waveScale:scale,waveSpeed:1});
+    for(let i=0;i<result.length/3;i++){
+      const x=points[2*i],y=points[2*i+1],d=.01;
+      const expected=[level(x,y),(level(x+d,y)-level(x-d,y))/(2*d),(level(x,y+d)-level(x,y-d))/(2*d)];
+      worst.height=Math.max(worst.height,Math.abs(result[3*i]-expected[0]));
+      worst.slope=Math.max(worst.slope,Math.abs(result[3*i+1]-expected[1]),Math.abs(result[3*i+2]-expected[2]));
+      count++;
+    }
+  }
+  if(gl.getError()!==gl.NO_ERROR)throw new Error('Failed to read GPU sea probes');
+  return {count,worst};
+}
+
+async function renderSea(){
+  const {OceanScene}=await import('./scene.js');
+  const {elmSimulation,workerTransport}=await import('./elm-simulation.js');
+  const worker=new Worker('sim-worker-core-math.js');
+  const sim=await elmSimulation(workerTransport(worker));
+  const canvas=document.createElement('canvas');
+  const ocean=new OceanScene(canvas);
+  ocean.resize(720,460);
+  const render=async (seed,weather)=>{
+    const world=await sim.create('recon',seed,{timeOfDay:'day',weather,changing:false});
+    const focus={x:712,y:420,depth:0};
+    Object.assign(world,{...focus,speed:0});
+    ocean.render(world,'orbit',1,0,{focus,distance:70,pitch:.32,yaw:2});
+    return {wind:ocean.waterUniforms.wind.value,whitewater:ocean.spindrift.points.visible,
+      draws:ocean.renderer.info.render.calls};
+  };
+  try{
+    const still=await render(2,'clear'), windy=await render(10,'clear'), gale=await render(2,'storm');
+    return {still,windy,gale};
+  }finally{
+    worker.terminate();
+    ocean.renderer.dispose();
+  }
+}
+
+try{
+  await page.load(site);
+  const {count,worst}=await page.evaluate('('+sampleSea.toString()+')()');
+  assert.equal(count,1020);
+  assert.ok(worst.height<.003 && worst.slope<.001,JSON.stringify(worst));
+  console.log('GPU/CPU wave samples',count,worst);
+  const view=await page.evaluate('('+renderSea.toString()+')()');
+  assert.ok(view.still.draws>1 && view.gale.draws>1,JSON.stringify(view));
+  assert.equal(view.still.whitewater,false);
+  assert.equal(view.windy.whitewater,true);
+  assert.equal(view.gale.whitewater,true);
+  assert.equal(page.heard.length,0,heardSince(page.heard));
+  console.log('clear and storm render states',view);
+}finally{
+  await page.close();
+}

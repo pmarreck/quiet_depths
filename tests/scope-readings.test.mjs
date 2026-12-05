@@ -5,15 +5,25 @@ import {readFileSync} from 'node:fs';
 import {createGame, call} from './elm-sim.mjs';
 import {fixtureReadings} from './reading-fixture.mjs';
 import {elmSimulation} from '../src/elm-simulation.js';
-import {scopeWashed} from '../src/environment.js';
+import {scopeWashed, WEATHER} from '../src/environment.js';
+import {SUB_DESIGN} from '../src/page-catalog.js';
 import {rememberReadings} from '../src/worker-readings.js';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
+import {boatPoint,surfaceHeight,surfaceMotion} from './surface-reference.mjs';
 const fixtures = JSON.parse(readFileSync(new URL('./scope-readings.json', import.meta.url), 'utf8')).cases;
 const patrol = f => {
   const s = Object.assign(createGame(f.mission, f.seed, f.options), f.patch);
   for (const field of f.remove) delete s[field];
   return s;
 };
+
+function lensIsWet(world, sea, rough) {
+  const {bridgeRoof,scopeEye,scopeZ}=SUB_DESIGN, stowed=bridgeRoof-.2;
+  const travel=world.scopeTravel??Number(world.scope);
+  const hull=surfaceMotion(world,sea,world.time,rough);
+  const eye=boatPoint(hull,{side:0,forward:-scopeZ,down:-(stowed+travel*(scopeEye-stowed))});
+  return -eye.depth<=surfaceHeight(eye.x,eye.y,world.time,sea,rough)+.15;
+}
 
 test('the page reads scope wash from the worker without reconstructing its geometry', () => {
   const page = {};
@@ -23,7 +33,7 @@ test('the page reads scope wash from the worker without reconstructing its geome
   }
 });
 
-for (const [how, via] of SOURCES) test('worker scope-wash readings preserve 672 TypeScript lens and travel boundaries, ' + how, async () => {
+for (const [how, via] of SOURCES) test('worker scope-wash readings check 672 captured lens and travel boundaries with the current sea, ' + how, async () => {
   assert.equal(fixtures.length, 672);
   assert.equal(fixtures.filter(f => f.expected).length, 300);
   assert.equal(fixtures.filter(f => !f.expected).length, 372);
@@ -31,11 +41,19 @@ for (const [how, via] of SOURCES) test('worker scope-wash readings preserve 672 
   const tr = transport(via);
   let answer;
   tr.listen(reply => answer(reply));
+  const current = [];
   for (const f of fixtures) {
-    const reply = await new Promise(resolve => {answer = resolve; tr.send({kind: 'load', world: patrol(f)});});
+    const world=patrol(f);
+    const oldSea={...WEATHER[f.options.weather],wavePhase:world.wavePhase,sampledAt:world.time};
+    assert.equal(lensIsWet(world,oldSea,false),f.expected,JSON.stringify(f.patch));
+    const reply = await new Promise(resolve => {answer = resolve; tr.send({kind: 'load', world});});
     assert.ok(!reply.error, reply.error);
-    assert.equal(reply.readings.optics.scopeWashed, f.expected, JSON.stringify(f.patch));
+    const expected=lensIsWet(world,reply.readings.environment,true);
+    assert.equal(reply.readings.optics.scopeWashed, expected, JSON.stringify(f.patch));
+    current.push(expected);
   }
+  assert.ok(current.includes(true)&&current.includes(false));
+  assert.ok(current.some((wet,i)=>wet!==fixtures[i].expected));
 });
 
 for (const [how, via] of SOURCES) test('scope-wash readings follow restore, a held mast order and each travel tick, ' + how, async () => {

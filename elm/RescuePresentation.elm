@@ -11,7 +11,8 @@ import Sim.Foundering as Foundering
 import Sim.Math as M
 import Sim.Mechanics exposing (rad)
 import Sim.SurfaceMotion as Motion
-import Sim.Vessel exposing (SurfaceShip(..))
+import Sim.Vessel as Vessel exposing (SurfaceShip(..))
+import Sim.VesselSea as VesselSea
 
 
 type alias Position =
@@ -133,8 +134,8 @@ diver world target rescue index =
         ]
 
 
-launch : Patrol -> Site -> Operation -> Float -> Float -> E.Value
-launch world target rescue wave index =
+launch : Patrol -> Site -> Operation -> Motion.Sea a -> Float -> E.Value
+launch world target rescue sea index =
     let
         { phase, progress } =
             trip rescue.assessment (index * 9)
@@ -156,10 +157,22 @@ launch world target rescue wave index =
                    else
                     pi
                   )
+
+        x : Float
+        x =
+            a.x + (b.x - a.x) * progress
+
+        y : Float
+        y =
+            a.y + (b.y - a.y) * progress
+
+        riding : VesselSea.Ride
+        riding =
+            VesselSea.ride Vessel.launchSize { x = x, y = y, heading = negate yaw * 180 / pi } sea world.time
     in
     E.object
-        [ ( "position", encodePoint ( a.x + (b.x - a.x) * progress, wave, -a.y - (b.y - a.y) * progress ) )
-        , ( "yaw", E.float yaw )
+        [ ( "position", encodePoint ( x, riding.height, -y ) )
+        , ( "rotation", encodePoint ( riding.pitch, yaw, riding.roll ) )
         ]
 
 
@@ -173,10 +186,14 @@ sitePose time sea target =
         let
             { pitch, roll, wave } =
                 Foundering.founderingPose Fishing depth
+
+            riding : VesselSea.Ride
+            riding =
+                VesselSea.ride (Vessel.surfaceSize Fishing) { x = x, y = y, heading = target.heading } sea time
         in
         E.object
-            [ ( "position", encodePoint ( x, -depth + wave * Motion.surfaceHeight x y time sea * 0.5, -y ) )
-            , ( "rotation", encodePoint ( pitch, -(rad target.heading), roll ) )
+            [ ( "position", encodePoint ( x, -depth + wave * riding.height, -y ) )
+            , ( "rotation", encodePoint ( pitch + wave * riding.pitch, -(rad target.heading), roll + wave * riding.roll ) )
             ]
 
     else
@@ -196,12 +213,7 @@ frame world sea =
                         ( List.map (diver world target rescue) [ 0, 1, 2 ], [] )
 
                     else
-                        let
-                            level : Float
-                            level =
-                                Motion.surfaceHeight world.boat.x world.boat.y world.time sea * 0.6
-                        in
-                        ( [], List.map (launch world target rescue level) [ 0, 1 ] )
+                        ( [], List.map (launch world target rescue sea) [ 0, 1 ] )
 
                 _ ->
                     ( [], [] )

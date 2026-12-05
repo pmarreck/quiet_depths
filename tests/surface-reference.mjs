@@ -36,13 +36,14 @@ export const WAVE_COMPONENTS = [
 export function wavePhaseAt(time, sea) {
     return sea.wavePhase === undefined ? time * sea.waveSpeed : sea.wavePhase + (time - (sea.sampledAt ?? time)) * sea.waveSpeed;
 }
-export function surfaceHeight(x, y, time, sea) {
+export function surfaceHeight(x, y, time, sea, rough = false) {
     const phase = wavePhaseAt(time, sea);
     let sum = 0;
     for (const w of WAVE_COMPONENTS) sum += w.amplitude * Math.sin(x * w.kx + y * w.ky + phase * w.omega);
-    return sea.waveScale * sum;
+    const packet = rough ? swellPacket(x, y, phase, sea.waveScale) : 0;
+    return packet === 0 ? sea.waveScale * sum : sea.waveScale * sum + packet;
 }
-export function surfaceMotion(boat, sea, time) {
+export function surfaceMotion(boat, sea, time, rough = false) {
     const hullRadius = SUB_DESIGN.hullRadius;
     const { x, y, heading } = boat;
     const response = Math.max(0, 1 - Math.max(0, boat.depth) / periscopeDepth) ** 2;
@@ -67,6 +68,15 @@ export function surfaceMotion(boat, sea, time) {
         pitchSlope += slope * Math.sin(forward * arm) / arm;
         rollSlope += slope * Math.sin(starboard * hullRadius) / hullRadius;
     }
+    if (rough) {
+        const lagged = phase - .82 * sea.waveSpeed;
+        const sample = (dx, dy) => swellPacket(x + dx, y + dy, lagged, sea.waveScale);
+        const f = sample(east * arm, north * arm), a = sample(-east * arm, -north * arm);
+        const s = sample(north * hullRadius, -east * hullRadius), p = sample(-north * hullRadius, east * hullRadius);
+        heave += .48 * ((2 * sample(0, 0) + f + a + s + p) / 6);
+        pitchSlope += .48 * ((f - a) / (2 * arm));
+        rollSlope += .48 * ((s - p) / (2 * hullRadius));
+    }
     return {
         x,
         y,
@@ -75,6 +85,18 @@ export function surfaceMotion(boat, sea, time) {
         pitch: boat.pitch + response * Math.atan(pitchSlope),
         roll: response * .45 * Math.atan(rollSlope)
     };
+}
+function swellPacket(x, y, phase, scale) {
+    if (scale <= 1.8) return 0;
+    const cellOffset = (value, step) => value - Math.floor(value / step + .5) * step;
+    const along = cellOffset(x + phase * 4.4 - 700, 2480);
+    const across = cellOffset(y - 420, 1840);
+    if (Math.abs(along) >= 104 || Math.abs(across) >= 154) return 0;
+    const weight = t => t * t * (3 - 2 * t);
+    return (4.4 * Math.min(1, (scale - 1.8) / 1.4))
+        * weight(1 - Math.abs(along) / 104)
+        * weight(1 - Math.abs(across) / 154)
+        * Math.sin(along * .125 + phase * .55);
 }
 export function boatPoint(boat, offset) {
     const { side = 0, forward = 0, down = 0 } = offset;

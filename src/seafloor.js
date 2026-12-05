@@ -14,3 +14,22 @@ export const FLOOR_WIDTH = mesh.width, FLOOR_SEGMENTS = mesh.segments;
 export function floorSurface(x, north, seed) {
   return floorSample(chartFor(seed), x, north);
 }
+
+/** Cache the planes of the rendered triangles for repeated nearby queries. */
+export function floorHeights(seed) {
+  const chart = chartFor(seed), planes = new Map(), cell = FLOOR_WIDTH / FLOOR_SEGMENTS;
+  const half = FLOOR_WIDTH / 2;
+  return (x, north) => {
+    const column = Math.floor((x + half) / cell), row = Math.floor((half - north) / cell);
+    const west = column * cell - half, top = half - row * cell;
+    const upper = (x - west) / cell + (top - north) / cell <= 1;
+    const key = `${column},${row},${upper}`;
+    let plane = planes.get(key);
+    if (!plane) {
+      if (planes.size >= 128) planes.clear();
+      plane = {...floorSample(chart, x, north), x, north};
+      planes.set(key, plane);
+    }
+    return plane.height + plane.slopeX * (x - plane.x) + plane.slopeZ * (plane.north - north);
+  };
+}

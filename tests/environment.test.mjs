@@ -15,7 +15,7 @@ import {SternSpray} from '../src/stern-spray.js';
 
 test('the Elm sea shader and water-column coefficients preserve the renderer inputs',()=>{
  assert.equal(createHash('sha256').update(SEA_SAMPLE_GLSL).digest('hex'),
-  'e07694d8141126500e36c3bee3e3fcfcd7d9b094c6758793a396400b630d788c');
+  'b6b722af735275441d96e87ddb148fc6aecb1d91a368082087798618dd0aed3f');
  for(const depth of [-2,-0,0,1,4,60,170,300,Infinity,NaN]){
   for(const daylight of [0,.36,1])for(const cloud of [0,.42,1])for(const sunAltitude of [-.3,.1,1]){
    const meters=Math.max(0,depth),diffuse=daylight*(1-.52*cloud);

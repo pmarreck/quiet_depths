@@ -383,9 +383,40 @@ environmentAt s =
         clearLight =
             (1 - cloud) ^ 2 * (1 - fog)
 
+        typicalWind : Float
+        typicalWind =
+            mixed .wind
+
+        wind : Float
+        wind =
+            let
+                exposure : Float
+                exposure =
+                    hash01 cfg.seed 8612
+
+                windClock : Float
+                windClock =
+                    if cfg.changing then
+                        time
+
+                    else
+                        0
+
+                gust : Float
+                gust =
+                    6 * sin (windClock * 0.004 + hash01 cfg.seed 8613 * 2 * pi)
+            in
+            M.clamp 4 105 (typicalWind + (60 * exposure ^ 3 - 11) + gust)
+
         waveScale : Float
         waveScale =
-            mixed .waveScale
+            let
+                background : Float
+                background =
+                    mixed .waveScale
+            in
+            M.max (0.38 + (background - 0.38) * mixed .storm)
+                (background + (wind - typicalWind) * 0.044)
 
         flash : Float
         flash =
@@ -415,7 +446,7 @@ environmentAt s =
     , storm = mixed .storm
     , waveScale = waveScale
     , waveSpeed = mixed .waveSpeed
-    , wind = mixed .wind
+    , wind = wind
     , visibility = visibility
     , sampledAt = Maybe.map (\_ -> time) s.wavePhase
     , wavePhase = s.wavePhase

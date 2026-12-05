@@ -5,7 +5,7 @@ import {join,relative,resolve} from 'node:path';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {wakeCases,waveHeightCases} from './wake-cases.mjs';
+import {roughWakeCases,wakeCases,waveHeightCases} from './wake-cases.mjs';
 import {auditTrigonometry} from './core-math-bindings.mjs';
 
 // Exercise the installed site, including the cache requests made on first install.
@@ -125,7 +125,7 @@ try {
  }
 
  // Preserve the scalar hull poses across both phase sources, the five-wave
- // SIMD tail, and the neighboring depths at the cutoff for wave motion.
+ // SIMD tail, the neighboring depths at the cutoff, and a passing wave group.
  const hullDigest=createHash('sha256');
  function recordHull(boat,sea,time){
   hullDigest.update(exactJson(renderMath({operation:'surfaceGeometry',kind:'motion',boat,sea,time})));
@@ -140,7 +140,7 @@ try {
   const sea={waveScale:0.875,waveSpeed:1.127,wavePhase:7989813.57};
   recordHull(boat,sea,42000000);
  }
- assert.equal(hullDigest.digest('hex'),'0d1ebb79a5fbae0e2d272b06af1a871aecf228cab165429f185fd1ad63445df4');
+ assert.equal(hullDigest.digest('hex'),'0965d664a7f4f6a9132f5f67a9d93ebbd262390ea350375dd9412ca19d89ce6d');
 
  // The installed frame retains the scalar renderer's crossings, including
  // missing crossings, flat water, reverse travel, and both scope profiles.
@@ -148,6 +148,10 @@ try {
  assert.equal(wakes.filter(point=>point!==null).length,295);
  assert.equal(createHash('sha256').update(exactJson(wakes)).digest('hex'),
   '76a0e9dc5ab424347b500e83ec05b6be6405bf6ca6d31e9268aadccd02b0bd9e');
+ const roughWakes=roughWakeCases().map(renderMath);
+ assert.equal(roughWakes.filter(point=>point!==null).length,87);
+ assert.equal(createHash('sha256').update(exactJson(roughWakes)).digest('hex'),
+  '84e66d0ffcd0b4850244969aa246ec475fa7e46512054ddc8e263a70cd98273b');
  const heights=waveHeightCases(384).map(renderMath);
  assert.equal(createHash('sha256').update(exactJson(heights)).digest('hex'),
   '4cb9b4cf6f025a864ea59b13ab01f91c3638a0742e02dd516207539729c9c67c');

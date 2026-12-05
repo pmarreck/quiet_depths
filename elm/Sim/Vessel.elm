@@ -1,4 +1,4 @@
-module Sim.Vessel exposing (Civilian(..), CivilianSize, Kind(..), Side(..), SurfaceShip(..), civilianSize, fromName, isCivilian, kindDecoder, kindName, kinds, sideName, sides)
+module Sim.Vessel exposing (Civilian(..), CivilianSize, Kind(..), Side(..), SurfaceShip(..), SurfaceSize, civilianSize, fromName, isCivilian, kindDecoder, kindName, kinds, launchSize, sideName, sides, surfaceSize)
 
 {-| The kinds of vessel at sea in a patrol, and the side a fleet ship fights
 on, with the names saves use for them.
@@ -40,6 +40,39 @@ civilianSize civilian =
 
         Speedboat ->
             CivilianSize 5.2 1.35 0.44 0.61 1.55
+
+
+type alias SurfaceSize =
+    { halfLength : Float, halfBeam : Float, draft : Float, freeboard : Float }
+
+
+surfaceSize : SurfaceShip -> SurfaceSize
+surfaceSize ship =
+    case ship of
+        Merchant ->
+            SurfaceSize 65 13.4 8.2 7.9
+
+        Escort ->
+            SurfaceSize 65 10.3 6.6 6.4
+
+        Fishing ->
+            SurfaceSize 59 14.2 8.4 6.7
+
+        Carrier ->
+            SurfaceSize 105 16.5 10.2 8.5
+
+        Civilian kind ->
+            let
+                spec : CivilianSize
+                spec =
+                    civilianSize kind
+            in
+            SurfaceSize spec.halfLength spec.halfBeam spec.draft spec.freeboard
+
+
+launchSize : SurfaceSize
+launchSize =
+    SurfaceSize 3.05 1.05 0.44 0.55
 
 
 type Kind

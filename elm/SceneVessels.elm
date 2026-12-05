@@ -12,7 +12,8 @@ import Sim.Math as M
 import Sim.Mechanics exposing (bearing, delta, rad)
 import Sim.SaveCodec exposing (andMap)
 import Sim.SurfaceMotion as Motion
-import Sim.Vessel exposing (Kind(..), SurfaceShip(..))
+import Sim.Vessel as Vessel exposing (Kind(..), SurfaceShip(..))
+import Sim.VesselSea as VesselSea
 
 
 type alias Vessel =
@@ -181,14 +182,6 @@ pose hypot context ship =
             else
                 0
 
-        swellRoll : Float
-        swellRoll =
-            sin (sceneTime * 0.8 + motion.x) * 0.012 * context.sea.waveScale
-
-        swellPitch : Float
-        swellPitch =
-            sin (sceneTime * 0.55 + motion.y) * 0.008 * context.sea.waveScale
-
         ( altitude, pitch, roll ) =
             case ship.damage.kind of
                 Submarine ->
@@ -196,17 +189,38 @@ pose hypot context ship =
                         ( -motion.depth - drop, 0.06, M.min 1.38 (0.18 + drop * 0.018) )
 
                     else
-                        ( -motion.depth - drop, swellPitch, swellRoll + M.min 0.35 (truthyFloat ship.flood * 0.012) )
+                        let
+                            riding : Motion.Pose
+                            riding =
+                                Motion.surfaceMotion motion context.sea sceneTime
+                        in
+                        ( -riding.depth - drop, riding.pitch, riding.roll + M.min 0.35 (truthyFloat ship.flood * 0.012) )
 
                 Surface kind ->
                     let
                         sinking : { roll : Float, pitch : Float, wave : Float }
                         sinking =
                             Foundering.founderingPose kind drop
+
+                        riding : VesselSea.Ride
+                        riding =
+                            if (distance < area || beyondBody) && 0 < sinking.wave then
+                                VesselSea.ride (Vessel.surfaceSize kind) motion context.sea sceneTime
+
+                            else
+                                VesselSea.Ride 0 0 0
+
+                        list : Float
+                        list =
+                            if pi / 2 < abs motion.roll then
+                                motion.roll + sinking.roll * (1 - sinking.wave) * 0.32
+
+                            else
+                                sinking.roll + sinking.wave * riding.roll
                     in
-                    ( sinking.wave * Motion.surfaceHeight motion.x motion.y sceneTime context.sea * 0.65 - drop
-                    , sinking.pitch + sinking.wave * swellPitch
-                    , sinking.roll + sinking.wave * swellRoll
+                    ( sinking.wave * riding.height - drop
+                    , sinking.pitch + sinking.wave * riding.pitch
+                    , list
                     )
 
         crushScale : E.Value

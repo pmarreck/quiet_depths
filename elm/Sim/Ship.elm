@@ -102,6 +102,7 @@ type alias Ship =
     , fighterCount : Maybe Float
     , depthCharges : Maybe Int
     , escortResupply : Maybe EscortResupply
+    , weatherCourse : Maybe Float
     }
 
 
@@ -337,6 +338,7 @@ decoder now =
                     (optional "readyAt" timer)
                 )
             )
+        |> andMap (optional "weatherCourse" finite)
 
 
 
@@ -452,6 +454,7 @@ encode s =
                             )
                     )
                     s.escortResupply
+                , field "weatherCourse" E.float s.weatherCourse
                 ]
         )
 
@@ -510,4 +513,5 @@ fresh v =
     , fighterCount = Nothing
     , depthCharges = Nothing
     , escortResupply = Nothing
+    , weatherCourse = Nothing
     }

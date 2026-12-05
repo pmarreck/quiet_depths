@@ -21,13 +21,13 @@ test('the Elm throttle lever preserves the original page conversion', async () =
   sameResults(await elm('powerPlant.throttleOrder', percents), percents.map(([v]) => v * (v < 0 ? 4 : 17) / 100));
 });
 
-test('the worker and renderer preserve the original sea, hull and seed calculations', async () => {
+test('the worker and renderer agree with the independent sea, hull and seed calculations', async () => {
   const motion = await import('../src/surface-motion.js'), random = seeded(63);
   const [constants] = await elm('surfaceMotion.constants');
   assert.deepEqual(constants, {periscopeDepth: motion.periscopeDepth, WAVE_COMPONENTS: motion.WAVE_COMPONENTS.map(w => ({...w}))});
   assert.deepEqual(constants, {periscopeDepth: surfaceReference.periscopeDepth, WAVE_COMPONENTS: surfaceReference.WAVE_COMPONENTS});
-  const preserve = async (name, cases) => {
-    const expected = cases.map(args => surfaceReference[name](...args));
+  const preserve = async (name, cases, rough) => {
+    const expected = cases.map(args => surfaceReference[name](...args, rough));
     sameResults(await elm('surfaceMotion.' + name, cases), expected);
     sameResults(cases.map(args => motion[name](...args)), expected);
   };
@@ -40,13 +40,15 @@ test('the worker and renderer preserve the original sea, hull and seed calculati
   const phases = Array.from({length: 600}, () => [random() * 900, sea()]);
   await preserve('wavePhaseAt', phases);
   const heights = Array.from({length: 3000}, () => [(random() - .5) * 20000, (random() - .5) * 20000, random() * 900, sea()]);
-  await preserve('surfaceHeight', heights);
+  assert.ok(heights.some(args => surfaceReference.surfaceHeight(...args, true) !== surfaceReference.surfaceHeight(...args)));
+  await preserve('surfaceHeight', heights, true);
   // Depths across the periscope depth where the sea stops moving the hull.
   const hulls = [];
   for (const depth of [-2, 0, 3, 14.999, 15, 15.001, 40]) for (let i = 0; i < 40; i++)
     hulls.push([{x: (random() - .5) * 8000, y: (random() - .5) * 8000, heading: random() * 360, depth, pitch: (random() - .5) * .2}, sea(), random() * 900]);
   for (let i = 0; i < 2000; i++) hulls.push([{x: (random() - .5) * 8000, y: (random() - .5) * 8000, heading: random() * 360, depth: random() * 18 - 1, pitch: (random() - .5) * .3}, sea(), random() * 900]);
-  await preserve('surfaceMotion', hulls);
+  assert.ok(hulls.some(args => exactJson(surfaceReference.surfaceMotion(...args, true)) !== exactJson(surfaceReference.surfaceMotion(...args))));
+  await preserve('surfaceMotion', hulls, true);
   const boat = () => {
     const b = {x: (random() - .5) * 4000, y: (random() - .5) * 4000, heading: random() * 360, depth: random() * 200, pitch: random() < .05 ? NaN : (random() - .5) * .6};
     if (random() < .8) b.roll = random() < .05 ? NaN : (random() - .5) * .8;
@@ -128,7 +130,7 @@ test('the renderer uses the recorded wake crossings and the worker keeps a growi
   assert.equal(expected.length, 4035);
   assert.equal(expected.filter(Boolean).length, 2558);
   const oldFieldOrder = expected.map(w => w && ({x:w.x,y:w.y,time:w.time,heading:w.heading,width:w.width,strength:w.strength}));
-  assert.equal(createHash('sha256').update(exactJson(oldFieldOrder)).digest('hex'), '3135e8d5fe09ce718480c1487adabfaa6298fbbf92aaad14c2e623a0c4f6c8f6');
+  assert.equal(createHash('sha256').update(exactJson(oldFieldOrder)).digest('hex'), '86324bcec5c5b654ed274e2e1f95d9428a64c1cffb5f5f5279d7ebcb84873109');
   sameResults(await elm('surfaceWake.surfaceCrossing', crossings), expected);
   const surfaced = {...still, depth: 0, pitch: 0, speed: 6};
   assert.ok((await elm('surfaceWake.surfaceCrossing', [[surfaced, flat]]))[0]);

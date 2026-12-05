@@ -5,7 +5,7 @@ import {surfaceHull} from './surface-hull.js';
 import {poseSurveyWreck} from './wrecks.js';
 import {schoolFishShape} from './school-fish.js';
 import {bottom, rad} from './mechanics.js';
-import {floorSurface} from './seafloor.js';
+import {floorHeights, floorSurface} from './seafloor.js';
 import {advanceUndersea, renderMath} from './render-math-elm.js';
 
 /** @typedef {Pick<object, 'time' | 'x' | 'y' | 'depth' | 'heading' | 'pitch' | 'site' | 'patrol' | 'environment' | 'operation' | 'mission'>} Seabed */
@@ -20,6 +20,22 @@ const beatPhases = renderMath({operation: 'underseaPhases'});
 /** @param {number} color */
 const material = color => new T.MeshStandardMaterial({color, roughness: .72});
 const up = new T.Vector3(0, 1, 0), groundNormal = new T.Vector3();
+const shallowReefLimit = -6;
+
+/** Test the model's whole grounded footprint after applying the chart slope. */
+function submergedReefPiece(object) {
+  return new T.Box3().setFromObject(object).max.y < shallowReefLimit;
+}
+
+/** @param {T.Object3D} root */
+function disposeReefPiece(root) {
+  root.traverse(node => {
+    const object = /** @type {Disposable} */ (node);
+    object.geometry?.dispose();
+    if (object.isInstancedMesh) object.dispose?.();
+    if (object.material) for (const paint of Array.isArray(object.material) ? object.material : [object.material]) paint.dispose();
+  });
+}
 
 /** @param {number | undefined} seed @param {T.Object3D} object @param {Ground} location */
 function groundOnChart(seed, object, [x, north, yaw, lift]) {
@@ -93,6 +109,8 @@ export class UnderseaLife {
   dummy = new T.Object3D();
   fishTracks = new Float64Array(beatPhases.length * 5);
   rememberFish = false;
+  floor = floorHeights();
+  swimCeiling = 0;
 
   /** @param {T.Object3D} scene @param {() => T.Group} makeSub @param {ShipMaker} makeShip */
   constructor(scene, makeSub, makeShip) {
@@ -123,18 +141,14 @@ export class UnderseaLife {
   /** @param {Seabed} s */
   reset(s) {
     for (const child of [...this.staticRoot.children]) {
-      child.traverse(node => {
-        const object = /** @type {Disposable} */ (node);
-        object.geometry?.dispose();
-        if (object.isInstancedMesh) object.dispose?.();
-        if (object.material) for (const paint of Array.isArray(object.material) ? object.material : [object.material]) paint.dispose();
-      });
+      disposeReefPiece(child);
       this.staticRoot.remove(child);
     }
     this.site = null;
     this.lastTime = null;
     this.anchor = {x: s.site?.x ?? s.x, y: s.site?.y ?? s.y};
     this.lastState = s;
+    this.floor = floorHeights(s.environment?.chartSeed);
     if (s.site) {
       const {kind, x, y, depth, heading} = s.site;
       this.site = kind === 'sub' ? this.makeSub() : this.makeShip({kind: kind === 'wreck' ? 'merchant' : 'fishing', wreck: kind === 'wreck'});
@@ -165,6 +179,8 @@ export class UnderseaLife {
     const gravel = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), material(0x73766a), layout.patches.length * 4);
     const sponges = new T.InstancedMesh(new T.CylinderGeometry(.34, .23, 1, 8, 1, true),
       new T.MeshStandardMaterial({color: 0xa77d60, roughness: 1, side: T.DoubleSide}), layout.patches.length);
+    sponges.name = 'Sponges';
+    let spongeCount = 0;
     const piece = new T.Object3D();
 
     /** @param {Piece} pose @param {number} color */
@@ -186,9 +202,12 @@ export class UnderseaLife {
     for (const [index, patch] of layout.patches.entries()) {
       rock(patch.rock, patch.color);
       for (const [j, pose] of patch.gravel.entries()) instance(gravel, index * 4 + j, pose);
-      instance(sponges, index, patch.sponge);
+      instance(sponges, spongeCount, patch.sponge);
+      // The tilted cylinder fits inside a sphere of this radius.
+      if (piece.position.y + Math.hypot(.34, .5 * patch.sponge.scale[1]) < shallowReefLimit) spongeCount++;
       if (patch.kelp) {
         const kelp = new T.Group();
+        kelp.name = 'Kelp';
         for (const [height, x, y, roll] of layout.kelpStems) {
           const stem = new T.Mesh(new T.CylinderGeometry(.12, .3, height, 5), material(0x426a4f));
           stem.position.set(x, y, 0);
@@ -196,10 +215,14 @@ export class UnderseaLife {
           kelp.add(stem);
         }
         groundOnChart(chartSeed, kelp, patch.kelp);
-        this.staticRoot.add(kelp);
+        if (submergedReefPiece(kelp)) this.staticRoot.add(kelp);
+        else disposeReefPiece(kelp);
       }
     }
-    this.staticRoot.add(gravel, sponges);
+    sponges.count = spongeCount;
+    this.staticRoot.add(gravel);
+    if (spongeCount) this.staticRoot.add(sponges);
+    else disposeReefPiece(sponges);
     for (const pose of layout.outcrops) rock(pose, 0x62675c);
     for (const pose of layout.octopusGround) {
       const octopus = new T.Group(), paint = material(0x9b657d);
@@ -210,12 +233,16 @@ export class UnderseaLife {
         octopus.add(new T.Mesh(new T.TubeGeometry(path, 8, .13, 4), paint));
       }
       groundOnChart(chartSeed, octopus, pose);
-      this.staticRoot.add(octopus);
+      if (submergedReefPiece(octopus)) this.staticRoot.add(octopus);
+      else disposeReefPiece(octopus);
     }
   }
 
   /** @param {number} index @param {number} x @param {number} y @param {number} z @param {number} pitch @param {number} yaw @param {number} roll @param {number} length */
   writeFish(index, x, y, z, pitch, yaw, roll, length) {
+    const radius = Math.max(.8, length * .9);
+    const floor = this.highestFloor(x, -z, radius);
+    y = Math.min(this.swimCeiling - radius, Math.max(floor + radius, y));
     if (this.rememberFish) {
       const offset = index * 5;
       this.fishTracks[offset] = x;
@@ -226,7 +253,8 @@ export class UnderseaLife {
     }
     this.dummy.position.set(x, y, z);
     this.dummy.rotation.set(pitch, yaw, roll, 'YXZ');
-    this.dummy.scale.set(.6, .7, length);
+    if (floor + radius > y) this.dummy.scale.setScalar(0);
+    else this.dummy.scale.set(.6, .7, length);
     this.dummy.updateMatrix();
     this.fish.setMatrixAt(index, this.dummy.matrix);
   }
@@ -234,10 +262,21 @@ export class UnderseaLife {
   /** @param {number} index @param {number} x @param {number} y @param {number} z @param {number} pitch @param {number} yaw @param {number} stroke */
   writeSwimmer(index, x, y, z, pitch, yaw, stroke) {
     const animal = this.animals[index];
+    const whale = index === 3;
+    const verticalRoom = whale ? 3.7 : 1.45;
+    const floor = this.highestFloor(x, -z, whale ? 8 : 2.5);
+    y = Math.min(this.swimCeiling - verticalRoom, Math.max(floor + verticalRoom, y));
+    animal.visible = floor + verticalRoom <= y;
     animal.position.set(x, y, z);
     animal.rotation.set(pitch, yaw, 0, 'YXZ');
     if (animal.userData.spine) swimWhale(animal.userData.spine, this.swimClock.value, stroke);
     else animal.userData.tail.rotation.y = stroke;
+  }
+
+  highestFloor(x, north, reach) {
+    const floor = this.floor;
+    return Math.max(floor(x, north), floor(x - reach, north - reach), floor(x + reach, north - reach),
+      floor(x - reach, north + reach), floor(x + reach, north + reach));
   }
 
   /** @param {Seabed} state @param {Environment} sea */
@@ -247,6 +286,7 @@ export class UnderseaLife {
     this.rememberFish = lastTime === null || state.time > lastTime;
     this.lastTime = state.time;
     this.swimClock.value = state.time;
+    this.swimCeiling = -.25 - renderMath({operation: 'surfaceGeometry', kind: 'heightBound', scale: sea.waveScale});
     advanceUndersea({boat: state, anchor, previousTime: lastTime}, bottom(anchor.x, anchor.y, state.environment?.chartSeed), this);
     this.fish.instanceMatrix.needsUpdate = true;
 
@@ -273,7 +313,8 @@ export class UnderseaLife {
       const pose = rescue.launches[i];
       if (!pose) continue;
       group.position.set(pose.position[0], pose.position[1], pose.position[2]);
-      group.rotation.y = pose.yaw;
+      const [pitch, yaw, roll] = pose.rotation;
+      group.rotation.set(pitch, yaw, roll, 'YXZ');
     }
   }
 }

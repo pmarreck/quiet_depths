@@ -51,6 +51,9 @@ decoder =
                     "phase" ->
                         D.map2 (\time sea -> E.float (Motion.wavePhaseAt time sea)) (D.field "time" D.float) (D.field "sea" Motion.seaDecoder)
 
+                    "heightBound" ->
+                        D.map (E.float << Motion.heightBound) (D.field "scale" D.float)
+
                     "motion" ->
                         D.map3 (\boat sea time -> encodePose (Motion.surfaceMotion boat sea time))
                             (D.field "boat" poseDecoder)

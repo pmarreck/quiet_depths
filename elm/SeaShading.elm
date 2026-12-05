@@ -8,6 +8,7 @@ import Json.Encode as E
 import Sim.Math as M
 import Sim.SurfaceMotion as Motion
 import Sim.Text as Text
+import Sim.WavePacket as Packet
 
 
 lightDecoder : D.Decoder E.Value
@@ -58,9 +59,10 @@ light depth daylight cloud sunAltitude =
 
 shader : String
 shader =
-    "vec3 seaSample(vec2 p){vec3 s=vec3(0.);"
+    Packet.shader
+        ++ "vec3 seaSampleAt(vec2 p,float clock){vec3 s=vec3(0.);"
         ++ String.concat (List.indexedMap waveSource Motion.waveComponents)
-        ++ "return s*waveScale;}"
+        ++ "return s*waveScale+wavePacket(p,clock);}vec3 seaSample(vec2 p){return seaSampleAt(p,wavePhase);}"
 
 
 waveSource : Int -> Motion.Wave -> String
@@ -80,7 +82,7 @@ waveSource index wave =
         ++ number wave.kx
         ++ "+p.y*"
         ++ number wave.ky
-        ++ "+wavePhase*"
+        ++ "+clock*"
         ++ number wave.omega
         ++ ";s+="
         ++ number wave.amplitude

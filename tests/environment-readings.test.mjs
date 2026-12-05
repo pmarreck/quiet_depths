@@ -8,6 +8,7 @@ import {elmSimulation} from '../src/elm-simulation.js';
 import {environmentAt} from '../src/environment.js';
 import {rememberReadings} from '../src/worker-readings.js';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
+import {hash01} from './surface-reference.mjs';
 const fixtures = JSON.parse(readFileSync(new URL('./environment-readings.json', import.meta.url), 'utf8')).cases;
 function equivalent(actual, expected, path = '$') {
   if (typeof expected === 'number') {
@@ -17,6 +18,17 @@ function equivalent(actual, expected, path = '$') {
     assert.deepEqual(Object.keys(actual).sort(), Object.keys(expected).sort(), path);
     for (const key of Object.keys(expected)) equivalent(actual[key], expected[key], path + '.' + key);
   } else assert.equal(actual, expected, path);
+}
+
+function withWind(captured, world) {
+  const {seed, changing} = world.environment ?? {seed:19830604,changing:true};
+  const windClock = changing ? world.time : 0;
+  const gust = 6 * Math.sin(windClock*.004 + hash01(seed,8613)*2*Math.PI);
+  const wind = Math.min(105,Math.max(4,captured.wind + 60*hash01(seed,8612)**3 - 11 + gust));
+  const waveScale = Math.max(.38 + (captured.waveScale-.38)*captured.storm,
+    captured.waveScale + (wind-captured.wind)*.044);
+  const seaState = waveScale<.7 ? 2 : waveScale<1.2 ? 3 : waveScale<1.8 ? 4 : 6;
+  return {...captured,wind,waveScale,seaState};
 }
 
 test('the page reads worker weather and returns isolated direction records', () => {
@@ -43,7 +55,7 @@ for (const [how, via] of SOURCES) test('worker weather preserves 289 captured fr
     for (const key of f.remove) delete world[key];
     const reply = await new Promise(resolve => {answer = resolve; tr.send({kind: 'load', world});});
     assert.ok(!reply.error, reply.error);
-    equivalent(reply.readings.environment, f.expected, JSON.stringify(f.patch));
+    equivalent(reply.readings.environment, withWind(f.expected, world), JSON.stringify(f.patch));
   }
 });
 
