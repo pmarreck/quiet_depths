@@ -63,7 +63,10 @@ process.on('exit', () => { stopAll(); try { rmSync(work, {recursive: true, force
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(130));
 
 const sitePort = await freePort();
-start('the site server', process.execPath, [join(here, 'serve.mjs'), site], {env: {...process.env, PORT: String(sitePort)}, stdio: ['ignore', 'ignore', 'ignore']});
+start('the site server', process.execPath, [join(here, 'serve.mjs'), site], {
+  env: {...process.env, PORT: String(sitePort), QUIET_DEPTHS_PREVIEW_MOUNT: '/quiet_depths/'},
+  stdio: ['ignore', 'ignore', 'ignore'],
+});
 const siteUrl = `http://127.0.0.1:${sitePort}/`;
 await until(() => fetch(siteUrl).then(r => r.ok), 'the site server');
 

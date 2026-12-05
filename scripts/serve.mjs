@@ -13,10 +13,14 @@ if(process.argv[3]==='--about'){
   process.exit(0);
 }
 const types = { '.html':'text/html', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.json':'application/json', '.webmanifest':'application/manifest+json', '.png':'image/png', '.jpg':'image/jpeg', '.wav':'audio/wav', '.ttf':'font/ttf', '.wasm':'application/wasm' };
+const alsoMountedAt = process.env.QUIET_DEPTHS_PREVIEW_MOUNT;
 http.createServer(async (req,res) => {
   try {
     const { pathname } = new URL(req.url, 'http://localhost');
-    const file = resolve(root, '.' + decodeURIComponent(pathname === '/' ? '/index.html' : pathname));
+    const path = alsoMountedAt && pathname.startsWith(alsoMountedAt)
+      ? '/' + pathname.slice(alsoMountedAt.length)
+      : pathname;
+    const file = resolve(root, '.' + decodeURIComponent(path === '/' ? '/index.html' : path));
     if (!file.startsWith(root + sep)) throw Error('Path');
     res.setHeader('Content-Type', types[extname(file)] || 'application/octet-stream');
     res.setHeader('Cache-Control','no-store');
