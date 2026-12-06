@@ -103,6 +103,12 @@
         inherit system;
         preset = "3d-essentials";
       };
+      acorn = pkgs.runCommand "acorn-8.19.0.mjs" { } ''
+        tar -xOf ${pkgs.fetchurl {
+          url = "https://registry.npmjs.org/acorn/-/acorn-8.19.0.tgz";
+          hash = "sha256-xvrSH/ofK6IDOL8d3h3pEcIJPBqvezrxfEd2Yb07+q8=";
+        }} package/dist/acorn.mjs > "$out"
+      '';
       build = { firstParentBase ? null, baseCommitCount ? null, mutationTests ? null, tooling ? false }: let
         hasRevision = self ? rev && firstParentBase != null && baseCommitCount != null;
         buildProvenance = {
@@ -117,6 +123,7 @@
         src = self;
         strictDeps = true;
         nativeBuildInputs = [ pkgs.nodejs elm ];
+        QD_ACORN = acorn;
         preBuild = elmInputs;
         buildPhase = ''
           runHook preBuild

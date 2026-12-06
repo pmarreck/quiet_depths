@@ -1310,3 +1310,46 @@ recorded in the [trig port catalog](trig-port-catalog.md). The worker and
 renderer share a single Worth program for the three orientation pairs. The
 Canvas sonar sweep and chart heading use the existing paired entry point
 to form their rotation matrices.
+
+### Authoritative patrol arithmetic gate
+
+The pinned Elm compiler inlines operators and erases the distinction
+between Float and Int in the worker's JavaScript. The package build parses
+that generated code with Acorn. It groups arithmetic expressions and known
+math calls into reusable Worth programs, preserving operand order. The
+build validates each program, and the worker binds each shape on first use.
+Elm remains the source for patrol rules and numeric expressions.
+
+The installed artifact is parsed again. The gate rejects raw arithmetic,
+unclassified direct numeric comparisons, native numeric aliases, and
+Float-to-Int narrowing in the covered declarations. Numeric operands in
+Elm's generic comparison and equality helpers also run through Worth.
+Deliberate regressions exercise ambiguous addition, nested arithmetic,
+comparisons, narrowing, and alternate alias syntax. The compiler's string
+concatenation, integer bitwise operations, collection indexing, and
+rendering-only calculations retain their existing paths.
+
+This build validated 993 Worth program shapes. Compared with the released
+worker on the same CoreMath pin, all 25,080 calls in the 17-recording archive
+matched byte for byte, including canonical world states. Chromium,
+Firefox and Linux WebKit reproduced every call. Linux WebKit also started
+a patrol and resumed it with the server unavailable. Safari on Apple hardware
+remains a separate check. Across three single-core Linux x86-64 processes,
+the median paired wall-clock increase
+for a 96-step storm patrol was 15.6–17.6%, or about 0.35 ms per step.
+The measured first patrol creation added about 32–37 ms on one CPU.
+This timing includes worker messaging and world serialization.
+
+In two pairs of 240-frame Firefox Chart runs at 2× scaling, the
+95th-percentile frame interval was 17.1 ms in every running patrol.
+The two cold pan trials had zero and 15 gaps above 25 ms on the prior
+release and two and one on the candidate. Both builds passed the
+zoom and station-switch checks.
+
+A separate comparison measured upstream CoreMath `4d1ba9c` using the
+same four-input multiply/add/subtract fixture against the game's
+`aaef564` pin. On one Linux CPU, the median of three process medians
+fell from 27.85 to 11.07 ns for Worth wrapping i32. Worth f64 took
+14.57 and 14.55 ns, respectively. Native JavaScript was about 7.2 ns.
+All 2,048 input cases and timed checksums matched. This cutover keeps
+the previously qualified pin.

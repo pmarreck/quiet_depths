@@ -7,6 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {roughWakeCases,wakeCases,waveHeightCases} from './wake-cases.mjs';
 import {auditTrigonometry} from './core-math-bindings.mjs';
+import {auditPatrolArithmetic} from '../scripts/patrol-arithmetic.mjs';
 
 // Exercise the installed site, including the cache requests made on first install.
 const root=process.argv[2];
@@ -63,11 +64,20 @@ assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(mathBytes)),[
 assert.ok(files.includes('licenses/core-math/CORE-MATH.txt'));
 assert.match(await read('mission-picker.js'),/import\('\.\/game-math\.js'\)/);
 const mathWorker=await read('sim-worker-core-math.js');
-assert.match(mathWorker,/import\('\.\/game-math\.js'\)\.then\(async \(\{gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts,sampleHullAxes\}/);
+auditPatrolArithmetic(mathWorker);
+for (const unlinked of ['x + y', 'x * (y - 0.1)', '(x / y) >= 0', 'x < y', 'x === y', 'x | 0', 'Math["floor"]', '$elm$core$Basics$sin(x)']) {
+ assert.throws(() => auditPatrolArithmetic(mathWorker+`\nvar $author$project$Sim$GateProbe$run = (x,y) => ${unlinked};`),
+  /Raw patrol arithmetic .*Sim\$GateProbe\$run/);
+}
+auditPatrolArithmetic(mathWorker+'\nvar $author$project$Sim$GateProbe$label = (x,y) => "Heading " + (x + y);');
+assert.match(mathWorker,/import\('\.\/game-math\.js'\)\.then\(async \(\{gameMath:Math,mathUncertified,preparePatrolMath,preparePatrolExpressions,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts,sampleHullAxes\}/);
 assert.match(mathWorker,/\bpatrolMath\.project\(x, y, heading, speed, dt\)/);
 assert.match(mathWorker,/\bpatrolMath\.projectContact\(x, y, vx, vy, age\)/);
 assert.match(mathWorker,/F4\(patrolMath\.distance\)/);
 assert.match(mathWorker,/F6\(patrolMath\.separation\)/);
+assert.match(mathWorker,/patrolMath\.compareNumbers\(x, y\)/);
+assert.match(mathWorker,/patrolMath\.equalNumbers\(x, y\)/);
+assert.match(mathWorker,/patrolMath\.sailLoad\(wind, speed, heading\)/);
 assert.match(mathWorker,/\bpatrolMath\.diveTravel\(vertical, depth, throughWater, pitch, buoyancy, dt\)/);
 assert.match(mathWorker,/\bpatrolMath\.propellerSample\(speed, depth, fraction, radius\)/);
 for(const consumer of [mathWorker,await read('render-math-elm.js')]){

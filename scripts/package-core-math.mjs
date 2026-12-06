@@ -2,8 +2,10 @@ import {createHash} from 'node:crypto';
 import {cp, mkdir, readFile, readdir, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {compilePatrolMath, instantiateCoreMath} from '../src/core-math-runtime.js';
+import {compileShelfPredicate} from '../src/chart-depth-frames.js';
+import {compilePatrolExpressions, compilePatrolMath, instantiateCoreMath} from '../src/core-math-runtime.js';
 import {linkCoreMath} from './link-core-math.mjs';
+import {linkNumericKernels, lowerPatrolArithmetic} from './patrol-arithmetic.mjs';
 import {workerScript} from './sim-worker-script.mjs';
 
 const [site, pkg, stockWorker, coreRenderer] = process.argv.slice(2);
@@ -17,8 +19,11 @@ const {Batch} = await import(pathToFileURL(resolve(batchHost)));
 const module = new WebAssembly.Module(bytes);
 const uncertified = () => { throw new Error('Uncertified angle in the package check'); };
 const math = instantiateCoreMath(module, uncertified);
-const projected = compilePatrolMath(new Batch(module), uncertified).project(4, 3, 0, 2, 5);
-if (math.hypot(3,4) !== 5 || math.sqrt(9) !== 3 || projected[0] !== 4 || projected[1] !== 13)
+const batch = new Batch(module);
+const projected = compilePatrolMath(batch, uncertified).project(4, 3, 0, 2, 5);
+const shelfPredicate = compileShelfPredicate(batch);
+if (math.hypot(3,4) !== 5 || math.sqrt(9) !== 3 || projected[0] !== 4 || projected[1] !== 13 ||
+    !shelfPredicate(0,0) || shelfPredicate(4500,0) || shelfPredicate(0,-4500) || shelfPredicate(0,5600))
   throw new Error('The packaged math kernels failed their startup check');
 const inventory = JSON.parse(await readFile(join(metadata,'kernels.json'),'utf8'));
 const origin = JSON.parse(await readFile(join(metadata,'provenance.json'),'utf8'));
@@ -26,8 +31,11 @@ if (!origin.commit || origin.target !== 'wasm32-freestanding') throw new Error('
 
 const elmWorker = await readFile(stockWorker,'utf8');
 const elmUi = await readFile(join(site,'mission-picker.js'),'utf8');
-const runtime = `import {compileHullAxes,compilePatrolMath,compileSinCos,instantiateCoreMath} from './core-math-runtime.js';
-import {createChartDepthSamplers} from './chart-depth-frames.js';
+const linked = lowerPatrolArithmetic(linkNumericKernels(linkCoreMath(elmWorker,'patrol')));
+compilePatrolExpressions(batch,linked.programs,true);
+console.log('Compiled and audited '+linked.programs.length+' distinct patrol arithmetic programs');
+const runtime = `import {compileHullAxes,compilePatrolExpressions,compilePatrolMath,compileSinCos,instantiateCoreMath} from './core-math-runtime.js';
+import {compileShelfPredicate,createChartDepthSamplers} from './chart-depth-frames.js';
 import {createHullWaveSums} from './hull-wave-frame.js';
 import {compileSurfaceHeight,createWakeCutSampler} from './wake-cut-frame.js';
 import {Batch} from './core-math/batch.mjs';
@@ -49,7 +57,9 @@ export const gameMath = instantiateCoreMath(module, uncertified);
 let batch;
 const batchMath = () => batch ??= new Batch(module);
 export const registerFrame = options => batchMath().registerFrame(options);
-export const {sampleOffshoreDepth,sampleChartTriple} = createChartDepthSamplers(registerFrame);
+let shelf;
+const withinShelf = (x,y) => (shelf ??= compileShelfPredicate(batchMath()))(x,y);
+export const {sampleOffshoreDepth,sampleChartTriple} = createChartDepthSamplers(registerFrame, withinShelf);
 let sineCosine, hullAxes;
 export const sinCos = radians => (sineCosine ??= compileSinCos(batchMath()))(radians);
 export const sampleHullAxes = (heading, pitch, roll) => (hullAxes ??= compileHullAxes(batchMath()))(heading, pitch, roll);
@@ -64,14 +74,16 @@ export const sampleWakeCuts = (waves, unwrap, origin, angles, sea, columns) =>
 export async function preparePatrolMath() {
   return compilePatrolMath(batchMath(), uncertified);
 }
+export const preparePatrolExpressions = programs => compilePatrolExpressions(batchMath(), programs);
 `;
 const worker = `(() => {
   const pending = [];
   self.onmessage = event => pending.push(event);
-  import('./game-math.js').then(async ({gameMath:Math,mathUncertified,preparePatrolMath,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts,sampleHullAxes}) => {
+  import('./game-math.js').then(async ({gameMath:Math,mathUncertified,preparePatrolMath,preparePatrolExpressions,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts,sampleHullAxes}) => {
     const patrolMath = await preparePatrolMath();
+    const patrolExpressions = preparePatrolExpressions(${JSON.stringify(linked.programs)});
     (function() {
-${linkCoreMath(elmWorker,'patrol')}
+${linked.source}
     }).call(self);
 ${workerScript('',provider,'mathUncertified')}
     for (const event of pending) self.onmessage(event);

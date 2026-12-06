@@ -75,6 +75,13 @@ export function linkCoreMath(source, target) {
     source = replaceBinding(source, '$author$project$Sim$Mechanics$randomUnit',
       'word => patrolMath.randomUnit(BigInt(word))', true);
     source = replaceBinding(source, '$author$project$Sim$Coast$innerShelfDepth', 'F2(patrolMath.innerShelfDepth)', true);
+    source = replaceBinding(source, '$author$project$Sim$Sailing$load',
+      'F3((wind, speed, heading) => A3($author$project$Sim$Sailing$Load, ...patrolMath.sailLoad(wind, speed, heading)))', true);
+    source = replaceBinding(source, '$author$project$Sim$Math$imul', 'F2(Math.imul)', true);
+    for (const [name, arity] of Object.entries({min:2,max:2,clamp:3,abs:1,sign:1,remainder:2})) {
+      const operation = 'patrolMath.' + name;
+      source = replaceBinding(source, '$author$project$Sim$Math$' + name, arity === 1 ? operation : `F${arity}(${operation})`, true);
+    }
   }
   for (const [, name] of source.matchAll(/\bMath\.([A-Za-z0-9_]+)/g)) {
     if (!stable.has(name) && !supplied.has(name))

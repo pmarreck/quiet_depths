@@ -5,6 +5,14 @@ export function surveyedShelfDepth(x, y) {
     `460.0 ${x} 3800.0 fadd fdup fmul ${y} 4000.0 fsub fdup fmul fadd fneg 1900000.0 fdiv exp fmul fsub`;
 }
 
+export function compileShelfPredicate(batch) {
+  const within = batch.compileDirect(`
+    i32 f64 stacktypes
+    $1 -4500.0 f> 0 $1 5600.0 f< select 0 $0 fabs 4500.0 f< select .
+  `, ['f64','f64'], ['i32']);
+  return (x,y) => within(x,y) !== 0;
+}
+
 // Columns 0–4 hold east, north, depth, the offshore blend and island scratch.
 // Column 5 holds the band's across-track position in the primary frame.
 // Column 6 marks offshore lanes and column 7 masks unused offset samples.
@@ -34,7 +42,7 @@ function chartStages(coast, masked) {
   const shelf = 'x fabs 4500.0 f< y 5600.0 f< band y -4500.0 f> band' +
     (masked ? ' rf64_7 0.0 f= bor' : '') + ' if 0.0 wf64_6 else ' + blend + ' then';
   const shore = `
-    ${literal(coast.mainland - 5600)} y f<
+    ${mainland} 5600.0 fsub y f<
     rf64_6 0.0 f<> band if
       ${mainland}
       2500.0 x 5200.0 fdiv ${phase} fadd sin fmul fadd
@@ -45,7 +53,7 @@ function chartStages(coast, masked) {
   `;
   const islands = [];
   for (const {length, width, x, y, cos: cosine, sin: sine, height, phase: angle} of coast.islands) {
-    const reach = literal(length * 2.5 + width);
+    const reach = `${literal(length)} 2.5 fmul ${literal(width)} fadd`;
     const island = `
       : dx x ${literal(x)} fsub ; : dy y ${literal(y)} fsub ;
       dx fabs ${reach} f<= dy fabs ${reach} f<= band rf64_6 0.0 f<> band if
@@ -62,12 +70,14 @@ function chartStages(coast, masked) {
   return [shelf, shore, ...islands, outsideGuard + '-360.0 rf64_2 fmax wf64_2 else then'];
 }
 
-export function createChartDepthFrame(registerFrame, lanes, {masked = false, ordered = false} = {}) {
+export function createChartDepthFrame(registerFrame, lanes, {masked = false, ordered = false, withinShelf} = {}) {
   const frame = registerFrame({lanes, banks: ['f64']});
   const runBase = frame.compile(xy + (masked ? activeGuard + baseDepth + ' else then' : baseDepth));
   const charts = new WeakMap();
   const {rf64_0: x, rf64_1: y} = frame.registers;
-  const insideShelf = index => Math.abs(x[index]) < 4500 && y[index] < 5600 && y[index] > -4500;
+  const insideShelf = withinShelf
+    ? index => withinShelf(x[index],y[index])
+    : index => Math.abs(x[index]) < 4500 && y[index] < 5600 && y[index] > -4500;
   function entirelyInsideShelf() {
     if (ordered) return insideShelf(0) && insideShelf(lanes - 1);
     for (let index = 0; index < lanes; index++) {
@@ -93,7 +103,7 @@ export function createChartDepthFrame(registerFrame, lanes, {masked = false, ord
 
 // The host owns the lifetime of a chart handle. Worth sees the same coast
 // descriptor for scalar soundings, mesh triangles and full sonar strips.
-export function createChartDepthSamplers(registerFrame) {
+export function createChartDepthSamplers(registerFrame, withinShelf) {
   const charts = new WeakMap();
   let point, triangle;
 
@@ -103,7 +113,7 @@ export function createChartDepthSamplers(registerFrame) {
   }
 
   const sampleOffshoreDepth = (chart, encode, unwrap, x, y) => {
-    point ??= createChartDepthFrame(registerFrame, 1, {ordered:true});
+    point ??= createChartDepthFrame(registerFrame, 1, {ordered:true, withinShelf});
     const {rf64_0: east, rf64_1: north, rf64_2: depth} = point.registers;
     east[0] = x;
     north[0] = y;
@@ -112,7 +122,7 @@ export function createChartDepthSamplers(registerFrame) {
   };
 
   const sampleChartTriple = (chart, encode, unwrap, ax, ay, bx, by, cx, cy) => {
-    triangle ??= createChartDepthFrame(registerFrame, 3);
+    triangle ??= createChartDepthFrame(registerFrame, 3, {withinShelf});
     const {rf64_0: east, rf64_1: north, rf64_2: depth} = triangle.registers;
     east[0] = ax;
     east[1] = bx;

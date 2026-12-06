@@ -1,4 +1,5 @@
 import {surveyedShelfDepth} from './chart-depth-frames.js';
+import {compileSailLoad} from './sail-load-frame.js';
 
 // ECMAScript's elementary operations that depend on the host math library.
 export const kernelNames = Object.freeze([
@@ -54,6 +55,26 @@ export function compileSinCos(batch) {
 export function compileHullAxes(batch) {
   return batch.compileDirect('$0 pi fmul 180.0 fdiv sincos f. f. $1 sincos f. f. $2 sincos f. f.',
     ['f64', 'f64', 'f64'], ['f64', 'f64', 'f64', 'f64', 'f64', 'f64']);
+}
+
+export function compilePatrolExpressions(batch, programs, validate = false) {
+  const calls = programs.map(({code, inputs, relation}, index) => {
+    const compile = () => batch.compileDirect(relation ? 'i32 f64 stacktypes ' + code : code,
+      Array(inputs).fill('f64'), [relation ? 'i32' : 'f64']);
+    const bind = () => {
+      const wasm = compile();
+      return relation ? (...args) => wasm(...args) !== 0 : wasm;
+    };
+    if (validate) return bind();
+    let run;
+    return (...args) => {
+      // Calls from generated expressions use the index directly. After the
+      // first call they reach the compiled function without this lazy stub.
+      if (!run) calls[index] = run = bind();
+      return run(...args);
+    };
+  });
+  return calls;
 }
 
 export function compilePatrolMath(batch, uncertified) {
@@ -150,5 +171,24 @@ export function compilePatrolMath(batch, uncertified) {
     innerShelfDepth: batch.compileDirect(
       surveyedShelfDepth('$0', '$1') + ' f.', coordinates, ['f64'],
     ),
+    sailLoad: compileSailLoad(batch, uncertified),
+    min: batch.compileDirect('$0 $1 fmin f.', coordinates, ['f64']),
+    max: batch.compileDirect('$0 $1 fmax f.', coordinates, ['f64']),
+    clamp: batch.compileDirect('$0 $1 $2 fmin fmax f.', ['f64', 'f64', 'f64'], ['f64']),
+    abs: batch.compileDirect('$0 fabs f.', ['f64'], ['f64']),
+    sign: batch.compileDirect('$0 0.0 f< -1.0 $0 0.0 f> 1.0 $0 fselect fselect f.', ['f64'], ['f64']),
+    remainder: batch.compileDirect('$0 $1 fmod f.', coordinates, ['f64']),
+    equalNumbers: batch.compileDirect('i32 f64 stacktypes $0 $1 f= .', coordinates, ['i32']),
+    compareNumbers: batch.compileDirect('i32 f64 stacktypes 0 -1 1 $0 $1 f< select $0 $1 f= select .', coordinates, ['i32']),
+    isNaN: batch.compileDirect('i32 f64 stacktypes $0 fisnan .', ['f64'], ['i32']),
+    isInfinite: batch.compileDirect('i32 f64 stacktypes $0 fabs 1.0 0.0 fdiv f= .', ['f64'], ['i32']),
+    // ECMAScript ToInt32 truncates, wraps, and maps nonfinite numbers to zero.
+    toInt32: batch.compileDirect(`
+      i32 f64 stacktypes
+      $0 4294967296.0 fmod ftrunc
+      fdup 2147483648.0 f>= fdup 4294967296.0 fsub fswap fselect
+      fdup -2147483648.0 f< fdup 4294967296.0 fadd fswap fselect
+      $0 fisfinite 0.0 fselect to_int .
+    `, ['f64'], ['i32']),
   });
 }
