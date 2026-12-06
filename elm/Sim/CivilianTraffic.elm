@@ -1,9 +1,10 @@
-module Sim.CivilianTraffic exposing (course, spawn)
+module Sim.CivilianTraffic exposing (course, peacetime, spawn)
 
 import PatrolMission exposing (CrewWatch(..), EncounterOrders(..), Mission)
 import Sim.Coast as Coast exposing (Coastline)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
+import Sim.Sailing as Sailing
 import Sim.Ship as Ship exposing (Ship)
 import Sim.SurfaceMotion exposing (hash01)
 import Sim.Vessel as Vessel exposing (Civilian(..), Kind(..), SurfaceShip(..))
@@ -22,23 +23,29 @@ routes =
     ]
 
 
+peacetime : Mission -> Bool
+peacetime mission =
+    let
+        briefing : PatrolMission.Briefing
+        briefing =
+            PatrolMission.briefing mission
+    in
+    briefing.crewWatch /= ActionStations && briefing.encounterOrders /= Engage
+
+
 spawn :
     { watch : Int, storm : Float, sonarClearance : Float }
     -> { s | x : Float, y : Float, chart : Maybe Coastline, mission : Mission, patrol : { p | seed : Float }, ships : List Ship }
     -> List Ship
 spawn conditions world =
     let
-        briefing : PatrolMission.Briefing
-        briefing =
-            PatrolMission.briefing world.mission
-
         traffic : Float
         traffic =
-            if briefing.crewWatch == ActionStations || briefing.encounterOrders == Engage then
-                0.08
+            if peacetime world.mission then
+                1
 
             else
-                1
+                0.08
 
         candidate : Int -> Route -> Maybe Ship
         candidate index route =
@@ -119,8 +126,17 @@ place world watch index route start variant =
     List.range 0 7 |> List.filterMap passage |> List.head
 
 
-course : Maybe Coastline -> Float -> Float -> Civilian -> Ship -> Ship
-course chart storm dt civilian ship =
+course : Maybe Coastline -> { a | storm : Float, wind : Float } -> Float -> Civilian -> Ship -> Ship
+course chart sea dt civilian ship =
+    if civilian == Sailboat then
+        Sailing.sail chart sea.wind dt ship
+
+    else
+        motorCourse chart sea.storm dt civilian ship
+
+
+motorCourse : Maybe Coastline -> Float -> Float -> Civilian -> Ship -> Ship
+motorCourse chart storm dt civilian ship =
     let
         reduction : Float
         reduction =
@@ -129,7 +145,7 @@ course chart storm dt civilian ship =
                     0.18
 
                 Sailboat ->
-                    0.32
+                    0
 
                 Motorboat ->
                     0.47

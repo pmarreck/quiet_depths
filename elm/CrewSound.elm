@@ -1,13 +1,11 @@
 module CrewSound exposing (decoder)
 
-{-| Crew sound choices and the synthesized breathing sample. The browser
-owns decoded buffers and the lifetime of scheduled sources.
+{-| Crew sound choices. The browser owns decoded recordings and the lifetime
+of scheduled sources.
 -}
 
-import Bitwise
 import Json.Decode as D
 import Json.Encode as E
-import Sim.Math as M
 import Sim.MessWatch as MessWatch exposing (CrewPeriod(..))
 import Sim.SurfaceMotion exposing (hash01)
 
@@ -40,15 +38,6 @@ decoder =
                             (D.field "id" D.float)
                             (D.field "seed" D.float)
                             (D.field "time" D.float)
-
-                    "snoreSetup" ->
-                        D.map2 snoreSetup (D.field "rate" D.float) (D.field "seed" D.float)
-
-                    "snoreSamples" ->
-                        D.map3 snoreSamples
-                            (D.field "rate" D.float)
-                            (D.field "count" D.int)
-                            (D.field "state" (D.nullable breathState))
 
                     "scheduled" ->
                         D.map4 scheduled
@@ -292,115 +281,3 @@ report root quiet alternate hushed usual next =
 clip : String -> Float -> Float -> E.Value
 clip line volume next =
     E.object [ ( "line", E.string line ), ( "volume", E.float volume ), ( "next", E.float next ) ]
-
-
-snoreSetup : Float -> Float -> E.Value
-snoreSetup rate seed =
-    E.object
-        [ ( "length", E.int (ceiling (rate * 2.6)) )
-        , ( "playbackRate", E.float (0.9 + 0.18 * seed) )
-        ]
-
-
-type alias Breath =
-    { index : Int, phase : Float, air : Float, noise : Int }
-
-
-initialBreath : Breath
-initialBreath =
-    Breath 0 0 0 41
-
-
-breathState : D.Decoder Breath
-breathState =
-    D.map4 Breath
-        (D.field "index" D.int)
-        (D.field "phase" D.float)
-        (D.field "air" D.float)
-        (D.field "noise" D.int)
-
-
-snoreSamples : Float -> Int -> Maybe Breath -> E.Value
-snoreSamples rate count prior =
-    let
-        ( after, samples ) =
-            synthesize (\_ sample samplesSoFar -> sample :: samplesSoFar) rate count (Maybe.withDefault initialBreath prior) []
-    in
-    E.object
-        [ ( "samples", E.list E.float (List.reverse samples) )
-        , ( "state"
-          , E.object
-                [ ( "index", E.int after.index ), ( "phase", E.float after.phase ), ( "air", E.float after.air ), ( "noise", E.int after.noise ) ]
-          )
-        ]
-
-
-synthesize : (Int -> Float -> a -> a) -> Float -> Int -> Breath -> a -> ( Breath, a )
-synthesize collect rate count prior samples =
-    draw collect rate count prior.index prior.phase prior.air prior.noise samples
-
-
-draw : (Int -> Float -> a -> a) -> Float -> Int -> Int -> Float -> Float -> Int -> a -> ( Breath, a )
-draw collect rate remaining index priorPhase priorAir priorNoise samples =
-    if remaining <= 0 then
-        ( Breath index priorPhase priorAir priorNoise, samples )
-
-    else
-        let
-            time : Float
-            time =
-                toFloat index / rate
-
-            inhaling : Bool
-            inhaling =
-                time < 1.4
-
-            progress : Float
-            progress =
-                if inhaling then
-                    time / 1.4
-
-                else
-                    (time - 1.4) / 1.2
-
-            curve : Float
-            curve =
-                sin (pi * progress)
-
-            envelope : Float
-            envelope =
-                curve * curve
-
-            noise : Int
-            noise =
-                Bitwise.shiftRightZfBy 0 (M.imul priorNoise 1664525 + 1013904223)
-
-            air : Float
-            air =
-                0.88 * priorAir + 0.12 * (toFloat noise / 2147483648 - 1)
-
-            frequency : Float
-            frequency =
-                if inhaling then
-                    42 + 13 * envelope
-
-                else
-                    34
-
-            phase : Float
-            phase =
-                priorPhase + 2 * pi * frequency / rate
-
-            sample : Float
-            sample =
-                envelope
-                    * (if inhaling then
-                        0.6
-
-                       else
-                        0.2
-                      )
-                    * (air * 1.3 + 0.18 * sin (phase * 3) + 0.12 * sin (phase * 6))
-                    * (0.65 + 0.35 * sin phase)
-        in
-        draw collect rate (remaining - 1) (index + 1) phase air noise (collect index sample samples)

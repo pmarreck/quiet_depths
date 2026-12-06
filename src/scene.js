@@ -10,6 +10,7 @@ import {feedActive,droneCameraPitch} from './controls.js';
 import {environmentAt,wavePhaseAt,surfaceHeight,boatSurfacePose} from './environment.js';
 import {waterVertex,waterFragment} from './water-shader.js';
 import {createSpindrift} from './spindrift.js';
+import {NavigationScene} from './navigation-scene.js';
 import {FloodBubbles} from './flood-bubbles.js';
 import {SternSpray} from './stern-spray.js';
 import {Atmosphere} from './atmosphere.js';
@@ -72,6 +73,7 @@ export class OceanScene {
   this.spindrift=createSpindrift(T,this.waterUniforms);
   this.scene.add(this.spindrift.points);
   this.atmosphere=new Atmosphere(this.scene,this.glowTexture());
+  this.navigation=new NavigationScene(T,this.scene,this.glowTexture());
   const terrainGeo=new T.PlaneGeometry(FLOOR_WIDTH,FLOOR_WIDTH,FLOOR_SEGMENTS,FLOOR_SEGMENTS);
   terrainGeo.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(terrainGeo.attributes.position.count*3),3));
   const sediment=new T.MeshStandardMaterial({vertexColors:true,color:0x847e70,roughness:1,side:T.DoubleSide});
@@ -287,6 +289,7 @@ export class OceanScene {
   }
   const lighting=sceneLighting({view,camera:this.camera.position,depth:s.depth,sea:e,time,distance:orbit?.distance});
   const {underwater}=lighting;
+  this.navigation.update(this.camera.position,time,e,underwater);
   this.listener={view,depth:lighting.depth};
   const sceneFog=this.scene.fog,fog=sceneFog.color,paint=lighting.fog;
   fog.setHex(paint.base);
@@ -363,6 +366,7 @@ export class OceanScene {
    }else if(mesh.userData.signalLamp)mesh.userData.signalLamp.visible=false;
    mesh.position.set(...plan.position);
    mesh.rotation.set(...plan.rotation,'YXZ');
+   if(mesh.userData.sails)mesh.userData.sails.rotation.y=ship.sailing?.sheet??0;
    if(mesh.userData.prop)mesh.userData.prop.rotation.z=plan.screw;
    if(plan.scale){
     mesh.scale.set(...plan.scale);

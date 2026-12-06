@@ -1,4 +1,4 @@
-module Sim.Ship exposing (EscortResupply, Order(..), Parley, Pursuit(..), Report, Ship, decoder, depthChargeCapacity, encode, fresh, isMissionShip)
+module Sim.Ship exposing (EscortResupply, Order(..), Parley, Pursuit(..), Report, Sailing, Ship, decoder, depthChargeCapacity, encode, fresh, isMissionShip)
 
 {-| One vessel at sea, as saves hold it. The record mirrors the TypeScript
 field for field while both implementations change together: the fields a
@@ -45,6 +45,10 @@ type alias Report =
 
 type alias EscortResupply =
     { x : Float, y : Float, heading : Float, speed : Float, readyAt : Maybe Float }
+
+
+type alias Sailing =
+    { course : Float, leg : Maybe Int, tack : Int, sheet : Float }
 
 
 depthChargeCapacity : Int
@@ -103,6 +107,7 @@ type alias Ship =
     , depthCharges : Maybe Int
     , escortResupply : Maybe EscortResupply
     , weatherCourse : Maybe Float
+    , sailing : Maybe Sailing
     }
 
 
@@ -339,6 +344,15 @@ decoder now =
                 )
             )
         |> andMap (optional "weatherCourse" finite)
+        |> andMap
+            (optional "sailing"
+                (D.map4 Sailing
+                    (D.field "course" finite)
+                    (optional "leg" (check "race leg" (\n -> 0 <= n && n <= 3) D.int))
+                    (D.field "tack" (check "sailing tack" (\n -> n == -1 || n == 1) D.int))
+                    (D.field "sheet" finite)
+                )
+            )
 
 
 
@@ -455,6 +469,14 @@ encode s =
                     )
                     s.escortResupply
                 , field "weatherCourse" E.float s.weatherCourse
+                , field "sailing"
+                    (\rig ->
+                        E.object
+                            ([ ( "course", E.float rig.course ), ( "tack", E.int rig.tack ), ( "sheet", E.float rig.sheet ) ]
+                                ++ List.filterMap identity [ field "leg" E.int rig.leg ]
+                            )
+                    )
+                    s.sailing
                 ]
         )
 
@@ -514,4 +536,5 @@ fresh v =
     , depthCharges = Nothing
     , escortResupply = Nothing
     , weatherCourse = Nothing
+    , sailing = Nothing
     }

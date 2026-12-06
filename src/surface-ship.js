@@ -25,6 +25,15 @@ export function surfaceShip(T, kind) {
   body.add(hull);
   root.userData.hull = hull;
   const parts = addModelParts(T, body, design.parts);
+  if (kind === 'sailboat') {
+    const rig = new T.Group();
+    rig.position.z = -1;
+    body.add(rig);
+    for (const piece of parts.filter(part => ['boom','mainsail','jib'].includes(part.name))) {
+      rig.attach(piece);
+    }
+    root.userData.sails = rig;
+  }
   root.userData.mast = parts.find(mesh => mesh.name === 'signal mast');
   root.userData.signalAt = [...design.signalAt];
   root.userData.flagAt = [...design.flagAt];

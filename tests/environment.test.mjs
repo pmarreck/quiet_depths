@@ -147,8 +147,13 @@ test('a full day round trips and environment queries do not mutate state',()=>{
  assert.equal(next.day,e.day+1);assert.notEqual(next.date,e.date);assert.notEqual(next.cycle,e.cycle);
  assert.notDeepEqual(next.moonDirection,e.moonDirection);
 });
-test('all weather/time combinations are finite and night/storms reduce visual range',()=>{
- for(const weather of Object.keys(WEATHER))for(const timeOfDay of ['day','night','dawn','dusk']){const e=environmentAt(createGame('recon',1,{weather,timeOfDay,changing:false}));for(const k of ['opticalRange','subVisualRange','waveScale','hour','cloud','rain'])assert.ok(Number.isFinite(e[k]),k);assert.ok(e.opticalRange>1000);}
+test('all weather/time combinations are finite and dense fog reduces visual range',()=>{
+ for(const weather of Object.keys(WEATHER))for(const timeOfDay of ['day','night','dawn','dusk']){
+  const e=environmentAt(createGame('recon',1,{weather,timeOfDay,changing:false}));
+  for(const k of ['opticalRange','subVisualRange','waveScale','hour','cloud','rain'])assert.ok(Number.isFinite(e[k]),k);
+  if(weather==='fog')assert.ok(e.opticalRange>100&&e.opticalRange<300);
+  else assert.ok(e.opticalRange>1000);
+ }
  const day=environmentAt(createGame('recon',1,{timeOfDay:'day'})),night=environmentAt(createGame('recon',1,{timeOfDay:'night'})),storm=environmentAt(createGame('recon',1,{timeOfDay:'day',weather:'storm'}));assert.ok(night.subVisualRange<day.subVisualRange);assert.ok(storm.opticalRange<day.opticalRange);
 });
 for(const [id,preset] of Object.entries(TIMES))test(`starting time preset ${preset.name} has its advertised lighting phase`,()=>{assert.equal(environmentAt(createGame('recon',4,{timeOfDay:id,changing:false})).phase,preset.name);});

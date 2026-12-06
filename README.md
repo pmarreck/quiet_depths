@@ -168,9 +168,11 @@ Strong wind can raise whitecaps and blow spray off them even under clear skies. 
 
 Greybank and the central reef are landmarks. The seed shapes the outer islands, banks and mainland coast. The chart, soundings and 3D views use the same seabed. The ROV’s lamps bring out sand ripples, gravel, shell fragments, tube sponges, kelp and octopuses on sloping ground. Schools of fish scatter around the hull. Sharks and a swimming humpback share the water. Suspended bubbles and the stream behind the screw make slow movement easier to see.
 
+Greybank Naval Base has piers, warehouses and a marked channel. Keep the red nuns to starboard when returning west into the harbor. The lighthouse sweeps the southern approach at night and sounds a foghorn in dense fog, which you can select when starting a patrol. On calm peacetime starts, three sailboats tack around the safe-water marks south of the island. [Sea model and sailing notes](docs/plan_context/rough-seas.md)
+
 Turn **Sound** on and change stations during a storm. Rain, waves and thunder are louder on the open tower or gun deck. Lightning has a location, so thunder arrives later and its arrival depends on where you are. A deep listener hears a more muffled rumble. Distant underwater explosions, hull creaks and possible implosions carry better inside the sub. Engine and aircraft sounds change as their sources move. [NOAA on sound in water](https://oceanservice.noaa.gov/facts/sound.html)
 
-At interior stations the crew keeps its own routine. There may be snoring between midnight and 06:00, eggs or coffee at breakfast, another coffee break in the afternoon, and conversation at lunch or dinner. On a quiet evening between 19:00 and 23:00 the radio occasionally plays a ten-second excerpt from one of eight original songs made with Suno. It fades in and out over one second at each end and skips the last two songs played. At lights-out you might hear a goodnight. Christmas and New Year have their own greetings.
+At interior stations the crew keeps its own routine. There may be snoring between midnight and 06:00, eggs or coffee at breakfast, another coffee break in the afternoon, and conversation at lunch or dinner. On a quiet evening between 19:00 and 23:00 the radio occasionally plays a fifteen-second excerpt from one of eight original songs made with Suno. That includes a one-second fade at each end. The radio skips the last two songs played. At lights-out you might hear a goodnight. Christmas and New Year have their own greetings.
 
 Battle stations, nearby hostiles, a recent nearby launch, flooding or outstanding repairable damage can interrupt that routine. The combat patrols flagged for action stations suppress the mess, music and bedtime chatter throughout. The crew can still report a hit or leak, sometimes in a whisper, or react to a distant noise. The recordings and music ship with the game and play offline.
 
@@ -244,3 +246,5 @@ Quiet Depths is dedicated to **Harry Holder**, the developer’s favorite teache
 Quiet Depths’ original code and assets are source-available under the PolyForm Noncommercial License 1.0.0. Commercial use requires a separate license from the copyright holder. [License](LICENSE)
 
 Third-party components retain their own licenses. Three.js 0.170.0 uses the MIT license. The vendored DM Sans, IBM Plex Mono and Libre Caslon Display fonts include their SIL Open Font Licenses. The site build also includes the Elm package licenses.
+
+The crew snore is an excerpt of SortsApostata’s field recording, released under CC0. [Original recording and license](https://freesound.org/people/SortsApostata/sounds/233600/)

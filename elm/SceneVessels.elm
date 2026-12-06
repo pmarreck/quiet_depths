@@ -12,7 +12,7 @@ import Sim.Math as M
 import Sim.Mechanics exposing (bearing, delta, rad)
 import Sim.SaveCodec exposing (andMap)
 import Sim.SurfaceMotion as Motion
-import Sim.Vessel as Vessel exposing (Kind(..), SurfaceShip(..))
+import Sim.Vessel as Vessel exposing (Civilian(..), Kind(..), SurfaceShip(..))
 import Sim.VesselSea as VesselSea
 
 
@@ -216,7 +216,16 @@ pose hypot context ship =
                                 motion.roll + sinking.roll * (1 - sinking.wave) * 0.32
 
                             else
-                                sinking.roll + sinking.wave * riding.roll
+                                sinking.roll
+                                    + sinking.wave
+                                    * (riding.roll
+                                        + (if kind == Civilian Sailboat then
+                                            motion.roll
+
+                                           else
+                                            0
+                                          )
+                                      )
                     in
                     ( sinking.wave * riding.height - drop
                     , sinking.pitch + sinking.wave * riding.pitch

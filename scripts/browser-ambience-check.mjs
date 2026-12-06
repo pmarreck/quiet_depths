@@ -26,19 +26,21 @@ try {
       crew:{onAlert:false,offDutyAlert:false},
     });
     const makeContext = seconds => new OfflineAudioContext(1, seconds * 44100, 44100);
-    const voice = makeContext(2), evening = makeContext(11);
+    const voice = makeContext(2), evening = makeContext(16), cabin = makeContext(6);
     const mess = new CrewAmbience(voice, voice.destination);
     const radio = new CrewAmbience(evening, evening.destination);
+    const sleeping = new CrewAmbience(cabin, cabin.destination);
     watch('meal');
     mess.update(world, {hour:18,holiday:null}, true);
-    window.ambienceProbe = {world, watch, mess, radio, voice, evening, makeContext, SoundSystem};
+    window.ambienceProbe = {world, watch, mess, radio, sleeping, voice, evening, cabin, makeContext, SoundSystem};
   })()`);
   await eventually(() => page.evaluate(`(() => {
-    const {mess,radio} = window.ambienceProbe;
-    return (mess.clipsReady ?? true) && (radio.clipsReady ?? true) && mess.clips.has('mmm') && radio.clips.has('mmm');
+    const {mess,radio,sleeping} = window.ambienceProbe;
+    return (mess.clipsReady ?? true) && (radio.clipsReady ?? true) && mess.clips.has('mmm') &&
+      radio.clips.has('mmm') && sleeping.clips.has('snore');
   })()`), assert.ok);
   const playback = await page.evaluate(`(async () => {
-    const {world,watch,mess,radio,voice,evening} = window.ambienceProbe;
+    const {world,watch,mess,radio,sleeping,voice,evening,cabin} = window.ambienceProbe;
     const peak = buffer => buffer.getChannelData(0).reduce((max,z) => Math.max(max,Math.abs(z)),0);
     watch('meal');
     mess.update(world,{hour:18,holiday:null},true);
@@ -51,13 +53,21 @@ try {
     radio.update(world,{hour:20,holiday:null},true);
     await clip;
     const music = radio.radio.playing?.source.buffer.duration ?? 0;
-    const musicPeak = peak(await evening.startRendering());
-    return {spoken,voicePeak,music,musicPeak};
+    const musicOutput = await evening.startRendering();
+    const musicPeak = peak(musicOutput);
+    const lateMusic = musicOutput.getChannelData(0).slice(13*44100,14*44100).reduce((max,z)=>Math.max(max,Math.abs(z)),0);
+    sleeping.bus.gain.value=1;
+    sleeping.playSnore();
+    const snore=sleeping.snore.source.buffer.duration;
+    const snorePeak=peak(await cabin.startRendering());
+    return {spoken,voicePeak,music,musicPeak,lateMusic,snore,snorePeak};
   })()`);
   console.log('seeded browser audio', JSON.stringify(playback));
   assert.equal(playback.spoken, 1, 'the eligible first watch slot plays the decoded voice');
   assert.ok(playback.voicePeak > .005, 'the voice reaches the output');
-  assert.ok(playback.music > 10 && playback.musicPeak > .005, 'the selected MP3 excerpt reaches the output');
+  assert.ok(playback.music > 15 && playback.musicPeak > .005 && playback.lateMusic > .001,
+    'the selected MP3 is still playing after the old ten-second cutoff');
+  assert.ok(playback.snore>4.8 && playback.snore<5.1 && playback.snorePeak>.015,'the decoded field recording reaches the output');
   const shutter = await page.evaluate(`(async () => {
     const {world,makeContext,SoundSystem} = window.ambienceProbe;
     const camera = makeContext(2);

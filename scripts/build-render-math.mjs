@@ -51,8 +51,6 @@ const frameElapsed = '$author$project$FramePlan$elapsed';
 const reconEligible = '$author$project$ReconEvidence$eligible';
 const replayWheelScale = '$author$project$ReplayGestures$wheelScale';
 const stationWeather = '$author$project$StationSound$weatherMix';
-const crewSnore = '$author$project$CrewSound$synthesize';
-const crewBreath = '$author$project$CrewSound$initialBreath';
 const floodAdvance = '$author$project$FloodParticles$advance';
 const floodEmpty = '$author$project$FloodParticles$empty';
 const sternAdvance = '$author$project$SternParticles$advance';
@@ -111,8 +109,6 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + reconEligible + ' = F4(') ||
   !source.includes('var ' + replayWheelScale + ' = F2(') ||
   !source.includes('var ' + stationWeather + ' = F7(') ||
-  !source.includes('var ' + crewSnore + ' = F5(') ||
-  !source.includes('var ' + crewBreath + ' = ') ||
   !source.includes('var ' + floodAdvance + ' = F6(') ||
   !source.includes('var ' + floodEmpty + ' = ') ||
   !source.includes('var ' + sternAdvance + ' = F6(') ||
@@ -258,13 +254,6 @@ scope.reconEligible = (phase, packet, sequence, archived) => A4(${reconEligible}
 scope.replayWheelScale = delta => A2(${replayWheelScale}, Math.exp, delta);
 scope.stationWeather = (depth, view, camera, drone) =>
   _Json_unwrap(A7(${stationWeather}, Math.exp, depth, view, camera != null, camera ?? 0, drone != null, drone ?? 0));
-const writeCrewSample = F3((index, sample, buffer) => {
-  buffer[index] = sample;
-  return buffer;
-});
-scope.fillCrewSnore = (buffer, rate) => {
-  A5(${crewSnore}, writeCrewSample, rate, buffer.length, ${crewBreath}, buffer);
-};
 const writeFloodParticle = F6((index, x, y, z, width, buffers) => {
   const offset = 3 * index;
   buffers.positions[offset] = x;
@@ -394,7 +383,6 @@ export const {frameElapsed} = render;
 export const {reconEligible} = render;
 export const {replayWheelScale} = render;
 export const {interiorStation, stationWeather} = render;
-export const {fillCrewSnore} = render;
 export const {advanceFloodParticles, emptyFloodParticles} = render;
 export const {advanceSternParticles, emptySternParticles} = render;
 export const {fillWakeRibbons} = render;

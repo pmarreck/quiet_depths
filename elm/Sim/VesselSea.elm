@@ -191,7 +191,7 @@ takeSeas size sea time dt ship =
 
         flood : Float
         flood =
-            Maybe.withDefault 0 ship.flood + dt * M.clamp 0 1.2 ((greenWater - 0.18) * 0.45)
+            Maybe.withDefault 0 ship.flood + dt * M.clamp 0 1.2 ((greenWater - 0.18) * 0.4)
 
         broadside : Bool
         broadside =
@@ -202,7 +202,7 @@ takeSeas size sea time dt ship =
             in
             55 < angle && angle < 125
     in
-    if broadside && 1.8 < flood && 0.2 < greenWater && 0.22 + 0.12 * size.draft < M.abs hull.roll then
+    if broadside && 2.15 < flood && 0.2 < greenWater && 0.22 + 0.12 * size.draft < M.abs hull.roll then
         { ship
             | roll =
                 Just

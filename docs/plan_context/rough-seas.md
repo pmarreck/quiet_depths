@@ -25,3 +25,20 @@ and shallow-water refraction would also affect routes close to shore. The
 wave components and groups follow common real-time wave modeling ideas.
 [NVIDIA GPU Gems on water simulation](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models)
 · [NOAA on rogue wave formation](https://oceanservice.noaa.gov/facts/roguewaves.html)
+
+## Sailboats and Greybank
+
+`Sim.Sailing` computes apparent wind from the east wind and the boat's
+forward speed. The Bermuda rig produces drive and side load. Water drag
+limits speed, and a weighted bulb keel and hull stability balance the sail's
+heeling moment. Waves roll the boat around that steady heel. The model uses
+an approximate sail polar and righting curve. Calm-start peacetime patrols
+include three boats on a triangle south of Greybank. The course, current
+tack, and sail trim survive a save.
+
+The Greybank waterfront sits at the existing resupply point. Red nuns are
+to starboard and green cans to port when returning west to the harbor.
+The race uses red-and-white safe-water marks. Their moorings include a
+rope pennant, suspended chain and mushroom anchor. Bells respond to wave
+motion. A rotating light marks Greybank's shoal, and its foghorn sounds in
+dense fog. [U.S. Coast Guard aids to navigation](https://navcen.uscg.gov/sites/default/files/pdf/navRules/US_ATON_Guide.pdf)

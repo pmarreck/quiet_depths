@@ -106,6 +106,9 @@ parts kind dimensions =
             , part "jib" (Plate [ ( 1.1, 0.2 ), ( 10.2, 0.25 ), ( 0.55, 7 ) ] 0.04) 0x00DDD3BE ( 0, deck, -1 )
                 |> rotated ( 0, 0.16, pi / 2 )
             , part "cabin" (Box ( 2.6, 0.53, 3.2 )) 0x00EADCCC ( 0, deck + 0.33, -1.3 )
+            , part "keel fin" (Box ( 0.27, 0.75, 1.75 )) 0x00654438 ( 0, -1.68, 0.25 )
+            , part "ballast bulb" (Column 0.24 0.24 1.9 10) 0x0048332F ( 0, -2.05, 0.31 )
+                |> rotated ( pi / 2, 0, 0 )
             ]
 
         Motorboat ->

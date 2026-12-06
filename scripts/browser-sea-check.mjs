@@ -84,11 +84,48 @@ async function renderSea(){
   };
   try{
     const still=await render(2,'clear'), windy=await render(10,'clear'), gale=await render(2,'storm');
-    return {still,windy,gale};
+    const nocturnal=await sim.create('survey',1972,{timeOfDay:'night',weather:'clear',changing:false});
+    const nightFocus={x:-3250,y:2850,depth:0};
+    Object.assign(nocturnal,{...nightFocus,speed:0});
+    ocean.render(nocturnal,'orbit',1,0,{focus:nightFocus,distance:180,pitch:.25,yaw:Math.PI/2});
+    const navigation=ocean.navigation;
+    const harbor={structures:navigation.harbor.children.length,racers:nocturnal.ships.filter(s=>s.id.startsWith('regatta-')).length,
+      buoys:navigation.buoys.filter(b=>b.hull.visible).length,light:navigation.lighthouse.light.visible};
+    const subFocus={x:-2515,y:3460,depth:8};
+    ocean.render(nocturnal,'orbit',1,2,{focus:subFocus,distance:15,pitch:-.45,yaw:0});
+    const underwaterMoorings=navigation.buoys.filter(b=>b.ground.visible).length;
+    return {still,windy,gale,harbor,underwaterMoorings};
   }finally{
     worker.terminate();
     ocean.renderer.dispose();
   }
+}
+
+async function harborSounds(){
+  const {NavigationAudio}=await import('./navigation-audio.js');
+  const {navigationLayout}=await import('./navigation-layout.js');
+  const {renderMath}=await import('./render-math-elm.js');
+  const testTone=async (point,time,sea,running)=>{
+    const context=new OfflineAudioContext(2,48000*3,48000),audio=new NavigationAudio();
+    const patrol={x:point[0],y:point[1],heading:90,depth:0,time:time-.1};
+    audio.update(patrol,sea,running,context,context.destination);
+    patrol.time=time;
+    audio.update(patrol,sea,running,context,context.destination);
+    const buffer=await context.startRendering();
+    return buffer.getChannelData(0).reduce((peak,sample)=>Math.max(peak,Math.abs(sample)),0);
+  };
+  const fog={waveScale:0,waveSpeed:1,fog:.96};
+  const sea={waveScale:1.4,waveSpeed:1,fog:0};
+  const [bell]=navigationLayout.marks.filter(mark=>mark.bell);
+  const observer={x:bell.point[0],y:bell.point[1],heading:90,depth:0};
+  const pulse=Array.from({length:800},(_,i)=>(i+1)*.1).find(time=>
+    renderMath({operation:'navigationAids',kind:'sounds',previous:time-.1,time,observer,sea}).some(sound=>sound.gain>.6));
+  if(pulse===undefined)throw new Error('the bell never sounded in moving water');
+  return {
+    bell:await testTone(bell.point,pulse,sea,true),
+    horn:await testTone(navigationLayout.lighthouse,8,fog,true),
+    paused:await testTone(navigationLayout.lighthouse,8,fog,false),
+  };
 }
 
 try{
@@ -102,6 +139,12 @@ try{
   assert.equal(view.still.whitewater,false);
   assert.equal(view.windy.whitewater,true);
   assert.equal(view.gale.whitewater,true);
+  assert.ok(view.harbor.structures>50 && view.harbor.buoys===7,JSON.stringify(view.harbor));
+  assert.equal(view.harbor.racers,3);
+  assert.equal(view.harbor.light,true);
+  assert.ok(view.underwaterMoorings>=1);
+  const sounds=await page.evaluate('('+harborSounds.toString()+')()');
+  assert.ok(sounds.bell>.01&&sounds.horn>.01&&sounds.paused===0,JSON.stringify(sounds));
   assert.equal(page.heard.length,0,heardSince(page.heard));
   console.log('clear and storm render states',view);
 }finally{

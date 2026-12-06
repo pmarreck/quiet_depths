@@ -21,7 +21,7 @@ frameSeconds =
 
 seconds : Float
 seconds =
-    10
+    15
 
 
 preroll : Float

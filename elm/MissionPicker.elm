@@ -212,7 +212,7 @@ view model =
                 [ input [ id "changing-weather", type_ "checkbox", checked model.conditions.changing, onCheck SetChanging ] []
                 , text " Changing weather fronts"
                 ]
-            , p [] [ text "Day turns to night during your patrol. Clear skies, rain and storms change how far either side can see." ]
+            , p [] [ text "Day turns to night during your patrol. Fog, rain and storms can sharply reduce visibility." ]
             ]
         , Html.map ChangeDifficulty (PatrolDifficulty.view (PatrolMission.estimatedMinutes model.difficulty.longPatrol selectedMission) model.difficulty)
         ]

@@ -399,14 +399,14 @@ sail watch i danger ship0 s0 =
             else
                 case civilian of
                     Just kind ->
-                        CivilianTraffic.course s3.chart watch.env.storm watch.dt kind hunted
+                        CivilianTraffic.course s3.chart watch.env watch.dt kind hunted
 
                     Nothing ->
                         hunted
 
         helmed : Ship
         helmed =
-            if EscortTactics.isResupplying swept || stopped.report /= Nothing || watch.approaching && s3.battle /= Nothing && civilian == Nothing && stopped.incidental /= Just True then
+            if civilian == Just Sailboat || EscortTactics.isResupplying swept || stopped.report /= Nothing || watch.approaching && s3.battle /= Nothing && civilian == Nothing && stopped.incidental /= Just True then
                 { stopped | weatherCourse = Nothing }
 
             else

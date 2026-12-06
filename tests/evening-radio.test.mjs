@@ -19,11 +19,12 @@ test('all eight shipped songs contain independently decodable frames throughout 
   }
   const first=radioWindow(bytes.length,0),last=radioWindow(bytes.length,.99999999);
   assert.equal(first.start,0);assert.equal(last.end,bytes.length);
-  assert.ok(last.start>first.end&&last.end-last.start<110000);
+  assert.ok(last.start>first.end);
+  assert.equal(last.end-last.start,(Math.ceil(15/(1152/32000))+6)*360);
  }
 });
 
-test('radio starts ten-second envelopes, excludes the previous two across reload, and discards interrupted decodes',async t=>{
+test('radio plays for 15 seconds with one-second fades and preserves history and cancellation',async t=>{
  let stored=null;
  const storage=t.mock.method(globalThis,'fetch',async url=>{
   files.push(new URL(url).pathname.split('/').pop());return new Response(new Uint8Array(360*900));
@@ -32,23 +33,23 @@ test('radio starts ten-second envelopes, excludes the previous two across reload
  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>stored,setItem:(_,value)=>{stored=value;}}});
  t.after(()=>descriptor?Object.defineProperty(globalThis,'localStorage',descriptor):Reflect.deleteProperty(globalThis,'localStorage'));
  const files=[],starts=[],envelopes=[];
- const c={currentTime:0,decodeAudioData:async()=>({duration:10.22}),
+ const c={currentTime:0,decodeAudioData:async()=>({duration:15.22}),
   createBufferSource(){return {connect:n=>n,disconnect(){},start(...args){starts.push({source:this,args});},stop(t){this.stopAt=t;}};},
   createGain(){const events=[];envelopes.push(events);return {connect(){},disconnect(){},gain:{
    setValueAtTime:(...a)=>events.push(['set',...a]),linearRampToValueAtTime:(...a)=>events.push(['ramp',...a]),cancelScheduledValues(){}}};}};
  let radio=new EveningRadio(c,{});
  for(let i=0;i<5;i++){
-  c.currentTime=i*31;
+  c.currentTime=i*36;
   if(i===2)radio=new EveningRadio(c,{});
   await Promise.all([radio.play(0,.2),radio.play(0,.9)]);
-  const {source,args}=starts[i];assert.equal(args[2],10);
-  assert.deepEqual(envelopes[i],[['set',0,c.currentTime],['ramp',.14,c.currentTime+1],['set',.14,c.currentTime+9],['ramp',0,c.currentTime+10]]);
+  const {source,args}=starts[i];assert.equal(args[2],15);
+  assert.deepEqual(envelopes[i],[['set',0,c.currentTime],['ramp',.14,c.currentTime+1],['set',.14,c.currentTime+14],['ramp',0,c.currentTime+15]]);
   source.onended();await radio.play(0,.8); // No immediate repeat under time compression.
  }
  assert.deepEqual(files,['song1.mp3','song2.mp3','song3.mp3','song1.mp3','song2.mp3']);
  const before=stored,entered=Promise.withResolvers(),decoded=Promise.withResolvers();
  c.currentTime+=40;c.decodeAudioData=()=>{entered.resolve();return decoded.promise;};
- const pending=radio.play(0,.4);await entered.promise;radio.stop();decoded.resolve({duration:10.22});await pending;
+ const pending=radio.play(0,.4);await entered.promise;radio.stop();decoded.resolve({duration:15.22});await pending;
  assert.equal(starts.length,5);assert.equal(stored,before);assert.equal(storage.mock.callCount(),6);
 });
 

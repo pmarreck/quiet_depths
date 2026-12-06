@@ -8,6 +8,7 @@ const oldTimes = JSON.parse(readFileSync(new URL('./environment-presets.json', i
 const setupDraws = JSON.parse(readFileSync(new URL('./environment-readings.json', import.meta.url), 'utf8')).setup;
 
 const times = ['dawn', 'day', 'dusk', 'night'], weathers = ['clear', 'cloudy', 'rain', 'storm'];
+const selectedWeather=[...weathers,'fog'];
 
 // Saved conditions: setup choices, older saves without a start day, the
 // first days of 1972, Christmas and New Year's Day 1973.
@@ -36,8 +37,8 @@ test('setup conditions retain valid choices, defaults and unsigned seeds across 
     const [seed = 19830604, options = {}] = calls[i], value = expected[i];
     assert.equal(value.seed, seed >>> 0); assert.equal(value.chartSeed, seed >>> 0);
     assert.equal(value.changing, options.changing !== false);
-    assert.ok(weathers.includes(value.startWeather));
-    if (options.weather !== 'random') assert.equal(value.startWeather, weathers.includes(options.weather) ? options.weather : 'clear');
+    assert.ok(selectedWeather.includes(value.startWeather));
+    if (options.weather !== 'random') assert.equal(value.startWeather, selectedWeather.includes(options.weather) ? options.weather : 'clear');
     if (options.timeOfDay !== 'random') assert.equal(value.startHour, Object.hasOwn(oldTimes, options.timeOfDay) ? oldTimes[options.timeOfDay].hour : 18);
     assert.ok(value.startDay >= 0 && value.startDay < 366);
   }

@@ -35,6 +35,7 @@ type WeatherId
     | Cloudy
     | Rain
     | Storm
+    | Foggy
 
 
 {-| Every weather, in the order a seeded front draws from. A new weather
@@ -57,6 +58,9 @@ weatherIds =
                             from Storm
 
                         Storm ->
+                            from Foggy
+
+                        Foggy ->
                             []
                    )
     in
@@ -78,6 +82,9 @@ weatherIdName id =
         Storm ->
             "storm"
 
+        Foggy ->
+            "fog"
+
 
 type alias Weather =
     { name : String, cloud : Float, rain : Float, storm : Float, waveScale : Float, waveSpeed : Float, wind : Float, visibility : Float }
@@ -97,6 +104,9 @@ weather id =
 
         Storm ->
             { name = "Storm", cloud = 1, rain = 1, storm = 1, waveScale = 2.6, waveSpeed = 1.55, wind = 65, visibility = 0.46 }
+
+        Foggy ->
+            { name = "Dense fog", cloud = 0.91, rain = 0, storm = 0, waveScale = 0.45, waveSpeed = 0.76, wind = 7, visibility = 0.15 }
 
 
 {-| The times a patrol can sail at, by their setup names, in draw order.
@@ -351,13 +361,21 @@ environmentAt s =
         mist =
             hash01 cfg.seed (8150 + toFloat (floor ((cfg.startHour + time * 24 / Calendar.daySeconds) / 24)))
 
-        fog : Float
-        fog =
+        morningFog : Float
+        morningFog =
             if mist < 0.46 then
                 (1 - smooth 0.05 0.55 rain) * smooth 4.5 5.75 hour * (1 - smooth 7 9 hour) * (0.64 + 0.3 * mist / 0.46)
 
             else
                 0
+
+        prescribedFog : Float
+        prescribedFog =
+            mix (fogDensity earlier) (fogDensity later) blend
+
+        fog : Float
+        fog =
+            M.max prescribedFog morningFog
 
         visibility : Float
         visibility =
@@ -451,7 +469,10 @@ environmentAt s =
     , sampledAt = Maybe.map (\_ -> time) s.wavePhase
     , wavePhase = s.wavePhase
     , weather =
-        if fog > 0.16 then
+        if prescribedFog > 0.16 then
+            "Dense fog"
+
+        else if fog > 0.16 then
             "Morning fog"
 
         else if blend < 0.5 then
@@ -510,3 +531,12 @@ environmentAt s =
             6
     , flash = flash
     }
+
+
+fogDensity : WeatherId -> Float
+fogDensity id =
+    if id == Foggy then
+        0.96
+
+    else
+        0

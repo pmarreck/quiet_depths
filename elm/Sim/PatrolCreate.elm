@@ -24,6 +24,7 @@ import Sim.PatrolPhase exposing (Phase(..))
 import Sim.PatrolSearch as PatrolSearch
 import Sim.PowerPlant exposing (DieselMode(..), EngineMode(..))
 import Sim.Recon as Recon
+import Sim.Sailing as Sailing
 import Sim.Ship as Ship exposing (Ship)
 import Sim.Shock as Shock
 import Sim.Status exposing (Status(..))
@@ -358,9 +359,33 @@ createGame missionId seed options =
 
             else
                 6000
+
+        regatta : List Ship
+        regatta =
+            if CivilianTraffic.peacetime searched.mission && List.member (Env.weatherIdName searched.environment.startWeather) [ "clear", "cloudy" ] then
+                let
+                    departure : Env.Environment
+                    departure =
+                        Env.environmentAt
+                            { environment = Just searched.environment
+                            , time = searched.time
+                            , wavePhase = searched.wavePhase
+                            , lightning = []
+                            , x = searched.x
+                            , y = searched.y
+                            }
+                in
+                if departure.waveScale < 1.87 then
+                    Sailing.race
+
+                else
+                    []
+
+            else
+                []
     in
     updateWatchWarnings
-        { searched | ships = searched.ships ++ CivilianTraffic.spawn { watch = -1, storm = storm, sonarClearance = sonarClearance } searched }
+        { searched | ships = searched.ships ++ CivilianTraffic.spawn { watch = -1, storm = storm, sonarClearance = sonarClearance } searched ++ regatta }
 
 
 {-| A long patrol starts outside a seeded search area; the fleet action's

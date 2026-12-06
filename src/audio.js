@@ -7,6 +7,7 @@ import {interiorStation, stationMix, weatherMix} from './station-audio.js';
 import {electricalStatus,propulsion,readingsOf} from './worker-readings.js';
 import {renderMath} from './render-math-elm.js';
 import {gameMath as Math} from './game-math.js';
+import {NavigationAudio} from './navigation-audio.js';
 export {weatherMix};
 
 /** @typedef {object} World */
@@ -44,6 +45,7 @@ export class SoundSystem {
   lastBlackout = false;
   nextAlarmAt = 0;
   photoBuffer = null;
+  navigationAudio = new NavigationAudio();
 
   /**
    * @param {()=>World} getState
@@ -220,6 +222,7 @@ export class SoundSystem {
     // A received impulse may extend the tail while this frame is being mixed.
     const {running,inside,master}=control('activity',{on:this.on,paused:!!context.paused,modal:!!context.modal,
       underWay:s.status==='patrol',time:t,tailUntil:this.tailUntil,interior:interiorStation(context.view),blackout});
+    this.navigationAudio.update(s,e,running,c,this.master);
     this.master.gain.setTargetAtTime(master, t, .12);
     this.crew.update(s, e, inside);
     if (inside && this.lastBlackout) this.crew.speak('power-restored', .25);
@@ -244,6 +247,7 @@ export class SoundSystem {
     let audible = 0;
     const liveVoices = new Set();
     for (const ship of [...s.ships, ...s.aircraft]) {
+      if (ship.kind === 'sailboat') continue;
       liveVoices.add(ship.id);
       const p = 'altitude' in ship && ship.altitude !== undefined ? aircraftSound(ship, s) : engineSound(ship, s);
       let voice = this.voices.get(ship.id);

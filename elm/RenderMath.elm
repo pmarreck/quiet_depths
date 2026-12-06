@@ -22,6 +22,7 @@ import InstrumentDamage
 import Json.Decode as D
 import Json.Encode as E
 import ListenerAudio
+import NavigationPresentation
 import NoticeInput
 import PageContracts
 import PanelPresentation
@@ -407,6 +408,9 @@ operation =
 
                     "sceneFittings" ->
                         SceneFittings.decoder
+
+                    "navigationAids" ->
+                        NavigationPresentation.decoder
 
                     "sceneLight" ->
                         D.map SceneLighting.frame D.value

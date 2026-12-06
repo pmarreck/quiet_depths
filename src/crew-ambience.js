@@ -2,10 +2,10 @@ import {hash01} from './environment.js';
 import {crewOnAlert, crewPeriod, crewHushed, crewRestClear} from './worker-readings.js';
 import {messClips} from './page-catalog.js';
 import {EveningRadio} from './evening-radio.js';
-import {fillCrewSnore,renderMath} from './render-math-elm.js';
+import {renderMath} from './render-math-elm.js';
 export {crewPeriod};
 
-const clips = [...messClips, 'happy-new-year', 'merry-christmas', 'hit', 'hit-alt', 'leak', 'leak-alt', 'hit-quiet', 'leak-quiet', 'power-restored'];
+const clips = [...messClips, 'happy-new-year', 'merry-christmas', 'hit', 'hit-alt', 'leak', 'leak-alt', 'hit-quiet', 'leak-quiet', 'power-restored', 'snore'];
 
 /** @typedef {object} World */
 /** @typedef {AudioScheduledSourceNode} Voice */
@@ -87,20 +87,13 @@ export class CrewAmbience {
     gain.gain.setTargetAtTime(0, t, .025); source.stop(t + .12); this.snore = null;
   }
 
-  /** @param {number} seed */
-  playSnore(seed) {
-    if (this.snore) return;
-    const c = this.context, rate = c.sampleRate;
-    const setup=program('snoreSetup',{rate,seed});
-    if (!this.snoreBuffer) {
-      const buf=c.createBuffer(1,setup.length,rate),pcm=buf.getChannelData(0);
-      fillCrewSnore(pcm,rate);
-      this.snoreBuffer = buf;
-    }
+  playSnore() {
+    const buffer = this.clips.get('snore');
+    if (this.snore || !buffer) return;
+    const c = this.context;
     const source = c.createBufferSource(), gain = c.createGain();
-    source.buffer = this.snoreBuffer;
-    if (source.playbackRate) source.playbackRate.value = setup.playbackRate;
-    gain.gain.value = .45; source.connect(gain).connect(this.bus);
+    source.buffer = buffer;
+    gain.gain.value = .34; source.connect(gain).connect(this.bus);
     this.snore = {gain, source};
     source.onended = () => { if (this.snore?.source === source) this.snore = null; source.disconnect(); gain.disconnect(); };
     source.start();
@@ -163,7 +156,7 @@ export class CrewAmbience {
           this.lastLine = line; this.nextChatter = now + 12; this.note(1840, now + .12, .19, .023); this.note(2700, now + .29, .15, .013);
         }
         if (next.breathing !== null && now >= this.nextSnore) {
-          this.playSnore(next.breathing);
+          this.playSnore();
           this.nextSnore = now + 45; // Keep the cabin quiet even under time compression.
         }
         if (next.radio) this.playMusic(s.patrol.seed + slot);

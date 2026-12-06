@@ -12,6 +12,7 @@ import {electricalStatus,equipmentOutput,matchingBearing,reportRadius} from './w
 import {bearing, clamp, distance, rad} from './mechanics.js';
 import {gameMath as Math, sinCos} from './game-math.js';
 import {renderMath} from './render-math-elm.js';
+import {navigationLayout} from './navigation-layout.js';
 
 /** @param {number} angle */
 const deg = angle => String(Math.round(wrapHeading(angle)) % 360).padStart(3, '0');
@@ -53,6 +54,33 @@ const velocity=fix=>fix&&fix.vx!==undefined&&fix.vy!==undefined?{vx:fix.vx,vy:fi
 const presentation=(kind,fields)=>renderMath({operation:'canvasPresentation',kind,...fields});
 const reticles=presentation('reticles',{});
 const greybank=presentation('greybank',{});
+
+function drawNavigationAids(context,screenEast,screenNorth,scale,width,height) {
+  const [east,north]=navigationLayout.lighthouse;
+  const lightX=screenEast(east), lightY=screenNorth(north);
+  context.fillStyle='#f1d07c';
+  context.textAlign='right';
+  context.fillRect(lightX-2,lightY-2,4,4);
+  if(scale>.04)context.fillText('REEF LIGHT',lightX-6,lightY+3);
+  if(scale<.045)return;
+  for(const {name,point,kind} of navigationLayout.marks){
+    const x=screenEast(point[0]), y=screenNorth(point[1]);
+    if(x<0||width<x||y<0||height<y)continue;
+    context.fillStyle=kind==='can'?'#61c58d':kind==='nun'?'#ef625a':'#eee3cd';
+    if(kind==='can')context.fillRect(x-3,y-3,6,6);
+    else{
+      context.beginPath();
+      if(kind==='nun'){
+        context.moveTo(x,y-5);context.lineTo(x+4,y+3);context.lineTo(x-4,y+3);context.closePath();
+      }else context.arc(x,y,3,0,2*Math.PI);
+      context.fill();
+    }
+    if(scale>.09){
+      context.textAlign='left';
+      context.fillText(name,x+7,y+4);
+    }
+  }
+}
 
 /** @param {HTMLCanvasElement} c */
 function canvasContext(c){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio,2);if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);}const ctx=c.getContext('2d');if(!ctx)throw new Error('This browser cannot draw a 2D canvas.');ctx.setTransform(d,0,0,d,0,0);return{ctx,w:r.width,h:r.height};}
@@ -166,6 +194,7 @@ export function drawChart(canvas,terrain,scene){
   c.fillRect(x-2,y-2,4,4);c.textAlign=align;
   c.fillText(label,x+(align==='left'?7:-7),y+4);
  }
+ drawNavigationAids(c,sx,sy,k,w,h);
  c.textAlign='center';c.fillStyle='#9ab29f';c.fillText('REEF · 65–110 M',sx(1900),sy(700));
  if(state.search&&!state.search.located){
   const a=state.search;c.strokeStyle='#e6c58b';c.fillStyle='#d6ad650b';c.setLineDash([8,6]);c.beginPath();

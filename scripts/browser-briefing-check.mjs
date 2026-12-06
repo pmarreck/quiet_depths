@@ -89,7 +89,7 @@ show('starting conditions', await eventually(conditions, current => {
   assert.deepEqual(current, {
     time: 'random', weather: 'random', changing: true,
     times: [['random', 'Random'], ['dawn', 'Dawn'], ['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']],
-    skies: [['random', 'Random'], ['clear', 'Clear'], ['cloudy', 'Cloudy'], ['rain', 'Rain'], ['storm', 'Storm']],
+    skies: [['random', 'Random'], ['clear', 'Clear'], ['cloudy', 'Cloudy'], ['rain', 'Rain'], ['storm', 'Storm'], ['fog', 'Dense fog']],
   });
 }));
 await click('.patrol-difficulty summary');

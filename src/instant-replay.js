@@ -36,7 +36,7 @@ function picture(s) {
     towerPitch:s.towerPitch,scope:s.scope,scopeTravel:scopeExtension(s),cavitation:s.cavitation,
     mission:s.mission,environment:s.environment,patrol:s.patrol,difficulty:s.difficulty,systems:{...s.systems},
     drone:{...s.drone},gun:{...s.gun},site:s.site?{...s.site}:null,operation:s.operation?{...s.operation}:null,
-    airSupport:{...s.airSupport},ships:copies(s.ships),aircraft:copies(s.aircraft),
+    airSupport:{...s.airSupport},ships:s.ships.map(ship=>ship.sailing?{...ship,sailing:{...ship.sailing}}:{...ship}),aircraft:copies(s.aircraft),
     projectiles:s.projectiles.map(p=>({...p,path:p.path.slice(-replayMetadata.trailSamples)})),
     battle:{volleys:copies(activeVolleys(s))},impacts:copies(s.impacts),
     lightning:copies(/** @type {Array<World['lightning'][number]>} */ (s.lightning)),

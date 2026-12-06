@@ -10,13 +10,16 @@ const old = JSON.parse(readFileSync(new URL('./environment-presets.json', import
 const exporter = fileURLToPath(new URL('../scripts/export-page-catalog.mjs', import.meta.url));
 const fixture = name => fileURLToPath(new URL('./fixtures/environment-catalog/' + name + '-exporter.js', import.meta.url));
 
-test('generated condition presets preserve the independent TypeScript values and order', () => {
+test('the catalog appends dense fog and preserves the archived conditions and their order', () => {
   assert.equal(DAY_SECONDS, old.DAY_SECONDS);
   assert.equal(SURFACE_KNOTS, old.SURFACE_KNOTS);
   assert.equal(ELECTRIC_KNOTS, old.ELECTRIC_KNOTS);
-  assert.deepEqual(WEATHER, old.WEATHER);
+  assert.deepEqual(WEATHER, {
+    ...old.WEATHER,
+    fog: {name:'Dense fog',cloud:.91,rain:0,storm:0,waveScale:.45,waveSpeed:.76,wind:7,visibility:.15},
+  });
   assert.deepEqual(TIMES, old.TIMES);
-  assert.deepEqual(Object.keys(WEATHER), Object.keys(old.WEATHER));
+  assert.deepEqual(Object.keys(WEATHER), [...Object.keys(old.WEATHER), 'fog']);
   assert.deepEqual(Object.keys(TIMES), Object.keys(old.TIMES));
 });
 

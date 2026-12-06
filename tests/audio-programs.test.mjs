@@ -105,24 +105,23 @@ test('a playback tail survives a dialog and blackout leaves only the water mix',
   assert.deepEqual(mix,{seaCutoff:(120+6*6)*2.2,sea:(.03+2*.035)*2.5,rain:0,motorFrequency:45,motor:0});
 });
 
-test('the linked Elm breathing sample produces the previous Float32 buffers',()=>{
-  const samples=[];
-  for(const rate of [8,22050,32000,44100,48000,96000]){
-    const context={
-      sampleRate:rate,createGain:()=>({gain:{value:0},connect:node=>node}),
-      createBuffer:(_channels,length)=>{
-        const data=new Float32Array(length);
-        return {getChannelData:()=>data};
-      },
-      createBufferSource:()=>({playbackRate:{value:1},connect:node=>node,start(){}}),
-    };
-    for(const seed of [0,.22,.9999]){
-      const crew=new CrewAmbience(context,{});
-      crew.playSnore(seed);
-      const data=crew.snoreBuffer.getChannelData(0);
-      const bits=createHash('sha256').update(Buffer.from(data.buffer)).digest('hex');
-      samples.push([rate,seed,data.length,crew.snore.source.playbackRate.value,bits]);
-    }
-  }
-  assert.equal(digest(samples),'ca42fc9e105f4d745ed2ea8901ff4c6b290d252abc5971a02d86b4967c8c3641');
+test('the crew plays the recorded snore at its original rate and stops it on alert',()=>{
+  const starts=[], stops=[], fades=[];
+  const context={currentTime:12,
+    createGain:()=>({gain:{value:0,setTargetAtTime:(...args)=>fades.push(args)},connect:node=>node}),
+    createBufferSource:()=>({playbackRate:{value:1},connect:node=>node,start(){starts.push(this);},stop(time){stops.push(time);}}),
+  };
+  const crew=new CrewAmbience(context,{}),recording={duration:4.95};
+  crew.playSnore();
+  assert.equal(starts.length,0,'a missing recording stays silent');
+  crew.clips.set('snore',recording);
+  crew.playSnore();
+  crew.playSnore();
+  assert.equal(starts.length,1);
+  assert.equal(starts[0].buffer,recording);
+  assert.equal(starts[0].playbackRate.value,1);
+  crew.stopSnore();
+  assert.deepEqual(fades,[[0,12,.025]]);
+  assert.deepEqual(stops,[12.12]);
+  assert.equal(crew.snore,null);
 });
