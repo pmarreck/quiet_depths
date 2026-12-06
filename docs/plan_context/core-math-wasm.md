@@ -1368,3 +1368,23 @@ median wall-clock change at +3.0%, −3.3%, and −0.4%, respectively.
 This run showed no clear change in whole-patrol time. The direct i32
 speedup above measures a four-argument integer workload. The game
 continues to use the same Worth programs and schemas.
+
+### CoreMath dfb11d6 pin
+
+The package picks up fixed wrappers for two floating-point inputs and
+one to five signed i64 inputs. The Wasm digest matches the previous
+release. Of the worker's 993 generated program shapes, 243 have two
+f64 inputs. The new adapter selects the wrapper from those signatures.
+
+On one Linux CPU with Node 26, three warmed process medians changed
+from 22.1 to 6.6 ns for numeric equality, 28.6 to 12.6 ns for ordering,
+and 55.5 to 31.9 ns for heading delta. The three-input clamp control
+measured 14.1 and 14.3 ns. Across three paired 96-step patrol trials,
+the single-core wall-time improvement ranged from 2.0% to 11.5%,
+with a 3.9% median. The twelve-core trials ranged from 9.1% faster
+to 2.7% slower.
+
+All 25,080 archived calls and their canonical worlds matched the previous
+release. Chromium, Firefox, and Linux WebKit reproduced those calls.
+A save from the previous release resumed with 120 matching world digests,
+and Linux WebKit also resumed a saved patrol offline.
