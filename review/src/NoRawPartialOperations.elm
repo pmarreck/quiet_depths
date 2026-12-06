@@ -43,6 +43,8 @@ converted =
     , [ "Sim", "HullGeometry" ]
     , [ "Sim", "HunterReports" ]
     , [ "Sim", "LampBearingGeometry" ]
+    , [ "Sim", "Periscope" ]
+    , [ "Sim", "RescueOperation" ]
     , [ "Sim", "SavedNumbers" ]
     , [ "Sim", "SeabedRest" ]
     , [ "Sim", "Shock" ]

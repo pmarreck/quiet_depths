@@ -5,6 +5,7 @@ module Sim.Periscope exposing (Scope, advanceScope, orderScope, scopeExtension, 
 Posing the mast model is the renderer's job.
 -}
 
+import Sim.Finite as F exposing (Settled(..))
 import Sim.HullDesign exposing (design)
 import Sim.Math as M
 
@@ -53,19 +54,41 @@ advanceScope seconds s =
             s
 
         Just travel ->
-            let
-                step : Float
-                step =
-                    seconds / fullTravelSeconds
-            in
-            if M.abs (ordered s - travel) <= step then
-                { s | scopeTravel = Nothing }
+            case Maybe.map (F.divide seconds) (F.divisor fullTravelSeconds) of
+                Just (Within fraction) ->
+                    let
+                        step : Float
+                        step =
+                            F.value fraction
+                    in
+                    if step < 0 then
+                        s
 
-            else if s.scope then
-                { s | scopeTravel = Just (travel + step) }
+                    else if M.abs (ordered s - travel) <= step then
+                        { s | scopeTravel = Nothing }
 
-            else
-                { s | scopeTravel = Just (travel - step) }
+                    else
+                        let
+                            next : Float
+                            next =
+                                if s.scope then
+                                    travel + step
+
+                                else
+                                    travel - step
+                        in
+                        if F.atNormalFloor next then
+                            if s.scope then
+                                s
+
+                            else
+                                { s | scopeTravel = Nothing }
+
+                        else
+                            { s | scopeTravel = Just next }
+
+                _ ->
+                    s
 
 
 scopeEyeHeight : Scope a -> Float

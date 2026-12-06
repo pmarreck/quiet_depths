@@ -906,3 +906,17 @@ with zero admits NaN on the pinned compiler.
 
 Commit 192d292 passed 1,010 Node tests, eight browser checks, eight compiler
 rejections and 121 raw-operation bypass controls.
+
+## Periscope travel and casualty settling (2026-12-06)
+
+`Sim.Periscope` checks the mast step and leaves the mast where it is when a
+tick would run backward or its fraction is invalid. At the normal floor,
+raising waits for a representable extension and lowering finishes with the
+mast stowed. Full travel takes three patrol seconds. `Sim.RescueOperation`
+checks the casualty's settling interval. A nonpositive interval contributes no
+gradual settling, and foundering still follows its own clock and rate.
+
+Both modules join `NoRawPartialOperations`. The scripted review control
+discovers 13 checked modules and rejects 143 raw-operation bypasses. Before
+the conversion, the mast regression observed negative extension, and the
+casualty regression observed invalid depth at zero age and duration.

@@ -6,6 +6,7 @@ definitions own the criteria.
 -}
 
 import PatrolCriteria exposing (RescueCriteria, SinkingCasualty)
+import Sim.Finite as F exposing (Settled(..))
 import Sim.Math as M
 import Sim.Site as Site
 
@@ -14,7 +15,24 @@ import Sim.Site as Site
 -}
 casualtyDepth : Float -> Float -> SinkingCasualty -> Float -> Float
 casualtyDepth age roll sink restingDepth =
-    M.min restingDepth (sink.startDepth + age / sink.settleSeconds + M.max 0 (age - (sink.foundersAfter + roll * sink.foundersSpread)) * sink.sinkRate)
+    let
+        depthAfterSettling : Float -> Float
+        depthAfterSettling settled =
+            M.min restingDepth (sink.startDepth + settled + M.max 0 (age - (sink.foundersAfter + roll * sink.foundersSpread)) * sink.sinkRate)
+    in
+    if 0 < sink.settleSeconds then
+        case Maybe.map (F.divide age) (F.divisor sink.settleSeconds) of
+            Just (Within settled) ->
+                depthAfterSettling (F.value settled)
+
+            Just Beyond ->
+                restingDepth
+
+            _ ->
+                depthAfterSettling 0
+
+    else
+        depthAfterSettling 0
 
 
 {-| A surface casualty uses the surface rules; any other site, or none, the

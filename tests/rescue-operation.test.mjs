@@ -149,3 +149,13 @@ test('a sinking casualty follows whatever sinking record it is given',async()=>{
  assert.equal(casualtyDepth(5000,.5,sink,80),80,'it comes to rest on the seabed');
  assert.equal(casualtyDepth(100,0,{...sink,foundersAfter:50,foundersSpread:0,sinkRate:1},80),2+100/500+50);
 });
+
+test('an invalid settling duration cannot send a casualty to an invalid depth',()=>{
+ const {casualtyDepth,surfaceRescue}=elmModules.rescueOperation;
+ for(const settleSeconds of [0,-1]){
+  const sink={...surfaceRescue.sinking,settleSeconds,foundersAfter:20,foundersSpread:0,sinkRate:1};
+  assert.equal(casualtyDepth(0,0,sink,80),2);
+  assert.equal(casualtyDepth(10,0,sink,80),2);
+  assert.equal(casualtyDepth(25,0,sink,80),7,'foundering still works when gradual settling is unavailable');
+ }
+});
