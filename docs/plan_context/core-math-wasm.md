@@ -1353,3 +1353,18 @@ fell from 27.85 to 11.07 ns for Worth wrapping i32. Worth f64 took
 14.57 and 14.55 ns, respectively. Native JavaScript was about 7.2 ns.
 All 2,048 input cases and timed checksums matched. This cutover keeps
 the previously qualified pin.
+
+### CoreMath 4d1ba9c pin
+
+The next package adopts the released `4d1ba9c` adapter and Wasm together,
+with SIMD still enabled. The binary grew by 488 bytes to 631,305 bytes.
+All 25,080 archive calls and canonical patrol worlds matched the previous
+provider exactly. Chromium, Firefox, and Linux WebKit also reproduced the
+archive. A save made by the previous worker restored on the new provider
+and matched the next 120 world digests. Linux WebKit resumed offline.
+
+On one Linux CPU, three paired runs of the 96-step patrol put the
+median wall-clock change at +3.0%, −3.3%, and −0.4%, respectively.
+This run showed no clear change in whole-patrol time. The direct i32
+speedup above measures a four-argument integer workload. The game
+continues to use the same Worth programs and schemas.
