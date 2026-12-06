@@ -184,3 +184,12 @@ and defaults on, an easily reversed assumption. Following a torpedo starts the
 camera at 18 m and allows zooming to 8 m; the sub keeps its 37 m minimum. A
 finished shot holds the view on its last position for 4 patrol seconds. Only
 the player's torpedoes are offered.
+
+## 10. Aircraft sighting of a submerged hull
+
+The owner asked on November 27 at 23:50 EST to let aircraft spot the hull down
+to a little below periscope depth after the Elm cutover. Visibility, daylight
+and sea state should affect the range and depth. The cutoff remains to be
+chosen. As reviewed on December 6, `Sim.AircraftFlight.canSee` still checks a
+hull at 2 m or shallower, or a raised periscope at 15 m or shallower within
+400 m before sensitivity and mast-height adjustments.
