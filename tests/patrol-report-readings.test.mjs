@@ -10,7 +10,7 @@ import {patrolReport,patrolVictory,rememberReadings,readingsOf} from '../src/wor
 import {patrolKills} from '../src/service-record.js';
 const fixtures=JSON.parse(gunzipSync(readFileSync(new URL('./patrol-report-readings.json.gz',import.meta.url))));
 test('report and sinking readers use cached worker facts and isolate their returned data',()=>{
- const page={mission:'recon'},report={victory:'Worker victory',kills:{ships:7,submarines:2},afloat:{friendly:3,hostile:1},details:{title:'Worker title',body:'Worker body',medal:'Worker medal',stamp:{title:'Worker stamp',angle:4},debrief:['Worker debrief'],stats:[{label:'SUNK',value:'Worker stat'}]}};
+ const page={mission:'recon'},report={victory:'Worker victory',kills:{ships:7,submarines:2},civiliansRescued:0,afloat:{friendly:3,hostile:1},details:{title:'Worker title',body:'Worker body',medal:'Worker medal',stamp:{title:'Worker stamp',angle:4},debrief:['Worker debrief'],stats:[{label:'SUNK',value:'Worker stat'}]}};
  rememberReadings(page,fixtureReadings({report}));assert.equal(patrolVictory(page),'Worker victory');assert.deepEqual(patrolKills(page),{ships:7,submarines:2});
  const expected=patrolReport(page,'Captain Ω'),changed=patrolReport(page,'Captain Ω');changed.stamp.title='changed';changed.debrief[0]='changed';changed.stats[0].value='changed';patrolKills(page).ships=99;
  assert.deepEqual(patrolReport(page,'Captain Ω'),expected);assert.deepEqual(patrolKills(page),{ships:7,submarines:2});

@@ -189,6 +189,29 @@ function storageWith(start,failure,readFailure){
  };
  return {ops,entries,storage};
 }
+
+test('retiring a surface rescue records only civilians aboard and counts a patrol once',()=>{
+ const old=service+'a'.repeat(32),id='b'.repeat(32),key=service+id;
+ const {storage,entries}=storageWith([[old,'{"ships":1,"submarines":0}']]);
+ const patrol=createGame('surface-rescue',1972);
+ Object.assign(patrol,{patrolId:id,ships:[]});
+ Object.assign(patrol.operation,{rescued:2,boarding:10,launchPassengers:1});
+ persistence.persistPatrol(storage,refreshReport(patrol),true);
+ assert.equal(entries.has(key),false,'active patrols do not write service achievements');
+ patrol.status='partial';
+ persistence.persistPatrol(storage,refreshReport(patrol),true);
+ assert.deepEqual(JSON.parse(entries.get(key)),{ships:0,submarines:0,civiliansRescued:2});
+ patrol.operation.rescued=3;
+ for(let i=0;i<2;i++)persistence.persistPatrol(storage,refreshReport(patrol),true);
+ patrol.operation.rescued=2;
+ persistence.persistPatrol(storage,refreshReport(patrol),true);
+ const divers=createGame('undersea-rescue',1972);
+ Object.assign(divers,{patrolId:'c'.repeat(32),status:'won',ships:[]});
+ divers.operation.rescued=7;
+ persistence.persistPatrol(storage,refreshReport(divers),true);
+ assert.deepEqual(call('serviceRecords.totals',serviceEntries(storage)),{ships:1,submarines:0,doubleHunts:0,civiliansRescued:3});
+});
+
 function storageTrace(api,readings){
  const random=seeded(527);
  const choose=values=>values[Math.floor(random()*values.length)];

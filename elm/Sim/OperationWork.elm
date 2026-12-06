@@ -108,10 +108,9 @@ updateSurvey dt criteria s =
             ( False, s )
 
 
-{-| While the boat holds station the team assesses the casualty, transfers a
-survivor each transfer interval, and returns once none remain; leaving station
-interrupts a transfer and the team's return. Survivors are lost on the seeded
-clock, and a surface casualty settles, founders and finally goes under.
+{-| While the boat holds station the team assesses the casualty and transfers
+survivors. Leaving station pauses a loaded launch and interrupts other
+transfers. Survivors are lost on the casualty, which may settle and founder.
 -}
 updateRescue : Float -> RescueCriteria -> Working s p e y -> ( Bool, Working s p e y )
 updateRescue dt rules s =
@@ -124,10 +123,22 @@ updateRescue dt rules s =
                 let
                     ( held, s1 ) =
                         if c.holding then
-                            hold dt rules { o0 | holding = True } s
+                            hold dt rules site.kind { o0 | holding = True } s
 
                         else
-                            ( { o0 | holding = False, active = False, boarding = 0, diverReturn = 0 }, s )
+                            ( { o0
+                                | holding = False
+                                , active = False
+                                , boarding =
+                                    if site.kind == SurfaceCasualty && 0 < Maybe.withDefault 0 o0.launchPassengers then
+                                        o0.boarding
+
+                                    else
+                                        0
+                                , diverReturn = 0
+                              }
+                            , s
+                            )
 
                     ( counted, s2 ) =
                         if casualtyDeadline s1 held < s1.time && 0 < held.remaining then
@@ -179,8 +190,8 @@ updateRescue dt rules s =
 
 {-| One tick holding station: assessment, a transfer, and the team's return.
 -}
-hold : Float -> RescueCriteria -> Operation -> Working s p e y -> ( Operation, Working s p e y )
-hold dt rules o0 s0 =
+hold : Float -> RescueCriteria -> Kind -> Operation -> Working s p e y -> ( Operation, Working s p e y )
+hold dt rules kind o0 s0 =
     let
         assessing : Operation
         assessing =
@@ -193,28 +204,38 @@ hold dt rules o0 s0 =
             else
                 ( assessing, s0 )
 
-        ( transferred, s2 ) =
-            if 0 < assessed.remaining then
-                let
-                    boarding : Operation
-                    boarding =
-                        { assessed | boarding = assessed.boarding + dt }
-                in
-                if M.notLess boarding.boarding rules.transferSeconds then
-                    let
-                        aboard : Operation
-                        aboard =
-                            { boarding | boarding = boarding.boarding - rules.transferSeconds, remaining = boarding.remaining - 1, rescued = boarding.rescued + 1 }
-                    in
-                    ( aboard, Mechanics.log ("Survivor aboard. " ++ String.fromInt aboard.rescued ++ " rescued.") Success s1 )
-
-                else
-                    ( boarding, s1 )
+        transferred : Operation
+        transferred =
+            if kind == SurfaceCasualty then
+                surfaceTransfer dt rules.transferSeconds assessed
 
             else
-                ( assessed, s1 )
+                diverTransfer dt rules.transferSeconds assessed
+
+        saved : Int
+        saved =
+            transferred.rescued - assessed.rescued
+
+        s2 : Working s p e y
+        s2 =
+            if saved > 0 then
+                Mechanics.log
+                    ((if saved == 1 then
+                        "Survivor aboard. "
+
+                      else
+                        String.fromInt saved ++ " survivors aboard. "
+                     )
+                        ++ String.fromInt transferred.rescued
+                        ++ " rescued."
+                    )
+                    Success
+                    s1
+
+            else
+                s1
     in
-    if transferred.known && M.isZero (toFloat transferred.remaining) then
+    if transferred.known && M.isZero (toFloat transferred.remaining) && (kind /= SurfaceCasualty || M.isZero transferred.boarding) then
         let
             returning : Operation
             returning =
@@ -234,6 +255,72 @@ hold dt rules o0 s0 =
 
     else
         ( transferred, s2 )
+
+
+diverTransfer : Float -> Float -> Operation -> Operation
+diverTransfer dt duration rescue =
+    if rescue.remaining > 0 then
+        let
+            elapsed : Float
+            elapsed =
+                rescue.boarding + dt
+        in
+        if M.notLess elapsed duration then
+            { rescue | boarding = elapsed - duration, remaining = rescue.remaining - 1, rescued = rescue.rescued + 1 }
+
+        else
+            { rescue | boarding = elapsed }
+
+    else
+        rescue
+
+
+surfaceTransfer : Float -> Float -> Operation -> Operation
+surfaceTransfer dt duration rescue =
+    if M.isZero (toFloat rescue.remaining) && M.isZero rescue.boarding then
+        rescue
+
+    else
+        let
+            elapsed : Float
+            elapsed =
+                rescue.boarding + dt
+
+            pickup : Float
+            pickup =
+                duration * 0.5
+
+            boarded : Int
+            boarded =
+                if rescue.boarding < pickup && M.notLess elapsed pickup then
+                    Basics.min PatrolCriteria.surfaceLaunchCapacity rescue.remaining
+
+                else
+                    0
+
+            passengers : Int
+            passengers =
+                Maybe.withDefault 0 rescue.launchPassengers + boarded
+
+            waiting : Int
+            waiting =
+                rescue.remaining - boarded
+        in
+        if M.notLess elapsed duration then
+            { rescue
+                | boarding =
+                    if waiting > 0 then
+                        elapsed - duration
+
+                    else
+                        0
+                , remaining = waiting
+                , rescued = rescue.rescued + passengers
+                , launchPassengers = Just 0
+            }
+
+        else
+            { rescue | boarding = elapsed, remaining = waiting, launchPassengers = Just passengers }
 
 
 {-| A survey works by the survey's rules; a rescue by its site's.

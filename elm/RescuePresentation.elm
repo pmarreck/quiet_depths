@@ -7,9 +7,11 @@ operation. The scene applies the given positions and look targets.
 import Json.Decode as D
 import Json.Encode as E
 import ModelPlan exposing (Point, coordinates)
+import PatrolCriteria
 import Sim.Foundering as Foundering
 import Sim.Math as M
 import Sim.Mechanics exposing (rad)
+import Sim.SaveCodec exposing (optional)
 import Sim.SurfaceMotion as Motion
 import Sim.Vessel as Vessel exposing (SurfaceShip(..))
 import Sim.VesselSea as VesselSea
@@ -24,7 +26,7 @@ type alias Site =
 
 
 type alias Operation =
-    { active : Bool, assessment : Float, remaining : Float }
+    { active : Bool, assessment : Float, remaining : Float, boarding : Float, launchPassengers : Maybe Int }
 
 
 type alias Patrol =
@@ -48,7 +50,12 @@ site =
 
 operation : D.Decoder Operation
 operation =
-    D.map3 Operation (D.field "active" D.bool) (D.field "assessment" D.float) (D.field "remaining" D.float)
+    D.map5 Operation
+        (D.field "active" D.bool)
+        (D.field "assessment" D.float)
+        (D.field "remaining" D.float)
+        (D.field "boarding" D.float)
+        (optional "launchPassengers" D.int)
 
 
 patrol : D.Decoder Patrol
@@ -72,15 +79,11 @@ type alias Trip =
 
 trip : Float -> Float -> Trip
 trip assessment offset =
-    let
-        elapsed : Float
-        elapsed =
-            assessment + offset
+    tripFraction (M.remainder (assessment + offset) 18 / 18)
 
-        phase : Float
-        phase =
-            M.remainder elapsed 18 / 18
-    in
+
+tripFraction : Float -> Trip
+tripFraction phase =
     Trip phase
         (if phase < 0.5 then
             phase * 2
@@ -134,11 +137,11 @@ diver world target rescue index =
         ]
 
 
-launch : Patrol -> Site -> Operation -> Motion.Sea a -> Float -> E.Value
-launch world target rescue sea index =
+launch : Patrol -> Site -> Operation -> Motion.Sea a -> E.Value
+launch world target rescue sea =
     let
         { phase, progress } =
-            trip rescue.assessment (index * 9)
+            tripFraction (M.clamp 0 1 (rescue.boarding / PatrolCriteria.surfaceRescue.transferSeconds))
 
         a : Position
         a =
@@ -173,6 +176,7 @@ launch world target rescue sea index =
     E.object
         [ ( "position", encodePoint ( x, riding.height, -y ) )
         , ( "rotation", encodePoint ( riding.pitch, yaw, riding.roll ) )
+        , ( "passengers", E.int (Maybe.withDefault 0 rescue.launchPassengers) )
         ]
 
 
@@ -203,20 +207,23 @@ sitePose time sea target =
 frame : Patrol -> Motion.Sea a -> E.Value
 frame world sea =
     let
-        ( diverPoses, launchPoses ) =
+        ( diverPoses, launchPose ) =
             case ( world.site, world.operation ) of
                 ( Just target, Just rescue ) ->
                     if not rescue.active || world.mission == "survey" then
-                        ( [], [] )
+                        ( [], E.null )
 
                     else if world.mission == "undersea-rescue" then
-                        ( List.map (diver world target rescue) [ 0, 1, 2 ], [] )
+                        ( List.map (diver world target rescue) [ 0, 1, 2 ], E.null )
+
+                    else if world.mission == "surface-rescue" then
+                        ( [], launch world target rescue sea )
 
                     else
-                        ( [], List.map (launch world target rescue sea) [ 0, 1 ] )
+                        ( [], E.null )
 
                 _ ->
-                    ( [], [] )
+                    ( [], E.null )
 
         active : Bool
         active =
@@ -229,7 +236,6 @@ frame world sea =
     E.object
         [ ( "site", Maybe.map (sitePose world.time sea) world.site |> Maybe.withDefault E.null )
         , ( "diversVisible", E.bool (active && under) )
-        , ( "launchesVisible", E.bool (active && not under) )
         , ( "divers", E.list identity diverPoses )
-        , ( "launches", E.list identity launchPoses )
+        , ( "launch", launchPose )
         ]

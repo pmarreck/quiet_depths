@@ -162,6 +162,10 @@ rescue s o site c =
         aboard =
             String.fromInt o.rescued
 
+        inLaunch : Int
+        inLaunch =
+            Maybe.withDefault 0 o.launchPassengers
+
         waiting : String
         waiting =
             if o.known then
@@ -176,12 +180,22 @@ rescue s o site c =
 
         else
             "DIVER RESCUE"
-    , text = aboard ++ " aboard · " ++ waiting ++ " awaiting rescue"
+    , text =
+        aboard
+            ++ " aboard · "
+            ++ waiting
+            ++ " awaiting rescue"
+            ++ (if inLaunch > 0 then
+                    " · " ++ String.fromInt inLaunch ++ " in the launch"
+
+                else
+                    ""
+               )
     , progress =
         aboard
             ++ "/"
             ++ (if o.known then
-                    String.fromInt (o.rescued + o.remaining)
+                    String.fromInt (o.rescued + o.remaining + inLaunch)
 
                 else
                     "?"

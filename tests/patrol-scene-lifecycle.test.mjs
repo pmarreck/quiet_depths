@@ -187,6 +187,21 @@ test('successive patrols replace their casualty scenery and keep updating when t
  }
 });
 
+test('a single rescue launch renders up to two visible passengers and clears them when it docks',()=>{
+ const scene=new THREE.Scene(),make=()=>new THREE.Group(),life=new UnderseaLife(scene,make,make);
+ const s=createGame('surface-rescue',1972);
+ const hulls=life.root.children.filter(node=>Array.isArray(node.userData.passengers));
+ assert.equal(hulls.length,1);
+ const [launch]=hulls,{passengers}=launch.userData;
+ assert.equal(passengers.length,2);
+ for(const [boarding,count,visible] of [[4,0,true],[10,2,true],[0,0,true],[10,1,true],[0,0,false]]){
+  Object.assign(s.operation,{active:visible,boarding,launchPassengers:count});
+  life.update(s,environmentAt(s));
+  assert.equal(launch.visible,visible);
+  if(visible)assert.equal(passengers.filter(seat=>seat.visible).length,count);
+ }
+});
+
 test('fish stay outside the hull and sail as the boat crosses a school; whale and shark tails beat on different axes',()=>{
  const world=new THREE.Scene(),life=new UnderseaLife(world,()=>new THREE.Group(),()=>new THREE.Group());
  const s=createGame('recon',21);Object.assign(s,{x:0,y:0,depth:75,heading:90});life.update(s,environmentAt(s));

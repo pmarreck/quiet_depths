@@ -11,7 +11,8 @@ export function patrolKills(state) {
 
 /** @param {Pick<Storage,'getItem'|'setItem'>} storage @param {{patrolId?:string,ships:Ship[]}} state */
 export function saveServiceRecord(storage, state) {
-  const counts=state.patrolId ? patrolKills(state) : null;
+  const report=state.patrolId ? readingsOf(state).report : null;
+  const counts=report && {...report.kills,civiliansRescued:report.civiliansRescued};
   const key=patrolStorage('serviceKey',{id:state.patrolId??null,counts});
   if(key===null)return;
 

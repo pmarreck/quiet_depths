@@ -161,7 +161,11 @@ resourcesReading =
 
 serviceReading : D.Decoder ServiceRecords.Totals
 serviceReading =
-    D.map3 ServiceRecords.Totals (D.field "ships" wholeNumber) (D.field "submarines" wholeNumber) (D.field "doubleHunts" wholeNumber)
+    D.map4 ServiceRecords.Totals
+        (D.field "ships" wholeNumber)
+        (D.field "submarines" wholeNumber)
+        (D.field "doubleHunts" wholeNumber)
+        (D.field "civiliansRescued" wholeNumber)
 
 
 messageReading : D.Decoder StatusLines.MessageReading
@@ -386,6 +390,7 @@ function name =
                             [ ( "ships", E.int totals.ships )
                             , ( "submarines", E.int totals.submarines )
                             , ( "doubleHunts", E.int totals.doubleHunts )
+                            , ( "civiliansRescued", E.int totals.civiliansRescued )
                             ]
                     )
                     ServiceRecords.totals

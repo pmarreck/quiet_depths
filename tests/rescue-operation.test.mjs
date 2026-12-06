@@ -1,5 +1,6 @@
 import {createGame,save,restore,refreshReadings} from './elm-sim.mjs';
 import * as elmModules from './elm-modules.mjs';
+import {renderMath} from '../src/render-math-elm.js';
 const {updateOperation}=elmModules.missions;
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,9 +43,8 @@ test('rescue station keeping follows the recorded separation, speed and depth bo
  assert.equal(cases,144);
 });
 
-test('assessment, transfers and the team’s return take the recorded times',()=>{
- for(const mission of Object.keys(RESCUES)){
-  const s=rescueAt(mission,1972,50,0,0),o=s.operation;
+test('undersea assessment, individual transfers and the team’s return take the recorded times',()=>{
+  const mission='undersea-rescue',s=rescueAt(mission,1972,50,0,0),o=s.operation;
   o.remaining=2;o.dead=0;o.lastCasualty=1e9;
   const at=t=>{while(s.time<t){s.time+=.25;updateOperation(s,.25);}};
   at(8.75);assert.equal(o.rescued,0,mission);
@@ -57,7 +57,43 @@ test('assessment, transfers and the team’s return take the recorded times',()=
   at(30.5);assert.equal(o.completed,false,mission);
   at(30.75);assert.equal(o.completed,true,mission+' team returns 9 s after the assessment');
   assert.equal(o.diverReturn,9);
- }
+});
+
+test('one surface launch carries a pair, then one survivor on the last trip',()=>{
+ const s=rescueAt('surface-rescue',1972,50,0,0),o=s.operation;
+ Object.assign(o,{remaining:3,dead:0,lastCasualty:1e9});
+ const at=t=>{while(s.time<t){s.time+=.25;updateOperation(s,.25);}};
+ const launch=()=>renderMath({operation:'rescuePresentation',state:s,sea:elmModules.environment.environmentAt(s)}).launch;
+ const counts=()=>[o.remaining,o.launchPassengers,o.rescued];
+ assert.equal(launch(),null);
+ at(8.75);assert.deepEqual(counts(),[3,0,0]);assert.equal(launch().passengers,0);
+ at(9);assert.deepEqual(counts(),[1,2,0]);assert.equal(launch().passengers,2);assert.equal(launch().position[0],s.site.x);
+ at(17.75);assert.deepEqual(counts(),[1,2,0]);
+ at(18);assert.deepEqual(counts(),[1,0,2]);assert.equal(launch().position[0],s.x);
+ at(27);assert.deepEqual(counts(),[0,1,2]);assert.equal(launch().passengers,1);
+ assert.equal(o.diverReturn,0,'team recovery waits for the launch to dock');
+ at(36);assert.deepEqual(counts(),[0,0,3]);assert.equal(launch().passengers,0);
+ at(44.5);assert.equal(o.completed,false);
+ at(44.75);assert.equal(o.completed,true);assert.equal(launch(),null);
+});
+
+test('a loaded surface launch survives a save, interrupted station keeping and casualty loss',()=>{
+ const s=rescueAt('surface-rescue',1972,50,0,0);
+ Object.assign(s.operation,{remaining:3,dead:0,lastCasualty:1e9});
+ s.time=10;updateOperation(s,10);
+ const resumed=restore(save(s));
+ assert.deepEqual(resumed.operation,s.operation);
+ resumed.x+=200;updateOperation(resumed,1);
+ assert.equal(resumed.operation.boarding,10);
+ assert.equal(resumed.operation.launchPassengers,2);
+ assert.equal(resumed.operation.rescued,0);
+ resumed.x=s.x;resumed.time=2000;updateOperation(resumed,.25);
+ assert.equal(resumed.operation.remaining,0);
+ assert.equal(resumed.operation.dead,1);
+ assert.equal(resumed.operation.launchPassengers,2);
+ updateOperation(resumed,7.75);
+ assert.equal(resumed.operation.rescued,2);
+ assert.equal(resumed.operation.launchPassengers,0);
 });
 
 test('the Elm mission definitions supply the rescue criteria used by the briefings, rules and progress text',async()=>{
@@ -68,7 +104,7 @@ test('the Elm mission definitions supply the rescue criteria used by the briefin
   emptySiteChance:.08,fewestSurvivors:8,survivorSpread:8,casualtyClockStart:240,firstLossDelay:145,firstLossSpread:90,laterLossDelay:105,laterLossSpread:110};
  const undersea=MISSIONS.find(m=>m.id==='undersea-rescue'),surface=MISSIONS.find(m=>m.id==='surface-rescue');
  assert.deepEqual(undersea.objective,{kind:'rescue',...team,farthestRange:75,depthTolerance:5,sinking:null});
- assert.deepEqual(surface.objective,{kind:'rescue',...team,farthestRange:85,depthTolerance:1,
+ assert.deepEqual(surface.objective,{kind:'rescue',...team,farthestRange:85,depthTolerance:1,transferSeconds:18,
   sinking:{startDepth:2,settleSeconds:500,foundersAfter:860,foundersSpread:220,sinkRate:.35,lostBelow:15}});
  assert.equal(underseaRescue,undersea.objective);assert.equal(surfaceRescue,surface.objective);
  assert.equal(rescueCriteriaFor('surface'),surfaceRescue);assert.equal(rescueCriteriaFor('sub'),underseaRescue);
@@ -81,7 +117,7 @@ test('the Elm mission definitions supply the rescue criteria used by the briefin
  const page=await readFile(new URL('../src/index.html',import.meta.url),'utf8');
  assert.ok(page.includes(`Undersea rescue needs ${u.closestRange}–${u.farthestRange} m separation, the stated depth ±${u.depthTolerance} m and ≤${u.fastestKnots} kn. Surface rescue needs ${f.closestRange}–${f.farthestRange} m and depth under ${f.depthTolerance} m.`));
  const guide=await readFile(new URL('../README.md',import.meta.url),'utf8');
- assert.ok(guide.includes(`For undersea rescue, hold ${u.closestRange}–${u.farthestRange} m away, within ${u.depthTolerance} m of the assigned depth, at ${u.fastestKnots} kn or less. Surface rescue needs ${f.closestRange}–${f.farthestRange} m of separation at the surface and the same low speed. Allow ${u.assessmentSeconds} patrol seconds for assessment, ${words[u.transferSeconds]} seconds per transfer and ${words[u.returnSeconds]} more for the team to return.`));
+ assert.ok(guide.includes(`For undersea rescue, hold ${u.closestRange}–${u.farthestRange} m away, within ${u.depthTolerance} m of the assigned depth, at ${u.fastestKnots} kn or less. Surface rescue needs ${f.closestRange}–${f.farthestRange} m of separation at the surface and the same low speed. Allow ${u.assessmentSeconds} patrol seconds for assessment, ${words[u.transferSeconds]} seconds per diver transfer and ${words[u.returnSeconds]} more for the team to return. The surface launch carries up to two survivors on each ${f.transferSeconds}-second trip.`));
  // The rule follows whatever record it is given.
  assert.deepEqual(stationKeeping(50,.5,2,u),{onStation:true,holding:true});
  assert.deepEqual(stationKeeping(50,.5,2,{...u,farthestRange:40}),{onStation:false,holding:false});

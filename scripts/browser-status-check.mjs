@@ -32,7 +32,7 @@ await beginSeededPatrol(page, url, 'recon', 1972);
 
 // The service record sits in the briefing, drawn while it is closed too.
 show('on patrol', await eventually(status, s => {
-  assert.equal(s.service, '0 ships sunk · 0 submarines sunk · 0 two-submarine patrols');
+  assert.equal(s.service, '0 ships sunk · 0 submarines sunk · 0 two-submarine patrols · 0 civilians rescued');
   assert.equal(s.bubbles, 36, 'the loss layer holds its 36 bubbles, made once');
   assert.deepEqual([s.pause, s.pauseTitle, s.pauseShort, s.paused], ['PAUSE · ESC', 'Pause or resume [Esc]', 'Pause', false]);
   assert.equal(s.engine, 'BATTERY POWER');
@@ -66,9 +66,10 @@ await page.evaluate(`(() => {
   localStorage.setItem(prefix + 'a'.repeat(32), '{"ships":2,"submarines":1}');
   localStorage.setItem(prefix + 'b'.repeat(32), '{"ships":3,"submarines":2}');
   localStorage.setItem(prefix + 'c'.repeat(32), '{"ships":1,"submarines":"4"}');
+  localStorage.setItem(prefix + 'd'.repeat(32), '{"ships":0,"submarines":0,"civiliansRescued":3}');
 })()`);
 await click('#choose-mission');
-show('stored service record', await eventually(status, s => assert.equal(s.service, '5 ships sunk · 3 submarines sunk · 1 two-submarine patrols')));
+show('stored service record', await eventually(status, s => assert.equal(s.service, '5 ships sunk · 3 submarines sunk · 1 two-submarine patrols · 3 civilians rescued')));
 await click('#close-briefing');
 await page.until("!document.getElementById('briefing').open");
 await click('#pause');

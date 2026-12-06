@@ -5,7 +5,7 @@ entry once and leaves unusable storage entries out of the totals.
 -}
 
 import Json.Decode as Decode
-import Sim.SaveCodec exposing (checked, object, require)
+import Sim.SaveCodec exposing (checked, object, optional, require)
 import Sim.SaveFields as SaveFields
 
 
@@ -15,11 +15,11 @@ storagePrefix =
 
 
 type alias Counts =
-    { ships : Int, submarines : Int }
+    { ships : Int, submarines : Int, civiliansRescued : Int }
 
 
 type alias Totals =
-    { ships : Int, submarines : Int, doubleHunts : Int }
+    { ships : Int, submarines : Int, doubleHunts : Int, civiliansRescued : Int }
 
 
 count : Decode.Decoder Int
@@ -30,7 +30,10 @@ count =
 
 decoder : Decode.Decoder Counts
 decoder =
-    Decode.map2 Counts (Decode.field "ships" count) (Decode.field "submarines" count)
+    Decode.map3 Counts
+        (Decode.field "ships" count)
+        (Decode.field "submarines" count)
+        (optional "civiliansRescued" count |> Decode.map (Maybe.withDefault 0))
         |> require object
 
 
@@ -40,6 +43,7 @@ add raw current =
         Ok patrol ->
             { ships = current.ships + patrol.ships
             , submarines = current.submarines + patrol.submarines
+            , civiliansRescued = current.civiliansRescued + patrol.civiliansRescued
             , doubleHunts =
                 if patrol.submarines >= 2 then
                     current.doubleHunts + 1
@@ -54,4 +58,4 @@ add raw current =
 
 totals : List String -> Totals
 totals =
-    List.foldl add (Totals 0 0 0)
+    List.foldl add (Totals 0 0 0 0)

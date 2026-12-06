@@ -1,4 +1,4 @@
-module PatrolCriteria exposing (PhotoCriteria, RescueCriteria, SinkingCasualty, SurveyCriteria, TrackingCriteria, convoyTracking, countWord, merchantPhotos, rescueFields, separation, surfaceRescue, surveyCriteria, surveyDescription, underseaRescue)
+module PatrolCriteria exposing (PhotoCriteria, RescueCriteria, SinkingCasualty, SurveyCriteria, TrackingCriteria, convoyTracking, countWord, merchantPhotos, rescueFields, separation, surfaceLaunchCapacity, surfaceRescue, surveyCriteria, surveyDescription, underseaRescue)
 
 {-| The numbers each patrol objective is judged by, and the wording the
 briefings build from them. The simulation reads the same values.
@@ -54,8 +54,8 @@ convoyTracking =
 
 {-| The sub holds station while its separation from the casualty is within the
 inclusive range, its speed is at most fastestKnots and its depth is strictly
-within depthTolerance of the rescue depth. The team assesses, transfers each
-survivor and returns over the given number of seconds while the sub holds.
+within depthTolerance of the rescue depth. The team assesses, transfers
+survivors, and returns over the given number of seconds while the sub holds.
 A seeded share of sites have nobody left alive; others start with
 fewestSurvivors plus a seeded count below survivorSpread. Survivors are lost
 one at a time after a seeded delay from the casualty clock.
@@ -121,6 +121,7 @@ surfaceRescue =
     { underseaRescue
         | farthestRange = 85
         , depthTolerance = 1
+        , transferSeconds = 18
         , sinking =
             Just
                 { startDepth = 2
@@ -131,6 +132,11 @@ surfaceRescue =
                 , lostBelow = 15
                 }
     }
+
+
+surfaceLaunchCapacity : Int
+surfaceLaunchCapacity =
+    2
 
 
 separation : RescueCriteria -> String

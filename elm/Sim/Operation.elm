@@ -2,7 +2,7 @@ module Sim.Operation exposing (Conditions, Operation, Setting, casualtyDeadline,
 
 {-| A rescue or survey: the site its mission makes, the boat's approach and
 station keeping beside it, and the operation's tally of survivors, scans and
-photographs. Survivors move one at a time, so their counts are whole.
+photographs. The surface launch carries survivors until they reach the sub.
 -}
 
 import Json.Decode as D exposing (Decoder)
@@ -14,6 +14,7 @@ import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogEntry, LogKind(..))
 import Sim.PatrolSearch exposing (SearchArea)
 import Sim.RescueOperation as RescueOperation
+import Sim.SaveCodec exposing (checked, optional)
 import Sim.Ship exposing (Ship)
 import Sim.Site as Site exposing (Kind(..), Site)
 import Sim.Status as Status exposing (Status)
@@ -36,6 +37,7 @@ type alias Operation =
     , lastCasualty : Float
     , completed : Bool
     , find : Maybe String
+    , launchPassengers : Maybe Int
     }
 
 
@@ -77,6 +79,28 @@ decoder =
         |> andMap (clock "lastCasualty")
         |> andMap (D.field "completed" D.bool)
         |> andMap (D.maybe (D.field "find" D.value) |> D.andThen (\present -> present |> Maybe.map (\_ -> D.field "find" (D.nullable D.string)) |> Maybe.withDefault (D.succeed Nothing)))
+        |> andMap (optional "launchPassengers" (D.int |> D.andThen launchCount))
+        |> checked validLaunch
+
+
+validLaunch : Operation -> Bool
+validLaunch rescue =
+    let
+        duration : Float
+        duration =
+            PatrolCriteria.surfaceRescue.transferSeconds
+    in
+    M.isZero (toFloat (Maybe.withDefault 0 rescue.launchPassengers))
+        || (not rescue.completed && duration * 0.5 <= rescue.boarding && rescue.boarding < duration)
+
+
+launchCount : Int -> Decoder Int
+launchCount passengers =
+    if 0 <= passengers && passengers <= PatrolCriteria.surfaceLaunchCapacity then
+        D.succeed passengers
+
+    else
+        D.fail "the rescue launch has only two passenger seats"
 
 
 andMap : Decoder a -> Decoder (a -> b) -> Decoder b
@@ -89,21 +113,23 @@ andMap =
 encode : Operation -> E.Value
 encode o =
     E.object
-        [ ( "rescued", E.int o.rescued )
-        , ( "remaining", E.int o.remaining )
-        , ( "dead", E.int o.dead )
-        , ( "known", E.bool o.known )
-        , ( "assessment", E.float o.assessment )
-        , ( "boarding", E.float o.boarding )
-        , ( "diverReturn", E.float o.diverReturn )
-        , ( "holding", E.bool o.holding )
-        , ( "active", E.bool o.active )
-        , ( "scan", E.float o.scan )
-        , ( "photoAngles", E.list E.float o.photoAngles )
-        , ( "lastCasualty", E.float o.lastCasualty )
-        , ( "completed", E.bool o.completed )
-        , ( "find", Maybe.map E.string o.find |> Maybe.withDefault E.null )
-        ]
+        ([ ( "rescued", E.int o.rescued )
+         , ( "remaining", E.int o.remaining )
+         , ( "dead", E.int o.dead )
+         , ( "known", E.bool o.known )
+         , ( "assessment", E.float o.assessment )
+         , ( "boarding", E.float o.boarding )
+         , ( "diverReturn", E.float o.diverReturn )
+         , ( "holding", E.bool o.holding )
+         , ( "active", E.bool o.active )
+         , ( "scan", E.float o.scan )
+         , ( "photoAngles", E.list E.float o.photoAngles )
+         , ( "lastCasualty", E.float o.lastCasualty )
+         , ( "completed", E.bool o.completed )
+         , ( "find", Maybe.map E.string o.find |> Maybe.withDefault E.null )
+         ]
+            ++ (o.launchPassengers |> Maybe.map (\n -> [ ( "launchPassengers", E.int n ) ]) |> Maybe.withDefault [])
+        )
 
 
 {-| The boat's range from the site, the depth it keeps there, and whether it
@@ -443,6 +469,12 @@ setupOperation seed s0 =
                             , lastCasualty = rules.casualtyClockStart
                             , completed = False
                             , find = Nothing
+                            , launchPassengers =
+                                if kind == SurfaceCasualty then
+                                    Just 0
+
+                                else
+                                    Nothing
                             }
                     , x = start.x
                     , y = start.y

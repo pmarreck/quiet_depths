@@ -266,6 +266,15 @@ encode finding s =
     E.object
         [ ( "victory", E.string (victory s) )
         , ( "kills", E.object [ ( "ships", E.int totals.ships ), ( "submarines", E.int totals.submarines ) ] )
+        , ( "civiliansRescued"
+          , E.int
+                (if s.mission == SurfaceRescue then
+                    Maybe.map .rescued s.operation |> Maybe.withDefault 0
+
+                 else
+                    0
+                )
+          )
         , ( "afloat", E.object [ ( "friendly", E.int afloat.friendly ), ( "hostile", E.int afloat.hostile ) ] )
         , ( "details", details )
         ]

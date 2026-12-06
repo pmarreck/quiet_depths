@@ -41,7 +41,10 @@ for (const [how, via] of SOURCES) test('worker operation readings match the old 
   for (const f of fixtures) {
     const reply = await new Promise(resolve => { answer = resolve; tr.send({kind: 'load', world: patrol(f)}); });
     assert.ok(!reply.error, reply.error);
-    assert.deepEqual(displayed(reply.readings.operation), f.expected, f.mission + ': ' + f.name);
+    const expected=f.expected.criteria.sinking
+      ? {...f.expected,criteria:{...f.expected.criteria,transferSeconds:18}}
+      : f.expected;
+    assert.deepEqual(displayed(reply.readings.operation), expected, f.mission + ': ' + f.name);
   }
 });
 

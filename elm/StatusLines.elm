@@ -115,6 +115,14 @@ serviceText r =
         ++ " submarines sunk · "
         ++ String.fromInt r.doubleHunts
         ++ " two-submarine patrols"
+        ++ " · "
+        ++ String.fromInt r.civiliansRescued
+        ++ (if r.civiliansRescued == 1 then
+                " civilian rescued"
+
+            else
+                " civilians rescued"
+           )
 
 
 stationMessage : MessageReading -> Message

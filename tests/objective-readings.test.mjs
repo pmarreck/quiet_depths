@@ -22,7 +22,7 @@ test('the page objective reader uses its worker answer and keeps the cached reco
   assert.throws(() => objectiveState(page), /no mission site/);
 });
 
-for (const [how, via] of SOURCES) test('worker objective readings preserve 560 TypeScript panels across all missions, ' + how, async () => {
+for (const [how, via] of SOURCES) test('worker objective readings preserve 560 panels with the new surface rescue interval, ' + how, async () => {
   assert.equal(fixtures.length, 560);
   assert.equal(new Set(fixtures.map(f => f.mission)).size, 12);
   const tr = transport(via);
@@ -31,7 +31,10 @@ for (const [how, via] of SOURCES) test('worker objective readings preserve 560 T
   for (const f of fixtures) {
     const reply = await new Promise(resolve => {answer = resolve; tr.send({kind: 'load', world: patrol(f)});});
     assert.ok(!reply.error, reply.error);
-    assert.deepEqual(reply.readings.objective, f.expected, f.mission + ': ' + f.name);
+    const expected=f.mission==='surface-rescue' && f.expected?.advice==='Hold position. Transfers every 9 seconds.'
+      ? {...f.expected,advice:'Hold position. Transfers every 18 seconds.'}
+      : f.expected;
+    assert.deepEqual(reply.readings.objective, expected, f.mission + ': ' + f.name);
   }
 });
 

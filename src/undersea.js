@@ -86,12 +86,22 @@ function diver() {
 function launch() {
   const group = new T.Group();
   group.add(new T.Mesh(surfaceHull(T, 'launch'), new T.MeshStandardMaterial({vertexColors: true, roughness: .82})));
-  for (const z of [-1, 1]) {
+  for (const z of [-1, .45, 1.4]) {
     const seat = new T.Mesh(new T.BoxGeometry(1.7, .1, .32), material(0x805e47));
     seat.position.set(0, .37, z);
     group.add(seat);
   }
-  for (const [x, z] of [[-.3, -1], [.3, 1]]) ellipsoid(group, [.27, .54, .28], [x, .86, z], material(0xd5b67e));
+  ellipsoid(group, [.27, .54, .28], [-.3, .86, -1], material(0xd5b67e));
+  const jacket = material(0xd87944), skin = material(0xbd9b7d);
+  group.userData.passengers = [[.3, .45], [-.3, 1.4]].map(([x, z]) => {
+    const seat = new T.Group();
+    ellipsoid(seat, [.27, .33, .23], [x, .76, z], jacket);
+    ellipsoid(seat, [.16, .19, .16], [x, 1.14, z], skin);
+    seat.visible = false;
+    group.add(seat);
+    return seat;
+  });
+  group.visible = false;
   return group;
 }
 
@@ -134,8 +144,8 @@ export class UnderseaLife {
     this.fish.frustumCulled = false;
     this.animals = Array.from({length: 4}, (_, i) => createSwimmer(T, i === 3));
     this.divers = Array.from({length: 3}, () => diver());
-    this.launches = Array.from({length: 2}, () => launch());
-    this.root.add(this.fish, ...this.animals, ...this.divers, ...this.launches, this.staticRoot);
+    this.launch = launch();
+    this.root.add(this.fish, ...this.animals, ...this.divers, this.launch, this.staticRoot);
   }
 
   /** @param {Seabed} s */
@@ -308,13 +318,12 @@ export class UnderseaLife {
       group.userData.passenger.visible = pose.passenger;
       for (const [j, leg] of group.userData.legs.entries()) leg.rotation.x = pose.legs[j];
     }
-    for (const [i, group] of this.launches.entries()) {
-      group.visible = rescue.launchesVisible;
-      const pose = rescue.launches[i];
-      if (!pose) continue;
-      group.position.set(pose.position[0], pose.position[1], pose.position[2]);
-      const [pitch, yaw, roll] = pose.rotation;
-      group.rotation.set(pitch, yaw, roll, 'YXZ');
+    const launchPose = rescue.launch;
+    this.launch.visible = launchPose !== null;
+    if (launchPose) {
+      this.launch.position.set(...launchPose.position);
+      this.launch.rotation.set(...launchPose.rotation, 'YXZ');
+      for (const [i, seat] of this.launch.userData.passengers.entries()) seat.visible = i < launchPose.passengers;
     }
   }
 }

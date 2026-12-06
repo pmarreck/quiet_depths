@@ -23,7 +23,7 @@ test('the power status, the phone\'s resources and the service record read as be
   assert.equal(readingsOf(refreshReadings({...s, engine: 'diesel', depth: 0, fuel: 0})).plantDisplay.status, 'NO FUEL');
   assert.match(resourcesText(s, 'BATTERY POWER'), /^FUEL \d+\/\d+% · BATTERY \d+\/\d+% · OXYGEN \d+% · BATTERY POWER · \d+\.\d kn available$/);
   assert.equal(resourcesText(refreshReadings({...s, silent: true}), 'X').split(' · ').at(-1), Math.min(3, propulsion(s).ahead).toFixed(1) + ' kn available', 'running silent caps the speed at 3 knots');
-  assert.equal(call('statusLines.serviceText', {ships: 4, submarines: 1, doubleHunts: 0}), '4 ships sunk · 1 submarines sunk · 0 two-submarine patrols');
+  assert.equal(call('statusLines.serviceText', {ships: 4, submarines: 1, doubleHunts: 0, civiliansRescued: 1}), '4 ships sunk · 1 submarines sunk · 0 two-submarine patrols · 1 civilian rescued');
 });
 
 test('Elm counts each saved result once and skips malformed and unsafe counts', () => {
@@ -31,6 +31,8 @@ test('Elm counts each saved result once and skips malformed and unsafe counts', 
     '{"ships":4,"submarines":1}',
     '{"ships":5,"submarines":2}',
     '{"ships":4294967295,"submarines":3}',
+    '{"ships":0,"submarines":0,"civiliansRescued":3}',
+    '{"ships":2,"submarines":0,"civiliansRescued":-1}',
     '{"ships":2,"submarines":-1}',
     '{"ships":0,"submarines":"4"}',
     '{"ships":1.5,"submarines":2}',
@@ -39,7 +41,7 @@ test('Elm counts each saved result once and skips malformed and unsafe counts', 
     'null',
     'invalid',
   ];
-  assert.deepEqual(call('serviceRecords.totals', entries), {ships:4294967304, submarines:6, doubleHunts:2});
+  assert.deepEqual(call('serviceRecords.totals', entries), {ships:4294967304, submarines:6, doubleHunts:2, civiliansRescued:3});
 });
 
 test('an offline view says why, and a lowered periscope names the key that raises it, even rebound', () => {

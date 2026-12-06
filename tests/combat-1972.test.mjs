@@ -500,11 +500,11 @@ test('submarine contacts carry estimates, a player torpedo can hit, and service 
  assert.deepEqual(patrolKills(s),{ships:0,submarines:1});
  const entries=new Map(),storage={get length(){return entries.size;},key:index=>Array.from(entries.keys())[index],getItem:key=>entries.get(key),setItem:(key,value)=>entries.set(key,value)};
  saveServiceRecord(storage,s);saveServiceRecord(storage,restore(save(s)));
- assert.deepEqual(serviceRecord(storage),{ships:0,submarines:1,doubleHunts:0});
+ assert.deepEqual(serviceRecord(storage),{ships:0,submarines:1,doubleHunts:0,civiliansRescued:0});
  s.ships.push({...s.ships[0],id:'second'});saveServiceRecord(storage,s);
- assert.deepEqual(serviceRecord(storage),{ships:0,submarines:2,doubleHunts:1});
+ assert.deepEqual(serviceRecord(storage),{ships:0,submarines:2,doubleHunts:1,civiliansRescued:0});
  saveServiceRecord(storage,{...s,patrolId:'b'.repeat(32)});
- assert.deepEqual(serviceRecord(storage),{ships:0,submarines:4,doubleHunts:2});
+ assert.deepEqual(serviceRecord(storage),{ships:0,submarines:4,doubleHunts:2,civiliansRescued:0});
 });
 
 test('a deep bow launch clears the hull on its own axis before bending toward a surface contact',()=>{

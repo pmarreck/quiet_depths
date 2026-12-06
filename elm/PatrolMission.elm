@@ -267,7 +267,7 @@ briefing mission =
                 RoutineWatch
                 Observe
                 { standard = ( 7, 12 ), longer = ( 14, 25 ) }
-                ("A damaged research vessel is sinking. Surface and hold " ++ separation surfaceRescue ++ " away, below " ++ String.fromFloat surfaceRescue.fastestKnots ++ " knots. Rescue launches bring survivors aboard. Enemy gunfire or ramming may force you to move.")
+                ("A damaged research vessel is sinking. Surface and hold " ++ separation surfaceRescue ++ " away, below " ++ String.fromFloat surfaceRescue.fastestKnots ++ " knots. One launch brings up to two survivors aboard per trip. Enemy gunfire or ramming may force you to move.")
                 "Surface beside the casualty; hold position"
                 (RecoverSurvivors surfaceRescue)
                 (EndEarly (SurvivorsAboard 1))
