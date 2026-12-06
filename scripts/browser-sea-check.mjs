@@ -94,7 +94,25 @@ async function renderSea(){
     const subFocus={x:-2515,y:3460,depth:8};
     ocean.render(nocturnal,'orbit',1,2,{focus:subFocus,distance:15,pitch:-.45,yaw:0});
     const underwaterMoorings=navigation.buoys.filter(b=>b.ground.visible).length;
-    return {still,windy,gale,harbor,underwaterMoorings};
+
+    const birdFocus={x:-1850,y:3850,depth:0};
+    const orbit={focus:birdFocus,distance:60,pitch:.24,yaw:0};
+    const birdPatrol=async weather=>Object.assign(
+      await sim.create('survey',2,{timeOfDay:'day',weather,changing:false}),{...birdFocus,heading:0,speed:0});
+    const fair=await birdPatrol('clear'),poor=await birdPatrol('storm');
+    const birds=ocean.seabirds.group;
+    ocean.render(fair,'orbit',1,22,orbit);
+    const flew=birds.visible,startX=birds.position.x;
+    ocean.camera.lookAt(birds.position);
+    ocean.renderer.render(ocean.scene,ocean.camera);
+    const withBirds=ocean.renderer.info.render.calls;
+    birds.visible=false;
+    ocean.renderer.render(ocean.scene,ocean.camera);
+    const birdDraws=withBirds-ocean.renderer.info.render.calls;
+    ocean.render(poor,'orbit',1,23,orbit);
+    const fled=birds.visible&&birds.position.x<startX;
+    ocean.render(poor,'orbit',1,123,orbit);
+    return {still,windy,gale,harbor,underwaterMoorings,birds:{flew,birdDraws,fled,landed:!birds.visible}};
   }finally{
     worker.terminate();
     ocean.renderer.dispose();
@@ -143,6 +161,7 @@ try{
   assert.equal(view.harbor.racers,3);
   assert.equal(view.harbor.light,true);
   assert.ok(view.underwaterMoorings>=1);
+  assert.ok(view.birds.flew&&view.birds.birdDraws>0&&view.birds.fled&&view.birds.landed,JSON.stringify(view.birds));
   const sounds=await page.evaluate('('+harborSounds.toString()+')()');
   assert.ok(sounds.bell>.01&&sounds.horn>.01&&sounds.paused===0,JSON.stringify(sounds));
   assert.equal(page.heard.length,0,heardSince(page.heard));

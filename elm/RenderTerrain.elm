@@ -7,6 +7,7 @@ The native renderer holds an opaque chart context between calls.
 import Json.Decode as D
 import Json.Encode as E
 import Sim.Coast as Coast exposing (Coastline, Outcrop)
+import Sim.Greybank as Greybank
 import Sim.Seafloor as Seafloor
 
 
@@ -55,6 +56,16 @@ decoder =
 
                     "floor" ->
                         D.map3 floorSample chartDecoder (D.field "x" D.float) (D.field "y" D.float)
+
+                    "land" ->
+                        D.map
+                            (\chart ->
+                                E.object
+                                    [ ( "greybank", E.object [ ( "x", E.float Greybank.island.x ), ( "y", E.float Greybank.island.y ) ] )
+                                    , ( "coast", Coast.encodeChart chart )
+                                    ]
+                            )
+                            chartDecoder
 
                     "outcrops" ->
                         D.map3

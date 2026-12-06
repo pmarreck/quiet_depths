@@ -14,6 +14,7 @@ import {NavigationScene} from './navigation-scene.js';
 import {FloodBubbles} from './flood-bubbles.js';
 import {SternSpray} from './stern-spray.js';
 import {Atmosphere} from './atmosphere.js';
+import {Seabirds} from './seabirds.js';
 import {UnderseaLife} from './undersea.js';
 import {FLOOR_WIDTH,FLOOR_SEGMENTS} from './seafloor.js';
 import {createSubmarine,renderedScrewAngle} from './submarine-model.js';
@@ -73,6 +74,7 @@ export class OceanScene {
   this.spindrift=createSpindrift(T,this.waterUniforms);
   this.scene.add(this.spindrift.points);
   this.atmosphere=new Atmosphere(this.scene,this.glowTexture());
+  this.seabirds=new Seabirds(T,this.scene);
   this.navigation=new NavigationScene(T,this.scene,this.glowTexture());
   const terrainGeo=new T.PlaneGeometry(FLOOR_WIDTH,FLOOR_WIDTH,FLOOR_SEGMENTS,FLOOR_SEGMENTS);
   terrainGeo.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(terrainGeo.attributes.position.count*3),3));
@@ -290,6 +292,7 @@ export class OceanScene {
   const lighting=sceneLighting({view,camera:this.camera.position,depth:s.depth,sea:e,time,distance:orbit?.distance});
   const {underwater}=lighting;
   this.navigation.update(this.camera.position,time,e,underwater);
+  this.seabirds.update(s,e,time,underwater,view==='replay');
   this.listener={view,depth:lighting.depth};
   const sceneFog=this.scene.fog,fog=sceneFog.color,paint=lighting.fog;
   fog.setHex(paint.base);

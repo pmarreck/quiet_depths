@@ -119,16 +119,16 @@ helm chart scale dt ship =
             ship
 
 
-{-| Disabled hulls drift leeward. After taking repeated seas over the gunwale,
-small craft can lose enough righting ability to capsize broadside. The usual
-ship-damage update then handles their flooding and descent.
+{-| Disabled hulls drift leeward. The small craft pump at a bounded rate
+between and during boarding waves. A broadside can still take water faster
+than the pumps remove it and lose enough righting ability to capsize.
 -}
 weatherMotion : Maybe Coastline -> Motion.Sea a -> Float -> Float -> Ship -> Ship
 weatherMotion chart sea time dt ship =
     case ship.kind of
         Surface kind ->
             if sea.waveScale <= 1.9 then
-                ship
+                updateBilge dt 0 ship
 
             else
                 let
@@ -189,9 +189,13 @@ takeSeas size sea time dt ship =
             Motion.surfaceHeight edgeX edgeY time sea
                 - (hull.height + size.freeboard * cos hull.roll - size.halfBeam * M.abs (sin hull.roll) - Maybe.withDefault 0 ship.sinkDepth)
 
+        pumped : Ship
+        pumped =
+            updateBilge dt (M.clamp 0 1.2 ((greenWater - 0.18) * 0.4)) ship
+
         flood : Float
         flood =
-            Maybe.withDefault 0 ship.flood + dt * M.clamp 0 1.2 ((greenWater - 0.18) * 0.4)
+            Maybe.withDefault 0 pumped.flood
 
         broadside : Bool
         broadside =
@@ -203,7 +207,7 @@ takeSeas size sea time dt ship =
             55 < angle && angle < 125
     in
     if broadside && 2.15 < flood && 0.2 < greenWater && 0.22 + 0.12 * size.draft < M.abs hull.roll then
-        { ship
+        { pumped
             | roll =
                 Just
                     (if hull.roll < 0 then
@@ -217,8 +221,37 @@ takeSeas size sea time dt ship =
             , speed = 0
         }
 
-    else if 0.18 < greenWater then
-        { ship | flood = Just flood }
+    else
+        pumped
+
+
+updateBilge : Float -> Float -> Ship -> Ship
+updateBilge dt ingress ship =
+    let
+        current : Float
+        current =
+            Maybe.withDefault 0 ship.flood
+
+        rate : Float
+        rate =
+            if 0 < current + ingress && M.abs (Maybe.withDefault 0 ship.roll) < pi / 2 then
+                Vessel.bilgeCapacity ship.kind
+                    * (if ship.disabled == Just True then
+                        0.5
+
+                       else
+                        1
+                      )
+
+            else
+                0
+
+        next : Float
+        next =
+            M.max 0 (current + dt * (ingress - rate))
+    in
+    if next == current then
+        ship
 
     else
-        ship
+        { ship | flood = Just next }

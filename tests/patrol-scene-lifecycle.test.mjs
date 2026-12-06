@@ -7,6 +7,8 @@ import * as THREE from '../vendor/three.module.js';
 import {environment as weatherRules} from './elm-modules.mjs';
 const {environmentAt}=weatherRules;
 import {initialOrbit,orbitVerticalFov} from '../src/controls.js';
+import {chartDepth} from '../src/coast.js';
+import {Seabirds} from '../src/seabirds.js';
 
 // Rebase imports only: the browser vendor directory is copied beside source
 // during the build. Exercise the unchanged renderer module under Node/Three.
@@ -19,6 +21,51 @@ const {UnderseaLife}=await browserModule('undersea.js');
 const {CombatScene}=await browserModule('combat-scene.js');
 const {Atmosphere}=await browserModule('atmosphere.js');
 const {blastCloud,animateCloud,detonationFlash}=await browserModule('blast-cloud.js');
+
+const birdPatrol=(weather='clear',timeOfDay='day')=>Object.assign(
+ createGame('survey',2,{weather,timeOfDay,changing:false}),{x:-1850,y:3850,heading:0});
+
+test('occasional small daylight flocks fly past, flap and stay above water',()=>{
+ const s=birdPatrol(),sea=environmentAt(s),birds=new Seabirds(THREE,new THREE.Scene());
+ const at=(time,underwater=false)=>birds.update(s,sea,time,underwater);
+ for(const time of [0,5]){at(time);assert.equal(birds.group.visible,false);}
+ at(22);
+ assert.ok(birds.group.visible&&birds.group.position.y>sea.waveScale);
+ const flock=birds.birds.filter(bird=>bird.group.visible);
+ assert.ok(flock.length>=2&&flock.length<=4);
+ const start=birds.group.position.clone(),wing=flock[0].left.rotation.z;
+ at(22.25);
+ assert.notEqual(flock[0].left.rotation.z,wing);
+ assert.ok(birds.group.position.distanceTo(start)>3);
+ const mid=birds.group.position.clone();
+ at(22.25);assert.deepEqual(birds.group.position,mid,'a paused clock holds the flight');
+ at(22.25,true);assert.equal(birds.group.visible,false);
+ at(22.25);assert.equal(birds.group.visible,true);
+ for(const time of [48,65,160]){at(time);assert.equal(birds.group.visible,false);}
+});
+
+test('rain, storms, fog and night keep new birds ashore and send passing flocks to nearby dry land',()=>{
+ const s=birdPatrol(),fair=environmentAt(s);
+ for(const [weather,timeOfDay] of [['rain','day'],['storm','day'],['fog','day'],['clear','night']]){
+  const poor=environmentAt(birdPatrol(weather,timeOfDay));
+  const birds=new Seabirds(THREE,new THREE.Scene());
+  birds.update(s,poor,22,false);
+  assert.equal(birds.group.visible,false,weather+' '+timeOfDay);
+  birds.update(s,fair,22,false);
+  assert.equal(birds.group.visible,true);
+  const passing=birds.group.position.clone();
+  birds.update(s,poor,23,false);
+  const {shore,range}=birds.flight.retreat;
+  assert.ok(chartDepth(shore.x,shore.y,s.environment.chartSeed)<=-6);
+  assert.ok(shore.x<passing.x&&range<1350,'the flock turns toward nearby Greybank');
+  assert.ok(birds.group.position.x<passing.x&&birds.group.visible);
+  birds.update(s,poor,23+range/40,false);
+  assert.ok(birds.group.position.x<passing.x-200&&birds.group.visible,'still flying toward shore');
+  birds.update(s,poor,23+range/20,false);
+  assert.equal(birds.group.visible,false,'the birds reach their refuge');
+  birds.update(s,poor,220,false);assert.equal(birds.group.visible,false);
+ }
+});
 
 test('each atmosphere receives the original cloud texture and rain geometry in independent buffers',()=>{
  const first=new Atmosphere(new THREE.Scene()),second=new Atmosphere(new THREE.Scene());

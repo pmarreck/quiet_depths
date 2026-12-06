@@ -99,7 +99,16 @@ damage dt v0 s0 =
             else
                 ( v1, s0 )
     in
-    if 0 < flooded.hull || flooded.settled == Just True then
+    if 0 < flooded.hull then
+        ( if 0 < Vessel.bilgeCapacity flooded.kind && M.abs (Maybe.withDefault 0 flooded.roll) < pi / 2 then
+            { flooded | sinkDepth = Just (M.min 4 (0.08 * flood)) }
+
+          else
+            flooded
+        , s1
+        )
+
+    else if flooded.settled == Just True then
         ( flooded, s1 )
 
     else
@@ -263,7 +272,8 @@ sinking dt v0 s0 =
                         Pressure.depthLimit { outerHull = 100, hull = v2.hull } < depth
 
                     else
-                        45
+                        Vessel.hasCollapsibleCompartments v2.kind
+                            && 45
                             < depth
                             && 18
                             < sinkDepth
@@ -303,8 +313,8 @@ sunkEvent kind v depth =
     { event | enemy = Just True, target = Just v.id }
 
 
-{-| Compartments give way: a submarine's collapse marks an impact and a replay
-moment; any ship's is heard.
+{-| Compartments giving way produce a sound. A submarine's collapse also marks
+an impact and a replay moment.
 -}
 collapse : Bool -> Float -> Ship -> Sinking s p -> Sinking s p
 collapse sub depth v s =

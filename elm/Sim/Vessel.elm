@@ -1,4 +1,4 @@
-module Sim.Vessel exposing (Civilian(..), CivilianSize, Kind(..), Side(..), SurfaceShip(..), SurfaceSize, civilianSize, fromName, isCivilian, kindDecoder, kindName, kinds, launchSize, sideName, sides, surfaceSize)
+module Sim.Vessel exposing (Civilian(..), CivilianSize, Kind(..), Side(..), SurfaceShip(..), SurfaceSize, bilgeCapacity, civilianSize, fromName, hasCollapsibleCompartments, isCivilian, kindDecoder, kindName, kinds, launchSize, sideName, sides, surfaceSize)
 
 {-| The kinds of vessel at sea in a patrol, and the side a fleet ship fights
 on, with the names saves use for them.
@@ -78,6 +78,45 @@ launchSize =
 type Kind
     = Surface SurfaceShip
     | Submarine
+
+
+{-| Automatic bilge capacity in flood units per patrol second.
+-}
+bilgeCapacity : Kind -> Float
+bilgeCapacity kind =
+    case kind of
+        Surface (Civilian Sailboat) ->
+            0.18
+
+        Surface (Civilian Motorboat) ->
+            0.22
+
+        Surface (Civilian Speedboat) ->
+            0.16
+
+        _ ->
+            0
+
+
+hasCollapsibleCompartments : Kind -> Bool
+hasCollapsibleCompartments kind =
+    case kind of
+        Surface (Civilian civilian) ->
+            case civilian of
+                Tanker ->
+                    True
+
+                Sailboat ->
+                    False
+
+                Motorboat ->
+                    False
+
+                Speedboat ->
+                    False
+
+        _ ->
+            True
 
 
 isCivilian : Kind -> Bool
