@@ -8,12 +8,21 @@ const interpolate = (a, b, t) => a+(b-a)*t;
 const canFly = sea => sea.phase!=='Night' && sea.rain<=.02 && sea.storm<=.02 && sea.fog<=.16;
 const flightInterval=175;
 
-// Trace toward dry ground on each of the chart's land masses and choose the
-// closest shore reached. Check both ends of elongated islands as well.
+function bisectShore(from,dx,dy,water,land,dry) {
+  for(let i=0;i<12;i++){
+    const at=(water+land)/2;
+    if(dry(from.x+dx*at,from.y+dy*at))land=at;
+    else water=at;
+  }
+  return land;
+}
+
+// The chart's land masses bound the search distance. A radial sweep also
+// looks for headlands between anchor bearings and then refines the best line.
 function nearbyShore(from, seed) {
   const {greybank,coast}=renderMath({operation:'terrainGeometry',kind:'land',seed});
-  const dry=point=>chartDepth(point.x,point.y,seed)<=-6;
-  if(dry(from))return from;
+  const dry=(x,y)=>chartDepth(x,y,seed)<=-6;
+  if(dry(from.x,from.y))return from;
   const anchors=[greybank];
   if(coast){
     for(const island of coast.islands){
@@ -25,16 +34,33 @@ function nearbyShore(from, seed) {
   }
   let closest=greybank, range=distance(from,greybank);
   for(const anchor of anchors){
-    if(!dry(anchor))continue;
-    let water=0,land=1;
-    for(let i=0;i<12;i++){
-      const at=(water+land)/2;
-      if(dry({x:interpolate(from.x,anchor.x,at),y:interpolate(from.y,anchor.y,at)}))land=at;
-      else water=at;
-    }
-    const shore={x:interpolate(from.x,anchor.x,land),y:interpolate(from.y,anchor.y,land)};
+    if(!dry(anchor.x,anchor.y))continue;
+    const dx=anchor.x-from.x,dy=anchor.y-from.y;
+    const land=bisectShore(from,dx,dy,0,1,dry);
+    const shore={x:from.x+dx*land,y:from.y+dy*land};
     const reach=distance(from,shore);
     if(reach<range){closest=shore;range=reach;}
+  }
+
+  let bestBearing=Math.atan2(closest.x-from.x,closest.y-from.y);
+  const spacing=Math.max(65,range/64),sector=Math.PI/36;
+  const sweep=bearing=>{
+    const [dx,dy]=sinCos(bearing);
+    for(let water=0;water<range;water+=spacing){
+      const sample=Math.min(water+spacing,range);
+      if(dry(from.x+dx*sample,from.y+dy*sample)){
+        range=bisectShore(from,dx,dy,water,sample,dry);
+        closest={x:from.x+dx*range,y:from.y+dy*range};
+        bestBearing=bearing;
+        return;
+      }
+    }
+  };
+  for(let i=0;i<72;i++)sweep(i*sector);
+  for(const offset of [sector/2,sector/4,sector/8]){
+    const center=bestBearing;
+    sweep(center-offset);
+    sweep(center+offset);
   }
   return closest;
 }

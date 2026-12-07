@@ -67,6 +67,17 @@ test('rain, storms, fog and night keep new birds ashore and send passing flocks 
  }
 });
 
+test('offshore birds choose a nearer headland over a farther island',()=>{
+ const make=weather=>Object.assign(createGame('survey',13,{weather,timeOfDay:'day',changing:false}),
+  {x:10800,y:8750,heading:0});
+ const s=make('clear'), birds=new Seabirds(THREE,new THREE.Scene());
+ birds.update(s,environmentAt(s),22,false);
+ birds.update(s,environmentAt(make('storm')),23,false);
+ const {from,shore,range}=birds.flight.retreat;
+ assert.ok(shore.y>from.y&&range<5700,'the mainland is closer than the island to the south');
+ assert.ok(chartDepth(shore.x,shore.y,s.environment.chartSeed)<=-6);
+});
+
 test('each atmosphere receives the original cloud texture and rain geometry in independent buffers',()=>{
  const first=new Atmosphere(new THREE.Scene()),second=new Atmosphere(new THREE.Scene());
  const assets=sky=>[sky.uniforms.cloudNoise.value.image.data,sky.rain.geometry.attributes.position.array,sky.rain.geometry.attributes.seed.array];
