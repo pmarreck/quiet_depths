@@ -50,18 +50,25 @@ describe r =
         detail : (PatrolMission.Briefing -> String) -> String -> String
         detail field fallback =
             Maybe.map field mission |> Maybe.withDefault fallback
+
+        ambush : Bool
+        ambush =
+            r.mission == "honeypot"
     in
     { missionType = detail .category ""
     , missionName = detail .name "Unknown mission"
     , short = detail .short ""
-    , pickup = (r.extracting || List.member r.mission [ "intercept", "seek-and-destroy", "big-kahuna" ]) && r.distance < 400
-    , returning = r.extracting && not (List.member r.mission [ "tiebreaker", "seek-and-destroy-sub", "seek-and-destroy", "intercept", "big-kahuna" ])
+    , pickup = not ambush && (r.extracting || List.member r.mission [ "intercept", "seek-and-destroy", "big-kahuna" ]) && r.distance < 400
+    , returning = not ambush && r.extracting && not (List.member r.mission [ "tiebreaker", "seek-and-destroy-sub", "seek-and-destroy", "intercept", "big-kahuna" ])
     , convoy = r.convoy
     , objectiveLabel = r.objectiveLabel
     , objectiveText = r.objectiveText
     , objectiveProgress = r.objectiveProgress
     , homeDistance =
-        if r.mission == "tiebreaker" && not r.extracting then
+        if ambush then
+            ""
+
+        else if r.mission == "tiebreaker" && not r.extracting then
             "Awaiting fleet clearance"
 
         else
@@ -211,7 +218,7 @@ view reading =
             , div [] [ b [ id "objective-label" ] [ text (objectiveLabel r) ], p [ id "objective-text" ] [ text (objectiveText r) ] ]
             , span [ id "progress" ] [ text (progress r) ]
             ]
-        , div [ class "extraction", hidden r.convoy ]
+        , div [ class "extraction", hidden (r.convoy || String.isEmpty r.homeDistance) ]
             [ span [] [ text "↙" ], p [] [ text "Then surface at extraction", br [] [], b [ id "home-distance" ] [ text r.homeDistance ] ] ]
         ]
 

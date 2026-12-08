@@ -175,7 +175,7 @@ impact exp time sea renderTime hit =
 
         big : Bool
         big =
-            hit.kind == "cookoff"
+            hit.kind == "cookoff" || hit.kind == "relief-blast"
 
         collapse : Bool
         collapse =
@@ -212,7 +212,7 @@ impact exp time sea renderTime hit =
         , ( "position", encodePoint (scenePosition p) )
         , ( "age", E.float age )
         , ( "extent", E.float extent )
-        , ( "ignite", E.bool torpedo )
+        , ( "ignite", E.bool (torpedo || hit.kind == "relief-blast") )
         , ( "showCloud", E.bool (not gun) )
         , ( "depth", E.float depth )
         , ( "splashAge", E.float (age - M.max 0 depth / 65) )

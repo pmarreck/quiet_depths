@@ -399,8 +399,8 @@ site m f =
             isNull "site" && isNull "operation"
 
 
-{-| A contact may carry a side only in the convoy defense, the fleet action,
-or when it is an incidental ship.
+{-| A contact may carry a side in the convoy defense, the fleet action, the
+air ambush, or when it is an incidental ship.
 -}
 sides : Mission -> Fields -> Bool
 sides m f =
@@ -430,7 +430,7 @@ sides m f =
 
         sided : Bool
         sided =
-            Dict.member "convoy" f && (Dict.get "convoy" f |> Maybe.map truthy |> Maybe.withDefault False) || m == Tiebreaker
+            Dict.member "convoy" f && (Dict.get "convoy" f |> Maybe.map truthy |> Maybe.withDefault False) || m == Tiebreaker || m == Honeypot
 
         contact : D.Decoder Bool
         contact =

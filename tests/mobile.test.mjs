@@ -81,17 +81,21 @@ test('the phone\'s drawer tabs, time rate and sub actions are drawn by Elm views
 test('the phone\'s watch strip formats and renders its clock and depth limit in Elm',async()=>{
  const strip=await read('elm/WatchStrip.elm');
  assert.match(page,/<div id="watch-strip-root"><\/div>/);
- assert.doesNotMatch(page,/id="watch-(time|elapsed|limit)"|class="watch-strip"/);
- assert.ok(!/\$\('watch-(time|elapsed|limit)'\)/.test(app),'the page no longer writes the strip');
+ assert.doesNotMatch(page,/id="(?:watch-(time|elapsed|limit)|honeypot-countdown)"|class="watch-strip"/);
+ assert.ok(!/\$\('(?:watch-(time|elapsed|limit)|honeypot-countdown)'\)/.test(app),'the page no longer writes the strip');
  assert.ok(flake.includes('elm/WatchStrip.elm'));
- assert.ok(app.includes("page.watchStrip.ports.watchReading.send({date:env.date,hour:env.hour,patrolSeconds:s.time,depthLimit:limit});"));
+ assert.ok(app.includes("page.watchStrip.ports.watchReading.send({date:env.date,hour:env.hour,patrolSeconds:s.time,depthLimit:limit,\n  reliefSeconds:s.honeypot?.arrival==null?null:s.honeypot.arrival-s.time});"));
  assert.deepEqual([0,13.9999,23.9999,24].map(hour=>call('uiText.clock',hour)),['0000','1359','2359','0000']);
  assert.deepEqual(call('watchStrip.describe',{date:'1972-03-04',hour:13.9999,patrolSeconds:125.9,depthLimit:300}),
   {time:'1972-03-04 1359Z',elapsed:'02:05',limit:'300 m'});
  assert.deepEqual(call('watchStrip.describe',{date:'1972-03-04',hour:0,patrolSeconds:3725,depthLimit:298.75}),
   {time:'1972-03-04 0000Z',elapsed:'62:05',limit:'298.75 m'});
+ const watch={date:'1972-03-04',hour:0,patrolSeconds:120,depthLimit:300};
+ assert.equal(call('watchStrip.describe',{...watch,reliefSeconds:59.01}).relief,'Relief in 01:00');
+ assert.equal(call('watchStrip.describe',{...watch,reliefSeconds:0}).relief,'Relief overhead');
  assert.match(strip,/div \[ class "watch-strip" \]/);
  assert.match(strip,/node "time" \[ id "watch-time", attribute "aria-label" "Ship date and time in UTC" \] \[ text r\.time \]/);
  assert.match(strip,/\[ text "Patrol ", node "time" \[ id "watch-elapsed" \] \[ text r\.elapsed \] \]/);
  assert.match(strip,/\[ text "Depth limit ", b \[ id "watch-limit" \] \[ text r\.limit \] \]/);
+ assert.match(strip,/b \[ id "honeypot-countdown" \] \[ text relief \]/);
 });

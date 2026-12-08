@@ -32,7 +32,7 @@ test('all 366 sailing dates are reachable, including leap day, and moon phases f
  delete s.environment.startDay;assert.equal(restore(save(s)).environment.startDay,sailingDay(12));
 });
 
-test('passages have independent draws, can coincide on any mission, and never change the original manifest',()=>{
+test('passages have independent draws and preserve the original manifest, while Honeypot has no visitors',()=>{
  const patterns=new Map();
  for(let seed=1;seed<2500;seed++){
   const flags=Object.values(encounterGroups(seed,0)).map(Number).join('');
@@ -45,10 +45,14 @@ test('passages have independent draws, can coincide on any mission, and never ch
    const targets=s.search?.targets.slice(),lead=friendlyLead(s.ships),original=s.ships.length;
    s.time=encounterTime(seed,0)-.01;advanceTraffic(s,false,()=>{});assert.equal(s.ships.length,original);
    step(s,.02);const visitors=s.ships.filter(v=>v.incidental);
-   assert.ok(visitors.length>=4);assert.equal(friendlyLead(s.ships),lead);assert.deepEqual(s.search?.targets,targets);
+   if(mission.id==='honeypot')assert.equal(visitors.length,0);
+   else assert.ok(visitors.length>=4);
+   assert.equal(friendlyLead(s.ships),lead);assert.deepEqual(s.search?.targets,targets);
    const resumed=restore(save(s));assert.ok(resumed,mission.id);
    advanceTraffic(resumed,false,()=>{});assert.deepEqual(resumed.ships,s.ships);
-   resumed.time=encounterTime(seed,1)+.01;advanceTraffic(resumed,false,()=>{});assert.equal(resumed.traffic.window,1);
+   resumed.time=encounterTime(seed,1)+.01;advanceTraffic(resumed,false,()=>{});
+   if(mission.id==='honeypot')assert.deepEqual(resumed.ships,s.ships);
+   else assert.equal(resumed.traffic.window,1);
    assert.equal(new Set(resumed.ships.map(v=>v.id)).size,resumed.ships.length);
   }
  }

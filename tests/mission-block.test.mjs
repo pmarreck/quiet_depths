@@ -15,7 +15,7 @@ test('the mission block is drawn only by its Elm view',()=>{
   assert.doesNotMatch(app,new RegExp(`\\$\\('${id}'\\)`),'app.js must not write #'+id+' directly');
  }
  assert.doesNotMatch(app,/querySelector\('\.extraction'\)/);
- assert.match(elm,/div \[ class "extraction", hidden r\.convoy \]/);
+ assert.match(elm,/div \[ class "extraction", hidden \(r\.convoy \|\| String\.isEmpty r\.homeDistance\) \]/);
  assert.match(app,/page\.missionBlock\.ports\.missionReading\.send\(\{mission:s\.mission,[\s\S]*?distance:distance\(s,s\.home\),bearing:bearing\(s,s\.home\)\}\);/);
 });
 

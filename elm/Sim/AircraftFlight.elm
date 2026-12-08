@@ -360,7 +360,7 @@ attack visible r report ( p0, s0 ) =
 
         ( p1, s1 ) =
             if p0.phase == Attack && r < 900 && p0.attack <= 0 then
-                (if visible && s0.depth <= 2 then
+                (if visible && s0.depth <= 2 && firingPass p0 report s0 then
                     strafe r report p0 s0
 
                  else
@@ -379,6 +379,14 @@ attack visible r report ( p0, s0 ) =
                 ( p1, s1 )
     in
     bombIf (not visible && r < 450) ( p2, s2 )
+
+
+firingPass : Aircraft -> AirReport -> Skies s p d -> Bool
+firingPass p report s =
+    s.mission
+        /= Honeypot
+        || M.abs (Mechanics.delta (Mechanics.bearing p (Reports.projectedReport s.time 0 (toReport report))) p.heading)
+        < 18
 
 
 {-| A burst of tracer from the aircraft toward the boat's projected position,
@@ -414,7 +422,14 @@ strafe r report p s =
             , ballistic = Nothing
             }
     in
-    ( { p | attack = 0.45 }
+    ( { p
+        | attack =
+            if s.mission == Honeypot then
+                8.5
+
+            else
+                0.45
+      }
     , { aimed | gunRounds = aimed.gunRounds ++ [ round ], weaponSequence = aimed.weaponSequence + 1 }
         |> Systems.emit { kind = Acoustics.Gunfire, x = p.x, y = p.y, depth = Nothing, altitude = Just p.altitude, power = 0.5 }
     )

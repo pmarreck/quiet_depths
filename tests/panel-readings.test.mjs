@@ -137,6 +137,8 @@ test('the mission reading knows which missions return home and when the fleet is
  assert.equal(missionReading(at('recon'),false).homeDistance,'2.0 km · '+String(Math.round(bearing({x:0,y:0},{x:1200,y:-1600}))).padStart(3,'0')+'°');
  assert.equal(missionReading(at('tiebreaker'),false).homeDistance,'Awaiting fleet clearance');
  assert.equal(missionReading(at('tiebreaker'),true).homeDistance.endsWith('°'),true,'cleared fleets get a bearing home');
+ const ambush=missionReading(at('honeypot',{home:{x:0,y:100}}),true);
+ assert.deepEqual([ambush.pickup,ambush.returning,ambush.homeDistance],[false,false,'']);
  const adjacent=at('recon',{home:{x:0,y:399.9},convoy:{}}),recon=missionReading(adjacent,true);
  assert.deepEqual([recon.convoy,recon.pickup],[true,true]);
  assert.equal(missionReading(adjacent,false).pickup,false);

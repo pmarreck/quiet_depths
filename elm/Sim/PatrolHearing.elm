@@ -554,7 +554,11 @@ hear s =
                     receive heard w
 
                 Acoustics.BlastAt heard d ->
-                    blastNear heard d w
+                    if heard.friendly == Just True then
+                        w
+
+                    else
+                        blastNear heard d w
         )
         { s | acoustics = sounds }
         events

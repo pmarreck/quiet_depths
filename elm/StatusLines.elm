@@ -123,6 +123,12 @@ serviceText r =
             else
                 " civilians rescued"
            )
+        ++ (if r.aircraftDowned > 0 then
+                " · " ++ String.fromInt r.aircraftDowned ++ " aircraft downed"
+
+            else
+                ""
+           )
 
 
 stationMessage : MessageReading -> Message

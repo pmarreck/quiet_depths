@@ -108,7 +108,7 @@ advanceTraffic holiday signal start =
 
         visited : Watching s p
         visited =
-            if t0.window < window && M.notLess start.time (Encounters.encounterTime start.patrol.seed window) then
+            if start.mission /= PatrolMission.Honeypot && t0.window < window && M.notLess start.time (Encounters.encounterTime start.patrol.seed window) then
                 Encounters.visitors window (\ship st -> signal Arrival ship Nothing st) { start | traffic = { t0 | window = window } }
 
             else

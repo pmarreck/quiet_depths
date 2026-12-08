@@ -227,7 +227,8 @@ function updateUI(){
  {const able=command=>canIssue(s,page.context())&&command.enabled();
   page.chartTools.ports.chartToolsReading.send({view:page.view,mission:s.mission,extracting:extract,convoy:!!s.convoy,
    clearEnabled:able(page.chartOrders.clear),homeEnabled:able(page.chartOrders.home),recon:!!s.difficulty.satellite,reconEnabled:able(page.chartOrders.recon)});}
- page.watchStrip.ports.watchReading.send({date:env.date,hour:env.hour,patrolSeconds:s.time,depthLimit:limit});
+ page.watchStrip.ports.watchReading.send({date:env.date,hour:env.hour,patrolSeconds:s.time,depthLimit:limit,
+  reliefSeconds:s.honeypot?.arrival==null?null:s.honeypot.arrival-s.time});
  page.stationStrip.ports.stationReading.send({bottomed:!!s.bottomed,depth:Number(s.depth),silent:!!s.silent,
   phase:env.phase,weather:env.weather,seaState:env.seaState,date:env.date,hour:env.hour});
  $('viewport').dataset.weather=env.weatherId;$('viewport').dataset.dayPhase=env.phase;$('viewport').dataset.lightningActive=String(env.flash>.1);$('viewport').dataset.simSeconds=s.time.toFixed(2);
@@ -252,7 +253,7 @@ function updateUI(){
  page.sendFooter();
  page.resourcePanel.ports.resourceReading.send({battery:Number(s.battery),oxygen:Number(s.oxygen),fuel:Number(s.fuel),
   batteryBank:Number(s.systems.batteryBank),fuelTank:Number(s.systems.fuelTank)});
- page.footerStatus.ports.footerReading.send({show:!!s.difficulty.showSuspicion,alert:Number(s.alert),suspicion:watch.suspicion,noise:Number(s.noise),
+ page.footerStatus.ports.footerReading.send({show:!!s.difficulty.showSuspicion||s.mission==='honeypot',alert:Number(s.alert),suspicion:watch.suspicion,noise:Number(s.noise),
   belowKeel:soundings.boat.belowKeel});
  $('damage-flash').style.opacity=String(display.damageFlash);$('cracks').classList.toggle('hidden',display.hideCracks);
  const viewContext={view:page.view,active,chartZoom:page.chart.zoom,archived:photoArchive(s).length};
@@ -295,7 +296,7 @@ function updateExtras(s,env,v,droneDistance){
   pingEnabled:canIssue(s,page.context())&&page.sonarCommands.ping.enabled(),browsing:page.instrument==='scribbler'&&imaging&&page.currentPaper().browsing,
   cooldown:s.pingCooldown,ranges:SONAR_RANGES,range:page.sonarRange});
  page.mobileVitals.ports.vitalsReading.send({rov,below,hull:s.hull,battery:s.battery,oxygen:s.oxygen,droneHull:s.drone.hull,droneBattery:s.drone.battery,
-  link:ds.distance,suspicion:s.difficulty.showSuspicion?{label:readingsOf(s).watch.suspicion,score:s.alert}:null});
+  link:ds.distance,suspicion:s.difficulty.showSuspicion||s.mission==='honeypot'?{label:readingsOf(s).watch.suspicion,score:s.alert}:null});
  {const able=command=>canIssue(s,page.context())&&command.enabled();
   const reading={mission:s.mission,rov,compact,rovTouch,active:rov&&feedActive(s,'drone'),deployed:ds.deployed,outrunning:ds.outrunning,
    warning:ds.warning,distance:ds.distance,instrumentDistance:droneDistance,drone:s.drone,

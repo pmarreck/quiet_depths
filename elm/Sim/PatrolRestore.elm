@@ -27,7 +27,7 @@ import Sim.Torpedo exposing (Owner(..))
 import Sim.TorpedoSaves as TorpedoSaves
 import Sim.TrackEstimates as TrackEstimates
 import Sim.TrafficSaves as TrafficSaves
-import Sim.Vessel exposing (Kind(..), SurfaceShip(..))
+import Sim.Vessel exposing (Kind(..), Side(..), SurfaceShip(..))
 import Sim.WatchWarnings as WatchWarnings
 import Sim.World exposing (World)
 import Sim.WorldDecoder as WorldDecoder
@@ -64,6 +64,9 @@ restoreFields raw =
 validMissionTargets : Fields -> World -> Bool
 validMissionTargets f s =
     case s.mission of
+        Honeypot ->
+            s.honeypot /= Nothing && List.length s.ships == 3 && List.all (\ship -> ship.side == Just Hostile) s.ships
+
         Henhouse ->
             ConvoySaves.validConvoy s
 
@@ -122,7 +125,7 @@ patrol has none.
 -}
 validSearch : World -> Bool
 validSearch s =
-    if s.difficulty |> Maybe.andThen .longPatrol |> Maybe.withDefault False then
+    if s.mission /= Honeypot && (s.difficulty |> Maybe.andThen .longPatrol |> Maybe.withDefault False) then
         case s.search of
             Just area ->
                 PatrolSearch.validSearch s.mission

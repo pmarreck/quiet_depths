@@ -64,6 +64,7 @@ type Mission
     | Survey
     | Tiebreaker
     | Henhouse
+    | Honeypot
 
 
 type Objective
@@ -77,6 +78,7 @@ type Objective
     | SurveyWreck SurveyCriteria
     | FleetLead Int
     | ProtectConvoy String Int
+    | DrawOutSquadron
 
 
 {-| Surfacing at extraction before the objective is met asks whether to end
@@ -153,7 +155,7 @@ estimatedMinutes longer mission =
 
 all : List Mission
 all =
-    [ Recon, Intercept, Convoy, BigKahuna, SubHunt, Transit, Shadow, UnderseaRescue, SurfaceRescue, Survey, Tiebreaker, Henhouse ]
+    [ Recon, Intercept, Convoy, BigKahuna, SubHunt, Transit, Shadow, UnderseaRescue, SurfaceRescue, Survey, Tiebreaker, Henhouse, Honeypot ]
 
 
 fromId : String -> Maybe Mission
@@ -294,6 +296,18 @@ briefing mission =
                 "Two fleets are already exchanging fire. Each has three ships and one submarine. Your chart shows the areas assigned to our units before the battle. Ping or look for fresh evidence before committing a torpedo. Give our fleet a two-vessel lead, excluding your own sub. Once command opens extraction, you may leave or stay to help."
                 "Give the friendly fleet a two-vessel lead"
                 (FleetLead 2)
+                NoEarlyEnd
+
+        Honeypot ->
+            Briefing "honeypot"
+                "Honeypot"
+                "AIR AMBUSH"
+                ActionStations
+                Engage
+                { standard = ( 5, 10 ), longer = ( 5, 10 ) }
+                "Surface away from the warships so their aircraft reach you first. At 100% suspicion your relief flight is three minutes out. Duck below the surface to evade incoming fire, then come back up before suspicion falls below 50%. You can use the deck gun against aircraft for a bonus."
+                "Draw out the enemy and survive until the relief flight clears the area"
+                DrawOutSquadron
                 NoEarlyEnd
 
         Henhouse ->

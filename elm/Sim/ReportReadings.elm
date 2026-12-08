@@ -100,6 +100,13 @@ victory s =
                 Survey ->
                     operationVictory s
 
+                Honeypot ->
+                    if (s.honeypot |> Maybe.andThen .arrival) /= Nothing then
+                        "Your crew held the enemy in the open. The relief flight cleared the area."
+
+                    else
+                        "Your crew cleared the enemy force before the relief flight was needed."
+
                 Henhouse ->
                     operationVictory s
 
@@ -153,6 +160,9 @@ body s =
     else if s.imploded then
         "Your pressure hull collapsed at " ++ String.fromInt (round s.depth) ++ " m."
 
+    else if s.status == Compromised && s.mission == Honeypot then
+        "Enemy suspicion fell below 50% before the area was clear. The enemy broke off the chase."
+
     else if s.status == Compromised then
         "A neutral vessel was lost. Your patrol has been recalled. Identify a silhouette before trusting a seeker."
 
@@ -176,6 +186,12 @@ ending afloat summary s =
 
     else if s.status == Withdrawn then
         { title = "Home, empty-handed.", body = "You ended the patrol at extraction before any part of the objective was met. The crew is safe." }
+
+    else if s.mission == Honeypot && s.status == Compromised then
+        { title = "The enemy broke off.", body = body s }
+
+    else if s.mission == Honeypot && s.status == Won then
+        { title = "The trap closed.", body = victory s }
 
     else if s.status == ConvoyLost then
         { title = "Convoy broken.", body = "Two more friendly ships went down after Plover." }
@@ -260,21 +276,39 @@ encode finding s =
                       )
                     , ( "stamp", finding |> Maybe.map (\f -> E.object [ ( "title", E.string f.title ), ( "angle", E.float f.angle ) ]) |> Maybe.withDefault E.null )
                     , ( "debrief", E.list (entryText >> E.string) entries )
-                    , ( "stats", E.list identity [ stat "PATROL" (clock s.time), stat "HULL" (String.fromInt (round s.hull) ++ "%"), stat "PHOTOS" (String.fromInt (List.length s.photos)), stat "SUNK" (String.fromInt totals.ships ++ " ships · " ++ String.fromInt totals.submarines ++ " subs") ] )
+                    , ( "stats"
+                      , E.list identity
+                            ([ stat "PATROL" (clock s.time), stat "HULL" (String.fromInt (round s.hull) ++ "%"), stat "PHOTOS" (String.fromInt (List.length s.photos)), stat "SUNK" (String.fromInt totals.ships ++ " ships · " ++ String.fromInt totals.submarines ++ " subs") ]
+                                ++ (if s.mission == Honeypot || s.aircraftDowned /= Nothing then
+                                        [ stat "AIRCRAFT" (String.fromInt (Maybe.withDefault 0 s.aircraftDowned) ++ " downed") ]
+
+                                    else
+                                        []
+                                   )
+                            )
+                      )
                     ]
     in
     E.object
-        [ ( "victory", E.string (victory s) )
-        , ( "kills", E.object [ ( "ships", E.int totals.ships ), ( "submarines", E.int totals.submarines ) ] )
-        , ( "civiliansRescued"
-          , E.int
+        ([ ( "victory", E.string (victory s) )
+         , ( "kills", E.object [ ( "ships", E.int totals.ships ), ( "submarines", E.int totals.submarines ) ] )
+         , ( "civiliansRescued"
+           , E.int
                 (if s.mission == SurfaceRescue then
                     Maybe.map .rescued s.operation |> Maybe.withDefault 0
 
                  else
                     0
                 )
-          )
-        , ( "afloat", E.object [ ( "friendly", E.int afloat.friendly ), ( "hostile", E.int afloat.hostile ) ] )
-        , ( "details", details )
-        ]
+           )
+         , ( "afloat", E.object [ ( "friendly", E.int afloat.friendly ), ( "hostile", E.int afloat.hostile ) ] )
+         , ( "details", details )
+         ]
+            ++ (case s.aircraftDowned of
+                    Just count ->
+                        [ ( "aircraftDowned", E.int count ) ]
+
+                    Nothing ->
+                        []
+               )
+        )

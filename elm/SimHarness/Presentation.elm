@@ -136,7 +136,7 @@ hintsReading =
 
 watchReading : D.Decoder WatchStrip.Reading
 watchReading =
-    D.map4 WatchStrip.Reading (D.field "date" D.string) (D.field "hour" D.float) (D.field "patrolSeconds" D.float) (D.field "depthLimit" D.float)
+    D.map5 WatchStrip.Reading (D.field "date" D.string) (D.field "hour" D.float) (D.field "patrolSeconds" D.float) (D.field "depthLimit" D.float) (D.maybe (D.field "reliefSeconds" D.float))
 
 
 helmReading : D.Decoder StatusLines.HelmReading
@@ -161,11 +161,12 @@ resourcesReading =
 
 serviceReading : D.Decoder ServiceRecords.Totals
 serviceReading =
-    D.map4 ServiceRecords.Totals
+    D.map5 ServiceRecords.Totals
         (D.field "ships" wholeNumber)
         (D.field "submarines" wholeNumber)
         (D.field "doubleHunts" wholeNumber)
         (D.field "civiliansRescued" wholeNumber)
+        (D.maybe (D.field "aircraftDowned" wholeNumber) |> D.map (Maybe.withDefault 0))
 
 
 messageReading : D.Decoder StatusLines.MessageReading
@@ -368,7 +369,16 @@ function name =
             Just (call1 hintsReading (\r -> E.object [ ( "hint", E.string r.hint ), ( "range", E.string r.range ) ]) ViewHints.describe)
 
         "watchStrip.describe" ->
-            Just (call1 watchReading (\r -> E.object [ ( "time", E.string r.time ), ( "elapsed", E.string r.elapsed ), ( "limit", E.string r.limit ) ]) WatchStrip.describe)
+            Just
+                (call1 watchReading
+                    (\r ->
+                        E.object
+                            ([ ( "time", E.string r.time ), ( "elapsed", E.string r.elapsed ), ( "limit", E.string r.limit ) ]
+                                ++ (Maybe.map (\relief -> [ ( "relief", E.string relief ) ]) r.relief |> Maybe.withDefault [])
+                            )
+                    )
+                    WatchStrip.describe
+                )
 
         "statusLines.helmText" ->
             Just (call1 helmReading E.string StatusLines.helmText)
@@ -387,11 +397,18 @@ function name =
                 (call1 (D.list D.string)
                     (\totals ->
                         E.object
-                            [ ( "ships", E.int totals.ships )
-                            , ( "submarines", E.int totals.submarines )
-                            , ( "doubleHunts", E.int totals.doubleHunts )
-                            , ( "civiliansRescued", E.int totals.civiliansRescued )
-                            ]
+                            ([ ( "ships", E.int totals.ships )
+                             , ( "submarines", E.int totals.submarines )
+                             , ( "doubleHunts", E.int totals.doubleHunts )
+                             , ( "civiliansRescued", E.int totals.civiliansRescued )
+                             ]
+                                ++ (if totals.aircraftDowned > 0 then
+                                        [ ( "aircraftDowned", E.int totals.aircraftDowned ) ]
+
+                                    else
+                                        []
+                                   )
+                            )
                     )
                     ServiceRecords.totals
                 )

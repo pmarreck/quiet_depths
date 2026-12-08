@@ -199,7 +199,7 @@ export const ELM_BROWSER_TYPES = {
   "ViewHeader_Lamp": {"kind":"record","fields":{"sender":{"kind":"string"},"number":{"kind":"number"},"copied":{"kind":"number"}}},
   "ViewHeader_Reading": {"kind":"record","fields":{"view":{"kind":"string"},"active":{"kind":"boolean"},"paused":{"kind":"boolean"},"zoom":{"kind":"number"},"look":{"kind":"number"},"chartZoom":{"kind":"number"},"chartFollow":{"kind":"boolean"},"archived":{"kind":"number"},"gunAmmo":{"kind":"number"},"gunElevation":{"kind":"number"},"droneMode":{"kind":"string"},"droneBattery":{"kind":"number"},"lensAwash":{"kind":"boolean"},"scopeAngle":{"kind":"number"},"scopeBearing":{"kind":"number"},"scopeTurning":{"kind":"boolean"},"heading":{"kind":"number"},"telegram":{"kind":"nullable","item":{"kind":"alias","name":"ViewHeader_Lamp"}}}},
   "ViewHints_Reading": {"kind":"record","fields":{"view":{"kind":"string"},"active":{"kind":"boolean"},"archived":{"kind":"number"},"instrument":{"kind":"string"},"chartZoom":{"kind":"number"},"opticalRange":{"kind":"number"},"droneHeading":{"kind":"number"},"droneSpeed":{"kind":"number"},"droneDepth":{"kind":"number"}}},
-  "WatchStrip_Reading": {"kind":"record","fields":{"date":{"kind":"string"},"hour":{"kind":"number"},"patrolSeconds":{"kind":"number"},"depthLimit":{"kind":"number"}}},
+  "WatchStrip_Reading": {"kind":"record","fields":{"date":{"kind":"string"},"hour":{"kind":"number"},"patrolSeconds":{"kind":"number"},"depthLimit":{"kind":"number"},"reliefSeconds":{"kind":"nullable","item":{"kind":"number"}}}},
 };
 export const ELM_BROWSER_CONTRACTS = {
   "BoatCondition": {"flags":{"kind":"unit"},"optionalFlags":true,"ports":{"boatReading":{"kind":"alias","name":"BoatCondition_Reading"},"boatOrder":{"kind":"string"}}},

@@ -13,6 +13,7 @@ export function patrolKills(state) {
 export function saveServiceRecord(storage, state) {
   const report=state.patrolId ? readingsOf(state).report : null;
   const counts=report && {...report.kills,civiliansRescued:report.civiliansRescued};
+  if (counts && report.aircraftDowned !== undefined) counts.aircraftDowned=report.aircraftDowned;
   const key=patrolStorage('serviceKey',{id:state.patrolId??null,counts});
   if(key===null)return;
 

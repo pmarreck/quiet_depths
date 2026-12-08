@@ -120,6 +120,11 @@ export function pageLoop(page) {
                     gunFiring = false;
                 });
             }
+            const arrival=s.honeypot?.arrival;
+            if (arrival!=null && arrival-s.time<=60 && s.time<arrival+70 && page.rate!==1) {
+                unsteppedTime=0;
+                page.setRate(1);
+            }
             if (!clockHeld) unsteppedTime += realDt * page.rate;
             if (!stepping && !clockHeld) {
                 const patrol = page.state, dt = unsteppedTime;

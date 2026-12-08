@@ -413,6 +413,9 @@ randomizePatrol seed s0 =
             "Patrol " ++ String.fromFloat seed ++ ". "
     in
     case s.mission of
+        Honeypot ->
+            s
+
         Henhouse ->
             ConvoyWatch.setupHenhouse s
 

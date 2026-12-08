@@ -67,6 +67,9 @@ encodeObjective objective =
         FleetLead margin ->
             rule "fleetLead" [ ( "margin", E.int margin ) ]
 
+        DrawOutSquadron ->
+            E.object [ ( "kind", E.string "drawOutSquadron" ) ]
+
         ProtectConvoy hunter limit ->
             rule "protectConvoy" [ ( "hunter", E.string hunter ), ( "lossLimit", E.int limit ) ]
 

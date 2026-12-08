@@ -18,6 +18,7 @@ import Sim.DroneFlight as DroneFlight
 import Sim.Electrical as Electrical
 import Sim.Environment as Env exposing (Environment)
 import Sim.Equipment as Equipment exposing (System)
+import Sim.Honeypot as Honeypot
 import Sim.HullContacts as HullContacts
 import Sim.HullTraffic as HullTraffic
 import Sim.Math as M
@@ -433,7 +434,7 @@ afloat dt input env diesel ( approaching, formationTravel ) s0 =
                 , scribbler = scribbler
                 , painter = painter
                 }
-                s2
+                (Honeypot.guideShips s2)
 
         observed : ConvoyWatch.Observation
         observed =
@@ -480,6 +481,8 @@ afloat dt input env diesel ( approaching, formationTravel ) s0 =
                 |> Electrical.whenOnline (recon dt)
     in
     Combat.updateCombat (Env.environmentAt (sky s6)) dt s6
+        |> Honeypot.tallyAircraft s6
+        |> Honeypot.update dt s0.alert
         |> PatrolHazards.blasts dt
         |> PatrolHazards.shells dt
         |> PatrolHearing.hear

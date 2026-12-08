@@ -385,7 +385,7 @@ sail watch i danger ship0 s0 =
                 in
                 ( danger, resupplying, updated )
 
-            else if FleetTheater.isOpponent swept && swept.disabled /= Just True then
+            else if FleetTheater.isOpponent swept && swept.disabled /= Just True && (s2.mission /= Honeypot || (s2.honeypot |> Maybe.andThen .arrival) /= Nothing && Mechanics.distance swept s2 < 650) then
                 hunt watch i danger swept s2
 
             else

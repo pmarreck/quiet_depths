@@ -77,6 +77,15 @@ missionReading s =
         Convoy ->
             Just { label = "SINK THE CONVOY", text = "Find and sink the military transports", progress = marked s, advice = "" }
 
+        Honeypot ->
+            Just
+                (if (s.honeypot |> Maybe.andThen .arrival) /= Nothing then
+                    { label = "KEEP THEM ENGAGED", text = "Keep suspicion at 50% or higher until the area is clear.", progress = Text.toFixed 0 s.alert ++ "%", advice = "" }
+
+                 else
+                    { label = "DRAW OUT THE AIRCRAFT", text = "Surface away from the warships and draw the enemy to 100% suspicion.", progress = "", advice = "" }
+                )
+
         _ ->
             case s.operation of
                 Just o ->

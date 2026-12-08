@@ -26,15 +26,23 @@ test('every briefing has a complete play-time range for each patrol length',()=>
  };
  for(const mission of MISSIONS){
   const standard=bounds(mission.minutes),longer=bounds(mission.longMinutes);
-  assert.ok(longer[0]>standard[0]&&longer[1]>standard[1],mission.name);
+  if(mission.id==='honeypot')assert.deepEqual(longer,standard,'the ambush has fixed pacing');
+  else assert.ok(longer[0]>standard[0]&&longer[1]>standard[1],mission.name);
  }
 });
 
 test('all long patrols begin in water outside all sonar ranges, with a reproducible uncertain briefing',()=>{
  for(const m of MISSIONS)for(let seed=0;seed<30;seed++){
   const s=createGame(m.id,seed,options),a=s.search;
-  assert.ok(!createGame(m.id,seed).search);
+  const standard=createGame(m.id,seed);
+  assert.ok(!standard.search);
   assert.ok(getSoundings(s).belowKeel>0);
+  if(m.id==='honeypot'){
+   assert.equal(a,undefined);
+   assert.deepEqual(s.ships,standard.ships,'long-patrol preference preserves the scripted lure area');
+   assert.deepEqual(restore(save(s))?.honeypot,s.honeypot);
+   continue;
+  }
   for(const p of [...s.ships,...(s.site?[s.site]:[])])assert.ok(Math.hypot(p.x-s.x,p.y-s.y)>6000,m.id);
   assert.equal(s.contacts.length,0);assert.deepEqual(chartContacts(s),[]);
   assert.ok(ping(s));assert.equal(s.contacts.length,0);assert.ok(!a.located);

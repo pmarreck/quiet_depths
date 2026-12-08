@@ -9,6 +9,7 @@ import PatrolMission
 import Sim.Contact as Contact
 import Sim.Cooldown as Cooldown
 import Sim.Drone as Drone
+import Sim.HoneypotState as HoneypotState
 import Sim.HostileTracks exposing (Shell)
 import Sim.Mechanics as Mechanics
 import Sim.Operation as Operation
@@ -296,4 +297,6 @@ encodeWorld s =
             ++ present "imagingTime" E.float s.imagingTime
             ++ present "newYearWatch" E.float s.newYearWatch
             ++ present "patrolId" E.string s.patrolId
+            ++ present "honeypot" HoneypotState.encode s.honeypot
+            ++ present "aircraftDowned" E.int s.aircraftDowned
         )

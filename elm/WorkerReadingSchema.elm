@@ -140,6 +140,7 @@ shape =
                 [ ( "victory", Text )
                 , ( "kills", Record [ ( "ships", Number ), ( "submarines", Number ) ] )
                 , ( "civiliansRescued", Number )
+                , ( "aircraftDowned", Optional Number )
                 , ( "afloat", Record [ ( "friendly", Number ), ( "hostile", Number ) ] )
                 , ( "details"
                   , Nullable

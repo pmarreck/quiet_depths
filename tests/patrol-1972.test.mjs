@@ -139,12 +139,13 @@ test('loaded tubes, the last spare and legacy saves all respect the remaining am
  }
 });
 
-test('every mission gets reproducible but varied locations, traffic and extraction',()=>{
+test('patrol layouts are reproducible, with fixed ambush staging and varied open patrols',()=>{
  for(const m of MISSIONS){const layouts=new Set();for(let seed=1;seed<=20;seed++){
   const s=createGame(m.id,seed),same=createGame(m.id,seed);assert.deepEqual(s,same);
   layouts.add(JSON.stringify([s.x,s.y,s.heading,s.home,s.site,s.ships.map(v=>[v.x,v.y,v.heading,v.speed])]));
   assert.ok(bottom(s.x,s.y)>s.depth+5,'start must clear bottom');assert.ok(bottom(s.home.x,s.home.y)>10,'pickup must be water');
- }assert.ok(layouts.size>=16,`${m.id}: ${layouts.size} different layouts`);}
+ }if(m.id==='honeypot')assert.equal(layouts.size,1,'the ambush starts at its timed lure point');
+  else assert.ok(layouts.size>=16,`${m.id}: ${layouts.size} different layouts`);}
 });
 test('briefed mission parameters vary and persist without rerolling a loaded patrol',()=>{
  const goals=new Set();for(let seed=1;seed<=20;seed++){const s=createGame('recon',seed);assert.equal(s.patrol.seed,seed);assert.ok(s.patrol.photoGoal>=2);assert.ok(s.ships.filter(v=>v.kind==='merchant').length>=s.patrol.photoGoal);goals.add(s.patrol.photoGoal);assert.deepEqual(restore(save(s)),s);}assert.ok(goals.size>1);
@@ -253,8 +254,9 @@ test('Home Screen, favicon and manifest icons resolve to PNGs of their declared 
 test('the mission catalog retains every historical v1 patrol ID in briefing order',()=>{
  const savedIds=['recon','intercept','seek-and-destroy','big-kahuna','seek-and-destroy-sub','sneaky-seamen',
   'shadow','undersea-rescue','surface-rescue','survey','tiebreaker','wolf-in-the-henhouse'];
- assert.deepEqual(MISSIONS.map(m=>m.id),savedIds);
- for(const id of savedIds){
+ const currentIds=[...savedIds,'honeypot'];
+ assert.deepEqual(MISSIONS.map(m=>m.id),currentIds);
+ for(const id of currentIds){
   const patrol=createGame(id,37);
   assert.equal(patrol.mission,id);
   assert.equal(restore(save(patrol))?.mission,id);

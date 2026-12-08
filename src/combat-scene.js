@@ -1,5 +1,6 @@
 import {blastCloud, animateCloud} from './blast-cloud.js';
 import {periodJet} from './carrier-model.js';
+import {ReliefOrdnance,reliefAircraft} from './honeypot-scene.js';
 import * as T from './vendor/three.module.js';
 import {screwBlade} from './submarine-model.js';
 import {addModelParts} from './model-parts.js';
@@ -43,6 +44,7 @@ export class CombatScene {
   constructor(scene, glow) {
     this.glow = glow;
     scene.add(this.root);
+    this.relief=new ReliefOrdnance(T,this.root);
     this.tracerGeometry.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(metadata.tracerLimit * 6), 3));
     this.tracers = new T.LineSegments(this.tracerGeometry, new T.LineBasicMaterial({
       color: 0xffb867, transparent: true, opacity: .95, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending,
@@ -153,7 +155,8 @@ export class CombatScene {
       this.lastState = state;
     }
     const frame = combatFrame({state, sea, time});
-    this.updatePlanes(frame.aircraft, state.mission === 'big-kahuna');
+    this.updatePlanes([...frame.aircraft,...reliefAircraft(state.honeypot)], state.mission === 'big-kahuna');
+    this.relief.update(state.honeypot?.shots,time);
     this.updateTorpedoes(state, sea, orbiting);
     const positions = this.tracerGeometry.attributes.position;
     for (const [index, tracer] of frame.tracers.entries()) {
@@ -166,14 +169,18 @@ export class CombatScene {
     this.updateImpacts(frame.impacts);
   }
 
-  /** @param {{id:string,position:Point,yaw:number,roll:number,onFire:boolean}[]} planes @param {boolean} fighters */
+  /** @param {{id:string,position:Point,yaw:number,roll:number,onFire:boolean,fighter?:boolean,friendly?:boolean}[]} planes @param {boolean} fighters */
   updatePlanes(planes, fighters) {
     const live = new Set();
     for (const actor of planes) {
       live.add(actor.id);
       let model = this.planes.get(actor.id);
       if (!model) {
-        model = this.plane(fighters);
+        model = this.plane(actor.fighter??fighters);
+        if (actor.friendly) {
+          addMesh(model,new T.BoxGeometry(9,.16,1.1),material(0x658caf),[0,.8,2]);
+          if (!actor.fighter) model.scale.setScalar(1.42);
+        }
         this.planes.set(actor.id, model);
         this.root.add(model);
       }

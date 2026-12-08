@@ -81,7 +81,7 @@ serviceRecordKey : Maybe String -> Maybe ServiceRecords.Counts -> E.Value
 serviceRecordKey id counts =
     case ( id, counts ) of
         ( Just name, Just result ) ->
-            if String.isEmpty name || (result.ships == 0 && result.submarines == 0 && result.civiliansRescued == 0) then
+            if String.isEmpty name || (result.ships == 0 && result.submarines == 0 && result.civiliansRescued == 0 && result.aircraftDowned == 0) then
                 E.null
 
             else
@@ -98,13 +98,14 @@ recordUpdate stored current =
         previous =
             stored
                 |> Maybe.andThen (D.decodeString ServiceRecords.decoder >> Result.toMaybe)
-                |> Maybe.withDefault (ServiceRecords.Counts 0 0 0)
+                |> Maybe.withDefault (ServiceRecords.Counts 0 0 0 0)
 
         next : ServiceRecords.Counts
         next =
             { ships = max previous.ships current.ships
             , submarines = max previous.submarines current.submarines
             , civiliansRescued = max previous.civiliansRescued current.civiliansRescued
+            , aircraftDowned = max previous.aircraftDowned current.aircraftDowned
             }
     in
     if next == previous then
@@ -115,6 +116,12 @@ recordUpdate stored current =
             ([ ( "ships", E.int next.ships ), ( "submarines", E.int next.submarines ) ]
                 ++ (if next.civiliansRescued > 0 then
                         [ ( "civiliansRescued", E.int next.civiliansRescued ) ]
+
+                    else
+                        []
+                   )
+                ++ (if next.aircraftDowned > 0 then
+                        [ ( "aircraftDowned", E.int next.aircraftDowned ) ]
 
                     else
                         []

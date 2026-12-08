@@ -1,6 +1,6 @@
 // Play the actual shipped recordings with the browser's Web Audio decoder.
 import assert from 'node:assert/strict';
-import {eventually, heardSince, openPage} from './cdp.mjs';
+import {beginSeededPatrol, eventually, heardSince, openPage} from './cdp.mjs';
 
 const [cdp, site] = process.argv.slice(2);
 const page = await openPage(cdp);
@@ -82,6 +82,40 @@ try {
     return {peak,length:sound.photoBuffer.duration};
   })()`);
   assert.ok(shutter.length < 1 && shutter.peak > .02, 'the mechanical shutter reaches the output');
+  const record=await page.evaluate(`(async()=>{
+    const {HoneypotAudio}=await import('./honeypot-audio.js');
+    const context=new OfflineAudioContext(1,129*22050,22050),cue=new HoneypotAudio(context);
+    cue.buffers=await cue.load();
+    const [voice,music]=cue.buffers;
+    cue.update({time:140,hull:1,status:'patrol',honeypot:{arrival:200}},true);
+    const audio=(await context.startRendering()).getChannelData(0);
+    const peak=(from,to)=>audio.slice(from*22050,to*22050).reduce((a,b)=>Math.max(a,Math.abs(b)),0);
+    return {voice:voice.duration,music:music.duration,speech:peak(0,2),start:peak(3,8),ending:peak(115,123),after:peak(128.1,129)};
+  })()`);
+  assert.ok(record.voice>2.4&&record.voice<2.9&&record.music>125&&record.music<126,JSON.stringify(record));
+  assert.ok(record.speech>.01&&record.start>.007&&record.ending>.007&&record.after===0,JSON.stringify(record));
+  await page.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  await beginSeededPatrol(page,site,'honeypot',17);
+  await page.until(`document.getElementById('objective-label').textContent === 'DRAW OUT THE AIRCRAFT'`);
+  const savedHoneypot=await page.evaluate(`(() => {
+    const save=JSON.parse(localStorage.getItem('quiet-depths-v1'));
+    if (save.mission!=='honeypot' || save.ships.length!==3 || save.ships.some(v=>v.side!=='hostile'))
+      throw Error('Honeypot did not start an all-hostile patrol');
+    return JSON.stringify({...save,depth:0,targetDepth:0,alert:100,
+      honeypot:{...save.honeypot,launched:true,arrival:save.time+160}});
+  })()`);
+  await page.setStorage(site,{'quiet-depths-v1':savedHoneypot});
+  await page.load(site);
+  await page.until("document.getElementById('briefing').open && !document.getElementById('resume').classList.contains('hidden')");
+  await page.evaluate("document.getElementById('resume').click()");
+  await page.until(`document.getElementById('objective-label').textContent === 'KEEP THEM ENGAGED'`);
+  const relief=()=>page.evaluate(`(() => {
+    const timer=document.getElementById('honeypot-countdown');
+    return timer?.getClientRects().length ? timer.textContent : '';
+  })()`);
+  await eventually(relief,label=>assert.match(label,/relief.*\d:\d{2}/i));
+  await page.send('Emulation.setDeviceMetricsOverride',{width:393,height:852,deviceScaleFactor:3,mobile:true});
+  await eventually(relief,label=>assert.match(label,/relief.*\d:\d{2}/i));
   assert.equal(heardSince(page.heard), 'quiet');
 } finally {
   await page.close();

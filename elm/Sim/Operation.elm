@@ -307,6 +307,9 @@ siteKindOf mission =
         Tiebreaker ->
             Nothing
 
+        Honeypot ->
+            Nothing
+
         Henhouse ->
             Nothing
 

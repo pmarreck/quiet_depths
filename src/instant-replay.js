@@ -42,6 +42,7 @@ function picture(s) {
     lightning:copies(/** @type {Array<World['lightning'][number]>} */ (s.lightning)),
     blasts:copies(s.blasts),shells:copies(s.shells),gunRounds:copies(s.gunRounds),
   };
+  if (s.honeypot) frame.honeypot=structuredClone(s.honeypot);
   carryEnvironment(s, frame);
   return frame;
 }

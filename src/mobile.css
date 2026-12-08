@@ -340,3 +340,10 @@ body.standby #patrol-standby{flex:1;display:grid;place-content:center;justify-it
 #patrol-slots .patrol-slot{grid-template-columns:64px minmax(0,1fr)}
 #patrol-slots .slot-actions{grid-column:2}
 #captain-stars,#result-captain{color:var(--gold)}
+
+body:not(.standby):not(.blackout) .watch-strip:has(#honeypot-countdown) {
+ display:flex; min-height:24px; align-items:center; justify-content:space-evenly; gap:6px;
+ background:#14232a; border-bottom:1px solid var(--line); color:var(--muted);
+ font:clamp(9px,2.45vw,12px) var(--mono); font-variant-numeric:tabular-nums;
+}
+#honeypot-countdown{color:var(--cream);white-space:nowrap}

@@ -106,7 +106,7 @@ export class Atmosphere {
  updateFlashes(s,e,camera,underwater){
   let used=0,strongest=0;
   this.blastLight.intensity=0;
-  const draw=(x,y,altitude,age)=>{
+  const draw=(x,y,altitude,age,scale=1)=>{
    const flash={x,y,altitude,age,surface:surfaceHeight(x,y,s.time,e),underwater};
    const pulse=weatherEffects({kind:'flash',flash,eye:camera.position});
    if(!pulse)return;
@@ -123,13 +123,13 @@ export class Atmosphere {
    }
    group.visible=true;group.position.set(x,pulse.height,-y);
    const [halo,core]=group.children;
-   halo.scale.setScalar(pulse.diameter);halo.material.opacity=pulse.haloOpacity;
-   core.scale.setScalar(pulse.core);core.material.opacity=pulse.coreOpacity;
+   halo.scale.setScalar(pulse.diameter*scale);halo.material.opacity=pulse.haloOpacity;
+   core.scale.setScalar(pulse.core*scale);core.material.opacity=pulse.coreOpacity;
    if(pulse.weight>strongest){
-    strongest=pulse.weight;this.blastLight.position.copy(group.position);this.blastLight.intensity=pulse.intensity;
+    strongest=pulse.weight;this.blastLight.position.copy(group.position);this.blastLight.intensity=pulse.intensity*scale;
    }
   };
-  for(const p of s.impacts)if(p.kind==='torpedo')draw(p.x,p.y,p.altitude,s.time-p.time);
+  for(const p of s.impacts)if(p.kind==='torpedo'||p.kind==='relief-blast')draw(p.x,p.y,p.altitude,s.time-p.time,p.kind==='relief-blast'?1.7:1);
   for(const b of s.blasts)if(b.exploded)draw(b.x,b.y,-b.depth,b.explodedAt===undefined?b.age:s.time-b.explodedAt);
   for(let i=used;i<this.flashes.length;i++)this.flashes[i].visible=false;
  }

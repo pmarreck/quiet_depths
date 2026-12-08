@@ -50,6 +50,8 @@ test('the gun leads a crossing aircraft on every shot and damage eventually send
     step(aimed,2);
   }
   assert.equal(aimed.aircraft[0].hull,0);
+  assert.equal(aimed.aircraftDowned,1);
+  assert.equal(restore(save(aimed)).aircraftDowned,1);
   const altitude=aimed.aircraft[0].altitude;
   step(aimed,.25);
   assert.ok(['down','gone'].includes(aimed.aircraft[0].phase));

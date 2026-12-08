@@ -13,7 +13,7 @@ test('the bottom bar status group is drawn only by its Elm view',()=>{
   assert.match(elm,new RegExp(`id "${id}"`),'the Elm view renders #'+id);
   assert.doesNotMatch(app,new RegExp(`\\$\\('${id}'\\)`),'app.js must not write #'+id+' directly');
  }
- assert.ok(app.includes(" page.footerStatus.ports.footerReading.send({show:!!s.difficulty.showSuspicion,alert:Number(s.alert),suspicion:watch.suspicion,noise:Number(s.noise),\n  belowKeel:soundings.boat.belowKeel});"));
+ assert.ok(app.includes(" page.footerStatus.ports.footerReading.send({show:!!s.difficulty.showSuspicion||s.mission==='honeypot',alert:Number(s.alert),suspicion:watch.suspicion,noise:Number(s.noise),\n  belowKeel:soundings.boat.belowKeel});"));
 });
 
 test('suspicion shows only when the patrol allows it, and reads red above 30%',()=>{

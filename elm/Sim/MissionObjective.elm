@@ -85,6 +85,9 @@ evaluateObjective dt work state =
         FleetLead margin ->
             ( margin <= Theater.friendlyLead state.ships, state )
 
+        DrawOutSquadron ->
+            ( False, state )
+
         ProtectConvoy hunter _ ->
             ( allSunk state.ships [ hunter ], state )
 

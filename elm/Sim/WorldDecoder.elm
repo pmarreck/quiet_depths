@@ -14,6 +14,7 @@ import Sim.ConvoyWatch exposing (AlliedLamp)
 import Sim.Cooldown as Cooldown
 import Sim.Debrief as Debrief
 import Sim.Drone as Drone
+import Sim.HoneypotState as HoneypotState
 import Sim.HostileTracks exposing (Noisemaker, Shell)
 import Sim.Mechanics as Mechanics
 import Sim.Operation as Operation
@@ -259,6 +260,20 @@ decoder =
                                 |> andMap (optional "imagingTime" D.float)
                                 |> andMap (optional "newYearWatch" D.float)
                                 |> andMap (optional "patrolId" D.string)
+                                |> andMap (optional "honeypot" HoneypotState.decoder)
+                                |> andMap
+                                    (optional "aircraftDowned"
+                                        (D.int
+                                            |> D.andThen
+                                                (\count ->
+                                                    if count >= 0 then
+                                                        D.succeed count
+
+                                                    else
+                                                        D.fail "invalid aircraft tally"
+                                                )
+                                        )
+                                    )
                         )
             )
 

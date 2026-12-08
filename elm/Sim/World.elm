@@ -20,6 +20,7 @@ import Sim.Drone exposing (Drone)
 import Sim.Electrical as Electrical
 import Sim.Environment as Env
 import Sim.FleetTheater exposing (Battle)
+import Sim.HoneypotState as HoneypotState
 import Sim.HostileTracks exposing (Noisemaker, Shell)
 import Sim.InvalidNumber exposing (InvalidNumber)
 import Sim.Mechanics exposing (LogEntry)
@@ -177,4 +178,6 @@ type alias World =
     , imagingTime : Maybe Float
     , newYearWatch : Maybe Float
     , patrolId : Maybe String
+    , honeypot : Maybe HoneypotState.Operation
+    , aircraftDowned : Maybe Int
     }

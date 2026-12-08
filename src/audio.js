@@ -2,6 +2,7 @@ import {redAlertSound} from './red-alert.js';
 import {environmentAt} from './environment.js';
 import {engineSound, aircraftSound, perceivedSound} from './acoustics.js';
 import {CrewAmbience} from './crew-ambience.js';
+import {HoneypotAudio} from './honeypot-audio.js';
 import {shapeImpulse} from './impulse-sound.js';
 import {interiorStation, stationMix, weatherMix} from './station-audio.js';
 import {electricalStatus,propulsion,readingsOf} from './worker-readings.js';
@@ -82,6 +83,7 @@ export class SoundSystem {
     this.own = c.createOscillator(); this.own.frequency.value = control('ownFrequency',{speed:this.getState().speed}); this.ownGain = c.createGain(); this.ownGain.gain.value = 0;
     this.own.connect(this.ownGain).connect(this.master); this.own.start();
     this.crew = new CrewAmbience(c, this.master);
+    this.honeypotAudio = new HoneypotAudio(c);
     if (typeof c.decodeAudioData === 'function') {
       fetch(new URL('./film-shutter.mp3', import.meta.url)).then(response => {
         if (!response.ok) throw Error('Film shutter recording unavailable');
@@ -145,6 +147,7 @@ export class SoundSystem {
 
   /** @param {World} s */
   loss(s = this.getState()) {
+    if (s.status==='lost') this.honeypotAudio?.update(s,false);
     if (!this.on || !this.ctx || s.status !== 'lost') return false;
     this.impulse({id: 'loss-' + s.patrol.seed, type: s.cookoff ? 'detonation' : 'implosion', x: s.x, y: s.y, depth: s.depth, power: 1.2, perceived: {gain: 1, cutoff: 1400, pan: 0, distance: 0, delay: 0}});
     return true;
@@ -224,7 +227,8 @@ export class SoundSystem {
       underWay:s.status==='patrol',time:t,tailUntil:this.tailUntil,interior:interiorStation(context.view),blackout});
     this.navigationAudio.update(s,e,running,c,this.master);
     this.master.gain.setTargetAtTime(master, t, .12);
-    this.crew.update(s, e, inside);
+    this.honeypotAudio.update(s,this.on&&!context.paused&&(!context.modal||s.status!=='patrol'));
+    this.crew.update(s, e, inside && !(this.honeypotAudio.playing && !this.honeypotAudio.done));
     if (inside && this.lastBlackout) this.crew.speak('power-restored', .25);
     this.lastBlackout = blackout;
     if (this.controlsGain) this.controlsGain.gain.value = blackout ? 0 : 1;

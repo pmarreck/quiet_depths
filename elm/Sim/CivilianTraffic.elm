@@ -1,6 +1,6 @@
 module Sim.CivilianTraffic exposing (course, peacetime, spawn)
 
-import PatrolMission exposing (CrewWatch(..), EncounterOrders(..), Mission)
+import PatrolMission exposing (CrewWatch(..), EncounterOrders(..), Mission(..))
 import Sim.Coast as Coast exposing (Coastline)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
@@ -41,7 +41,10 @@ spawn conditions world =
     let
         traffic : Float
         traffic =
-            if peacetime world.mission then
+            if world.mission == Honeypot then
+                0
+
+            else if peacetime world.mission then
                 1
 
             else

@@ -17,6 +17,7 @@ import Sim.Difficulty as Difficulty
 import Sim.Drone as Drone exposing (Drone)
 import Sim.Environment as Env
 import Sim.Greybank as Greybank
+import Sim.Honeypot as Honeypot
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogEntry, LogKind(..))
 import Sim.Missions as Missions
@@ -334,15 +335,21 @@ createGame missionId seed options =
             , imagingTime = Nothing
             , newYearWatch = Nothing
             , patrolId = Nothing
+            , honeypot = Nothing
+            , aircraftDowned = Nothing
             }
 
         laidOut : World
         laidOut =
-            Missions.randomizePatrol seed fresh
+            if mission == Honeypot then
+                Honeypot.setup fresh
+
+            else
+                Missions.randomizePatrol seed fresh
 
         searched : World
         searched =
-            if laidOut.difficulty |> Maybe.andThen .longPatrol |> Maybe.withDefault False then
+            if mission /= Honeypot && (laidOut.difficulty |> Maybe.andThen .longPatrol |> Maybe.withDefault False) then
                 longPatrol laidOut
 
             else
