@@ -109,7 +109,14 @@
           hash = "sha256-xvrSH/ofK6IDOL8d3h3pEcIJPBqvezrxfEd2Yb07+q8=";
         }} package/dist/acorn.mjs > "$out"
       '';
-      build = { firstParentBase ? null, baseCommitCount ? null, mutationTests ? null, tooling ? false }: let
+      build = {
+        firstParentBase ? null,
+        baseCommitCount ? null,
+        mutationTests ? null,
+        tooling ? false,
+        missionCatalog ? patrolCatalog,
+        browserCatalog ? pageCatalog,
+      }: let
         hasRevision = self ? rev && firstParentBase != null && baseCommitCount != null;
         buildProvenance = {
           inherit releaseVersion firstParentBase baseCommitCount;
@@ -127,11 +134,11 @@
         preBuild = elmInputs;
         buildPhase = ''
           runHook preBuild
-          diff -u src/mission-catalog.js ${patrolCatalog} || {
+          diff -u src/mission-catalog.js ${missionCatalog} || {
             echo "Refresh src/mission-catalog.js from nix build .#patrol-catalog" >&2
             exit 1
           }
-          diff -u src/page-catalog.js ${pageCatalog} || {
+          diff -u src/page-catalog.js ${browserCatalog} || {
             echo "Refresh src/page-catalog.js from nix build .#page-catalog" >&2
             exit 1
           }
@@ -221,6 +228,22 @@
       profiling-harness = profilingHarness;
       tooling = build { tooling = true; };
       elm-checks = elmChecks;
+    });
+    # Keep these lazy so ordinary flake checks can evaluate without the
+    # experimental feature. Only the two generated catalogs float.
+    legacyPackages = each (system: let
+      ordinary = self.packages.${system};
+      floating = catalog: catalog.overrideAttrs {
+        __contentAddressed = true;
+        outputHashMode = "recursive";
+        outputHashAlgo = "sha256";
+      };
+      missionCatalog = floating ordinary.patrol-catalog;
+      browserCatalog = floating ordinary.page-catalog;
+    in {
+      patrol-catalog-ca = missionCatalog;
+      page-catalog-ca = browserCatalog;
+      site-ca = ordinary.default.override { inherit missionCatalog browserCatalog; };
     });
     checks = each (system: { site = self.packages.${system}.default; elm = self.packages.${system}.elm-checks; });
     devShells = each (system: let pkgs = nixpkgs.legacyPackages.${system}; in {

@@ -230,6 +230,13 @@ The build compiles optimized Elm, checks the browser port contracts and JavaScri
 
 To change a mission or patrol rule, edit the Elm catalog. Tests also compare the briefing, field guide and this guide against the catalog values, so update the wording when a number changes. Run `nix build .#patrol-catalog --print-out-paths --no-link` and copy the printed store file to `src/mission-catalog.js`. The simulation and Node tests read that generated table. The build verifies it against the optimized Elm exporter. [Elm mission catalog](elm/PatrolMission.elm) · [Generated table](src/mission-catalog.js) · [Migration plan](PLAN.md)
 
+On a local Nix 2.35.6 daemon configured with `ca-derivations`, you can opt into content addressing for the patrol and page catalog generators. Use `site-ca` to consume those catalogs with the full game test suite. Use the two catalog targets for generator work. These targets have been qualified on x86-64 Linux. [Nix experimental feature documentation](https://nix.dev/manual/nix/2.35/development/experimental-features.html#xp-feature-ca-derivations)
+
+```sh
+nix build --extra-experimental-features ca-derivations .#patrol-catalog-ca .#page-catalog-ca --no-link --print-out-paths
+nix build --extra-experimental-features ca-derivations .#site-ca --no-link --print-out-paths
+```
+
 A build from clean, complete Git history records its version, full commit and `rN-abcdef` revision in `build-provenance.json` when built via the project scripts. The briefing shows `rN` and exposes the full identifier in its tooltip. GitHub Actions checks that the tested artifact matches the exact push to `yolo` before publishing it to Pages. Pull requests run the same build. [Pages workflow](.github/workflows/pages.yml)
 
 The test suite also checks how work grows for contact lists, extraction, weapon bearings, lamp signals and disciplinary findings. Run `./big_o` to compare measurements on the same hardware over time. Elm reading probes use the optimized `profiling-harness` Nix output through a retained build link. It uses an existing history directory, defaulting to `$XDG_STATE_HOME/performance-history` or `~/.local/state/performance-history`. Override that directory with `PERFORMANCE_HISTORY_URL`. Measured baselines are preapproved. Accept an approvable measurement after its correctness and declared-growth controls pass, recording the exact run and reason in history. [Performance workload](profiling.json)
