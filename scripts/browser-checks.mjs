@@ -1,6 +1,6 @@
 // Runs the browser checks against a built site with a headless Chromium of
-// its own: serves the site and starts the browser on free ports, runs each
-// check in turn, prints a failing check's full log, and stops both. The site
+// its own: serves the site on a distinct origin for each check, runs each
+// check in turn, prints a failing check's full log, and stops Chromium. The site
 // build runs it after installing (flake.nix), so ./test and CI run every
 // check against the exact site they built.
 //   node scripts/browser-checks.mjs SITE_DIR [CHECK...]
@@ -8,11 +8,12 @@
 // names where the runs' logs go (default: logs/browser-checks/).
 import {spawn} from 'node:child_process';
 import {existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync} from 'node:fs';
-import {createServer} from 'node:net';
+import {once} from 'node:events';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {browserChecks, slowestWaits} from './browser-check-list.mjs';
+import {createPreviewServer} from './preview-server.mjs';
 
 // Every browser check, found by name; each takes CDP_URL SITE_URL and its own arguments.
 const CHECKS = browserChecks();
@@ -27,7 +28,6 @@ const logs = resolve(process.env.BROWSER_CHECK_LOGS ?? join(here, '../logs/brows
 mkdirSync(logs, {recursive: true});
 const work = mkdtempSync(join(tmpdir(), 'quiet-depths-browser-'));
 const pause = ms => new Promise(r => setTimeout(r, ms));
-const freePort = () => new Promise((ok, fail) => { const s = createServer().once('error', fail).listen(0, '127.0.0.1', () => { const {port} = s.address(); s.close(() => ok(port)); }); });
 // Waits until `ready` gives a value, or fails naming `what`.
 const until = async (ready, what, ms = 60000) => {
   for (const t0 = Date.now(); Date.now() - t0 < ms; await pause(100)) { const v = await ready().catch(() => null); if (v) return v; }
@@ -40,7 +40,7 @@ const start = (what, command, args, options) => {
   children.push({what, child});
   return child;
 };
-// Stops the server and the browser, with each one's process group, waits for them to exit
+// Stops the browser's process group, waits for it to exit
 // (killing what lingers past 10 s), then removes the run's own temporary browser profile,
 // which would otherwise fill a RAM-backed temp directory run by run.
 const running = () => children.filter(({child}) => child.exitCode === null && child.signalCode === null);
@@ -62,14 +62,6 @@ const finish = async code => {
 process.on('exit', () => { stopAll(); try { rmSync(work, {recursive: true, force: true}); } catch {} });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(130));
 
-const sitePort = await freePort();
-start('the site server', process.execPath, [join(here, 'serve.mjs'), site], {
-  env: {...process.env, PORT: String(sitePort), QUIET_DEPTHS_PREVIEW_MOUNT: '/quiet_depths/'},
-  stdio: ['ignore', 'ignore', 'ignore'],
-});
-const siteUrl = `http://127.0.0.1:${sitePort}/`;
-await until(() => fetch(siteUrl).then(r => r.ok), 'the site server');
-
 const profile = join(work, 'profile'), browserLog = join(logs, `chromium-${new Date().toISOString().replace(/[:.]/g, '-')}.log`);
 const out = openSync(browserLog, 'a');
 start('Chromium', process.env.CHROMIUM ?? 'chromium', [
@@ -81,10 +73,15 @@ start('Chromium', process.env.CHROMIUM ?? 'chromium', [
 const port = await until(() => Promise.resolve(existsSync(join(profile, 'DevToolsActivePort')) && readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]), 'Chromium\'s DevTools port');
 const cdp = `http://127.0.0.1:${port}`;
 await until(() => fetch(cdp + '/json/version').then(r => r.ok), 'Chromium\'s DevTools');
-console.log(`browser checks: ${(await (await fetch(cdp + '/json/version')).json()).Browser} on ${siteUrl}`);
+console.log(`browser checks: ${(await (await fetch(cdp + '/json/version')).json()).Browser}`);
 
 const failed = [];
 for (const {script: check, args} of checks) {
+  // Keep the port reserved until the runner exits. A late write or service
+  // worker from the previous check then belongs to a different browser origin.
+  const server = createPreviewServer(site, '/quiet_depths/').listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const siteUrl = `http://127.0.0.1:${server.address().port}/`;
   const log = join(logs, `${check.replace(/\.mjs$/, '')}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`);
   const t0 = Date.now();
   const child = spawn(process.execPath, [join(here, check), cdp, siteUrl, ...args], {env: {...process.env, BROWSER_CHECK_LOG: log, BROWSER_CHECK_SITE: resolve(site)}, stdio: ['ignore', 'ignore', 'inherit']});
