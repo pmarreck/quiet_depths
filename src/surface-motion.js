@@ -22,6 +22,13 @@ export function surfaceHeight(x, y, time, sea) {
   return height(x, y, time, sea.waveScale, sea.waveSpeed, sea.wavePhase !== undefined, sea.wavePhase ?? 0, sea.sampledAt ?? time);
 }
 
+/** @param {number[][]} points @param {number} time @param {Sea} sea @returns {number[]} */
+export function surfaceHeights(points, time, sea) {
+  // Without a trail the direct Worth call already skips all decoding.
+  if (!sea.wake?.length) return points.map(([x,y]) => surfaceHeight(x,y,time,sea));
+  return renderMath({operation:'surfaceGeometry',kind:'heights',points,time,sea});
+}
+
 /** @param {Hull} boat @param {Sea} sea @param {number} time @returns {Hull & {roll: number}} */
 export function surfaceMotion(boat, sea, time) {
   return renderMath({operation: 'surfaceGeometry', kind: 'motion', boat, sea, time});

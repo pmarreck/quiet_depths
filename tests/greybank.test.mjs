@@ -100,6 +100,19 @@ test('the marked harbor has piers, warehouses and a reef light, and its moorings
   const moved=buoy.hull.position;
   assert.notEqual(previous,moved.y);
   assert.equal(moved.y,surfaceHeight(moved.x,-moved.z,12,sea));
+  // Switching from one submerged mark to a wide surface view changes
+  // both the batch size and which marks occupy the first lanes.
+  const rough={...sea,waveScale:3.2,wavePhase:12.5,sampledAt:12,opticalRange:50000,
+    wake:[{x,y,time:11,heading:75,width:1.4,strength:.9}]};
+  landmarks.update(camera,12.25,rough,false);
+  for(const {hull} of landmarks.buoys){
+    assert.ok(hull.visible);
+    const {x:east,z}=hull.position,north=-z;
+    const height=(dx,dy)=>surfaceHeight(east+dx,north+dy,12.25,rough);
+    assert.equal(hull.position.y,height(0,0));
+    assert.equal(hull.rotation.x,Math.atan2(height(0,1)-height(0,-1),2));
+    assert.equal(hull.rotation.z,Math.atan2(height(1,0)-height(-1,0),2));
+  }
   const light=landmarks.lighthouse;
   camera.copy(light.group.position).add(new T.Vector3(6500,5,0));
   landmarks.update(camera,0,sea,false);

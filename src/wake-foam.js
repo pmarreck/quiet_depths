@@ -1,11 +1,12 @@
 import {WakeRibbons} from './wake-ribbons.js';
+import {uploadPrefix} from './geometry-upload.js';
 
 // The live waterline can be much narrower than one sea grid cell. Rasterize
 // its coverage from above at 25 cm per texel. Only the ocean draws the foam.
 // The larger, traveling crests use the displaced surface even beyond this map.
 const texels=512, span=128;
 export class WakeFoam {
-  ribbons=new WakeRibbons();
+  ribbons=new WakeRibbons(true);
 
   /** @param {typeof import('./vendor/three.module.js')} T */
   constructor(T){
@@ -51,8 +52,12 @@ export class WakeFoam {
     // Keep the texel grid stationary in the world as the boat moves.
     const cells=texels/span;
     wakeMap.value.set(Math.round(s.x*cells)/cells,Math.round(-s.y*cells)/cells,1/span);
-    g.index.needsUpdate=true;
-    g.attributes.position.needsUpdate=g.attributes.foam.needsUpdate=true;
+    // Each connected row ends with its highest vertex index, even when
+    // earlier strips were disconnected. Omit the unused buffer tails.
+    const vertices=g.index.array[count-1]+1;
+    uploadPrefix(g.index,count);
+    uploadPrefix(g.attributes.position,vertices);
+    uploadPrefix(g.attributes.foam,vertices);
   }
 
   drawMask(renderer,camera){

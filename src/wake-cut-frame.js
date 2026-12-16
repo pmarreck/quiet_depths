@@ -12,6 +12,31 @@ export function compileSurfaceHeight(batch, waves) {
     ['f64', 'f64', 'f64', 'f64'], ['f64']);
 }
 
+// Each buoy needs the center and four neighbors. Keep a fixed frame for
+// any number of marks. No program compilation as marks enter or leave view.
+export function createSurfaceSampler(registerFrame, waves) {
+  const lanes = 5;
+  const frame = registerFrame({lanes, banks: ['f64']});
+  const sample = frame.compile('rf64_3 ' + waveSum(waves, 'rf64_0', 'rf64_1', 'rf64_2') +
+    ' fmul wf64_4', {uniform: ['rf64_2', 'rf64_3']});
+  const {rf64_0: east, rf64_1: north, rf64_2: phase, rf64_3: scale, rf64_4: heights} = frame.registers;
+  return (clock, amplitude, points) => {
+    phase[0] = clock;
+    scale[0] = amplitude;
+    const result = new Array(points.length);
+    for (let start = 0; start < points.length; start += lanes) {
+      const count = Math.min(lanes, points.length - start);
+      for (let i = 0; i < count; i++) {
+        east[i] = points[start + i].a;
+        north[i] = points[start + i].b;
+      }
+      sample();
+      for (let i = 0; i < count; i++) result[start + i] = heights[i];
+    }
+    return result;
+  };
+}
+
 export function createWakeCutSampler(registerFrame, hullAxes, waves) {
   const frames = new Map();
 

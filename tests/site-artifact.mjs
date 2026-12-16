@@ -134,6 +134,22 @@ try {
   }
  }
 
+ // A changing set of visible marks must reuse the same Worth program,
+ // including when the final call leaves old values in unused lanes.
+ assert.match(await read('render-math-elm.js'),/createSurfaceSampler\(registerFrame,/);
+ const {surfaceHeight,surfaceHeights}=await fromSite('surface-motion.js');
+ const trail=[{x:700,y:420,heading:31,time:1,width:2.8,strength:.72}];
+ for(const sea of [{waveScale:0,waveSpeed:1},{waveScale:1.4,waveSpeed:.8},
+   {waveScale:3.7,waveSpeed:1.3,wavePhase:-.65,sampledAt:1.75,wake:trail}]){
+  for(const size of [35,1,0,5,13,2,20,4]){
+   const points=Array.from({length:size},(_,i)=>[700+2*(i%7)-6,420+2*Math.floor(i/7)-4]);
+   if(size>1)points[1]=[-0,0];
+   const expected=points.map(([x,y])=>surfaceHeight(x,y,2.25,sea));
+   assert.deepEqual(surfaceHeights(points,2.25,sea),expected);
+   assert.deepEqual(renderMath({operation:'surfaceGeometry',kind:'heights',points,time:2.25,sea}),expected);
+  }
+ }
+
  // Preserve the scalar hull poses across both phase sources, the five-wave
  // SIMD tail, the neighboring depths at the cutoff, and a passing wave group.
  const hullDigest=createHash('sha256');

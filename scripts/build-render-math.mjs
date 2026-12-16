@@ -113,7 +113,7 @@ if (!/^\(function\(scope\)\{/.test(source) ||
   !source.includes('var ' + floodEmpty + ' = ') ||
   !source.includes('var ' + sternAdvance + ' = F6(') ||
   !source.includes('var ' + sternEmpty + ' = ') ||
-  !source.includes('var ' + wakeRibbons + ' = F5(') ||
+  !source.includes('var ' + wakeRibbons + ' = F6(') ||
   !source.includes('var ' + blastUniforms + ' = F5(') ||
   !source.includes('var ' + blastFlash + ' = F4(') ||
   !source.includes('var ' + wreckPrint + ' = F7(') ||
@@ -295,7 +295,7 @@ const writeWakeIndices = F8((index, a, b, c, d, e, f, buffers) => {
   return buffers;
 });
 scope.fillWakeRibbons = (boat, sea, buffers) =>
-  A5(${wakeRibbons}, writeWakeVertex, writeWakeIndices, _Json_wrap(boat), _Json_wrap(sea), buffers);
+  A6(${wakeRibbons}, buffers.projected, writeWakeVertex, writeWakeIndices, _Json_wrap(boat), _Json_wrap(sea), buffers);
 scope.blastUniforms = (age, extent, spray, seed, ignited) =>
   _Json_unwrap(A5(${blastUniforms}, age, extent, spray, seed, ignited));
 scope.blastFlash = (age, depth, underwater) =>
@@ -410,6 +410,8 @@ export const tetherPath = input => answer(render.tetherPath(input));
 writeFileSync(output, header + 'const sonarDepthSampler = null;\nconst chartDepthGrid = null;\n' + moduleText);
 if (core) {
   const sampler = "import {registerFrame,sampleOffshoreDepth,sampleChartTriple,sampleHullWaves,sampleWaveHeight,sampleWakeCuts,sampleHullAxes} from './game-math.js';\n" +
+    "import {createSurfaceSampler} from './wake-cut-frame.js';\n" +
+    'let surfaceSampler;\n' +
     "import {createSonarDepthSampler} from './sonar-chart-depths.js';\n" +
     "import {createChartGridSampler} from './chart-depth-frames.js';\n" +
     'const sonarDepthSampler = createSonarDepthSampler(registerFrame);\n' +

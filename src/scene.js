@@ -1,6 +1,7 @@
 import {applyScopePose} from './periscope.js';
 import {lampLit,lampRange,stationLamp} from './worker-readings.js';
 import {surfaceShip,isShipClass} from './surface-ship.js';
+import {batchFittings} from './model-parts.js';
 import {makeCarrier} from './carrier-model.js';
 import {damageWreck} from './wrecks.js';
 import * as T from './vendor/three.module.js';
@@ -8,6 +9,7 @@ import {rad} from './mechanics.js';
 import {chartFor} from './coast.js';
 import {feedActive,droneCameraPitch} from './controls.js';
 import {environmentAt,wavePhaseAt,surfaceHeight,boatSurfacePose} from './environment.js';
+import {uploadPrefix} from './geometry-upload.js';
 import {WakeField,WAKE_GLSL} from './wake-field.js';
 import {SEA_SAMPLE_GLSL} from './sea-shading.js';
 import {waterVertex,waterFragment} from './water-shader.js';
@@ -61,7 +63,7 @@ export class OceanScene {
  /** @param {HTMLCanvasElement} canvas */
  constructor(canvas){
   this.THREE=T;this.canvas=canvas;this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1));this.renderer.setClearColor(0x687a78);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;
-  this.scene=new T.Scene();this.scene.fog=new T.FogExp2(0x627475,.00015);this.camera=new T.PerspectiveCamera(38,1,.5,23000);
+  this.scene=new T.Scene();this.scene.matrixAutoUpdate=false;this.scene.fog=new T.FogExp2(0x627475,.00015);this.camera=new T.PerspectiveCamera(38,1,.5,23000);
   this.hemi=new T.HemisphereLight(0xd4d9c8,0x18353e,2);this.scene.add(this.hemi);this.sun=new T.DirectionalLight(0xffd6a0,2.7);this.scene.add(this.sun);this.moon=new T.DirectionalLight(0xb8d3ff,.2);this.scene.add(this.moon);
   this.waterUniforms={time:{value:0},origin:{value:new T.Vector2()},sunDir:{value:new T.Vector3(-.5,.12,-1).normalize()},underwater:{value:0},underwaterSun:{value:0},moonLight:{value:0},clearLight:{value:1},moonDir:{value:new T.Vector3()},waveScale:{value:1},wavePhase:{value:0},waveSpeed:{value:1},wind:{value:0},daylight:{value:1},cloud:{value:0},twilight:{value:0},fogColor:{value:new T.Color()},fogDensity:{value:.0002},flash:{value:0}};
   const geo=new T.PlaneGeometry(30000,30000,320,320);
@@ -247,7 +249,7 @@ export class OceanScene {
    addLeak(v.id,this.ships.get(v.id),v.flood||(v.sunkAt!==undefined?3:0));
   const count=stream.update(time,leaks,(x,z)=>surfaceHeight(x,-z,time,env));
   geo.setDrawRange(0,count);this.leakMist.visible=count>0;
-  if(count){geo.attributes.position.needsUpdate=true;geo.attributes.width.needsUpdate=true;}
+  if(count){uploadPrefix(geo.attributes.position,count);uploadPrefix(geo.attributes.width,count);}
  }
  /** @param {number} x @param {number} y @param {number|undefined} seed */
  updateTerrain(x,y,seed){
@@ -357,16 +359,25 @@ export class OceanScene {
   for(const [index,ship] of s.ships.entries()){
    const plan=plans[index];
    let mesh=this.ships.get(ship.id);
-   if(mesh?.userData.wreck&&!plan.wreck){
+   // Surface fittings are baked in their intact or damaged poses. On a
+   // transition in either direction start with the original authored parts.
+   if(mesh && (mesh.userData.wreck ? !plan.wreck : plan.wreck&&!plan.sub)){
     this.scene.remove(mesh);
     mesh.traverse(node=>{node.geometry?.dispose();node.material?.dispose();});
     mesh=undefined;
    }
-   if(!mesh){mesh=this.makeShip(ship);this.ships.set(ship.id,mesh);this.scene.add(mesh);}
+   if(!mesh){
+    mesh=this.makeShip(ship);
+    if(mesh.userData.body){
+     if(plan.wreck&&!mesh.userData.wreck)damageWreck(T,mesh,false);
+     batchFittings(T,mesh);
+    }
+    this.ships.set(ship.id,mesh);this.scene.add(mesh);
+   }
    if(mesh.userData.parked){
     mesh.userData.parked.children.forEach((plane,i)=>{plane.visible=!plan.wreck&&i>=plan.vacant;});
    }
-   if(plan.wreck&&!mesh.userData.wreck)damageWreck(T,mesh,plan.sub);
+   if(plan.sub&&plan.wreck&&!mesh.userData.wreck)damageWreck(T,mesh,true);
    const {body,lights}=mesh.userData;
    mesh.visible=plan.normalVisible||!!(body&&plan.revealLights)||plan.signal;
    if(lights){
@@ -401,7 +412,7 @@ export class OceanScene {
   this.spray.visible=drops>0&&!underwater;
   this.spray.geometry.setDrawRange(0,drops);
   if(this.spray.visible){
-   for(const attribute of Object.values(this.spray.geometry.attributes))attribute.needsUpdate=true;
+   for(const attribute of Object.values(this.spray.geometry.attributes))uploadPrefix(attribute,drops);
    this.spray.material.uniforms.brightness.value=lighting.sprayBrightness;
   }
   const parts=fittings('hull',{state:s}),own=this.own.userData;
@@ -435,6 +446,8 @@ export class OceanScene {
    const positions=this.driftingBubbles.geometry.attributes.position;
    const count=driftingBubbles(chartFor(s.environment.chartSeed),
     {seed:s.patrol.seed,time,camera:this.camera.position,sea:e},positions);
+   // A partial overwrite of this tiny buffer forces extra render passes
+   // on ANGLE Vulkan. A full replacement lets the driver rename it.
    positions.needsUpdate=true;
    this.driftingBubbles.geometry.setDrawRange(0,count);
   }

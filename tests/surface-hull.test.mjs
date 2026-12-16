@@ -132,3 +132,40 @@ test('only modeled vessel kinds reach the ship models, and an unknown kind fails
  assert.equal(wreckVisible({...sunk,kind:'merchant'},500),true);
  assert.throws(()=>wreckVisible({...sunk,kind:'unknown'},500),/Unknown vessel kind unknown/);
 });
+
+test('batching intact and wrecked fittings keeps the same triangles, colors and moving groups',async()=>{
+ const {batchFittings}=await import('../src/model-parts.js');
+ for(const kind of ['merchant','escort','fishing','carrier','sailboat']){
+  for(const wreck of [false,true]){
+   const ship=kind==='carrier'?makeCarrier(T):surfaceShip(T,kind);
+   if(wreck)damageWreck(T,ship,false);
+   const {body,mast,hull,sails,parked}=ship.userData;
+   const original=[...body.children];
+   const expected=original.filter(part=>part.isMesh&&part!==hull&&part!==mast&&part.material.metalness===.12);
+   const vertices=[];
+   for(const part of expected){
+    part.updateMatrix();
+    const geo=part.geometry.clone().applyMatrix4(part.matrix);
+    const {position,normal}=geo.attributes;
+    for(let i=0;i<position.count;i++)vertices.push([
+     position.getX(i),position.getY(i),position.getZ(i),normal.getX(i),normal.getY(i),normal.getZ(i),
+     ...part.material.color.toArray().map(Math.fround),
+    ]);
+   }
+   batchFittings(T,ship);
+   if(expected.length<2){assert.deepEqual(body.children,original);continue;}
+   const combined=body.getObjectByName('Deck fittings');
+   assert.ok(combined&&combined.material.vertexColors,kind);
+   assert.equal(body.children.length,original.length-expected.length+1);
+   for(const child of [mast,hull,sails,parked].filter(Boolean))assert.equal(child.parent,body);
+   const {position,normal,color}=combined.geometry.attributes;
+   assert.equal(position.count,vertices.length);
+   for(const [i,vertex] of vertices.entries()){
+    assert.deepEqual([position,normal,color].flatMap(a=>[a.getX(i),a.getY(i),a.getZ(i)]),vertex);
+   }
+   const sizes=parts=>parts.reduce((n,p)=>n+(p.geometry.index?.count??p.geometry.attributes.position.count),0);
+   assert.equal(sizes([combined]),sizes(expected));
+   assert.ok(combined.geometry.index.array.every(i=>i<position.count));
+  }
+ }
+});

@@ -54,6 +54,12 @@ decoder =
                             (D.map3 (\x y t -> ( x, y, t )) (D.field "x" D.float) (D.field "y" D.float) (D.field "time" D.float))
                             (D.field "sea" Motion.seaDecoder)
 
+                    "heights" ->
+                        D.map3 (\time sea points -> E.list E.float (Motion.surfaceHeights time sea points))
+                            (D.field "time" D.float)
+                            (D.field "sea" Motion.seaDecoder)
+                            (D.field "points" (D.list (D.map2 Tuple.pair (D.index 0 D.float) (D.index 1 D.float))))
+
                     "phase" ->
                         D.map2 (\time sea -> E.float (Motion.wavePhaseAt time sea)) (D.field "time" D.float) (D.field "sea" Motion.seaDecoder)
 

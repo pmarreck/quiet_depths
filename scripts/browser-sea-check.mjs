@@ -46,7 +46,8 @@ async function sampleSea(){
   for(const [scale,phase,wake] of [[0.8,0],[3.4,0],[0,2.25,trail],[3.4,47],[4.1,850]]){
     const xy=[];
     field.update(wake,phase);
-    const {wakeCount,wakeSources,wakeAxes}=field.uniforms;
+    const {wakeCount,wakeSources,wakeAxes,wakeBounds}=field.uniforms;
+    gl.uniform4fv(gl.getUniformLocation(program,'wakeBounds'),wakeBounds.value);
     gl.uniform1i(gl.getUniformLocation(program,'wakeCount'),wakeCount.value);
     gl.uniform4fv(gl.getUniformLocation(program,'wakeSources[0]'),wakeSources.value);
     gl.uniform4fv(gl.getUniformLocation(program,'wakeAxes[0]'),wakeAxes.value);
@@ -61,10 +62,19 @@ async function sampleSea(){
     gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER,output);
     gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER,result.byteLength,gl.DYNAMIC_READ);
     gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,output);
-    gl.beginTransformFeedback(gl.POINTS);
-    gl.drawArrays(gl.POINTS,0,points.length/2);
-    gl.endTransformFeedback();
-    gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER,0,result);
+    const probe=destination=>{
+      gl.beginTransformFeedback(gl.POINTS);
+      gl.drawArrays(gl.POINTS,0,points.length/2);
+      gl.endTransformFeedback();
+      gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER,0,destination);
+    };
+    probe(result);
+    if(wake){
+      const full=new Float32Array(result.length);
+      gl.uniform4f(gl.getUniformLocation(program,'wakeBounds'),-1e6,-1e6,1e6,1e6);
+      probe(full);
+      if(!full.every((v,i)=>v===result[i]))throw Error('Wake bounds clipped a crest or slope');
+    }
     const level=(x,y)=>surfaceHeight(x,y,phase,{waveScale:scale,waveSpeed:1,wake});
     for(let i=0;i<result.length/3;i++){
       const x=points[2*i],y=points[2*i+1],d=.01;
@@ -127,6 +137,10 @@ async function renderSea(){
     // Keep the pose and surface fixed. Remove the fine waterline detail,
     // then require bright foam even with only the physical wake present.
     const bright=(before,after)=>before>155&&before-after>32;
+    const bounds=ocean.wakeField.uniforms.wakeBounds.value;
+    const limited=bounds.slice();
+    if(difference(()=>bounds.set([-1e6,-1e6,1e6,1e6])))throw Error('Wake culling altered the rendered sea');
+    bounds.set(limited);
     const detail=difference(()=>{wakeMaskActive.value=0;});
     const crests=difference(()=>{wakeLight.value=0;},bright);
     const displacement=difference(()=>ocean.wakeField.update([],sailing.time));
@@ -142,6 +156,24 @@ async function renderSea(){
     raised.wake=[];
     ocean.render(raised,'orbit',1,raised.time,orbit);
     if(wakeMaskActive.value||wakeLight.value||ocean.wakeField.uniforms.wakeCount.value)throw Error('Stale wake on an empty sea');
+    // Crossing the wreck boundary and seeking back must rebuild the
+    // fittings from the original transforms, without damaging them twice.
+    const index=raised.ships.findIndex(ship=>ship.kind==='merchant');
+    const intact=raised.ships[index];
+    const shape=()=>{
+      ocean.render(raised,'orbit',1,raised.time,orbit);
+      const model=ocean.ships.get(intact.id);
+      const deck=model.getObjectByName('Deck fittings');
+      if(!deck)throw Error('Missing batched merchant fittings');
+      return deck.geometry.attributes.position.array;
+    };
+    const start=shape();
+    raised.ships[index]={...intact,hull:0,settled:true,sinkDepth:150,sunkAt:null};
+    const wreck=shape();
+    if(start.every((n,i)=>wreck[i]===n))throw Error('The wreck retained its intact fittings');
+    raised.ships[index]=intact;
+    const restored=shape();
+    if(!start.every((n,i)=>restored[i]===n))throw Error('Seeking back retained damaged fittings');
     ocean.resize(720,460);
     return {detail,crests,displacement,mast};
   };
@@ -162,7 +194,9 @@ async function renderSea(){
     Object.assign(nocturnal,{...nightFocus,speed:0});
     ocean.render(nocturnal,'orbit',1,0,{focus:nightFocus,distance:180,pitch:.25,yaw:Math.PI/2});
     const navigation=ocean.navigation;
-    const harbor={structures:navigation.harbor.children.length,racers:nocturnal.ships.filter(s=>s.id.startsWith('regatta-')).length,
+    const pieces=navigation.harbor.children;
+    const structures=pieces.reduce((total,piece)=>total+(piece.isInstancedMesh?piece.count:1),0);
+    const harbor={structures,meshes:pieces.length,racers:nocturnal.ships.filter(s=>s.id.startsWith('regatta-')).length,
       buoys:navigation.buoys.filter(b=>b.hull.visible).length,light:navigation.lighthouse.light.visible};
     const subFocus={x:-2515,y:3460,depth:8};
     ocean.render(nocturnal,'orbit',1,2,{focus:subFocus,distance:15,pitch:-.45,yaw:0});
@@ -239,6 +273,8 @@ try{
   assert.equal(view.windy.whitewater,true);
   assert.equal(view.gale.whitewater,true);
   assert.ok(view.harbor.structures>50 && view.harbor.buoys===7,JSON.stringify(view.harbor));
+  assert.equal(view.harbor.structures,182,'all individual harbor structures and fittings survive batching');
+  assert.ok(view.harbor.meshes<=25,'harbor fittings share draws');
   assert.equal(view.harbor.racers,3);
   assert.equal(view.harbor.light,true);
   assert.ok(view.underwaterMoorings>=1);

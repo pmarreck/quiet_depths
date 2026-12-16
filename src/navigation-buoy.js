@@ -1,5 +1,4 @@
 import {floorSurface} from './seafloor.js';
-import {surfaceHeight} from './surface-motion.js';
 import {gameMath as Math} from './game-math.js';
 
 export function makeBuoy(T,mark,glowTexture) {
@@ -106,22 +105,29 @@ export function makeBuoy(T,mark,glowTexture) {
     rings.instanceMatrix.needsUpdate=true;
   }
 
-  function update(camera,time,sea,underwater) {
+  let offset=-1,yaw=0;
+  function prepare(camera,time,sea,underwater,points) {
+    offset=-1;
     const distance=Math.hypot(camera.x-x,camera.z+north);
     hull.visible=distance<(underwater?330:Math.max(sea.opticalRange,1300));
     ground.visible=underwater&&distance<285;
     if(!hull.visible&&!ground.visible)return;
     const east=x+Math.sin(time*.49+x)*.7-.42*sea.waveScale;
     const side=north+Math.cos(time*.61+north)*.49;
-    const sample=(px,py)=>surfaceHeight(px,py,time,sea);
-    const y=sample(east,side);
-    hull.position.set(east,y,-side);
-    hull.rotation.set(Math.atan2(sample(east,side+1)-sample(east,side-1),2),.13*Math.sin(time*.64),
-      Math.atan2(sample(east+1,side)-sample(east-1,side),2),'YXZ');
-    if(ground.visible)rigMooring();
+    offset=points.length;
+    points.push([east,side],[east,side+1],[east,side-1],[east+1,side],[east-1,side]);
+    hull.position.set(east,0,-side);
+    yaw=.13*Math.sin(time*.64);
     const lightRange=Math.min(2500,sea.lightRange)*(1-.78*sea.fog);
     lamp.visible=!underwater&&sea.navigationLights&&distance<lightRange&&(time+flashOffset)%5<1.2;
     lamp.scale.setScalar(3.2+distance*.0023);
   }
-  return {hull,ground,update};
+  function place(heights) {
+    if(offset<0)return;
+    hull.position.y=heights[offset];
+    hull.rotation.set(Math.atan2(heights[offset+1]-heights[offset+2],2),yaw,
+      Math.atan2(heights[offset+3]-heights[offset+4],2),'YXZ');
+    if(ground.visible)rigMooring();
+  }
+  return {hull,ground,prepare,place};
 }

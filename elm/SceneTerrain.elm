@@ -139,6 +139,16 @@ drift write frame buffer =
         originZ =
             snap cameraZ
 
+        -- The wake is clamped to one meter. Only particles in the
+        -- surface band need the five waves and traveling packet.
+        limit : Float
+        limit =
+            Motion.heightBound frame.sea.waveScale + 1
+
+        submerged : Float -> Float -> Float -> Bool
+        submerged x y z =
+            y < -limit || (y < limit && y < Motion.surfaceHeight x -z frame.time frame.sea)
+
         draw : Int -> ( Int, a ) -> ( Int, a )
         draw index ( count, data ) =
             let
@@ -171,7 +181,7 @@ drift write frame buffer =
                     z =
                         originZ + (hash01 seed 735 - 0.25) * 160 + cos (frame.time * 0.75 + i) * 0.7
                 in
-                if y < Motion.surfaceHeight x -z frame.time frame.sea && y > -(Coast.chartDepth frame.chart x -z) then
+                if submerged x y z && y > -(Coast.chartDepth frame.chart x -z) then
                     ( count + 1, write count x y z data )
 
                 else

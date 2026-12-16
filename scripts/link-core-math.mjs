@@ -14,6 +14,10 @@ export function linkCoreMath(source, target) {
     const binding = arity === 1 ? 'Math.' + operation : 'F' + arity + '(Math.' + operation + ')';
     source = replaceBinding(source, '$author$project$Sim$Math$' + name, binding, patrol);
   }
+  if (target === 'renderer') {
+    source = replaceBinding(source, '$author$project$Sim$SurfaceMotion$waveHeightsAtPhase',
+      'F4((geometry, phase, scale, points) => _List_fromArray((surfaceSampler ??= createSurfaceSampler(registerFrame, _Json_unwrap(geometry.b)))(phase, scale, _List_toArray(points))))', true);
+  }
   if (patrol || target === 'renderer') {
     source = replaceBinding(source, '$author$project$Sim$SurfaceMotion$hullAxes',
       'F3((heading, pitch, roll) => {\n' +

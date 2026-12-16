@@ -14,6 +14,13 @@ export function makeGreybank(T,harbor) {
   const paint=color=>new T.MeshStandardMaterial({color,roughness:.92});
   const concrete=paint(0x7f8177), wood=paint(0x55463c), roof=paint(0x39464b);
   const walls=paint(0x9a8d72), windows=paint(0x33494e), steel=paint(0x746047);
+  // Keep the decks and buildings individually addressable. Repeated
+  // fittings, including pilings of varying heights, share a draw per paint.
+  const fittings=new Map();
+  function fitting(x,y,n,w,h,d,material) {
+    if(!fittings.has(material))fittings.set(material,[]);
+    fittings.get(material).push(new T.Matrix4().makeScale(w,h,d).setPosition(x,y,-n));
+  }
   const box=(x,y,n,w,h,d,material)=>mesh(group,T,new T.BoxGeometry(w,h,d),material,x,y,-n);
   const elevation=(x,n)=>floorSurface(x,n).height;
 
@@ -23,12 +30,12 @@ export function makeGreybank(T,harbor) {
     for(let x=begin+8;x<end;x+=14){
       for(const y of [n-width*.35,n+width*.35]){
         const bed=Math.min(level-1,elevation(x,y));
-        box(x,(level+bed)/2,y,1.8,level-bed,1.8,wood);
+        fitting(x,(level+bed)/2,y,1.8,level-bed,1.8,wood);
       }
-      box(x,level-.38,n-width*.52,.65,.8,.72,wood);
-      box(x,level-.38,n+width*.52,.65,.8,.72,wood);
+      fitting(x,level-.38,n-width*.52,.65,.8,.72,wood);
+      fitting(x,level-.38,n+width*.52,.65,.8,.72,wood);
     }
-    for(let x=begin+14;x<end;x+=36)box(x,level+.48,n-width*.3,.7,.96,.7,steel);
+    for(let x=begin+14;x<end;x+=36)fitting(x,level+.48,n-width*.3,.7,.96,.7,steel);
   }
   dock(berth-267,berth+5,north+27,13);
   dock(berth-292,berth-88,north+90,11);
@@ -46,7 +53,7 @@ export function makeGreybank(T,harbor) {
     roofGeometry.translate(0,0,-w/2-.6);
     const ridge=mesh(group,T,roofGeometry,roof,x,floor+h,-n);
     ridge.rotation.y=Math.PI/2;
-    for(let at=-w/2+6;at<w/2-5;at+=11)box(x+at,floor+h*.62,n-d/2-.1,5,2,.25,windows);
+    for(let at=-w/2+6;at<w/2-5;at+=11)fitting(x+at,floor+h*.62,n-d/2-.1,5,2,.25,windows);
   }
   shed(berth-308,north+34,64,26,10);
   shed(berth-325,north+104,81,36,14);
@@ -57,6 +64,13 @@ export function makeGreybank(T,harbor) {
     box(x,4.4+crane,north+23,3,1.6,31,steel);
     box(x,4.4+crane-6,north+9,.23,12,.23,steel);
   }
+  for(const [material,placements] of fittings){
+    const batch=new T.InstancedMesh(new T.BoxGeometry(1,1,1),material,placements.length);
+    placements.forEach((placement,i)=>batch.setMatrixAt(i,placement));
+    group.add(batch);
+  }
+  group.updateMatrixWorld();
+  group.traverse(part=>{part.matrixAutoUpdate=false;});
   return group;
 }
 

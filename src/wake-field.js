@@ -6,6 +6,7 @@ const capacity=renderMath({operation:'wakeRibbons',kind:'pulseCapacity'});
 export class WakeField {
   uniforms={
     wakeCount:{value:0},
+    wakeBounds:{value:new Float32Array(4)},
     wakeSources:{value:new Float32Array(4*capacity)},
     wakeAxes:{value:new Float32Array(4*capacity)},
   };
@@ -18,6 +19,18 @@ export class WakeField {
     wakeSources.value.set(sources);
     wakeAxes.value.set(axes);
     wakeCount.value=sources.length/4;
+    // In the local frame |along| < 1/axis.w and the two arms reach at
+    // most radius + wedge*|along| + 1/axis.z across. The sum bounds either
+    // world axis at any heading. Pad by a meter for shader rounding.
+    let left=Infinity,bottom=Infinity,right=-Infinity,top=-Infinity;
+    for(let i=0;i<sources.length;i+=4){
+      const reach=sources[i+2]+1/axes[i+2]+1.36/axes[i+3]+1;
+      left=Math.min(left,sources[i]-reach);
+      bottom=Math.min(bottom,sources[i+1]-reach);
+      right=Math.max(right,sources[i]+reach);
+      top=Math.max(top,sources[i+1]+reach);
+    }
+    if(sources.length)this.uniforms.wakeBounds.value.set([left,bottom,right,top]);
   }
 }
 
@@ -26,8 +39,10 @@ export class WakeField {
 // starboard unit vector and the two reciprocal support lengths.
 export const WAKE_GLSL=`
 uniform int wakeCount;
+uniform vec4 wakeBounds;
 uniform vec4 wakeSources[${capacity}],wakeAxes[${capacity}];
 vec3 wakeSample(vec2 point){
+ if(wakeCount==0||any(lessThan(point,wakeBounds.xy))||any(greaterThan(point,wakeBounds.zw)))return vec3(0.);
  vec3 result=vec3(0.);
  for(int i=0;i<wakeCount;i++){
   vec4 s=wakeSources[i],axis=wakeAxes[i];

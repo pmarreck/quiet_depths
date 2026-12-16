@@ -1,3 +1,4 @@
+import {surfaceHeights} from './surface-motion.js';
 import {navigationLayout} from './navigation-layout.js';
 import {makeGreybank,makeLighthouse} from './greybank-model.js';
 import {makeBuoy} from './navigation-buoy.js';
@@ -13,7 +14,12 @@ export class NavigationScene {
   }
 
   update(camera,time,sea,underwater) {
-    for(const marker of this.buoys)marker.update(camera,time,sea,underwater);
+    const points=[];
+    for(const marker of this.buoys)marker.prepare(camera,time,sea,underwater,points);
+    if(points.length){
+      const heights=surfaceHeights(points,time,sea);
+      for(const marker of this.buoys)marker.place(heights);
+    }
     const {group,light,lens,beamMaterial}=this.lighthouse;
     const dx=camera.x-group.position.x,dz=camera.z-group.position.z;
     const distance=Math.hypot(dx,dz);

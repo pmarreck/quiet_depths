@@ -57,7 +57,7 @@ decoder =
                         D.map2
                             (\boat sea ->
                                 E.int
-                                    (advance
+                                    (advance True
                                         (\_ _ _ _ _ value -> value)
                                         (\_ _ _ _ _ _ _ value -> value)
                                         boat
@@ -73,8 +73,8 @@ decoder =
             )
 
 
-advance : WriteVertex a -> WriteIndices a -> D.Value -> D.Value -> a -> Int
-advance writeVertex writeIndices boat sea buffer =
+advance : Bool -> WriteVertex a -> WriteIndices a -> D.Value -> D.Value -> a -> Int
+advance projected writeVertex writeIndices boat sea buffer =
     let
         request : D.Decoder Request
         request =
@@ -92,7 +92,13 @@ advance writeVertex writeIndices boat sea buffer =
 
                 surface : Float -> Float -> Float
                 surface x y =
-                    Motion.surfaceHeight x y input.boat.time input.sea
+                    -- The offscreen foam mask only projects the horizontal
+                    -- coordinates. The water shader supplies its elevation.
+                    if projected then
+                        0
+
+                    else
+                        Motion.surfaceHeight x y input.boat.time input.sea
             in
             (drawTrail writers surface input Nothing input.trail (Cursor 0 0 buffer)).index
 

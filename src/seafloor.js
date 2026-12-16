@@ -23,7 +23,11 @@ export function floorHeights(seed) {
     const column = Math.floor((x + half) / cell), row = Math.floor((half - north) / cell);
     const west = column * cell - half, top = half - row * cell;
     const upper = (x - west) / cell + (top - north) / cell <= 1;
-    const key = `${column},${row},${upper}`;
+    // Swimmers probe the same triangles hundreds of times a frame.
+    // Pack two signed 16-bit cell coordinates plus the diagonal into an
+    // exact Number. Preserve distinct keys beyond the normal chart.
+    const key = column >= -32768 && column < 32768 && row >= -32768 && row < 32768
+      ? (row * 65536 + column) * 2 + Number(upper) : `${column},${row},${upper}`;
     let plane = planes.get(key);
     if (!plane) {
       if (planes.size >= 128) planes.clear();

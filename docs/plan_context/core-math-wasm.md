@@ -1388,3 +1388,41 @@ All 25,080 archived calls and their canonical worlds matched the previous
 release. Chromium, Firefox, and Linux WebKit reproduced those calls.
 A save from the previous release resumed with 120 matching world digests,
 and Linux WebKit also resumed a saved patrol offline.
+
+### Rendering a moving sea and fleet
+
+Each buoy reads the center and four neighbors. With a wake, all visible
+buoys now share one Elm decode and a single wave clock. A five-lane
+Worth register frame broadcasts phase and scale, retains the authored
+order of the five waves and reuses the compiled program as marks enter
+or leave view. CoreMath chooses SIMD where supported. Elm applies the
+same traveling wave and wake corrections as the single-point sampler.
+
+For 35 points and a 19-crossing trail, median thread CPU time on one
+Linux core in Node 26 fell from 400 to 41 microseconds per set. Three
+fresh processes each measured nine warmed samples. Most of that saving
+comes from sharing work. The regular wave kernel alone went from 12.4
+to 11.6 microseconds per set. An empty trail already bypasses the Elm
+decoder, so it keeps direct Worth calls at 14 microseconds per set.
+The installed-site tests compare exact samples, including partial frames,
+rough seas, signed zero and changing batch sizes.
+
+Rendering also groups rigid deck fittings, repeated harbor structures
+and reef geometry. The boat's moving parts remain independent. The foam
+mask needs only the horizontal footprint, and distant water vertices
+can skip the wake loop outside its conservative bounds. With 19 active
+crossings the clear orbit view sent 14,800 dynamic buffer bytes per
+frame, down from 26,944. The bounds covered 25,758 of the 103,041 water
+vertices. In the underwater view a partial upload of the small drifting
+bubble buffer forced extra render passes on ANGLE Vulkan. Replacing all
+864 bytes avoided that cost.
+
+For comparison with r644-681f6a, use the packaged game at 1280 by 720
+with a seed 2 daytime reconnaissance patrol, 16 knots north from
+(712, 420), and unchanging weather. Advance 18 seconds, then record
+96 frames at 60 steps per patrol second. Play the frames on the same
+world object after a warmup pass. Count all WebGL passes and measure
+Chromium's renderer main thread with DevTools ThreadTime. Keep simulation
+steps outside the measurement. For each of three fresh browser pairs,
+use the median of seven passes. This measures CPU work in the renderer.
+GPU time, simulation throughput and delivered frame rate are separate.

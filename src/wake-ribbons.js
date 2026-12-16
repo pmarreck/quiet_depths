@@ -6,6 +6,10 @@ import {fillWakeRibbons, renderMath} from './render-math-elm.js';
 const rows = renderMath({operation: 'wakeRibbons', kind: 'capacity'});
 
 export class WakeRibbons {
+  constructor(projected = false) {
+    this.projected = projected;
+  }
+
   positions = new Float32Array(rows * 6 * 3);
   foam = new Float32Array(rows * 6);
   indices = new Uint16Array(rows * 24);

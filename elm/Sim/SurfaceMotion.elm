@@ -1,4 +1,4 @@
-module Sim.SurfaceMotion exposing (Offset, Point, Pose, Sea, Wave, boatLocal, boatPoint, centerlineCuts, hash01, heightBound, hullSupport, periscopeDepth, seaDecoder, surfaceHeight, surfaceMotion, waveComponents, wavePhaseAt)
+module Sim.SurfaceMotion exposing (Offset, Point, Pose, Sea, Wave, boatLocal, boatPoint, centerlineCuts, hash01, heightBound, hullSupport, periscopeDepth, seaDecoder, surfaceHeight, surfaceHeights, surfaceMotion, waveComponents, wavePhaseAt)
 
 {-| The sea surface, how a hull near it rides the waves, conversions between
 the boat's own axes and the world, and the seeded hash the whole patrol draws
@@ -107,11 +107,34 @@ wavePhaseAt time sea =
 
 surfaceHeight : Float -> Float -> Float -> Sea a -> Float
 surfaceHeight x y time sea =
+    withWake time sea ( x, y ) (completeHeight waveHeightGeometry x y (wavePhaseAt time sea) sea.waveScale)
+
+
+{-| Neighboring samples share the wave clock and the decoded wake. The
+renderer evaluates the regular waves in a register frame, then applies
+the same traveling packets and wake corrections as a single sounding.
+-}
+surfaceHeights : Float -> Sea a -> List ( Float, Float ) -> List Float
+surfaceHeights time sea points =
     let
-        base : Float
-        base =
-            completeHeight waveHeightGeometry x y (wavePhaseAt time sea) sea.waveScale
+        phase : Float
+        phase =
+            wavePhaseAt time sea
+
+        finish : ( Float, Float ) -> Float -> Float
+        finish ( x, y ) base =
+            withWake time sea ( x, y ) (withPacket x y phase sea.waveScale base)
     in
+    List.map2 finish points (waveHeightsAtPhase waveHeightGeometry phase sea.waveScale points)
+
+
+waveHeightsAtPhase : ( List Wave, E.Value ) -> Float -> Float -> List ( Float, Float ) -> List Float
+waveHeightsAtPhase geometry phase scale points =
+    List.map (\( x, y ) -> waveHeightAtPhase geometry x y phase scale) points
+
+
+withWake : Float -> Sea a -> ( Float, Float ) -> Float -> Float
+withWake time sea ( x, y ) base =
     case sea.wake of
         [] ->
             base
@@ -127,11 +150,12 @@ heightBound scale =
 
 completeHeight : ( List Wave, E.Value ) -> Float -> Float -> Float -> Float -> Float
 completeHeight geometry x y phase scale =
-    let
-        base : Float
-        base =
-            waveHeightAtPhase geometry x y phase scale
+    withPacket x y phase scale (waveHeightAtPhase geometry x y phase scale)
 
+
+withPacket : Float -> Float -> Float -> Float -> Float -> Float
+withPacket x y phase scale base =
+    let
         packet : Float
         packet =
             Packet.height x y phase scale

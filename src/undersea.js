@@ -193,13 +193,23 @@ export class UnderseaLife {
     let spongeCount = 0;
     const piece = new T.Object3D();
 
-    /** @param {Piece} pose @param {number} color */
-    const rock = (pose, color) => {
-      const mesh = new T.Mesh(new T.DodecahedronGeometry(1, 0), material(color));
-      mesh.scale.set(...pose.scale);
-      groundOnChart(chartSeed, mesh, pose.ground);
-      this.staticRoot.add(mesh);
-    };
+    const rocks = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), material(0xffffff),
+      layout.patches.length + layout.outcrops.length);
+    rocks.name = 'Reef rocks';
+    const color = new T.Color();
+    // Ground the full plant before accepting any of its stems. Reuse the
+    // same four shapes for both the shoreline test and the final instances.
+    const plant = new T.Group();
+    const kelp = layout.kelpStems.map(([height, x, y, roll]) => {
+      const stem = new T.Mesh(new T.CylinderGeometry(.12, .3, height, 5), material(0x426a4f));
+      stem.position.set(x, y, 0);
+      stem.rotation.z = roll;
+      plant.add(stem);
+      const stems = new T.InstancedMesh(stem.geometry, stem.material, layout.patches.length);
+      stems.name = 'Kelp';
+      return stems;
+    });
+    let plantCount = 0;
 
     /** @param {T.InstancedMesh} mesh @param {number} index @param {Piece} pose */
     const instance = (mesh, index, pose) => {
@@ -210,30 +220,35 @@ export class UnderseaLife {
     };
 
     for (const [index, patch] of layout.patches.entries()) {
-      rock(patch.rock, patch.color);
+      instance(rocks, index, patch.rock);
+      rocks.setColorAt(index, color.setHex(patch.color));
       for (const [j, pose] of patch.gravel.entries()) instance(gravel, index * 4 + j, pose);
       instance(sponges, spongeCount, patch.sponge);
       // The tilted cylinder fits inside a sphere of this radius.
       if (piece.position.y + Math.hypot(.34, .5 * patch.sponge.scale[1]) < shallowReefLimit) spongeCount++;
       if (patch.kelp) {
-        const kelp = new T.Group();
-        kelp.name = 'Kelp';
-        for (const [height, x, y, roll] of layout.kelpStems) {
-          const stem = new T.Mesh(new T.CylinderGeometry(.12, .3, height, 5), material(0x426a4f));
-          stem.position.set(x, y, 0);
-          stem.rotation.z = roll;
-          kelp.add(stem);
+        groundOnChart(chartSeed, plant, patch.kelp);
+        if (submergedReefPiece(plant)) {
+          plant.children.forEach((stem, i) => kelp[i].setMatrixAt(plantCount, stem.matrixWorld));
+          plantCount++;
         }
-        groundOnChart(chartSeed, kelp, patch.kelp);
-        if (submergedReefPiece(kelp)) this.staticRoot.add(kelp);
-        else disposeReefPiece(kelp);
       }
     }
     sponges.count = spongeCount;
     this.staticRoot.add(gravel);
     if (spongeCount) this.staticRoot.add(sponges);
     else disposeReefPiece(sponges);
-    for (const pose of layout.outcrops) rock(pose, 0x62675c);
+    for (const stems of kelp) {
+      stems.count = plantCount;
+      if (plantCount) this.staticRoot.add(stems);
+      else disposeReefPiece(stems);
+    }
+    for (const [i, pose] of layout.outcrops.entries()) {
+      const index = layout.patches.length + i;
+      instance(rocks, index, pose);
+      rocks.setColorAt(index, color.setHex(0x62675c));
+    }
+    this.staticRoot.add(rocks);
     for (const pose of layout.octopusGround) {
       const octopus = new T.Group(), paint = material(0x9b657d);
       octopus.name = 'Octopus';
