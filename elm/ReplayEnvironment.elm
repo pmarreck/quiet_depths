@@ -40,6 +40,7 @@ interpolate a b clock f =
     , waveSpeed = blend f a.waveSpeed b.waveSpeed
     , wind = blend f a.wind b.wind
     , visibility = blend f a.visibility b.visibility
+    , wake = a.wake
     , sampledAt = Maybe.map (\_ -> clock.time) clock.wavePhase
     , wavePhase = clock.wavePhase
     , weather = a.weather

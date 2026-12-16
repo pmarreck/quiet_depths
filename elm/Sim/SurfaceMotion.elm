@@ -10,6 +10,7 @@ import Json.Decode as D
 import Json.Encode as E
 import Sim.HullDesign exposing (design)
 import Sim.Math as M
+import Sim.WakeField as Field
 import Sim.WavePacket as Packet
 
 
@@ -64,16 +65,17 @@ waveHeightGeometry =
 {-| `wavePhase` accumulates during play; `sampledAt` is when it was taken.
 -}
 type alias Sea a =
-    { a | waveScale : Float, waveSpeed : Float, wavePhase : Maybe Float, sampledAt : Maybe Float }
+    { a | waveScale : Float, waveSpeed : Float, wavePhase : Maybe Float, sampledAt : Maybe Float, wake : List Field.Crossing }
 
 
 seaDecoder : D.Decoder (Sea {})
 seaDecoder =
-    D.map4 (\scale speed phase at -> { waveScale = scale, waveSpeed = speed, wavePhase = phase, sampledAt = at })
+    D.map5 (\scale speed phase at wake -> { waveScale = scale, waveSpeed = speed, wavePhase = phase, sampledAt = at, wake = wake })
         (D.field "waveScale" D.float)
         (D.field "waveSpeed" D.float)
         (D.maybe (D.field "wavePhase" D.float))
         (D.maybe (D.field "sampledAt" D.float))
+        Field.trailDecoder
 
 
 type alias Point =
@@ -105,7 +107,17 @@ wavePhaseAt time sea =
 
 surfaceHeight : Float -> Float -> Float -> Sea a -> Float
 surfaceHeight x y time sea =
-    completeHeight waveHeightGeometry x y (wavePhaseAt time sea) sea.waveScale
+    let
+        base : Float
+        base =
+            completeHeight waveHeightGeometry x y (wavePhaseAt time sea) sea.waveScale
+    in
+    case sea.wake of
+        [] ->
+            base
+
+        trail ->
+            base + Field.heightAt trail time x y
 
 
 heightBound : Float -> Float
@@ -141,11 +153,26 @@ contains east, north, and clearance above the waves, in meters.
 -}
 centerlineCuts : Pose -> Sea a -> Float -> List ( Float, Float, Float ) -> List ( ( Float, Float, Float ), ( Float, Float, Float ) )
 centerlineCuts hull sea time columns =
-    sampleCenterline waveHeightGeometry
-        ( hull.x, hull.y, hull.depth )
-        ( hull.heading, orZero hull.pitch, orZero hull.roll )
-        ( wavePhaseAt time sea, sea.waveScale )
-        columns
+    let
+        cuts : List ( ( Float, Float, Float ), ( Float, Float, Float ) )
+        cuts =
+            sampleCenterline waveHeightGeometry
+                ( hull.x, hull.y, hull.depth )
+                ( hull.heading, orZero hull.pitch, orZero hull.roll )
+                ( wavePhaseAt time sea, sea.waveScale )
+                columns
+    in
+    case Field.at time sea.wake of
+        [] ->
+            cuts
+
+        field ->
+            let
+                adjust : ( Float, Float, Float ) -> ( Float, Float, Float )
+                adjust ( x, y, clearance ) =
+                    ( x, y, clearance - Field.height field x y )
+            in
+            List.map (Tuple.mapBoth adjust adjust) cuts
 
 
 sampleCenterline : ( List Wave, E.Value ) -> ( Float, Float, Float ) -> ( Float, Float, Float ) -> ( Float, Float ) -> List ( Float, Float, Float ) -> List ( ( Float, Float, Float ), ( Float, Float, Float ) )
@@ -229,14 +256,17 @@ surfaceMotion boat sea time =
                 else
                     ( 0, 0, 0 )
 
+            ( wakeHeave, wakePitch, wakeRoll ) =
+                wakeSupport (Field.at time sea.wake) boat angle hullRadius
+
             ( depth, pitch, roll ) =
                 waveDisplacedPose boat.depth
                     boat.pitch
                     response
                     hullRadius
-                    (heave + 0.48 * groupHeave)
-                    (pitchSlope + 0.48 * groupPitch)
-                    (rollSlope + 0.48 * groupRoll)
+                    (heave + 0.48 * groupHeave + wakeHeave)
+                    (pitchSlope + 0.48 * groupPitch + wakePitch)
+                    (rollSlope + 0.48 * groupRoll + wakeRoll)
         in
         { x = boat.x
         , y = boat.y
@@ -245,6 +275,52 @@ surfaceMotion boat sea time =
         , pitch = pitch
         , roll = roll
         }
+
+
+{-| Sample both shoulders at the bow, amidships and aft. The outgoing bow waves
+straddle the keel, so a sample only at the nose would miss their lift.
+Average the six water columns, with reduced response to short waves.
+-}
+wakeSupport : List Field.Pulse -> { a | x : Float, y : Float } -> Float -> Float -> ( Float, Float, Float )
+wakeSupport pulses boat angle beam =
+    case pulses of
+        [] ->
+            ( 0, 0, 0 )
+
+        _ ->
+            let
+                sample : Float -> Float -> Float
+                sample along side =
+                    Field.height pulses
+                        (boat.x + along * sin angle + side * cos angle)
+                        (boat.y + along * cos angle - side * sin angle)
+
+                pair : Float -> ( Float, Float )
+                pair along =
+                    let
+                        right : Float
+                        right =
+                            sample along beam
+
+                        left : Float
+                        left =
+                            sample along -beam
+                    in
+                    ( right + left, right - left )
+
+                ( fore, foreRoll ) =
+                    pair pitchArm
+
+                ( middle, middleRoll ) =
+                    pair 0
+
+                ( aft, aftRoll ) =
+                    pair -pitchArm
+            in
+            ( (fore + middle + aft) / 12
+            , (fore - aft) / (8 * pitchArm)
+            , (foreRoll + middleRoll + aftRoll) / (12 * beam)
+            )
 
 
 {-| Five support points, at the center and the ends of the longitudinal and

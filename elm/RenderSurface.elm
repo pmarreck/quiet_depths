@@ -23,6 +23,7 @@ height x y time scale speed phased phase sampled =
             else
                 Nothing
         , sampledAt = Just sampled
+        , wake = []
         }
 
 
@@ -43,7 +44,12 @@ decoder =
                     "height" ->
                         D.map2
                             (\( x, y, time ) sea ->
-                                E.float (height x y time sea.waveScale sea.waveSpeed (sea.wavePhase /= Nothing) (Maybe.withDefault 0 sea.wavePhase) (Maybe.withDefault time sea.sampledAt))
+                                case sea.wake of
+                                    [] ->
+                                        E.float (height x y time sea.waveScale sea.waveSpeed (sea.wavePhase /= Nothing) (Maybe.withDefault 0 sea.wavePhase) (Maybe.withDefault time sea.sampledAt))
+
+                                    _ ->
+                                        E.float (Motion.surfaceHeight x y time sea)
                             )
                             (D.map3 (\x y t -> ( x, y, t )) (D.field "x" D.float) (D.field "y" D.float) (D.field "time" D.float))
                             (D.field "sea" Motion.seaDecoder)

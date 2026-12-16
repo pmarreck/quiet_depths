@@ -93,6 +93,7 @@ sky : World -> Env.Sky {}
 sky s =
     { environment = Just s.environment
     , time = s.time
+    , wake = s.wake
     , wavePhase = s.wavePhase
     , lightning = List.map (\e -> { time = e.time, x = e.x, y = e.y }) s.lightning
     , x = s.x

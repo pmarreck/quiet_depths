@@ -28,6 +28,7 @@ import Bitwise
 import Sim.Math as M
 import Sim.PatrolCalendar as Calendar
 import Sim.SurfaceMotion exposing (hash01)
+import Sim.WakeField as Field
 
 
 type WeatherId
@@ -222,6 +223,7 @@ type alias Environment =
     , waveSpeed : Float
     , wind : Float
     , visibility : Float
+    , wake : List Field.Crossing
     , sampledAt : Maybe Float
     , wavePhase : Maybe Float
     , weather : String
@@ -257,7 +259,7 @@ type alias Strike =
 {-| What the sky depends on. No conditions means a default patrol's.
 -}
 type alias Sky a =
-    { a | environment : Maybe Config, time : Float, wavePhase : Maybe Float, lightning : List Strike, x : Float, y : Float }
+    { a | wake : List Field.Crossing, environment : Maybe Config, time : Float, wavePhase : Maybe Float, lightning : List Strike, x : Float, y : Float }
 
 
 mix : Float -> Float -> Float -> Float
@@ -466,6 +468,7 @@ environmentAt s =
     , waveSpeed = mixed .waveSpeed
     , wind = wind
     , visibility = visibility
+    , wake = s.wake
     , sampledAt = Maybe.map (\_ -> time) s.wavePhase
     , wavePhase = s.wavePhase
     , weather =

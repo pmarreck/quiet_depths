@@ -376,6 +376,7 @@ createGame missionId seed options =
                         Env.environmentAt
                             { environment = Just searched.environment
                             , time = searched.time
+                            , wake = searched.wake
                             , wavePhase = searched.wavePhase
                             , lightning = []
                             , x = searched.x

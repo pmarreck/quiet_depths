@@ -30,7 +30,7 @@ const copies = items => items.map(item => ({...item}));
 /** @param {World} s */
 function picture(s) {
   const frame = {
-    time:s.time,wavePhase:s.wavePhase,wake:s.wake?.slice()??[],flood:s.flood,imploded:s.imploded,x:s.x,y:s.y,
+    time:s.time,wavePhase:s.wavePhase,wake:copies(s.wake??[]),flood:s.flood,imploded:s.imploded,x:s.x,y:s.y,
     depth:s.depth,heading:s.heading,speed:s.speed,pitch:s.pitch,verticalSpeed:s.verticalSpeed,planes:s.planes,
     rudder:s.rudder,propRpm:s.propRpm,propAngle:s.propAngle,scopeAngle:s.scopeAngle,towerAngle:s.towerAngle,
     towerPitch:s.towerPitch,scope:s.scope,scopeTravel:scopeExtension(s),cavitation:s.cavitation,

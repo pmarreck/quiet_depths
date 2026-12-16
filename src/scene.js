@@ -8,6 +8,8 @@ import {rad} from './mechanics.js';
 import {chartFor} from './coast.js';
 import {feedActive,droneCameraPitch} from './controls.js';
 import {environmentAt,wavePhaseAt,surfaceHeight,boatSurfacePose} from './environment.js';
+import {WakeField,WAKE_GLSL} from './wake-field.js';
+import {SEA_SAMPLE_GLSL} from './sea-shading.js';
 import {waterVertex,waterFragment} from './water-shader.js';
 import {createSpindrift} from './spindrift.js';
 import {NavigationScene} from './navigation-scene.js';
@@ -62,18 +64,21 @@ export class OceanScene {
   this.scene=new T.Scene();this.scene.fog=new T.FogExp2(0x627475,.00015);this.camera=new T.PerspectiveCamera(38,1,.5,23000);
   this.hemi=new T.HemisphereLight(0xd4d9c8,0x18353e,2);this.scene.add(this.hemi);this.sun=new T.DirectionalLight(0xffd6a0,2.7);this.scene.add(this.sun);this.moon=new T.DirectionalLight(0xb8d3ff,.2);this.scene.add(this.moon);
   this.waterUniforms={time:{value:0},origin:{value:new T.Vector2()},sunDir:{value:new T.Vector3(-.5,.12,-1).normalize()},underwater:{value:0},underwaterSun:{value:0},moonLight:{value:0},clearLight:{value:1},moonDir:{value:new T.Vector3()},waveScale:{value:1},wavePhase:{value:0},waveSpeed:{value:1},wind:{value:0},daylight:{value:1},cloud:{value:0},twilight:{value:0},fogColor:{value:new T.Color()},fogDensity:{value:.0002},flash:{value:0}};
-  const geo=new T.PlaneGeometry(30000,30000,256,256);
+  const geo=new T.PlaneGeometry(30000,30000,320,320);
   const waterPositions=geo.attributes.position;
+  const stride=geo.parameters.widthSegments+1;
+  const axis=Array.from({length:stride},(_,i)=>stretchWaterCoordinate(waterPositions.getX(i)));
   for(let i=0;i<waterPositions.count;i++){
-   waterPositions.setX(i,stretchWaterCoordinate(waterPositions.getX(i)));
-   waterPositions.setY(i,stretchWaterCoordinate(waterPositions.getY(i)));
+   waterPositions.setX(i,axis[i%stride]);
+   waterPositions.setY(i,-axis[Math.floor(i/stride)]);
   }
   this.water=new T.Mesh(geo,new T.ShaderMaterial({uniforms:this.waterUniforms,vertexShader:waterVertex,fragmentShader:waterFragment,side:T.DoubleSide}));
   this.water.rotation.x=-Math.PI/2;
   this.scene.add(this.water);
   this.spindrift=createSpindrift(T,this.waterUniforms);
   this.scene.add(this.spindrift.points);
-  this.atmosphere=new Atmosphere(this.scene,this.glowTexture());
+  this.wakeField=new WakeField();
+  this.atmosphere=new Atmosphere(this.scene,this.glowTexture(),this.wakeField);
   this.seabirds=new Seabirds(T,this.scene);
   this.navigation=new NavigationScene(T,this.scene,this.glowTexture());
   const terrainGeo=new T.PlaneGeometry(FLOOR_WIDTH,FLOOR_WIDTH,FLOOR_SEGMENTS,FLOOR_SEGMENTS);
@@ -90,6 +95,9 @@ export class OceanScene {
   this.terrain=new T.Mesh(terrainGeo,sediment);this.terrain.rotation.x=-Math.PI/2;this.scene.add(this.terrain);
   this.lampRay=new T.Raycaster();this.lampPosition=new T.Vector3();this.lampScreen=new T.Vector3();
   this.ships=new Map();this.own=this.makeSub();this.scene.add(this.own);
+  // Reference live transforms and sky uniforms separately from the photo snapshot.
+  this.water.material.uniforms={...this.waterUniforms,...this.wakeField.uniforms,
+   boat:{value:this.own.matrixWorld},cloudNoise:this.atmosphere.uniforms.cloudNoise,mist:this.atmosphere.uniforms.mist};
   this.rov=makeRov(T);this.rov.visible=false;this.scene.add(this.rov);
   this.noisemaker=makeNoisemaker();this.scene.add(this.noisemaker);
   this.caustics={causticTime:{value:0},causticStrength:{value:0},causticBlur:{value:0},causticHullY:{value:0}};
@@ -97,19 +105,26 @@ export class OceanScene {
    const material=(part).material;
    if(!material?.isMeshStandardMaterial)return;
    material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,this.caustics);
+    const {wavePhase,waveScale,underwater}=this.waterUniforms;
+    Object.assign(shader.uniforms,this.caustics,this.wakeField.uniforms,{wavePhase,waveScale,underwater});
     shader.vertexShader='varying vec3 causticPoint;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',
      '#include <worldpos_vertex>\ncausticPoint = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    shader.fragmentShader='varying vec3 causticPoint;\nuniform float causticTime;\nuniform float causticStrength;\nuniform float causticBlur;\nuniform float causticHullY;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',
+    shader.fragmentShader=`uniform float wavePhase,waveScale,underwater;
+    ${SEA_SAMPLE_GLSL}
+    ${WAKE_GLSL}
+    `+'varying vec3 causticPoint;\nuniform float causticTime;\nuniform float causticStrength;\nuniform float causticBlur;\nuniform float causticHullY;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',
      `#include <emissivemap_fragment>
-     if (causticStrength > 0.0 && causticPoint.y > causticHullY && causticPoint.y < 0.0) {
+     // The surface is opaque. Only an underwater eye sees submerged plating.
+     if (underwater > 0.5 && causticStrength > 0.0 && causticPoint.y > causticHullY) {
+         vec2 location = vec2(causticPoint.x, -causticPoint.z);
+         float immersion = seaSample(location).x + wakeSample(location).x - causticPoint.y;
          float skyFacing = smoothstep(0.22, 1.0, inverseTransformDirection(nonPerturbedNormal, viewMatrix).y);
          vec2 ray = causticPoint.xz * 0.66;
          ray += vec2(sin(ray.y * 0.7 + causticTime), sin(ray.x * 0.85 - causticTime)) * 0.55;
          float ridges = abs(sin(ray.x + causticTime * 0.43) + sin(ray.y - causticTime * 0.27));
          float pattern = 1.0 - smoothstep(mix(0.015, 0.0, causticBlur), mix(0.27, 0.73, causticBlur), ridges);
-         float underwater = smoothstep(0.0, 0.2, -causticPoint.y);
-         totalEmissiveRadiance += vec3(0.09, 0.22, 0.24) * pattern * causticStrength * skyFacing * underwater;
+         float wet = smoothstep(0.0, 0.2, immersion);
+         totalEmissiveRadiance += vec3(0.09, 0.22, 0.24) * pattern * causticStrength * skyFacing * wet;
      }`);
    };
   });
@@ -289,9 +304,11 @@ export class OceanScene {
    this.light.target.position.set(...mount.lightTarget);
    this.particles.position.copy(this.camera.position);
   }
-  const lighting=sceneLighting({view,camera:this.camera.position,depth:s.depth,sea:e,time,distance:orbit?.distance});
+  this.wakeField.update(s.wake,time);
+  const localSea=s.wake?.length?{...e,wake:s.wake}:e;
+  const lighting=sceneLighting({view,camera:this.camera.position,depth:s.depth,sea:localSea,time,distance:orbit?.distance});
   const {underwater}=lighting;
-  this.navigation.update(this.camera.position,time,e,underwater);
+  this.navigation.update(this.camera.position,time,localSea,underwater);
   this.seabirds.update(s,e,time,underwater,view==='replay');
   this.listener={view,depth:lighting.depth};
   const sceneFog=this.scene.fog,fog=sceneFog.color,paint=lighting.fog;
@@ -333,7 +350,7 @@ export class OceanScene {
   const liveShipIds=new Set(s.ships.map(v=>v.id));for(const [id,mesh] of this.ships)if(!liveShipIds.has(id)){this.scene.remove(mesh);mesh.traverse(node=>{const o=node;o.geometry?.dispose();if(o.material)o.material.dispose();});this.ships.delete(id);}
   const message=liveWorld&&s.ships.length?stationLamp(liveWorld):null;
   const plans=sceneVessels({
-   time,origin:viewOrigin,underwater,seeSubs:drone||orbiting,sea:e,ships:s.ships,support:s.airSupport,
+   time,origin:viewOrigin,underwater,seeSubs:drone||orbiting,sea:localSea,ships:s.ships,support:s.airSupport,
    sender:message?.estimate.sender??null,lampRange:message?lampRange(s):0,
   });
   for(const [index,ship] of s.ships.entries()){

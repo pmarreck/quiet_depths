@@ -8,6 +8,7 @@ const page=await openPage(cdp);
 
 async function sampleSea(){
   const {SEA_SAMPLE_GLSL}=await import('./sea-shading.js');
+  const {WakeField,WAKE_GLSL}=await import('./wake-field.js');
   const {surfaceHeight}=await import('./surface-motion.js');
   const gl=document.createElement('canvas').getContext('webgl2');
   if(!gl)throw new Error('WebGL 2 is required');
@@ -21,7 +22,7 @@ async function sampleSea(){
   const vertex=[
     '#version 300 es','precision highp float;',
     'uniform float waveScale, wavePhase; in vec2 location; out vec3 answer;',
-    SEA_SAMPLE_GLSL,'void main(){answer=seaSample(location);gl_Position=vec4(0.,0.,0.,1.);}'
+    SEA_SAMPLE_GLSL,WAKE_GLSL,'void main(){answer=seaSample(location)+wakeSample(location);gl_Position=vec4(0.,0.,0.,1.);}'
   ].join('\n');
   const program=gl.createProgram();
   gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));
@@ -38,10 +39,21 @@ async function sampleSea(){
   gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,feedback);
   gl.enable(gl.RASTERIZER_DISCARD);
   const worst={height:0,slope:0};
-  let count=0;
-  for(const [scale,phase] of [[0.8,0],[3.4,0],[3.4,47],[4.1,850]]){
+  const field=new WakeField();
+  const trail=[{time:0,x:712,y:420,heading:0,width:3,strength:.8},
+    {time:1,x:714,y:428,heading:31,width:2.8,strength:.68}];
+  let count=0,displaced=0;
+  for(const [scale,phase,wake] of [[0.8,0],[3.4,0],[0,2.25,trail],[3.4,47],[4.1,850]]){
     const xy=[];
-    for(let i=-8;i<=8;i++)for(let j=-7;j<=7;j++)xy.push(700-4.4*phase+i*18,420+j*29);
+    field.update(wake,phase);
+    const {wakeCount,wakeSources,wakeAxes}=field.uniforms;
+    gl.uniform1i(gl.getUniformLocation(program,'wakeCount'),wakeCount.value);
+    gl.uniform4fv(gl.getUniformLocation(program,'wakeSources[0]'),wakeSources.value);
+    gl.uniform4fv(gl.getUniformLocation(program,'wakeAxes[0]'),wakeAxes.value);
+    for(let i=-8;i<=8;i++)for(let j=-7;j<=7;j++){
+      if(wake)xy.push(712+i*2,424+j*2);
+      else xy.push(700-4.4*phase+i*18,420+j*29);
+    }
     const points=new Float32Array(xy),result=new Float32Array(points.length/2*3);
     gl.uniform1f(gl.getUniformLocation(program,'waveScale'),scale);
     gl.uniform1f(gl.getUniformLocation(program,'wavePhase'),phase);
@@ -53,17 +65,18 @@ async function sampleSea(){
     gl.drawArrays(gl.POINTS,0,points.length/2);
     gl.endTransformFeedback();
     gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER,0,result);
-    const level=(x,y)=>surfaceHeight(x,y,phase,{waveScale:scale,waveSpeed:1});
+    const level=(x,y)=>surfaceHeight(x,y,phase,{waveScale:scale,waveSpeed:1,wake});
     for(let i=0;i<result.length/3;i++){
       const x=points[2*i],y=points[2*i+1],d=.01;
       const expected=[level(x,y),(level(x+d,y)-level(x-d,y))/(2*d),(level(x,y+d)-level(x,y-d))/(2*d)];
       worst.height=Math.max(worst.height,Math.abs(result[3*i]-expected[0]));
       worst.slope=Math.max(worst.slope,Math.abs(result[3*i+1]-expected[1]),Math.abs(result[3*i+2]-expected[2]));
+      if(wake&&Math.abs(result[3*i])>.02)displaced++;
       count++;
     }
   }
   if(gl.getError()!==gl.NO_ERROR)throw new Error('Failed to read GPU sea probes');
-  return {count,worst};
+  return {count,worst,displaced};
 }
 
 async function renderSea(){
@@ -74,6 +87,49 @@ async function renderSea(){
   const canvas=document.createElement('canvas');
   const ocean=new OceanScene(canvas);
   ocean.resize(720,460);
+  const difference=switchOff=>{
+    const gl=ocean.renderer.getContext();
+    const pixels=()=>{
+      const bytes=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);
+      gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+      return bytes;
+    };
+    const before=pixels();
+    switchOff();
+    ocean.renderer.render(ocean.scene,ocean.camera);
+    const after=pixels();
+    let changed=0;
+    for(let i=1;i<before.length;i+=4)if(before[i]!==after[i])changed++;
+    return changed;
+  };
+  // Draw exactly the same frame twice, switching off only the projected light.
+  // A trough exposes the upper hull below mean sea level in the first view.
+  const caustics=async(depth,distance,pitch)=>{
+    const {environmentAt}=await import('./environment.js');
+    const world=await sim.create('recon',10,{timeOfDay:'day',weather:'clear',changing:false});
+    const focus={x:712,y:420,depth};
+    Object.assign(world,{...focus,heading:2,speed:0,time:31,wavePhase:31*environmentAt(world).waveSpeed});
+    const restored=await sim.restore(JSON.stringify(world));
+    ocean.render(restored,'orbit',1,31,{focus,distance,pitch,yaw:1.14});
+    const changed=difference(()=>{ocean.caustics.causticStrength.value=0;});
+    return {changed,submerged:ocean.waterUniforms.underwater.value};
+  };
+  const wakeWithoutFoam=async()=>{
+    const world=await sim.create('recon',2,{timeOfDay:'day',weather:'clear',changing:false});
+    Object.assign(world,{x:712,y:420,depth:0,targetDepth:0,heading:0,targetHeading:0,speed:16,targetSpeed:16});
+    const sailing=await sim.restore(JSON.stringify(world));
+    await sim.step(sailing,6);
+    const {x,y,depth}=sailing;
+    ocean.resize(390,844);
+    ocean.render(sailing,'orbit',1,sailing.time,{focus:{x,y,depth},distance:92,pitch:.46,yaw:2.8});
+    // Leave the live boat and its pose fixed. Remove all ribbon geometry
+    // from both frames, then turn off only the waves from the worker.
+    ocean.atmosphere.wake.visible=false;
+    ocean.renderer.render(ocean.scene,ocean.camera);
+    const changed=difference(()=>ocean.wakeField.update([],sailing.time));
+    ocean.resize(720,460);
+    return changed;
+  };
   const render=async (seed,weather)=>{
     const world=await sim.create('recon',seed,{timeOfDay:'day',weather,changing:false});
     const focus={x:712,y:420,depth:0};
@@ -83,6 +139,8 @@ async function renderSea(){
       draws:ocean.renderer.info.render.calls};
   };
   try{
+    const wakePixels=await wakeWithoutFoam();
+    const dry=await caustics(0,56,.07),wet=await caustics(8,16,.24);
     const still=await render(2,'clear'), windy=await render(10,'clear'), gale=await render(2,'storm');
     const nocturnal=await sim.create('survey',1972,{timeOfDay:'night',weather:'clear',changing:false});
     const nightFocus={x:-3250,y:2850,depth:0};
@@ -112,7 +170,7 @@ async function renderSea(){
     ocean.render(poor,'orbit',1,23,orbit);
     const fled=birds.visible&&birds.position.x<startX;
     ocean.render(poor,'orbit',1,123,orbit);
-    return {still,windy,gale,harbor,underwaterMoorings,birds:{flew,birdDraws,fled,landed:!birds.visible}};
+    return {wakePixels,dry,wet,still,windy,gale,harbor,underwaterMoorings,birds:{flew,birdDraws,fled,landed:!birds.visible}};
   }finally{
     worker.terminate();
     ocean.renderer.dispose();
@@ -148,11 +206,16 @@ async function harborSounds(){
 
 try{
   await page.load(site);
-  const {count,worst}=await page.evaluate('('+sampleSea.toString()+')()');
-  assert.equal(count,1020);
+  const {count,worst,displaced}=await page.evaluate('('+sampleSea.toString()+')()');
+  assert.equal(count,1275);
+  assert.ok(displaced>30,'the wake must move the GPU surface');
   assert.ok(worst.height<.003 && worst.slope<.001,JSON.stringify(worst));
-  console.log('GPU/CPU wave samples',count,worst);
+  console.log('GPU/CPU wave samples',count,worst,{displaced});
   const view=await page.evaluate('('+renderSea.toString()+')()');
+  console.log('hull caustics',view.dry,view.wet,'wake pixels without foam',view.wakePixels);
+  assert.ok(view.wakePixels>100,JSON.stringify(view.wakePixels));
+  assert.deepEqual(view.dry,{changed:0,submerged:0});
+  assert.ok(view.wet.submerged===1&&view.wet.changed>100,JSON.stringify(view.wet));
   assert.ok(view.still.draws>1 && view.gale.draws>1,JSON.stringify(view));
   assert.equal(view.still.whitewater,false);
   assert.equal(view.windy.whitewater,true);

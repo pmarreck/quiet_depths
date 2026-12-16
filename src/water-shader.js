@@ -1,3 +1,4 @@
+import {WAKE_GLSL} from './wake-field.js';
 import {SEA_SAMPLE_GLSL} from './sea-shading.js';
 
 export const waterVertex=`
@@ -5,13 +6,27 @@ uniform float time;uniform vec2 origin;uniform float waveScale;uniform float wav
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vSlope;
+varying float vWake;
 ${SEA_SAMPLE_GLSL}
-void main(){vec3 p=position;vec3 sea=seaSample(p.xy+origin);p.z=sea.x;vec4 world=modelMatrix*vec4(p,1.);vWorld=world.xyz;vSlope=sea.yz;vNormal=normalize(vec3(-sea.y,1.,sea.z));gl_Position=projectionMatrix*viewMatrix*world;}`;
+${WAKE_GLSL}
+void main(){
+ vec3 p=position;
+ vec3 wake=wakeSample(p.xy+origin);
+ vec3 sea=seaSample(p.xy+origin)+wake;
+ p.z=sea.x;
+ vec4 world=modelMatrix*vec4(p,1.);
+ vWorld=world.xyz;
+ vWake=wake.x;
+ vSlope=sea.yz;
+ vNormal=normalize(vec3(-sea.y,1.,sea.z));
+ gl_Position=projectionMatrix*viewMatrix*world;
+}`;
 export const waterFragment=`
 uniform float time;uniform vec3 sunDir;uniform float underwater;uniform float daylight;uniform float cloud;uniform float twilight;uniform float waveScale;uniform float wavePhase;uniform vec3 fogColor;uniform float fogDensity;uniform float flash;
 uniform float underwaterSun;uniform vec3 moonDir;uniform float moonLight;uniform float clearLight;uniform float wind;
 varying vec3 vWorld;varying vec3 vNormal;
 varying vec2 vSlope;
+varying float vWake;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);}
 float waveFocus(vec2 p){
@@ -47,39 +62,140 @@ vec3 underside(vec3 view,vec3 normal){
  }
  return color+vec3(.05,.13,.24)*flash;
 }
-float breakingFoam(float whitecaps,float dist){
+// Sparse directional Fourier bands and displacement gradients adapted from
+// Algis et al., Arc Blanc, section 3. https://jcgt.org/published/0014/01/05/
+uniform sampler2D cloudNoise;
+uniform float mist;
+
+// Four traveling Fourier modes. k in rad/m, time in patrol seconds.
+// Derivatives of horizontal displacement form a symmetric 2x2 matrix.
+// Its entries are stored as (xx, xz, zz), in world east/south axes.
+void band(vec4 kx,vec4 kz,vec4 seed,float energy,inout vec2 pos,inout vec2 slope,inout vec3 compression){
+ vec4 k=sqrt(kx*kx+kz*kz);
+ vec4 x=kx/k,z=kz/k;
+ vec4 angle=pos.x*kx+pos.y*kz;
+ // Gradually remove waves too small to resolve along either screen axis.
+ vec4 base=vWorld.x*kx+vWorld.z*kz;
+ vec4 spread=max(abs(dFdx(base)),abs(dFdy(base)));
+ vec4 strength=energy*(1.-smoothstep(.83,3.14,spread));
+ angle+=seed+sqrt(9.80665*k)*time;
+ vec4 rise=cos(angle)*strength;
+ vec4 squeeze=sin(angle)*strength;
+ slope+=vec2(dot(x,rise),dot(z,rise));
+ pos-=1.3*vec2(dot(x,rise/k),dot(z,rise/k));
+ compression+=vec3(dot(x*x,squeeze),dot(x*z,squeeze),dot(z*z,squeeze));
+}
+
+vec3 detailNormal(float breeze,out float folding){
+ vec2 pos=vWorld.xz-vec2(vSlope.x,-vSlope.y)*6.;
+ vec2 slope=vec2(0.);
+ vec3 squeeze=vec3(0.);
+ // Nonoverlapping bands above the last simulated component (0.31 rad/m).
+ // Prevailing wind drives waves to the west. Longer waves travel faster.
+ band(vec4(.38,.44,.58,.61),vec4(-.055,.206,-.30,.4),vec4(2.3,1.2,4.1,.86),mix(.012,.048,breeze),pos,slope,squeeze);
+ band(vec4(.86,.69,1.18,1.32),vec4(.19,-.76,.47,-.62),vec4(1.28,4.72,2.56,5.42),mix(.018,.052,breeze),pos,slope,squeeze);
+ band(vec4(1.66,1.83,1.42,2.9),vec4(-.33,1.11,-2.08,.37),vec4(3.96,2.66,5.05,.6),mix(.023,.048,breeze),pos,slope,squeeze);
+ band(vec4(3.24,2.9,4.52,3.55),vec4(-.88,2.8,-2.25,4.68),vec4(.7,2.8,5.76,2.01),mix(.025,.045,breeze),pos,slope,squeeze);
+ band(vec4(6.2,7.85,5.43,10.9),vec4(2.94,-1.9,-8.38,4.72),vec4(1.7,4.75,3.15,.31),mix(.021,.037,breeze),pos,slope,squeeze);
+ band(vec4(12.2,8.8,19.72,16.55),vec4(-5.6,13.92,4.3,-17.86),vec4(2.17,.81,5.6,2.85),mix(.02,.034,breeze),pos,slope,squeeze);
+ band(vec4(26.2,27.4,17.6,49.),vec4(13.1,-19.3,36.7,-6.74),vec4(3.28,1.1,4.5,5.23),mix(.019,.03,breeze),pos,slope,squeeze);
+ // Inverse transpose of the horizontal map sharpens crests in the lighting only.
+ squeeze*=1.36;
+ vec2 diagonal=1.-squeeze.xz;
+ float area=diagonal.x*diagonal.y-squeeze.y*squeeze.y;
+ folding=1.-area;
+ vec2 sharp=(diagonal.yx*slope+squeeze.y*slope.yx)/max(.34,area);
+ return normalize(vec3(-vSlope.x-sharp.x,1.,vSlope.y-sharp.y));
+}
+
+// The same horizon, twilight and cloud coordinates as the live sky.
+vec3 reflectedSky(vec3 d){
+ float h=clamp(d.y,0.,1.);
+ vec3 top=mix(vec3(.005,.012,.032),vec3(.12,.32,.55),daylight);
+ vec3 horizon=mix(vec3(.022,.038,.065),vec3(.64,.72,.78),daylight);
+ vec3 col=mix(horizon,top,pow(h,.45));
+ float sunDot=clamp(dot(d,sunDir),0.,1.);
+ col+=vec3(.75,.28,.06)*twilight*pow(1.-h,7.)*(.3+.7*pow(sunDot,5.));
+ col+=vec3(.2,.12,.05)*pow(sunDot,80.)*daylight;
+ vec2 uv=d.xz/(.18+h)*.65+vec2(time*.002,time*.0007);
+ float n=texture2D(cloudNoise,uv*.13).r;
+ float cover=smoothstep(mix(.82,.23,cloud),mix(.94,.56,cloud),n);
+ vec3 cloudCol=mix(vec3(.025,.038,.065),vec3(.43,.48,.52),daylight);
+ col=mix(col,cloudCol,cover*clamp(cloud*1.25,0.,1.));
+ return mix(col,vec3(.61,.66,.65),mist*(1.-smoothstep(.01,.3,h))*.85);
+}
+
+// Approximate the silhouette in the water with two soft ellipsoids.
+// Work in the boat's local axes so reflection follows its heave and roll.
+uniform mat4 boat;
+float silhouette(vec3 p,vec3 ray,vec3 radius){
+ p/=radius;
+ ray/=radius;
+ float t=max(0.,-dot(p,ray)/dot(ray,ray));
+ vec3 nearest=p+t*ray;
+ float blur=.18+.016*t;
+ return (1.-smoothstep(1.-blur,1.+blur,length(nearest)))*(1.-smoothstep(24.,100.,t));
+}
+float hullReflection(vec3 ray){
+ vec3 local=(vWorld-boat[3].xyz)*mat3(boat);
+ if(dot(local,local)>14400.||boat[3].y< -18.)return 0.;
+ vec3 r=ray*mat3(boat);
+ float hull=silhouette(local+vec3(0.,0.,3.),r,vec3(5.3,5.3,31.));
+ float sail=silhouette(local-vec3(0.,7.5,-5.),r,vec3(2.4,5.9,5.6));
+ return max(hull,sail)*smoothstep(-.04,.065,ray.y)*(1.-smoothstep(88.,120.,length(local)));
+}
+
+float breakingFoam(float whitecaps,float dist,float folding){
  if(whitecaps<=0.)return 0.;
  vec2 p=vWorld.xz;
- // White water starts on the steep face just below the top and washes leeward.
- float crest=smoothstep(.38,1.48,vWorld.y/max(waveScale,.1));
- float steep=smoothstep(mix(.23,.06,whitecaps),mix(.39,.21,whitecaps),vSlope.x);
+ float crest=smoothstep(.18,1.3,vWorld.y/max(waveScale,.1));
+ float steep=smoothstep(.016,.24,vSlope.x);
  float windTime=time*wind*.066;
- float foam=smoothstep(.28,.77,noise(vec2((p.x+windTime)*.60,p.y*.49)));
- float streak=smoothstep(.54,.81,noise(vec2((p.x+windTime*1.7)*.09+.36*foam,p.y*1.13+.63*foam)));
- float details=1.-smoothstep(40.,400.,dist);
- return whitecaps*crest*(steep*mix(.60,foam,details)*.78+streak*foam*details*.26);
+ float foam=noise(vec2((p.x+windTime)*.60,p.y*.49));
+ float streak=noise(vec2((p.x+windTime*1.7)*.09+.36*foam,p.y*1.13+.63*foam));
+ float details=1.-smoothstep(45.,350.,dist);
+ float broken=folding+.28*steep+.16*crest+.17*(foam-.5);
+ float crushed=smoothstep(.23,.52,broken);
+ return whitecaps*min(1.,crushed*mix(.18,1.,crest)*(.59+.48*foam)+crest*steep*(.12+.49*streak*foam*details));
 }
+
 void main(){
  vec3 V=normalize(cameraPosition-vWorld),N=normalize(vNormal);
  float dist=length(cameraPosition-vWorld);
  float whitecaps=smoothstep(17.,63.,wind);
- float chop=mix(.45,1.95,whitecaps)*(1.-smoothstep(55.,700.,dist));
- N.x+=chop*(sin(vWorld.x*.64+vWorld.z*.25+time*2.6)*.055+(noise(vWorld.xz*.85+vec2(time*.26,0.))-.5)*.14);
- N.z+=chop*sin(vWorld.z*.52-vWorld.x*.27-time*2.2)*.062;
- N=normalize(N);
- if(underwater>.5){gl_FragColor=linearToOutputTexel(vec4(underside(V,N),1.));return;}
- float fres=pow(1.-max(dot(V,N),0.),3.);
- float spec=pow(max(dot(reflect(-sunDir,N),V),0.),mix(90.,64.,whitecaps));
- vec3 deep=mix(vec3(.005,.014,.026),mix(vec3(.025,.16,.23),vec3(.035,.10,.13),cloud),daylight);
- vec3 reflection=mix(vec3(.025,.05,.085),mix(vec3(.43,.60,.72),vec3(.27,.34,.39),cloud),daylight);
- vec3 col=mix(deep,reflection,fres*.85);
- col+=vec3(1.,.69,.35)*spec*daylight*clearLight*step(0.,sunDir.y);
- float silver=pow(max(dot(reflect(-moonDir,N),V),0.),78.);
- col+=vec3(.62,.72,.96)*silver*moonLight;
- col+=vec3(.2,.075,.025)*twilight*pow(fres,2.)*.4;
- float foam=breakingFoam(whitecaps,dist);
- col=mix(col,mix(vec3(.07,.11,.14),vec3(.77,.87,.90),daylight),foam);
- col=mix(col,fogColor,1.-exp(-pow(dist*fogDensity,2.)));
+ if(underwater>.5){
+  float chop=mix(.45,1.95,whitecaps)*(1.-smoothstep(55.,700.,dist));
+  N.x+=chop*(sin(vWorld.x*.64+vWorld.z*.25+time*2.6)*.055+(noise(vWorld.xz*.85+vec2(time*.26,0.))-.5)*.14);
+  N.z+=chop*sin(vWorld.z*.52-vWorld.x*.27-time*2.2)*.062;
+  gl_FragColor=linearToOutputTexel(vec4(underside(V,normalize(N)),1.));return;
+ }
+ float folding;
+ float breeze=smoothstep(3.,52.,wind);
+ N=detailNormal(breeze,folding);
+ vec3 R=reflect(-V,N);
+ float facing=clamp(dot(V,N),0.,1.);
+ float fres=.0204+.9796*pow(1.-facing,5.);
+ vec3 deep=mix(vec3(.003,.012,.023),mix(vec3(.017,.137,.196),vec3(.044,.111,.147),cloud),daylight);
+ float crest=smoothstep(-.24,1.7,vWorld.y/max(.1,waveScale)+folding);
+ deep+=vec3(.005,.146,.147)*daylight*crest*(.48+.52*clearLight);
+ // Aerated water scatters more light at the wake crest, less in its trough.
+ deep*=1.-.32*smoothstep(.0,.12,-vWake);
+ deep+=vec3(.045,.19,.16)*daylight*smoothstep(.015,.3,vWake);
+ vec3 sky=reflectedSky(R);
+ // Grazing reflections of another wave are darker than the sky.
+ float visible=smoothstep(-.16,.09,R.y);
+ float weight=fres*mix(.07,1.,visible)*mix(1.,.82,breeze);
+ vec3 col=sqrt(mix(deep*deep,sky*sky,weight));
+ float sun=clamp(dot(R,sunDir),0.,1.);
+ float moon=clamp(dot(R,moonDir),0.,1.);
+ float glare=.14*pow(sun,110.)+2.25*pow(sun,2150.);
+ col+=mix(vec3(1.,.92,.75),vec3(1.,.58,.23),twilight)*glare*clearLight*step(-.013,sunDir.y)*visible;
+ col+=vec3(.62,.72,.96)*(.42*pow(moon,130.)+1.8*pow(moon,1600.))*moonLight*visible;
+ col*=1.-.84*hullReflection(R);
+ float foam=breakingFoam(whitecaps,dist,folding);
+ col=mix(col,mix(vec3(.07,.11,.14),vec3(.80,.88,.92),daylight),foam);
+ vec3 haze=mix(fogColor,vec3(.61,.66,.65),mist*.76);
+ col=mix(col,haze,1.-exp(-pow(dist*fogDensity,2.)));
  col+=vec3(.32,.43,.6)*flash;
  gl_FragColor=vec4(col,1.);
 }`;

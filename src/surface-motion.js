@@ -1,6 +1,6 @@
 import {renderMath, surfaceHash, surfaceHeight as height} from './render-math-elm.js';
 
-/** @typedef {{waveScale: number, waveSpeed: number, wavePhase?: number, sampledAt?: number}} Sea */
+/** @typedef {{waveScale: number, waveSpeed: number, wavePhase?: number, sampledAt?: number, wake?: object[]}} Sea */
 /** @typedef {{x: number, y: number, depth: number}} Point */
 /** @typedef {Point & {heading: number, pitch: number, roll?: number}} Hull */
 /** @typedef {{side?: number, forward?: number, down?: number}} Offset */
@@ -18,6 +18,7 @@ export function wavePhaseAt(time, sea) {
 
 /** @param {number} x @param {number} y @param {number} time @param {Sea} sea @returns {number} */
 export function surfaceHeight(x, y, time, sea) {
+  if (sea.wake?.length) return renderMath({operation:'surfaceGeometry',kind:'height',x,y,time,sea});
   return height(x, y, time, sea.waveScale, sea.waveSpeed, sea.wavePhase !== undefined, sea.wavePhase ?? 0, sea.sampledAt ?? time);
 }
 

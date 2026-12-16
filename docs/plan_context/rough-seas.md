@@ -43,39 +43,68 @@ rope pennant, suspended chain and mushroom anchor. Bells respond to wave
 motion. A rotating light marks Greybank's shoal, and its foghorn sounds in
 dense fog. [U.S. Coast Guard aids to navigation](https://navcen.uscg.gov/sites/default/files/pdf/navRules/US_ATON_Guide.pdf)
 
-## Ocean surface study
+## Ocean surface and hull coupling
 
 The [Arc Blanc paper by Algis et al.](https://jcgt.org/published/0014/01/05/paper.pdf)
-separates the open ocean, forces on hulls and the waves hulls generate.
-Section 3 fits the existing renderer. Keep the five long waves and the
-traveling group in the shared height sampler. The last regular wave has a
-wavenumber of 0.31 radians per meter, leaving wavelengths shorter than
-about 20 meters available for shading.
+separates open water, forces on the hull and the waves the hull creates.
+Quiet Depths uses the five long waves and traveling group for swell. The
+surface shader adds 28 shorter waves in seven directional bands. Each travels
+at its deep-water frequency. The gradients of horizontal displacement
+sharpen highlights and mark where crests fold into foam. Screen-space
+derivatives filter out ripples smaller than a pixel. The sky and clouds
+reflect in the water. Two ellipsoids approximate the surfaced hull and sail
+for reflections.
 
-A local prototype against `9fbb31d` sampled 28 short waves in seven bands
-directly in the water fragment shader. Each travels at the deep-water
-frequency for its wavelength. Horizontal displacement gradients sharpen
-the normals and indicate where foam should form. Screen-space derivatives
-filter out waves smaller than a pixel. The prototype also reflected the
-sky and cloud field and approximated the player's hull and sail with two
-ellipsoids. Those lighting choices are specific to the game.
+### A wake you can cross
 
-The prototype used hand-selected frequencies and directions. It did
-not run the paper's full spectral transform or feed GPU results into
-patrol state. True horizontal displacement would also require solving
-for the water height at a given world position, as section 3.5 explains.
-That affects periscope immersion, hull response, saves and replays.
+Once a second the patrol samples the hull, sail and masts against the
+moving waterline. The leading intersection, heading, speed and exposed
+cross section determine where each pair of waves starts and how fast it
+spreads. Motion astern puts the source at the opposite end. Each crossing
+stays at its world position and expires after 26 patrol seconds.
 
-The Nix preview passed the sea, orbit, moon and reconnaissance browser
-checks, including 1,020 CPU and GPU sample comparisons. The underwater
-control image stayed identical. For matched captures, keep the Three.js
-material instance and swap only its fragment shader. Cloning the material
-changed draw order and a few pixels at object edges.
+The local model uses traveling crests with a compact, volume-balanced
+profile. The lateral velocity head sets their amplitude. Their arms
+follow the Kelvin wake angle and lose energy as they spread. A one-meter
+limit bounds displacement when crests overlap. Each frame the renderer
+receives the same coefficients from Elm, displaces the nearby one-meter
+water grid, adds the analytic slopes to its normals and lifts the foam
+with the surface. Submerged hull lighting samples the local swell and
+wake and fades out as the plating emerges.
 
-Before adoption, check motion and power use on physical iPhones and
-desktop browsers. The draw count stayed constant, but the fragment
-shader does more work per visible pixel. Check glints at the horizon
-and foam during fast time compression. For a separate wake study, start
-with a single vessel in calm water where a spreading wake is easiest to
-see. Section 5 uses a moving local grid per vessel, which adds memory
-and simulation work as traffic increases.
+In the other direction, six water heights support the port and starboard
+shoulders at the bow, amidships and stern. The mean lift and longitudinal
+and transverse differences affect heave, pitch and roll. The resulting
+pose and disturbed waterline determine the next crossing. Surface vessels
+and the scope also sample the disturbed sea. Depth orders and the saved
+wave clock retain their normal meanings.
+
+This approximation keeps the simulation in Elm and CoreMath. The saved
+crossings suffice to reconstruct the field during replay. The GPU handles
+short-wave lighting and never writes back to the simulation. Only the
+player submarine emits this wake. The paper's full spectral transform,
+moving fluid grids, horizontal transport and rigid-body drag solver are
+outside this model.
+
+### Verification
+
+The browser sea check compares 1,275 GPU heights and slope pairs with
+the CPU sampler, including two overlapping wakes. It compares the same
+orbit frame with and without projected sunlight, both above water in a
+trough and submerged. The simulation checks crest and trough balance,
+travel and decay, mirrored roll, changed trim, response after restoring
+a patrol, and isolation of captured replay frames.
+
+For the cutover, the same 72-second patrol ran in Chromium, Firefox and
+Linux WebKit. The patrol turned at second 12, reloaded at second 23 and
+ordered a dive at second 26. All three browsers produced identical
+per-second world digests, hull poses and crossing lists. The trail was
+empty by second 72. The desktop and 390 × 844 viewport checks cover
+rendering. Sustained power use on a physical phone remains unmeasured.
+
+The archive comparison covered 25,080 commands and 993 world samples in
+17 recordings. Twelve recordings needed new Node world digests. For
+eleven, substituting the previous crossing history reproduced every old
+digest. The surface rescue also had three samples with small downstream
+position and acoustic changes. All commands, actions, results, exceptions,
+sample indices and other engine records stayed intact.

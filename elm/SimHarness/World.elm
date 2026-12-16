@@ -11,6 +11,7 @@ import Sim.Environment as Env
 import Sim.EnvironmentReadings as EnvironmentReadings
 import Sim.PatrolCalendar as Calendar
 import Sim.SaveParts exposing (config, encodeConfig)
+import Sim.WakeField as Field
 import SimHarness.Codec exposing (andMap, arg, call1, call2, call3, point)
 
 
@@ -40,6 +41,7 @@ optional key decoder =
 type alias Boat =
     { environment : Maybe Env.Config
     , time : Float
+    , wake : List Field.Crossing
     , wavePhase : Maybe Float
     , lightning : List Env.Strike
     , x : Float
@@ -59,6 +61,7 @@ boat =
     D.succeed Boat
         |> andMap (optional "environment" config)
         |> andMap (optional "time" D.float |> D.map (Maybe.withDefault 0))
+        |> andMap Field.trailDecoder
         |> andMap (optional "wavePhase" D.float)
         |> andMap (optional "lightning" (D.list (D.map3 Env.Strike (D.field "time" D.float) (D.field "x" D.float) (D.field "y" D.float))) |> D.map (Maybe.withDefault []))
         |> andMap (lenient "x")

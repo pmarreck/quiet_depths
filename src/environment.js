@@ -13,7 +13,7 @@ export const TIMES = Object.freeze(timePresets);
 /** @typedef {{startDay?: number | null, chartSeed?: number, startHour: number, startWeather: string, changing: boolean, seed: number}} EnvironmentConfig */
 /** @typedef {{environment?: EnvironmentConfig, time?: number, wavePhase?: number, lightning?: {time: number, x: number, y: number}[], x?: number, y?: number}} Sky */
 /** @typedef {Parameters<typeof surfaceMotion>[0]} Pose */
-/** @typedef {Pose & Sky & {time: number}} Boat */
+/** @typedef {Pose & Sky & {time: number, wake?: object[]}} Boat */
 /** @typedef {{scope: boolean, scopeTravel?: number}} Scope */
 
 /** @param {unknown} name */
@@ -24,7 +24,7 @@ export const environmentAt = world => environmentReading(world);
 
 /** @param {Boat} boat @param {Environment} [sea] @param {number} [time] */
 export function boatSurfacePose(boat, sea = environmentAt(boat), time = boat.time) {
-  return surfaceMotion(boat, sea, time);
+  return surfaceMotion(boat, boat.wake?.length ? {...sea,wake:boat.wake} : sea, time);
 }
 
 /** @param {Pose} pose @param {Scope} reading @returns {{x: number, y: number, depth: number}} */

@@ -10,6 +10,7 @@ import Sim.Math as M
 import Sim.Mechanics exposing (rad)
 import Sim.SurfaceMotion as Motion
 import Sim.SurfaceWake as Wake exposing (WakeSample)
+import Sim.WakeField as Field
 
 
 type alias Request =
@@ -45,6 +46,12 @@ decoder =
                     "capacity" ->
                         -- Up to 28 saved crossings plus the bow, with up to four rows per crossing.
                         D.succeed (E.int (29 * 4))
+
+                    "pulseCapacity" ->
+                        D.succeed (E.int Field.capacity)
+
+                    "pulses" ->
+                        D.map2 (\time trail -> Field.encode (Field.at time trail)) (D.field "time" D.float) Field.trailDecoder
 
                     "count" ->
                         D.map2
@@ -118,7 +125,12 @@ drawTrail writers surface input previous trail cursor =
                         next
 
                     else
-                        case Wake.surfaceCrossing input.boat input.sea of
+                        let
+                            sea : Motion.Sea {}
+                            sea =
+                                input.sea
+                        in
+                        case Wake.surfaceCrossing input.boat { sea | wake = input.trail } of
                             Just tip ->
                                 drawCrossing writers surface now prior tip next
 
@@ -166,7 +178,7 @@ interpolate before after turn fraction =
         mix a b =
             a + (b - a) * fraction
     in
-    WakeSample
+    Field.Crossing
         (mix before.x after.x)
         (mix before.y after.y)
         (before.heading + turn * fraction)
@@ -182,13 +194,9 @@ row writers surface now crossing connect cursor =
         age =
             M.max 0 (now - crossing.time)
 
-        distance : Float
-        distance =
-            crossing.width * age
-
         spread : Float
         spread =
-            distance + 3.8 * crossing.strength * sqrt (negate (M.expm1 (negate distance)))
+            Field.spread crossing age
 
         angle : Float
         angle =

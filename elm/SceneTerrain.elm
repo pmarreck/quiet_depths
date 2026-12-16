@@ -60,7 +60,9 @@ stretch coordinate =
         u =
             coordinate / 15000
     in
-    M.sign u * 15000 * M.abs u ^ 2.4
+    -- A one-meter grid at the hull resolves the traveling wake. Stretch
+    -- only the outer half toward the 15 km horizon.
+    160 * u + M.sign u * 14840 * M.max 0 (2 * M.abs u - 1) ^ 6
 
 
 paintMesh : (Int -> Bool -> a -> Float) -> (Int -> Float -> Int -> Float -> a -> a) -> Maybe Coastline -> Float -> Float -> Int -> a -> a

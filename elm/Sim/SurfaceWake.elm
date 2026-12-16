@@ -12,15 +12,16 @@ import Sim.Math as M
 import Sim.Periscope exposing (scopeExtension, scopeEyeHeight)
 import Sim.SaveCodec exposing (andMap)
 import Sim.SurfaceMotion as Motion exposing (Sea)
+import Sim.WakeField as Field
 
 
 type alias WakeSample =
-    { x : Float, y : Float, heading : Float, time : Float, width : Float, strength : Float }
+    Field.Crossing
 
 
 sampleDecoder : D.Decoder WakeSample
 sampleDecoder =
-    D.map6 WakeSample (D.field "x" D.float) (D.field "y" D.float) (D.field "heading" D.float) (D.field "time" D.float) (D.field "width" D.float) (D.field "strength" D.float)
+    Field.decoder
 
 
 encodeSample : WakeSample -> E.Value
@@ -32,7 +33,7 @@ encodeSample w =
 -}
 wakeLifetime : Float
 wakeLifetime =
-    26
+    Field.lifetime
 
 
 type alias Column =
@@ -338,7 +339,7 @@ recordWake s sea wake =
         trimmed
 
     else
-        case surfaceCrossing s sea of
+        case surfaceCrossing s { sea | wake = trimmed } of
             Just sample ->
                 trimmed ++ [ sample ]
 

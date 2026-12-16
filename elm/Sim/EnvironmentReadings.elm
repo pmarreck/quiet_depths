@@ -8,6 +8,7 @@ import Json.Encode as E
 import Sim.Environment as Env
 import Sim.PatrolCalendar as Calendar
 import Sim.SaveCodec exposing (andMap)
+import Sim.WakeField as Field
 
 
 encodeHoliday : Maybe Calendar.Holiday -> E.Value
@@ -64,6 +65,7 @@ decoder =
         |> andMap (D.field "waveSpeed" D.float)
         |> andMap (D.field "wind" D.float)
         |> andMap (D.field "visibility" D.float)
+        |> andMap Field.trailDecoder
         |> andMap (D.maybe (D.field "sampledAt" D.float))
         |> andMap (D.maybe (D.field "wavePhase" D.float))
         |> andMap (D.field "weather" D.string)

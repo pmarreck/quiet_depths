@@ -1,5 +1,6 @@
 import {blastCloud, animateCloud} from './blast-cloud.js';
 import * as T from './vendor/three.module.js';
+import {WakeField,WAKE_GLSL} from './wake-field.js';
 import {WakeRibbons} from './wake-ribbons.js';
 import {surfaceHeight} from './surface-motion.js';
 import {fillSkyClouds, renderMath, weatherEffects} from './render-math-elm.js';
@@ -58,14 +59,21 @@ function cloudTexture() {
 }
 // A strip of foam on either side of each old surface crossing. The samples
 // stay in world coordinates after a turn, stop or dive.
-function wakeMesh() {
+function wakeMesh(field) {
  const ribbons=new WakeRibbons(),geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.BufferAttribute(ribbons.positions,3).setUsage(T.DynamicDrawUsage));
  geometry.setAttribute('foam',new T.BufferAttribute(ribbons.foam,1).setUsage(T.DynamicDrawUsage));
  geometry.setIndex(new T.BufferAttribute(ribbons.indices,1).setUsage(T.DynamicDrawUsage));
  geometry.setDrawRange(0,0);
- const material=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,uniforms:{light:{value:1}},
-  vertexShader:'attribute float foam; varying float alpha; varying vec2 at; void main(){alpha=foam;at=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ const material=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,uniforms:{light:{value:1},...field.uniforms},
+  vertexShader:`${WAKE_GLSL}
+   attribute float foam; varying float alpha; varying vec2 at;
+   void main(){
+    alpha=foam;at=position.xz;
+    vec3 p=position;
+    p.y+=wakeSample(vec2(p.x,-p.z)).x;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+   }`,
   fragmentShader:'varying float alpha; varying vec2 at; uniform float light; void main(){float ripples=.65+.35*sin(at.x*2.3+sin(at.y*1.8));gl_FragColor=vec4(vec3(.58,.78,.80)*light,alpha*ripples);}'});
  const mesh=new T.Mesh(geometry,material);mesh.frustumCulled=false;mesh.userData.ribbons=ribbons;return mesh;
 }
@@ -79,8 +87,8 @@ function updateWake(mesh,s,e,underwater,light){
 }
 export class Atmosphere {
  /** @param {T.Object3D} scene @param {T.Texture | null} glow */
- constructor(scene,glow=null){
-  this.wake=wakeMesh();scene.add(this.wake);this.scene=scene;this.strikes=new Map();this.charges=new Map();this.seenStrikes=new Set();this.lastFrameTime=null;this.lastState=null;
+ constructor(scene,glow=null,field=new WakeField()){
+  this.wake=wakeMesh(field);scene.add(this.wake);this.scene=scene;this.strikes=new Map();this.charges=new Map();this.seenStrikes=new Set();this.lastFrameTime=null;this.lastState=null;
   this.uniforms={time:{value:0},daylight:{value:1},cloud:{value:0},twilight:{value:0},mist:{value:0},strikeDir:{value:new T.Vector3(0,1,0)},flash:{value:0},sunDir:{value:new T.Vector3()},moonDir:{value:new T.Vector3()},lunarCos:{value:1},clearLight:{value:1},starTime:{value:0},cloudNoise:{value:cloudTexture()}};
   this.uniforms.moonMap={value:moonTexture()};
   this.sky=new T.Mesh(new T.SphereGeometry(20000,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:this.uniforms,vertexShader:'varying vec3 vPos;void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:skyFragment}));scene.add(this.sky);

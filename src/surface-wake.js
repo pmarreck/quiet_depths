@@ -9,4 +9,4 @@ import {renderMath} from './render-math-elm.js';
 export const wakeLifetime = renderMath({operation: 'wakeLifetime'});
 
 /** @param {Boat} boat @param {Sea} sea @returns {WakeSample | undefined} */
-export const surfaceCrossing = (boat, sea) => renderMath({operation: 'wakeCrossing', boat, sea}) ?? undefined;
+export const surfaceCrossing = (boat, sea) => renderMath({operation: 'wakeCrossing', boat, sea: {...sea,wake:boat.wake??[]}}) ?? undefined;
