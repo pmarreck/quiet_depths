@@ -22,8 +22,8 @@ test('every browser check in scripts is found by name, and nothing else is', () 
   assert.deepEqual(found, [
     'browser-ambience-check.mjs', 'browser-briefing-check.mjs', 'browser-check.mjs', 'browser-core-math-check.mjs',
     'browser-home-screen-check.mjs', 'browser-moon-check.mjs', 'browser-orbit-check.mjs', 'browser-panels-check.mjs',
-    'browser-recon-check.mjs', 'browser-sea-check.mjs', 'browser-settings-check.mjs', 'browser-station-tools-check.mjs',
-    'browser-status-check.mjs',
+    'browser-recon-check.mjs', 'browser-sea-check.mjs', 'browser-settings-check.mjs', 'browser-sky-check.mjs',
+    'browser-station-tools-check.mjs', 'browser-status-check.mjs',
   ]);
   const scripts = readdirSync(new URL('../scripts/', import.meta.url));
   for (const name of scripts) if (/^browser.*check.*\.mjs$/.test(name) && !found.includes(name)) assert.match(name, /^browser-checks?\.mjs$|^browser-check-list\.mjs$/, name + ' looks like a check but is not run');

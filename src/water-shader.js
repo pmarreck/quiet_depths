@@ -1,3 +1,4 @@
+import {skyLight} from './sky-shader.js';
 import {WAKE_GLSL} from './wake-field.js';
 import {SEA_SAMPLE_GLSL} from './sea-shading.js';
 
@@ -67,8 +68,7 @@ vec3 underside(vec3 view,vec3 normal){
 }
 // Sparse directional Fourier bands and displacement gradients adapted from
 // Algis et al., Arc Blanc, section 3. https://jcgt.org/published/0014/01/05/
-uniform sampler2D cloudNoise;
-uniform float mist;
+${skyLight}
 
 // Four traveling Fourier modes. k in rad/m, time in patrol seconds.
 // Derivatives of horizontal displacement form a symmetric 2x2 matrix.
@@ -109,23 +109,6 @@ vec3 detailNormal(float breeze,out float folding){
  folding=1.-area;
  vec2 sharp=(diagonal.yx*slope+squeeze.y*slope.yx)/max(.34,area);
  return normalize(vec3(-vSlope.x-sharp.x,1.,vSlope.y-sharp.y));
-}
-
-// The same horizon, twilight and cloud coordinates as the live sky.
-vec3 reflectedSky(vec3 d){
- float h=clamp(d.y,0.,1.);
- vec3 top=mix(vec3(.005,.012,.032),vec3(.12,.32,.55),daylight);
- vec3 horizon=mix(vec3(.022,.038,.065),vec3(.64,.72,.78),daylight);
- vec3 col=mix(horizon,top,pow(h,.45));
- float sunDot=clamp(dot(d,sunDir),0.,1.);
- col+=vec3(.75,.28,.06)*twilight*pow(1.-h,7.)*(.3+.7*pow(sunDot,5.));
- col+=vec3(.2,.12,.05)*pow(sunDot,80.)*daylight;
- vec2 uv=d.xz/(.18+h)*.65+vec2(time*.002,time*.0007);
- float n=texture2D(cloudNoise,uv*.13).r;
- float cover=smoothstep(mix(.82,.23,cloud),mix(.94,.56,cloud),n);
- vec3 cloudCol=mix(vec3(.025,.038,.065),vec3(.43,.48,.52),daylight);
- col=mix(col,cloudCol,cover*clamp(cloud*1.25,0.,1.));
- return mix(col,vec3(.61,.66,.65),mist*(1.-smoothstep(.01,.3,h))*.85);
 }
 
 // Approximate the silhouette in the water with two soft ellipsoids.
@@ -217,7 +200,8 @@ void main(){
  // Aerated water scatters more light at the wake crest, less in its trough.
  deep*=1.-.32*smoothstep(.0,.12,-vWake.x);
  deep+=vec3(.045,.19,.16)*daylight*smoothstep(.015,.3,vWake.x);
- vec3 sky=reflectedSky(R);
+ float transmission;
+ vec3 sky=skyRadiance(R,transmission);
  // Grazing reflections of another wave are darker than the sky.
  float visible=smoothstep(-.16,.09,R.y);
  float weight=fres*mix(.07,1.,visible)*mix(1.,.82,breeze);
@@ -225,8 +209,8 @@ void main(){
  float sun=clamp(dot(R,sunDir),0.,1.);
  float moon=clamp(dot(R,moonDir),0.,1.);
  float glare=.14*pow(sun,110.)+2.25*pow(sun,2150.);
- col+=mix(vec3(1.,.92,.75),vec3(1.,.58,.23),twilight)*glare*clearLight*step(-.013,sunDir.y)*visible;
- col+=vec3(.62,.72,.96)*(.42*pow(moon,130.)+1.8*pow(moon,1600.))*moonLight*visible;
+ col+=mix(vec3(1.,.92,.75),vec3(1.,.58,.23),twilight)*glare*clearLight*transmission*step(-.013,sunDir.y)*visible;
+ col+=vec3(.62,.72,.96)*(.42*pow(moon,130.)+1.8*pow(moon,1600.))*moonLight*visible*transmission;
  col*=1.-.84*hullReflection(R);
  float foam=breakingFoam(whitecaps,dist,folding);
  col=mix(col,mix(vec3(.07,.11,.14),vec3(.80,.88,.92),daylight),foam);

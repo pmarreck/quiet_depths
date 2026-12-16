@@ -79,6 +79,7 @@ export class OceanScene {
   this.scene.add(this.spindrift.points);
   this.wakeField=new WakeField();
   this.atmosphere=new Atmosphere(this.scene,this.glowTexture());
+  canvas.addEventListener('webglcontextrestored',()=>this.atmosphere.clouds.invalidate());
   this.seabirds=new Seabirds(T,this.scene);
   this.navigation=new NavigationScene(T,this.scene,this.glowTexture());
   const terrainGeo=new T.PlaneGeometry(FLOOR_WIDTH,FLOOR_WIDTH,FLOOR_SEGMENTS,FLOOR_SEGMENTS);
@@ -97,7 +98,7 @@ export class OceanScene {
   this.ships=new Map();this.own=this.makeSub();this.scene.add(this.own);
   // Reference live transforms and sky uniforms separately from the photo snapshot.
   this.water.material.uniforms={...this.waterUniforms,...this.wakeField.uniforms,...this.atmosphere.wake.waterUniforms,
-   boat:{value:this.own.matrixWorld},cloudNoise:this.atmosphere.uniforms.cloudNoise,mist:this.atmosphere.uniforms.mist};
+   boat:{value:this.own.matrixWorld},...this.atmosphere.clouds.uniforms,mist:this.atmosphere.uniforms.mist};
   this.rov=makeRov(T);this.rov.visible=false;this.scene.add(this.rov);
   this.noisemaker=makeNoisemaker();this.scene.add(this.noisemaker);
   this.caustics={causticTime:{value:0},causticStrength:{value:0},causticBlur:{value:0},causticHullY:{value:0}};
@@ -440,6 +441,7 @@ export class OceanScene {
   this.camera.updateProjectionMatrix();
   const blast=this.atmosphere.update(s,e,this.camera,underwater,frameSeconds);
   this.waterUniforms.flash.value=fittings('waterFlash',{underwater,blast,flash:e.flash});
+  if(!underwater)this.atmosphere.clouds.update(this.renderer,this.camera,this.atmosphere.uniforms,time,water.wavePhase.value,s.environment.seed,e.wind);
   this.atmosphere.wake.drawMask(this.renderer,this.camera);
   this.renderer.render(this.scene,this.camera);
   const signal=(view==='scope'||view==='tower')&&!underwater&&liveWorld?stationLamp(liveWorld):null;

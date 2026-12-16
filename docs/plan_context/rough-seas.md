@@ -55,6 +55,27 @@ derivatives filter out ripples smaller than a pixel. The sky and clouds
 reflect in the water. Two ellipsoids approximate the surfaced hull and sail
 for reflections.
 
+### Volumetric sky
+
+[Lovis Odin’s Cloud Lab](https://github.com/lovisdotio/cloud-lab) inspired
+the use of seeded volumes, erosion at several scales and light sampled
+through the cloud. Quiet Depths generates its own repeating 3D field and
+uses the patrol’s weather map to group the billows into banks. No cloud
+assets or external requests are needed.
+
+A WebGL pass traces the cloudy layer in every direction. It stores direct
+light, ambient light, haze and opacity in a panorama. The sky and sea
+both sample it, so a cloud can hide a sun glint or the moon. The shader
+adds fine ice clouds, stars, lightning and the lunar texture separately.
+The angle of the light, coverage, wind shear, seed and integrated wave
+clock come from the patrol. All the extra detail is visual. Individual
+gaps have no effect on gameplay visibility.
+
+Camera turns reuse the panorama. The eye and wind shift the lookup
+between updates. A second map fills in strips and blends in only when
+complete. A change of patrol, a rewind or a large jump rebuilds the
+whole view. The renderer skips the cloud pass underwater.
+
 ### A wake you can cross
 
 Once a second the patrol samples the hull, sail and masts against the
@@ -94,6 +115,11 @@ moving fluid grids, horizontal transport and rigid-body drag solver are
 outside this model.
 
 ### Verification
+
+The browser sky check measures the contributions of clouds in both the
+sky and water at 390 × 844. It checks that turning the camera reuses
+the panorama, a strip refresh matches a single full pass, and changing
+the sun relights the same volume without changing the outline.
 
 The browser sea check compares 1,275 GPU heights and slope pairs with
 the CPU sampler, including two overlapping wakes. It compares the same
