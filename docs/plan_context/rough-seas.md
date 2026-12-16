@@ -42,3 +42,40 @@ The race uses red-and-white safe-water marks. Their moorings include a
 rope pennant, suspended chain and mushroom anchor. Bells respond to wave
 motion. A rotating light marks Greybank's shoal, and its foghorn sounds in
 dense fog. [U.S. Coast Guard aids to navigation](https://navcen.uscg.gov/sites/default/files/pdf/navRules/US_ATON_Guide.pdf)
+
+## Ocean surface study
+
+The [Arc Blanc paper by Algis et al.](https://jcgt.org/published/0014/01/05/paper.pdf)
+separates the open ocean, forces on hulls and the waves hulls generate.
+Section 3 fits the existing renderer. Keep the five long waves and the
+traveling group in the shared height sampler. The last regular wave has a
+wavenumber of 0.31 radians per meter, leaving wavelengths shorter than
+about 20 meters available for shading.
+
+A local prototype against `9fbb31d` sampled 28 short waves in seven bands
+directly in the water fragment shader. Each travels at the deep-water
+frequency for its wavelength. Horizontal displacement gradients sharpen
+the normals and indicate where foam should form. Screen-space derivatives
+filter out waves smaller than a pixel. The prototype also reflected the
+sky and cloud field and approximated the player's hull and sail with two
+ellipsoids. Those lighting choices are specific to the game.
+
+The prototype used hand-selected frequencies and directions. It did
+not run the paper's full spectral transform or feed GPU results into
+patrol state. True horizontal displacement would also require solving
+for the water height at a given world position, as section 3.5 explains.
+That affects periscope immersion, hull response, saves and replays.
+
+The Nix preview passed the sea, orbit, moon and reconnaissance browser
+checks, including 1,020 CPU and GPU sample comparisons. The underwater
+control image stayed identical. For matched captures, keep the Three.js
+material instance and swap only its fragment shader. Cloning the material
+changed draw order and a few pixels at object edges.
+
+Before adoption, check motion and power use on physical iPhones and
+desktop browsers. The draw count stayed constant, but the fragment
+shader does more work per visible pixel. Check glints at the horizon
+and foam during fast time compression. For a separate wake study, start
+with a single vessel in calm water where a spreading wake is easiest to
+see. Section 5 uses a moving local grid per vessel, which adds memory
+and simulation work as traffic increases.
