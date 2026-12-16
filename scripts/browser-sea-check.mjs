@@ -87,7 +87,7 @@ async function renderSea(){
   const canvas=document.createElement('canvas');
   const ocean=new OceanScene(canvas);
   ocean.resize(720,460);
-  const difference=switchOff=>{
+  const difference=(switchOff,compare=(before,after)=>before!==after)=>{
     const gl=ocean.renderer.getContext();
     const pixels=()=>{
       const bytes=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);
@@ -99,7 +99,7 @@ async function renderSea(){
     ocean.renderer.render(ocean.scene,ocean.camera);
     const after=pixels();
     let changed=0;
-    for(let i=1;i<before.length;i+=4)if(before[i]!==after[i])changed++;
+    for(let i=1;i<before.length;i+=4)if(compare(before[i],after[i]))changed++;
     return changed;
   };
   // Draw exactly the same frame twice, switching off only the projected light.
@@ -114,7 +114,7 @@ async function renderSea(){
     const changed=difference(()=>{ocean.caustics.causticStrength.value=0;});
     return {changed,submerged:ocean.waterUniforms.underwater.value};
   };
-  const wakeWithoutFoam=async()=>{
+  const wakeLayers=async()=>{
     const world=await sim.create('recon',2,{timeOfDay:'day',weather:'clear',changing:false});
     Object.assign(world,{x:712,y:420,depth:0,targetDepth:0,heading:0,targetHeading:0,speed:16,targetSpeed:16});
     const sailing=await sim.restore(JSON.stringify(world));
@@ -122,13 +122,28 @@ async function renderSea(){
     const {x,y,depth}=sailing;
     ocean.resize(390,844);
     ocean.render(sailing,'orbit',1,sailing.time,{focus:{x,y,depth},distance:92,pitch:.46,yaw:2.8});
-    // Leave the live boat and its pose fixed. Remove all ribbon geometry
-    // from both frames, then turn off only the waves from the worker.
-    ocean.atmosphere.wake.visible=false;
-    ocean.renderer.render(ocean.scene,ocean.camera);
-    const changed=difference(()=>ocean.wakeField.update([],sailing.time));
+    const {wakeLight,wakeMaskActive}=ocean.water.material.uniforms;
+    if(ocean.scene.getObjectById(ocean.atmosphere.wake.mesh.id))throw Error('Wake still overlays the water as a separate mesh');
+    // Keep the pose and surface fixed. Remove the fine waterline detail,
+    // then require bright foam even with only the physical wake present.
+    const bright=(before,after)=>before>155&&before-after>32;
+    const detail=difference(()=>{wakeMaskActive.value=0;});
+    const crests=difference(()=>{wakeLight.value=0;},bright);
+    const displacement=difference(()=>ocean.wakeField.update([],sailing.time));
+    // A raised scope alone makes a finer wake than the sea grid can resolve.
+    Object.assign(world,{depth:14,targetDepth:14,speed:8,targetSpeed:8,scope:true,scopeTravel:1});
+    const raised=await sim.restore(JSON.stringify(world));
+    await sim.step(raised,6);
+    const orbit={focus:{x:raised.x,y:raised.y,depth:0},distance:32,pitch:.46,yaw:2.85};
+    ocean.render(raised,'orbit',1,raised.time,orbit);
+    const mast=difference(()=>{wakeMaskActive.value=0;},(before,after)=>before-after>8);
+    ocean.render(raised,'orbit',1,raised.time,orbit);
+    if(!wakeMaskActive.value)throw Error('Missing waterline detail on the next frame');
+    raised.wake=[];
+    ocean.render(raised,'orbit',1,raised.time,orbit);
+    if(wakeMaskActive.value||wakeLight.value||ocean.wakeField.uniforms.wakeCount.value)throw Error('Stale wake on an empty sea');
     ocean.resize(720,460);
-    return changed;
+    return {detail,crests,displacement,mast};
   };
   const render=async (seed,weather)=>{
     const world=await sim.create('recon',seed,{timeOfDay:'day',weather,changing:false});
@@ -139,7 +154,7 @@ async function renderSea(){
       draws:ocean.renderer.info.render.calls};
   };
   try{
-    const wakePixels=await wakeWithoutFoam();
+    const wakePixels=await wakeLayers();
     const dry=await caustics(0,56,.07),wet=await caustics(8,16,.24);
     const still=await render(2,'clear'), windy=await render(10,'clear'), gale=await render(2,'storm');
     const nocturnal=await sim.create('survey',1972,{timeOfDay:'night',weather:'clear',changing:false});
@@ -212,8 +227,11 @@ try{
   assert.ok(worst.height<.003 && worst.slope<.001,JSON.stringify(worst));
   console.log('GPU/CPU wave samples',count,worst,{displaced});
   const view=await page.evaluate('('+renderSea.toString()+')()');
-  console.log('hull caustics',view.dry,view.wet,'wake pixels without foam',view.wakePixels);
-  assert.ok(view.wakePixels>100,JSON.stringify(view.wakePixels));
+  console.log('hull caustics',view.dry,view.wet,'wake pixels',view.wakePixels);
+  assert.ok(view.wakePixels.displacement>100,JSON.stringify(view.wakePixels));
+  assert.ok(view.wakePixels.crests>100,JSON.stringify(view.wakePixels));
+  assert.ok(view.wakePixels.detail>100,JSON.stringify(view.wakePixels));
+  assert.ok(view.wakePixels.mast>100,JSON.stringify(view.wakePixels));
   assert.deepEqual(view.dry,{changed:0,submerged:0});
   assert.ok(view.wet.submerged===1&&view.wet.changed>100,JSON.stringify(view.wet));
   assert.ok(view.still.draws>1 && view.gale.draws>1,JSON.stringify(view));

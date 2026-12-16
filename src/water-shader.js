@@ -6,7 +6,7 @@ uniform float time;uniform vec2 origin;uniform float waveScale;uniform float wav
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vSlope;
-varying float vWake;
+varying vec3 vWake;
 ${SEA_SAMPLE_GLSL}
 ${WAKE_GLSL}
 void main(){
@@ -16,7 +16,7 @@ void main(){
  p.z=sea.x;
  vec4 world=modelMatrix*vec4(p,1.);
  vWorld=world.xyz;
- vWake=wake.x;
+ vWake=wake;
  vSlope=sea.yz;
  vNormal=normalize(vec3(-sea.y,1.,sea.z));
  gl_Position=projectionMatrix*viewMatrix*world;
@@ -26,7 +26,10 @@ uniform float time;uniform vec3 sunDir;uniform float underwater;uniform float da
 uniform float underwaterSun;uniform vec3 moonDir;uniform float moonLight;uniform float clearLight;uniform float wind;
 varying vec3 vWorld;varying vec3 vNormal;
 varying vec2 vSlope;
-varying float vWake;
+varying vec3 vWake;
+uniform float wakeLight,wakeMaskActive;
+uniform sampler2D wakeMask;
+uniform vec3 wakeMap;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);}
 float waveFocus(vec2 p){
@@ -145,6 +148,39 @@ float hullReflection(vec3 ray){
  return max(hull,sail)*smoothstep(-.04,.065,ray.y)*(1.-smoothstep(88.,120.,length(local)));
 }
 
+// The moving wake supplies the breaking crest and its steep shoulders.
+// The mask fills the live bow and fine mast cuts between the grid samples.
+float wakeFroth(float folding,float dist){
+ if(wakeLight<=0.)return 0.;
+ // Filter bubble scales below the pixel footprint at grazing angles.
+ float pixel=max(length(dFdx(vWorld.xz)),length(dFdy(vWorld.xz)));
+ if(dist>440.)return 0.;
+ vec2 offset=(vWorld.xz-wakeMap.xy)*wakeMap.z;
+ float edge=max(abs(offset.x),abs(offset.y));
+ float hint=0.;
+ if(wakeMaskActive>.5&&edge<.5){
+  hint=texture2D(wakeMask,.5+offset).r*(1.-smoothstep(.39,.5,edge));
+ }
+ float face=length(vWake.yz);
+ float crest=sqrt(max(0.,vWake.x+.24*face));
+ float skirt=sqrt(abs(vWake.x)+.48*face);
+ float energy=1.04*crest+.28*skirt;
+ if(energy+hint<.015)return 0.;
+ // World-anchored, moving patches. Large eddies tear holes in the crest,
+ // leaving a lace of bubbles that dissolves into the surrounding water.
+ vec2 p=vWorld.xz+vec2(.08+wind*.004,-.045)*time;
+ vec2 curl=vec2(noise(p*.45+time*.08),noise(p*.52-vec2(time*.09,0.)))-.5;
+ vec2 churn=p+curl*1.35+vWake.yz*.65;
+ float holes=noise(churn*1.55+vec2(.06,.19)*time);
+ float bubbles=mix(noise(churn*3.6+curl*.86),.5,smoothstep(.09,.3,pixel));
+ float grain=mix(noise(churn*9.1-vec2(.24,.05)*time),.5,smoothstep(.04,.14,pixel));
+ float froth=energy*(.81+1.21*curl.x+.22*folding)+hint*(.5-.35*energy);
+ float lace=1.-smoothstep(.02,.15,abs(holes-.52));
+ float dense=smoothstep(.26,.72,froth+.65*(holes-.5)+.3*(bubbles-.5))*smoothstep(.015,.16,energy+hint);
+ float flecks=smoothstep(.045,.44,froth)*(.32*lace+.68*smoothstep(.34,.81,bubbles+.5*(grain-.5)));
+ return min(.97,dense*(.17+.48*grain+.33*bubbles)+.52*flecks)*(1.-smoothstep(250.,440.,dist));
+}
+
 float breakingFoam(float whitecaps,float dist,float folding){
  if(whitecaps<=0.)return 0.;
  vec2 p=vWorld.xz;
@@ -179,8 +215,8 @@ void main(){
  float crest=smoothstep(-.24,1.7,vWorld.y/max(.1,waveScale)+folding);
  deep+=vec3(.005,.146,.147)*daylight*crest*(.48+.52*clearLight);
  // Aerated water scatters more light at the wake crest, less in its trough.
- deep*=1.-.32*smoothstep(.0,.12,-vWake);
- deep+=vec3(.045,.19,.16)*daylight*smoothstep(.015,.3,vWake);
+ deep*=1.-.32*smoothstep(.0,.12,-vWake.x);
+ deep+=vec3(.045,.19,.16)*daylight*smoothstep(.015,.3,vWake.x);
  vec3 sky=reflectedSky(R);
  // Grazing reflections of another wave are darker than the sky.
  float visible=smoothstep(-.16,.09,R.y);
@@ -194,6 +230,9 @@ void main(){
  col*=1.-.84*hullReflection(R);
  float foam=breakingFoam(whitecaps,dist,folding);
  col=mix(col,mix(vec3(.07,.11,.14),vec3(.80,.88,.92),daylight),foam);
+ float froth=wakeFroth(folding,dist);
+ vec3 spume=vec3(.84,.94,.98)*min(1.,wakeLight*(.78+.36*daylight));
+ col=mix(col,max(col,spume),froth);
  vec3 haze=mix(fogColor,vec3(.61,.66,.65),mist*.76);
  col=mix(col,haze,1.-exp(-pow(dist*fogDensity,2.)));
  col+=vec3(.32,.43,.6)*flash;

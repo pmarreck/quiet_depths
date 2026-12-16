@@ -68,9 +68,16 @@ profile. The lateral velocity head sets their amplitude. Their arms
 follow the Kelvin wake angle and lose energy as they spread. A one-meter
 limit bounds displacement when crests overlap. Each frame the renderer
 receives the same coefficients from Elm, displaces the nearby one-meter
-water grid, adds the analytic slopes to its normals and lifts the foam
-with the surface. Submerged hull lighting samples the local swell and
-wake and fades out as the plating emerges.
+water grid and adds the analytic slopes to its normals. Submerged hull
+lighting samples the local swell and wake and fades out as the plating
+emerges.
+
+The water shader uses wake height and steepness to scatter patches of
+foam along breaking crests. A top-down coverage map around the boat
+preserves the moving bow and the narrow cut of a raised periscope at
+25 cm resolution. Only the water surface draws the foam. Swell, fog,
+daylight and moonlight affect it there. The shader filters out bubbles
+smaller than a pixel as the camera pulls away.
 
 In the other direction, six water heights support the port and starboard
 shoulders at the bow, amidships and stern. The mean lift and longitudinal
@@ -91,7 +98,10 @@ outside this model.
 The browser sea check compares 1,275 GPU heights and slope pairs with
 the CPU sampler, including two overlapping wakes. It compares the same
 orbit frame with and without projected sunlight, both above water in a
-trough and submerged. The simulation checks crest and trough balance,
+trough and submerged. In a 390 × 844 view, it measures the separate
+contributions of waterline detail, crest foam and displacement, checks
+a raised periscope and verifies that the wake clears when the history
+empties. The simulation checks crest and trough balance,
 travel and decay, mirrored roll, changed trim, response after restoring
 a patrol, and isolation of captured replay frames.
 

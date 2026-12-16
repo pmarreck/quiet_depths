@@ -1,12 +1,11 @@
 import {blastCloud, animateCloud} from './blast-cloud.js';
 import * as T from './vendor/three.module.js';
-import {WakeField,WAKE_GLSL} from './wake-field.js';
-import {WakeRibbons} from './wake-ribbons.js';
+import {WakeFoam} from './wake-foam.js';
 import {surfaceHeight} from './surface-motion.js';
 import {fillSkyClouds, renderMath, weatherEffects} from './render-math-elm.js';
 
 /** @typedef {object} World */
-/** @typedef {Pick<World, 'time' | 'lightning' | 'impacts' | 'blasts' | 'shells'> & Parameters<WakeRibbons['update']>[0]} Skies */
+/** @typedef {Pick<World, 'time' | 'lightning' | 'impacts' | 'blasts' | 'shells'> & Parameters<typeof import('./surface-wake.js').surfaceCrossing>[0]} Skies */
 /** @typedef {import('./environment.js').Environment} Environment */
 /** @typedef {World['lightning'][number]} Strike */
 
@@ -57,38 +56,10 @@ function cloudTexture() {
  texture.needsUpdate = true;
  return texture;
 }
-// A strip of foam on either side of each old surface crossing. The samples
-// stay in world coordinates after a turn, stop or dive.
-function wakeMesh(field) {
- const ribbons=new WakeRibbons(),geometry=new T.BufferGeometry();
- geometry.setAttribute('position',new T.BufferAttribute(ribbons.positions,3).setUsage(T.DynamicDrawUsage));
- geometry.setAttribute('foam',new T.BufferAttribute(ribbons.foam,1).setUsage(T.DynamicDrawUsage));
- geometry.setIndex(new T.BufferAttribute(ribbons.indices,1).setUsage(T.DynamicDrawUsage));
- geometry.setDrawRange(0,0);
- const material=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,uniforms:{light:{value:1},...field.uniforms},
-  vertexShader:`${WAKE_GLSL}
-   attribute float foam; varying float alpha; varying vec2 at;
-   void main(){
-    alpha=foam;at=position.xz;
-    vec3 p=position;
-    p.y+=wakeSample(vec2(p.x,-p.z)).x;
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-   }`,
-  fragmentShader:'varying float alpha; varying vec2 at; uniform float light; void main(){float ripples=.65+.35*sin(at.x*2.3+sin(at.y*1.8));gl_FragColor=vec4(vec3(.58,.78,.80)*light,alpha*ripples);}'});
- const mesh=new T.Mesh(geometry,material);mesh.frustumCulled=false;mesh.userData.ribbons=ribbons;return mesh;
-}
-function updateWake(mesh,s,e,underwater,light){
- const g=mesh.geometry,count=underwater?0:mesh.userData.ribbons.update(s,e);
- g.setDrawRange(0,count);mesh.visible=count>0;
- if(!mesh.visible)return;
- if(g.index)g.index.needsUpdate=true;
- g.attributes.position.needsUpdate=g.attributes.foam.needsUpdate=true;
- mesh.material.uniforms.light.value=light;
-}
 export class Atmosphere {
  /** @param {T.Object3D} scene @param {T.Texture | null} glow */
- constructor(scene,glow=null,field=new WakeField()){
-  this.wake=wakeMesh(field);scene.add(this.wake);this.scene=scene;this.strikes=new Map();this.charges=new Map();this.seenStrikes=new Set();this.lastFrameTime=null;this.lastState=null;
+ constructor(scene,glow=null){
+  this.wake=new WakeFoam(T);this.scene=scene;this.strikes=new Map();this.charges=new Map();this.seenStrikes=new Set();this.lastFrameTime=null;this.lastState=null;
   this.uniforms={time:{value:0},daylight:{value:1},cloud:{value:0},twilight:{value:0},mist:{value:0},strikeDir:{value:new T.Vector3(0,1,0)},flash:{value:0},sunDir:{value:new T.Vector3()},moonDir:{value:new T.Vector3()},lunarCos:{value:1},clearLight:{value:1},starTime:{value:0},cloudNoise:{value:cloudTexture()}};
   this.uniforms.moonMap={value:moonTexture()};
   this.sky=new T.Mesh(new T.SphereGeometry(20000,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:this.uniforms,vertexShader:'varying vec3 vPos;void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:skyFragment}));scene.add(this.sky);
@@ -146,7 +117,7 @@ export class Atmosphere {
   if(this.lastState!==s){for(const group of this.strikes.values())this.remove(group);for(const group of this.charges.values())this.remove(group);this.strikes.clear();this.charges.clear();this.seenStrikes.clear();this.lastFrameTime=null;this.lastState=s;}
   const frame=weatherEffects({kind:'sky',environment:e,underwater,now:frameSeconds,previous:this.lastFrameTime??frameSeconds});
   this.lastFrameTime=frameSeconds;
-  updateWake(this.wake,s,e,underwater,frame.wakeLight);
+  this.wake.update(s,e,underwater,frame.wakeLight);
   this.sky.visible=!underwater;this.sky.position.copy(camera.position);
   for(const key of ['daylight','cloud','twilight','flash'])this.uniforms[key].value=e[key];
   this.uniforms.starTime.value=frameSeconds;this.uniforms.clearLight.value=e.clearLight;this.uniforms.lunarCos.value=frame.lunarCos;
