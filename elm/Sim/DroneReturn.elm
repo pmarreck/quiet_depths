@@ -6,8 +6,11 @@ the turning boat will be.
 -}
 
 import Sim.Drone exposing (Drone)
+import Sim.DroneCollisions exposing (Obstacle)
 import Sim.DroneOrders exposing (Flying, dronePosition, setDrone)
 import Sim.Equipment as Equipment
+import Sim.Finite as F
+import Sim.HullGeometry as Hull
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.SurfaceMotion exposing (Point, boatLocal, boatPoint)
@@ -15,8 +18,100 @@ import Sim.Systems as Systems
 import Sim.VehicleStatus as VehicleStatus
 
 
-returnOrder : Float -> Flying w -> Flying w
-returnOrder dt s =
+{-| Project the actual collision capsule onto the chart, including the next
+four seconds of travel along its course. Ignore distant ships before doing
+the segment test. Recheck the corridor as the ship and the hatch move.
+-}
+crosses : Point -> Point -> Obstacle -> Bool
+crosses start end object =
+    let
+        body : { x : Float, y : Float, depth : Float, heading : Float, pitch : Float, speed : Float }
+        body =
+            object.body
+
+        travel : Float
+        travel =
+            body.speed * 0.514444 * 4
+
+        axis : Float -> Point
+        axis along =
+            { x = body.x + along * sin (Mechanics.rad body.heading)
+            , y = body.y + along * cos (Mechanics.rad body.heading)
+            , depth = 0
+            }
+    in
+    not object.own
+        && Mechanics.distance start body
+        < 140
+        + object.half
+        + object.radius
+        + M.abs travel
+        && (Hull.closestContact
+                { a = { start | depth = 0 }, b = { end | depth = 0 }, r = 3 }
+                { a = axis (M.min 0 travel - object.half), b = axis (M.max 0 travel + object.half), r = object.radius }
+                body.heading
+                /= Nothing
+           )
+
+
+{-| Find a depth clear of every hull on the approach. Choose the nearest
+safe level on either side of a blockage, leaving room for the ROV to
+brake vertically. The last few meters to the dock use the usual lane.
+-}
+passage : List Obstacle -> Flying w -> Point -> Maybe Float
+passage bodies s goal =
+    let
+        start : Point
+        start =
+            dronePosition s.drone
+
+        band : Obstacle -> ( Float, Float )
+        band object =
+            let
+                extent : Float
+                extent =
+                    object.radius + 3 + object.half * M.abs (sin object.body.pitch)
+            in
+            ( object.body.depth - extent, object.body.depth + extent )
+
+        bands : List ( Float, Float )
+        bands =
+            List.map band (List.filter (crosses start goal) bodies)
+
+        blocked : ( Float, Float ) -> Bool
+        blocked ( top, bottom ) =
+            top < M.max start.depth goal.depth && M.min start.depth goal.depth < bottom
+
+        floorDepth : Float
+        floorDepth =
+            M.min 280 (M.min (Systems.bottom s start.x start.y) (Systems.bottom s goal.x goal.y) - 2)
+
+        clear : Float -> Bool
+        clear depth =
+            1
+                <= depth
+                && depth
+                <= floorDepth
+                && 8
+                <= M.abs (depth - s.depth)
+                && List.all (\( top, bottom ) -> depth <= top || bottom <= depth) bands
+
+        levels : ( Float, Float ) -> List Float
+        levels ( top, bottom ) =
+            [ M.min top (s.depth - 8), M.max bottom (s.depth + 8) ]
+    in
+    if List.any blocked bands then
+        List.concatMap levels bands
+            |> List.filter clear
+            |> List.sortBy (\depth -> M.abs (depth - start.depth))
+            |> List.head
+
+    else
+        Nothing
+
+
+returnOrder : List Obstacle -> Float -> Flying w -> Flying w
+returnOrder bodies dt s =
     let
         hull : { x : Float, y : Float, heading : Float, depth : Float, pitch : Float, roll : Float }
         hull =
@@ -51,8 +146,8 @@ returnOrder dt s =
                     )
                     d.returnStage
 
-        goal : Point
-        goal =
+        direct : Point
+        direct =
             case stage of
                 0 ->
                     boatPoint hull { side = d.returnHoldSide, forward = d.returnHoldForward, down = clear }
@@ -66,17 +161,41 @@ returnOrder dt s =
                 _ ->
                     VehicleStatus.recoveryDock hull
 
+        approach : Point
+        approach =
+            if stage < 1 then
+                boatPoint hull { side = 14, forward = 0, down = clear }
+
+            else
+                direct
+
+        detour : Maybe Float
+        detour =
+            passage bodies s approach
+
+        goal : Point
+        goal =
+            case detour of
+                Just depth ->
+                    { approach | depth = depth }
+
+                Nothing ->
+                    direct
+
         a : Float
         a =
             Mechanics.rad s.heading
 
         turnRate : Float
         turnRate =
-            1.7 * (0.25 + 0.75 * M.min 1 (M.abs s.speed / 4)) * Equipment.operatingFraction s.systems.rudder
+            1.7 * (0.25 + 0.75 * M.min 1 (Maybe.withDefault 0 (F.ratio (M.abs s.speed) 4))) * Equipment.operatingFraction s.systems.rudder
 
         omega : Float
         omega =
-            Mechanics.rad (M.clamp (negate turnRate) turnRate (Mechanics.delta s.targetHeading s.heading / M.max dt 0.001))
+            F.ratio (Mechanics.delta s.targetHeading s.heading) (M.max dt 0.001)
+                |> Maybe.withDefault 0
+                |> M.clamp (negate turnRate) turnRate
+                |> Mechanics.rad
 
         vx : Float
         vx =
@@ -105,16 +224,29 @@ returnOrder dt s =
 
             else
                 d.targetHeading
-
-        alignment : Float
-        alignment =
-            M.max 0 (cos (Mechanics.rad (Mechanics.delta targetHeading d.heading)))
     in
     setDrone
         { d
-            | returnStage = stage
+            | returnStage =
+                if detour /= Nothing then
+                    -- Brake in the outboard lane after a crossing, even
+                    -- when the initial recall pointed straight at the hatch.
+                    1
+
+                else
+                    stage
             , targetDepth = M.clamp 0 280 goal.depth
             , targetHeading = targetHeading
-            , targetSpeed = M.min (VehicleStatus.droneReturnSpeed (Just d.mobility)) (magnitude / 0.514444) * alignment * alignment
+            , targetSpeed =
+                if detour /= Nothing && M.abs (goal.depth - d.depth) > 1 then
+                    0
+
+                else
+                    let
+                        alignment : Float
+                        alignment =
+                            M.max 0 (cos (Mechanics.rad (Mechanics.delta targetHeading d.heading)))
+                    in
+                    M.min (VehicleStatus.droneReturnSpeed (Just d.mobility)) (Maybe.withDefault 0 (F.ratio magnitude 0.514444)) * alignment * alignment
         }
         s

@@ -26,6 +26,8 @@ module Sim.Finite exposing
     , over
     , pending
     , plus
+    , quotient
+    , ratio
     , savable
     , scale
     , scaled
@@ -299,6 +301,24 @@ be used as a Float or carry a saturation into later arithmetic unnoticed.
 divide : Float -> NonZero -> Settled
 divide numerator denominator =
     settle (over (fromFloat numerator) denominator)
+
+
+{-| Where a missing result has a safe fallback, handle overflow and an
+indeterminate result alike. A shared divisor can be checked once per vector.
+-}
+quotient : NonZero -> Float -> Maybe Float
+quotient denominator numerator =
+    case divide numerator denominator of
+        Within result ->
+            Just (value result)
+
+        _ ->
+            Nothing
+
+
+ratio : Float -> Float -> Maybe Float
+ratio numerator denominator =
+    divisor denominator |> Maybe.andThen (\checked -> quotient checked numerator)
 
 
 {-| Check a square-root input without wrapping ordinary arithmetic. Invalid

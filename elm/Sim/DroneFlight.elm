@@ -7,11 +7,12 @@ with hulls and the seabed, depth-charge pressure waves, and recovery.
 
 import Sim.Acoustics as Acoustics
 import Sim.Drone exposing (Drone, Limits, Mode(..))
-import Sim.DroneCollisions exposing (collide, obstacles, seabed)
+import Sim.DroneCollisions exposing (Obstacle, collide, obstacles, seabed)
 import Sim.DroneOrders as Orders exposing (Flying, dronePosition, setDrone)
 import Sim.DroneReturn exposing (returnOrder)
 import Sim.Electrical as Electrical
 import Sim.Equipment as Equipment
+import Sim.Finite as F
 import Sim.HullGeometry as Geometry
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
@@ -74,7 +75,7 @@ stowed dt diesel s =
 
                     repair : Float
                     repair =
-                        dt * 0.2 * s.systems.crew / 100
+                        Maybe.withDefault 0 (F.ratio (dt * 0.2 * s.systems.crew) 100)
 
                     mend : Float -> Float -> Float
                     mend condition limit =
@@ -178,10 +179,14 @@ fly dt s =
         dock =
             VehicleStatus.recoveryDock (Systems.hullOf s)
 
+        bodies : List Obstacle
+        bodies =
+            obstacles s
+
         ordered : Flying w
         ordered =
             if s.drone.mode == Returning then
-                returnOrder dt s
+                returnOrder bodies dt s
 
             else
                 s
@@ -275,7 +280,7 @@ fly dt s =
 
         afterHulls : Flying w
         afterHulls =
-            List.foldl (collide forward) (setDrone moved ordered) (obstacles ordered)
+            List.foldl (collide forward) (setDrone moved ordered) bodies
     in
     afterHulls
         |> seabed
@@ -304,7 +309,7 @@ pressureWaves s =
                 in
                 ( { sound | droneHit = Just True } :: kept
                 , if r < 140 then
-                    Orders.damageDrone (85 * (1 - r / 140)) "depth charge pressure wave" state
+                    Orders.damageDrone (85 * (1 - Maybe.withDefault 1 (F.ratio r 140))) "depth charge pressure wave" state
 
                   else
                     state

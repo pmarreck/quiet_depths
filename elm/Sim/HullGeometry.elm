@@ -1,4 +1,4 @@
-module Sim.HullGeometry exposing (Body, Contact, hullContact, is, keelLimit, orZero, pushOffShoal, weight)
+module Sim.HullGeometry exposing (Body, Contact, Part, closestContact, hullContact, is, keelLimit, orZero, pushOffShoal, weight)
 
 {-| The shapes hulls collide as: rounded hulls and a separate sail, where two
 meet deepest, how readily each gives way, the seabed under a keel, and the
@@ -7,7 +7,7 @@ nudge off a shoal. Part of the TypeScript's hull-contacts.ts.
 
 import Sim.Carrier exposing (carrierSize)
 import Sim.Coast as Coast exposing (Coastline)
-import Sim.Finite as F
+import Sim.Finite as F exposing (quotient, ratio)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.SurfaceMotion exposing (Offset, Point, boatPoint)
@@ -137,21 +137,6 @@ vector a b =
 dot : V3 -> V3 -> Float
 dot a b =
     a.x * b.x + a.y * b.y + a.z * b.z
-
-
-quotient : F.NonZero -> Float -> Maybe Float
-quotient denominator numerator =
-    case F.divide numerator denominator of
-        F.Within value ->
-            Just (F.value value)
-
-        _ ->
-            Nothing
-
-
-ratio : Float -> Float -> Maybe Float
-ratio numerator denominator =
-    F.divisor denominator |> Maybe.andThen (\checked -> quotient checked numerator)
 
 
 {-| The closest segment parameters, clamped to the two hull parts. Parallel

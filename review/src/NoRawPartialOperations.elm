@@ -40,6 +40,8 @@ converted =
     [ [ "Sim", "CapsuleGeometry" ]
     , [ "Sim", "CombatGeometry" ]
     , [ "Sim", "Cooldown" ]
+    , [ "Sim", "DroneFlight" ]
+    , [ "Sim", "DroneReturn" ]
     , [ "Sim", "HullGeometry" ]
     , [ "Sim", "HunterReports" ]
     , [ "Sim", "LampBearingGeometry" ]

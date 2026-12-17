@@ -109,6 +109,35 @@ test('recovery stays deterministic across save/restore and equivalent step batch
  assert.equal(b.elapsed,a.elapsed);assert.deepEqual(restored,original,'restored and uninterrupted returns must finish identically');
 });
 
+test('a returning inspection ROV clears the wreck between its camera and the hatch',()=>{
+ const s=launch(ocean(),'starboard',60);
+ s.site={...createGame('survey',31).site,x:32,y:0,heading:0,depth:80};
+ startReturn(s);
+ let cleared=false;
+ advanceReturn(s,{onStep:({drone:d})=>{
+  if(Math.abs(d.x-32)<2 && Math.abs(d.y)<27){
+   assert.ok(Math.abs(d.depth-80)>5.7,'cross the wreck with clearance');
+   cleared=true;
+  }
+ }});
+ assert.ok(cleared,'the ROV passed the wreck to reach the recovery hatch');
+});
+
+test('recall from the far side of a surface vessel takes the ROV under its keel',()=>{
+ const s=launch(ocean({depth:5}),'starboard',60);
+ s.ships=[{id:'crossing',name:'Crossing',kind:'merchant',military:false,x:32,y:0,
+  heading:0,speed:0,hull:100,alert:0,attack:999,noise:100}];
+ startReturn(s);
+ let cleared=false;
+ advanceReturn(s,{onStep:({drone:d})=>{
+  if(Math.abs(d.x-32)<2){
+   assert.ok(d.depth>12.7,'leave room below the keel');
+   cleared=true;
+  }
+ }});
+ assert.ok(cleared);
+});
+
 test('return mode cannot replace physical motion with an instant pickup',()=>{
  const s=launch(ocean({depth:80,speed:0,seed:19}),'astern',65),before=position(s.drone);
  startReturn(s);step(s,DT);
