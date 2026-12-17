@@ -5,6 +5,7 @@ and which fires next. A torpedo leaving the tube clears the bow before it
 bends toward its ordered course.
 -}
 
+import Sim.Finite as F
 import Sim.Math as M
 
 
@@ -75,7 +76,7 @@ a restored shot both continue from their current pose.
 -}
 exitPitch : Float -> Float -> Float -> Float -> Float -> Float
 exitPitch current requested age elapsed duration =
-    if elapsed <= 0 || age <= duration / 2 then
+    if elapsed <= 0 || age <= duration * 0.5 then
         current
 
     else if duration <= age then
@@ -88,8 +89,13 @@ exitPitch current requested age elapsed duration =
                 let
                     t : Float
                     t =
-                        M.min 1 (2 * (duration - time) / duration)
+                        F.ratio (2 * (duration - time)) duration |> Maybe.map (M.min 1) |> Maybe.withDefault 0
                 in
                 t * t * (3 - 2 * t)
         in
-        requested + (current - requested) * (remaining age / remaining (age - elapsed))
+        case F.ratio (remaining age) (remaining (age - elapsed)) of
+            Just fraction ->
+                requested + F.endFade ((current - requested) * fraction)
+
+            Nothing ->
+                requested

@@ -5,6 +5,7 @@ return never becomes a selectable ship or weapon target. Two active fixes give
 a course; an inbound run then gets an estimated arrival.
 -}
 
+import Sim.Finite as F
 import Sim.Math as M
 
 
@@ -68,9 +69,26 @@ gameEcho boat shot time speed =
     , x = orZero (toFloat (round shot.x))
     , y = orZero (toFloat (round shot.y))
     , depth = toFloat (round shot.depth)
-    , speed = toFloat (round (speed / 0.514444))
+    , speed = F.ratio speed 0.514444 |> Maybe.map (round >> toFloat) |> Maybe.withDefault 0
     , inboundRun = nearBoat
     }
+
+
+{-| Only report a deadline if both the travel time and its sum with the
+fix time can be stored. An unusable deadline does not invalidate the bearing.
+-}
+arrivalAt : Float -> Float -> Maybe Float
+arrivalAt now travel =
+    let
+        deadline : Float
+        deadline =
+            now + toFloat (ceiling travel)
+    in
+    if F.savable deadline then
+        Just deadline
+
+    else
+        Nothing
 
 
 {-| Records an echo. An unknown torpedo starts a track only from an active
@@ -139,7 +157,8 @@ observe boat echo active tracks =
                     course : Maybe Int
                     course =
                         if fixed.fixes == 2 && (M.truthy dx || M.truthy dy) then
-                            Just (remainderBy 360 (round (atan2 dx dy * 180 / pi) + 360))
+                            F.ratio (atan2 dx dy * 180) pi
+                                |> Maybe.map (\degrees -> remainderBy 360 (round degrees + 360))
 
                         else
                             fixed.course
@@ -166,7 +185,8 @@ observe boat echo active tracks =
                                         M.hypot2 (previousX - boat.x) (previousY - boat.y) - range
                                 in
                                 if decrease > 1 then
-                                    Just (echo.time + toFloat (ceiling (range * elapsed / decrease)))
+                                    F.ratio (range * elapsed) decrease
+                                        |> Maybe.andThen (arrivalAt echo.time)
 
                                 else
                                     Nothing

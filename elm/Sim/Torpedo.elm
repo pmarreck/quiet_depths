@@ -30,7 +30,7 @@ armingTime =
 
 maxPitch : Float
 maxPitch =
-    pi / 4
+    pi * 0.25
 
 
 surfaceRunDepth : Float

@@ -1,7 +1,20 @@
-import {createGame,step,contact,fire,save,restore} from './elm-sim.mjs';
+import {call,createGame,step,contact,fire,save,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {estimateAt} from './contact-display-fixture.mjs';
+
+test('a torpedo fix can keep its bearing without storing an overflowing arrival time', () => {
+  const plot = (time, y, tracks = []) => call('torpedoWatch.observe', {x:0, y:0, torpedoTracks:tracks},
+    {id:11, time, x:0, y, depth:50, speed:30, inboundRun:true}, true);
+  const sighting = plot(1, 300);
+  assert.equal(plot(3, 100, sighting)[0].arrival, 4);
+  for (const [first, next] of [[300,100], [3.5,1.7]]) {
+    const [fix] = plot(1e308, next, plot(1, first));
+    assert.equal(fix.fixes, 2);
+    assert.equal(fix.course, 180);
+    assert.equal(fix.arrival, null);
+  }
+});
 
 // A player's torpedo runs out along its ordered gyro course before it starts a
 // search circle. The seeker still listens during the run, so a target beyond

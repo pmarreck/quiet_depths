@@ -8,6 +8,7 @@ it. Both ping as they run and circle outward when they have nothing.
 -}
 
 import Sim.Acoustics as Acoustics
+import Sim.Finite as F
 import Sim.InvalidNumber exposing (InvalidNumber)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
@@ -106,7 +107,7 @@ seekerReturn p ships =
 
                     value : Float
                     value =
-                        loud * preference / (d + 80)
+                        F.ratio (loud * preference) (d + 80) |> Maybe.withDefault 0
                 in
                 if score < value then
                     ( Just ( i, ship ), value )
@@ -199,7 +200,9 @@ searchCourse dt p =
 
         turnRate : Float
         turnRate =
-            8 / (1 + searchAge / 24)
+            F.ratio searchAge 24
+                |> Maybe.andThen (\age -> F.ratio 8 (1 + age))
+                |> Maybe.withDefault 0
     in
     ( { heading = p.heading + p.searchDirection * turnRate * dt, depth = p.orderedDepth }, { p | searchAge = searchAge } )
 
@@ -210,7 +213,7 @@ it pings every 2.4 seconds and seeks.
 -}
 torpedoCourse : Float -> Torpedo -> Seeking s p n -> ( Course, Torpedo, Seeking s p n )
 torpedoCourse dt p0 s0 =
-    if not (M.isZero p0.tubeSide) && p0.age <= Torpedo.armingTime / 2 then
+    if not (M.isZero p0.tubeSide) && p0.age <= Torpedo.armingTime * 0.5 then
         ( { heading = p0.heading, depth = p0.orderedDepth }, p0, s0 )
 
     else if p0.age < Torpedo.armingTime then
