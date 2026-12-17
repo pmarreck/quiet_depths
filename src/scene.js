@@ -100,7 +100,7 @@ export class OceanScene {
   this.ships=new Map();this.own=this.makeSub();this.scene.add(this.own);
   // Reference live transforms and sky uniforms separately from the photo snapshot.
   this.water.material.uniforms={...this.waterUniforms,...this.wakeField.uniforms,...this.atmosphere.wake.waterUniforms,
-   boat:{value:this.own.matrixWorld},...this.atmosphere.clouds.uniforms,mist:this.atmosphere.uniforms.mist};
+   boat:{value:this.own.matrixWorld},hullEta:{value:0},...this.atmosphere.clouds.uniforms,mist:this.atmosphere.uniforms.mist};
   this.rov=makeRov(T);this.rov.visible=false;this.scene.add(this.rov);
   this.noisemaker=makeNoisemaker();this.scene.add(this.noisemaker);
   this.caustics={causticTime:{value:0},causticStrength:{value:0},causticBlur:{value:0},causticHullY:{value:0}};
@@ -330,6 +330,7 @@ export class OceanScene {
   const water=this.waterUniforms;
   water.time.value=time;water.wavePhase.value=wavePhaseAt(time,e);
   water.underwater.value=underwater?1:0;
+  this.water.material.uniforms.hullEta.value=orbiting&&!underwater?1/1.333:0;
   water.underwaterSun.value=lighting.beam;
   water.origin.value.set(viewOrigin.x,viewOrigin.y);
   for(const k of ['waveScale','waveSpeed','wind','daylight','cloud','twilight'])water[k].value=e[k];

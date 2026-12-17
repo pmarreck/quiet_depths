@@ -124,6 +124,22 @@ async function renderSea(){
     const changed=difference(()=>{ocean.caustics.causticStrength.value=0;});
     return {changed,submerged:ocean.waterUniforms.underwater.value};
   };
+  // Keep light, pose and water fixed. Index matching removes the ray bend,
+  // and zero switches off only the silhouette beneath the water.
+  const throughWater=async(depth,pitch)=>{
+    const focus={x:712,y:420,depth};
+    const world=await sim.create('recon',2,{timeOfDay:'day',weather:'clear',changing:false});
+    Object.assign(world,{...focus,heading:0,speed:0,time:31});
+    const restored=await sim.restore(JSON.stringify(world));
+    ocean.render(restored,'orbit',1,31,{focus,distance:80,pitch,yaw:1.09});
+    const eta=ocean.water.material.uniforms.hullEta;
+    const actual=eta.value;
+    const bent=difference(()=>{eta.value=1;},(a,b)=>Math.abs(a-b)>4);
+    eta.value=actual;
+    ocean.renderer.render(ocean.scene,ocean.camera);
+    const shadow=difference(()=>{eta.value=0;},(a,b)=>a+5<b);
+    return {bent,shadow,underwater:ocean.waterUniforms.underwater.value};
+  };
   const wakeLayers=async()=>{
     const world=await sim.create('recon',2,{timeOfDay:'day',weather:'clear',changing:false});
     Object.assign(world,{x:712,y:420,depth:0,targetDepth:0,heading:0,targetHeading:0,speed:16,targetSpeed:16});
@@ -188,6 +204,8 @@ async function renderSea(){
   try{
     const wakePixels=await wakeLayers();
     const dry=await caustics(0,56,.07),wet=await caustics(8,16,.24);
+    const hull={shallow:await throughWater(6,1.1),scope:await throughWater(12,1.1),
+      angled:await throughWater(12,.66),deep:await throughWater(18,1.1)};
     const still=await render(2,'clear'), windy=await render(10,'clear'), gale=await render(2,'storm');
     const nocturnal=await sim.create('survey',1972,{timeOfDay:'night',weather:'clear',changing:false});
     const nightFocus={x:-3250,y:2850,depth:0};
@@ -219,7 +237,7 @@ async function renderSea(){
     ocean.render(poor,'orbit',1,23,orbit);
     const fled=birds.visible&&birds.position.x<startX;
     ocean.render(poor,'orbit',1,123,orbit);
-    return {wakePixels,dry,wet,still,windy,gale,harbor,underwaterMoorings,birds:{flew,birdDraws,fled,landed:!birds.visible}};
+    return {wakePixels,dry,wet,hull,still,windy,gale,harbor,underwaterMoorings,birds:{flew,birdDraws,fled,landed:!birds.visible}};
   }finally{
     worker.terminate();
     ocean.renderer.dispose();
@@ -268,6 +286,10 @@ try{
   assert.ok(view.wakePixels.mast>100,JSON.stringify(view.wakePixels));
   assert.deepEqual(view.dry,{changed:0,submerged:0});
   assert.ok(view.wet.submerged===1&&view.wet.changed>100,JSON.stringify(view.wet));
+  const {shallow,scope,angled,deep}=view.hull;
+  assert.ok(shallow.shadow>100 && scope.shadow>100 && angled.shadow>100,JSON.stringify(view.hull));
+  assert.ok(angled.bent>100 && scope.bent>100,JSON.stringify(view.hull));
+  assert.deepEqual(deep,{bent:0,shadow:0,underwater:0});
   assert.ok(view.still.draws>1 && view.gale.draws>1,JSON.stringify(view));
   assert.equal(view.still.whitewater,false);
   assert.equal(view.windy.whitewater,true);

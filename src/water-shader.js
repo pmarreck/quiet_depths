@@ -114,6 +114,7 @@ vec3 detailNormal(float breeze,out float folding){
 // Approximate the silhouette in the water with two soft ellipsoids.
 // Work in the boat's local axes so reflection follows its heave and roll.
 uniform mat4 boat;
+uniform float hullEta;
 float silhouette(vec3 p,vec3 ray,vec3 radius){
  p/=radius;
  ray/=radius;
@@ -129,6 +130,35 @@ float hullReflection(vec3 ray){
  float hull=silhouette(local+vec3(0.,0.,3.),r,vec3(5.3,5.3,31.));
  float sail=silhouette(local-vec3(0.,7.5,-5.),r,vec3(2.4,5.9,5.6));
  return max(hull,sail)*smoothstep(-.04,.065,ray.y)*(1.-smoothstep(88.,120.,length(local)));
+}
+
+// Follow a transmitted ray into the hull's local frame. The spindle has
+// a full midsection, a shorter bow and a long taper aft. Depth softens the
+// outline and the distance through water determines the loss of contrast.
+float immersedShape(vec3 p,vec3 ray,vec3 radius){
+ vec3 q=p/radius,r=ray/radius;
+ float inverse=1./dot(r,r);
+ float t=max(0.,-dot(q,r)*inverse);
+ vec3 nearest=q+t*r;
+ float d=dot(nearest,nearest);
+ float path=max(0.,t-sqrt(max(0.,1.-d)*inverse));
+ float blur=.045+.023*path;
+ return (1.-smoothstep(1.-blur,1.+blur,d))*exp(-.055*path);
+}
+float submergedHull(vec3 view,vec3 normal){
+ vec3 offset=vWorld-boat[3].xyz;
+ if(hullEta<=0.||offset.y>=15.||dot(offset,offset)>4096.)return 0.;
+ // Small ripples scatter light. The larger waves carry the silhouette.
+ vec3 n=normalize(mix(normal,normalize(vNormal),.22));
+ float facing=dot(view,n);
+ if(facing<=0.)return 0.;
+ vec3 ray=refract(-view,n,hullEta)*mat3(boat);
+ vec3 p=offset*mat3(boat);
+ float bow=immersedShape(p+vec3(0.,0.,12.),ray,vec3(5.,5.,20.5));
+ float stern=immersedShape(p-vec3(0.,0.,3.),ray,vec3(5.,5.,28.));
+ float sail=immersedShape(p-vec3(0.,8.,-5.),ray,vec3(2.1,5.,5.25));
+ float visibility=(1.-smoothstep(9.,15.,offset.y))*smoothstep(.03,.32,facing);
+ return max(sail,max(bow,stern))*visibility*mix(.34,.88,daylight);
 }
 
 // The moving wake supplies the breaking crest and its steep shoulders.
@@ -200,6 +230,7 @@ void main(){
  // Aerated water scatters more light at the wake crest, less in its trough.
  deep*=1.-.32*smoothstep(.0,.12,-vWake.x);
  deep+=vec3(.045,.19,.16)*daylight*smoothstep(.015,.3,vWake.x);
+ deep*=1.-submergedHull(V,N);
  float transmission;
  vec3 sky=skyRadiance(R,transmission);
  // Grazing reflections of another wave are darker than the sky.
