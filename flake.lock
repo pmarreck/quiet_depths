@@ -3,16 +3,16 @@
     "core-math": {
       "flake": false,
       "locked": {
-        "lastModified": 1796063837,
-        "narHash": "sha256-E5aNeIy3zis13JXYdGG+0vsoVwNYLWIs1CAfkZJacdo=",
+        "lastModified": 1797491033,
+        "narHash": "sha256-K1JV5N8XEnCQ6uJcNGOQAlV2A1IFzBGxWh42/JZqPLA=",
         "ref": "refs/heads/master",
-        "rev": "4531625f19bbc37c122cb3a6d3084c00db98a70a",
+        "rev": "2c5c3189da16e4942e4ccbb6dd35abc46a6abc8a",
         "shallow": true,
         "type": "git",
         "url": "https://gitlab.inria.fr/core-math/core-math.git"
       },
       "original": {
-        "rev": "4531625f19bbc37c122cb3a6d3084c00db98a70a",
+        "rev": "2c5c3189da16e4942e4ccbb6dd35abc46a6abc8a",
         "shallow": true,
         "type": "git",
         "url": "https://gitlab.inria.fr/core-math/core-math.git"
@@ -25,17 +25,17 @@
         "profiling": "profiling"
       },
       "locked": {
-        "lastModified": 1796583119,
-        "narHash": "sha256-61jBWqLa4n660ayMGV9FB61jajJMwn9DWyrn0kY0QqA=",
+        "lastModified": 1797518358,
+        "narHash": "sha256-otYHZOEBQmeLjqUkqo8hdkp2soyz7pJX5v8KGed65lQ=",
         "owner": "pmarreck",
         "repo": "core_math_wasm",
-        "rev": "dfb11d68c11defdad9183449e8976258266c0513",
+        "rev": "2782cded21868fe7fbf5d66e807800610e5e716b",
         "type": "github"
       },
       "original": {
         "owner": "pmarreck",
         "repo": "core_math_wasm",
-        "rev": "dfb11d68c11defdad9183449e8976258266c0513",
+        "rev": "2782cded21868fe7fbf5d66e807800610e5e716b",
         "type": "github"
       }
     },
