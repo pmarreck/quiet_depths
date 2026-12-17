@@ -1426,3 +1426,27 @@ Chromium's renderer main thread with DevTools ThreadTime. Keep simulation
 steps outside the measurement. For each of three fresh browser pairs,
 use the median of seven passes. This measures CPU work in the renderer.
 GPU time, simulation throughput and delivered frame rate are separate.
+
+### Chart tile reuse on wide displays
+
+At 3440 × 1440 the chart can show 112 tiles at once. The former 96-tile
+limit evicted visible cells. A one-column pan could then repaint the whole
+chart. Keep at least 96 finished tiles and grow the limit to fit the
+viewport plus one surrounding ring. Move the shared layer and leave
+overlapping canvases in place. Scale the existing seam overlap with the
+layer during a wheel burst to avoid laying out every tile on each turn.
+
+The worker fills missing cells from the center outward. Previews reuse
+finished terrain from the same patrol or sample an overview at one eighth
+the resolution per axis. Only exact results enter the detailed cache.
+After five frames at the same zoom, settle on the final level. The
+synchronous path still works if a worker cannot start or fails.
+
+In headless Firefox on Windows, a 2900 × 1174 chart with the patrol clock
+held made 635 main-thread tile writes during a 64-frame drag and 1,776
+during a 64-frame wheel burst in r645-aa88af. With the new cache and the
+initial tiles ready, the same gestures made 35 and zero writes. The drag
+moved 9 pixels across and 3 down per frame. The wheel moved 144 units
+every fourth frame, reversing halfway. These counts describe the gestures,
+excluding the initial fill and final refinement. They do not measure
+frame delivery on a physical display.

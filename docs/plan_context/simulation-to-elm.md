@@ -2527,6 +2527,14 @@ the button-only steps (in progress), and leave the main browser check's
 fixed play as a sanity check during this higher-risk phase, marked as a
 future optimization.
 
+After the cutover the main browser check starts each mission with a fixed
+seed. It counts patrol seconds from completed worker steps at each requested
+rate and verifies that the watch catches up. The standard run covers two
+seconds at 1× and another 80 at 20×. A contact that returns the patrol to
+1× allows a single new acceleration request. An early patrol report can
+finish the check only after both rates have run. A missed click, stalled
+worker or frozen watch must fail the check.
+
 ### The clock held still for button-only presses (2026-11-29)
 
 Your answer, built: `?test-clock` (`testClockAllowed` in

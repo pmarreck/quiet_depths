@@ -114,7 +114,25 @@ player submarine emits this wake. The paper's full spectral transform,
 moving fluid grids, horizontal transport and rigid-body drag solver are
 outside this model.
 
+### Looking through waves
+
+From above water in Orbit and replay, the sea bends each camera ray at
+the moving surface using the local wave normal and an air-to-water index
+ratio of 1/1.333. Three soft ellipsoids in the submarine's frame approximate
+the bow, tapered stern and sail. A longer path through water softens the
+outline and lowers contrast. The silhouette darkens the transmitted light
+before the sky reflection, glints and foam are added.
+
+The effect fades between 9 and 15 m below the local surface. Crests and
+troughs can hide and reveal the hull near that limit. This approximation
+runs in the water shader and cannot feed sightings back into a patrol.
+
 ### Verification
+
+The sea check compares fixed orbit frames with refraction enabled, with
+matching refractive indices and with the silhouette switched off. It
+checks for a visible hull at 6 and 12 m, a change from refraction at two
+viewing angles at 12 m and identical pixels across all three modes at 18 m.
 
 The browser sky check measures the contributions of clouds in both the
 sky and water at 390 × 844. It checks that turning the camera reuses
