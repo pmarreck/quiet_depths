@@ -14,6 +14,7 @@ import Sim.BoatSensors as BoatSensors
 import Sim.ColdWatch as ColdWatch
 import Sim.CombatGeometry as Geometry
 import Sim.Contact exposing (Contact)
+import Sim.Environment exposing (Environment)
 import Sim.Equipment as Equipment
 import Sim.FleetTheater as FleetTheater
 import Sim.GunBallistics as Ballistics
@@ -477,10 +478,9 @@ aimGunAt point s =
     }
 
 
-{-| One moment of combat; `visibility` is the conditions' range for seeing a
-surfaced boat.
+{-| One moment of combat under the current sky and sea conditions.
 -}
-updateCombat : { e | subVisualRange : Float } -> Float -> Combat s p n -> Combat s p n
+updateCombat : Environment -> Float -> Combat s p n -> Combat s p n
 updateCombat visibility dt s =
     let
         gun : Gun

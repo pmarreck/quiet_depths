@@ -12,6 +12,7 @@ import Sim.Acoustics as Acoustics
 import Sim.AirSupport exposing (AirReport, AirSupport, Aircraft, Skies, Sortie(..), fromReport, toReport)
 import Sim.AircraftPhase exposing (Phase(..))
 import Sim.CombatGeometry as CombatGeometry
+import Sim.Environment exposing (Environment)
 import Sim.HunterReports as Reports exposing (Track)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
@@ -20,10 +21,9 @@ import Sim.Periscope as Periscope
 import Sim.Systems as Systems
 
 
-{-| One tick of every aircraft, with `visibility` the conditions' range for
-seeing a surfaced boat.
+{-| One tick of every aircraft under the current sky and sea conditions.
 -}
-updateAircraft : { e | subVisualRange : Float } -> Float -> Skies s p d -> Skies s p d
+updateAircraft : Environment -> Float -> Skies s p d -> Skies s p d
 updateAircraft visibility dt start =
     let
         step : Aircraft -> ( List Aircraft, Skies s p d ) -> ( List Aircraft, Skies s p d )
@@ -85,7 +85,7 @@ updateAircraft visibility dt start =
             s
 
 
-fly : { e | subVisualRange : Float } -> Float -> Aircraft -> Skies s p d -> ( Aircraft, Skies s p d )
+fly : Environment -> Float -> Aircraft -> Skies s p d -> ( Aircraft, Skies s p d )
 fly visibility dt start s =
     let
         p : Aircraft
@@ -187,7 +187,26 @@ aheadOf p heading =
     { x = p.x + sin (Mechanics.rad heading) * 1000, y = p.y + cos (Mechanics.rad heading) * 1000 }
 
 
-canSee : { e | subVisualRange : Float } -> Aircraft -> Skies s p d -> Bool
+{-| In flat, clear daylight the faintest trace of the hull disappears at
+16 m. Each meter above that limit adds 65 m of horizontal spotting range.
+Waves obscure the hull even under a clear sky. Sensitivity changes the
+range, leaving the depth limit intact.
+-}
+shadowRange : Environment -> Float -> Float
+shadowRange sky depth =
+    let
+        surface : Float
+        surface =
+            M.clamp 0 1 (1 - 0.55 * (sky.waveScale - 0.7))
+
+        limit : Float
+        limit =
+            2 + 14 * sky.daylight * sky.visibility * surface
+    in
+    65 * M.max 0 (limit - depth)
+
+
+canSee : Environment -> Aircraft -> Skies s p d -> Bool
 canSee visibility p s =
     let
         distance : Float
@@ -200,6 +219,7 @@ canSee visibility p s =
     in
     (s.depth <= 2 && distance < M.min 2600 visibility.subVisualRange * sensitivity)
         || (s.depth <= 15 && 0 < s.systems.periscope && distance < 400 * sensitivity * Periscope.scopeExtension s)
+        || (2 < s.depth && s.depth < 16 && distance < shadowRange visibility s.depth * sensitivity)
 
 
 {-| An aircraft working a report: it refreshes the report when it can see the

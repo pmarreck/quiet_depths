@@ -1,4 +1,4 @@
-import {createGame,step} from './elm-sim.mjs';
+import {call,createGame,step} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -12,6 +12,55 @@ function ocean(mission = 'recon', seed = 31) {
 const plane = (id, x, y, altitude, extra = {}) => ({id, name: id, x, y, altitude, heading: 0, speed: 0, hull: 100, phase: 'approach', attack: 999, bank: 0,
   // As a launch makes one; this test's planes are past takeoff, which alone reads takeoffUntil.
   takeoffUntil: 0, bombDropped: false, ...extra});
+
+function sighting({depth=12, range=140, seed=2, weather='clear', hour=12, scope=false,
+  sensitivity=1, convoy=false, periscope=100}={}) {
+  const s = ocean('recon',seed);
+  Object.assign(s.environment,{startHour:hour,startWeather:weather,changing:false});
+  Object.assign(s,{depth,targetDepth:depth,scope,scopeTravel:scope?1:0,time:10});
+  s.systems.periscope=periscope;
+  s.difficulty.detection=sensitivity;
+  const old={x:700,y:0,time:1};
+  Object.assign(s.airSupport,{status:'airborne',launchAt:1,lastKnown:convoy?null:old});
+  if(convoy)s.airSupport.convoySearch={x:700,y:0};
+  s.aircraft=[plane('observer',0,-range,130,{phase:'search',speed:70,attack:0})];
+  const sky=call('environment.environmentAt',s);
+  const flight=call('airSupport.updateAircraft',s,.25);
+  const report=flight.airSupport.lastKnown;
+  if(depth>2)assert.equal(flight.gunRounds.length,0,'seeing a shadow cannot authorize strafing');
+  if(report?.time===s.time){
+    assert.deepEqual([report.x,report.y,report.depth],[s.x,s.y,s.depth]);
+    return {seen:true,sky};
+  }
+  assert.deepEqual(report,convoy?null:old,'a missed sighting must not disclose a new position');
+  return {seen:false,sky};
+}
+
+test('aircraft can follow a submerged hull at close range without a raised scope',()=>{
+  assert.equal(sighting().seen,true);
+  assert.equal(sighting({convoy:true}).seen,true);
+  assert.equal(sighting({depth:15.5,range:20}).seen,true);
+  assert.equal(sighting({depth:16.1,range:1}).seen,false);
+  assert.equal(sighting({range:500}).seen,false);
+  assert.equal(sighting({depth:6,range:500}).seen,true);
+  assert.equal(sighting({range:140,sensitivity:.25}).seen,false);
+  assert.equal(sighting({depth:16.1,range:1,sensitivity:2}).seen,false);
+});
+
+test('light, atmospheric visibility and waves independently reduce hull sightings',()=>{
+  const calm=sighting(), rough=sighting({seed:10});
+  assert.equal(calm.sky.visibility,rough.sky.visibility);
+  assert.equal(calm.sky.daylight,rough.sky.daylight);
+  assert.ok(rough.sky.waveScale>calm.sky.waveScale);
+  assert.equal(calm.seen,true);
+  assert.equal(rough.seen,false);
+  assert.equal(sighting({weather:'fog',range:10}).seen,false);
+  assert.equal(sighting({hour:0,range:10}).seen,false);
+  assert.equal(sighting({hour:0,depth:2,range:500}).seen,true);
+  assert.equal(sighting({hour:0,scope:true,range:390}).seen,true);
+  assert.equal(sighting({hour:0,scope:true,periscope:0,range:390}).seen,false);
+  assert.equal(sighting({hour:0,scope:true,range:410}).seen,false);
+});
 
 test('a bomb aimed at a surfaced boat is set for the shallowest depth; only a report without a depth falls back to 40 m', () => {
   const bombDepth = lastKnown => {
