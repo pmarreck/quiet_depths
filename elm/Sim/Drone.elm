@@ -1,10 +1,11 @@
-module Sim.Drone exposing (Drone, Limits, Mode(..), decoder, encode, modeName)
+module Sim.Drone exposing (Drone, Limits, Mode(..), Parted, Strand, decoder, encode, modeName)
 
 {-| The inspection drone as current saves hold it.
 -}
 
 import Json.Decode as D
 import Json.Encode as E
+import Sim.SaveCodec as Codec
 
 
 type Mode
@@ -39,6 +40,14 @@ type alias Limits =
     { hull : Float, mobility : Float, buoyancy : Float, camera : Float }
 
 
+type alias Strand =
+    { x : Float, y : Float, depth : Float, bed : Float }
+
+
+type alias Parted =
+    { bed : Float, age : Float, line : List Strand, settled : Bool }
+
+
 type alias Drone =
     { mode : Mode
     , x : Float
@@ -65,6 +74,7 @@ type alias Drone =
     , camera : Float
     , hull : Float
     , mobility : Float
+    , parted : Maybe Parted
     }
 
 
@@ -93,6 +103,24 @@ finite =
 percent : D.Decoder Float
 percent =
     check "0 to 100" (\n -> 0 <= n && n <= 100) finite
+
+
+parted : D.Decoder Parted
+parted =
+    let
+        positive : D.Decoder Float
+        positive =
+            Codec.checked (\v -> 0 <= v) finite
+
+        strand : D.Decoder Strand
+        strand =
+            D.map4 Strand (D.field "x" finite) (D.field "y" finite) (D.field "depth" positive) (D.field "bed" positive)
+    in
+    D.map4 Parted
+        (D.field "bed" positive)
+        (D.field "age" positive)
+        (D.field "line" (Codec.checked (\points -> List.length points == 16) (D.list strand)))
+        (D.field "settled" D.bool)
 
 
 {-| A current save's drone, rejected where restore rejects it: a known mode,
@@ -150,12 +178,29 @@ decoder =
                     |> andMap (D.succeed parts.camera)
                     |> andMap (D.succeed parts.hull)
                     |> andMap (D.succeed parts.mobility)
+                    |> andMap (Codec.optional "parted" parted)
+                    |> Codec.checked (\d -> d.mode == Lost || d.parted == Nothing)
             )
+
+
+encodeParted : Parted -> E.Value
+encodeParted p =
+    let
+        strand : Strand -> E.Value
+        strand node =
+            E.object [ ( "x", E.float node.x ), ( "y", E.float node.y ), ( "depth", E.float node.depth ), ( "bed", E.float node.bed ) ]
+    in
+    E.object
+        [ ( "bed", E.float p.bed )
+        , ( "age", E.float p.age )
+        , ( "line", E.list strand p.line )
+        , ( "settled", E.bool p.settled )
+        ]
 
 
 encode : Drone -> E.Value
 encode d =
-    E.object
+    E.object <|
         [ ( "mode", E.string (modeName d.mode) )
         , ( "x", E.float d.x )
         , ( "y", E.float d.y )
@@ -182,3 +227,10 @@ encode d =
         , ( "hull", E.float d.hull )
         , ( "mobility", E.float d.mobility )
         ]
+            ++ (case d.parted of
+                    Just p ->
+                        [ ( "parted", encodeParted p ) ]
+
+                    Nothing ->
+                        []
+               )

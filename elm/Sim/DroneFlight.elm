@@ -8,6 +8,7 @@ with hulls and the seabed, depth-charge pressure waves, and recovery.
 import Sim.Acoustics as Acoustics
 import Sim.Drone exposing (Drone, Limits, Mode(..))
 import Sim.DroneCollisions exposing (Obstacle, collide, obstacles, seabed)
+import Sim.DroneLine as Line
 import Sim.DroneOrders as Orders exposing (Flying, dronePosition, setDrone)
 import Sim.DroneReturn exposing (returnOrder)
 import Sim.Electrical as Electrical
@@ -41,7 +42,7 @@ updateDrone dt diesel start =
             stowed dt diesel s
 
         Lost ->
-            s
+            Line.sink dt s
 
         Remote ->
             if Electrical.online s then
@@ -129,7 +130,7 @@ outside dt s =
             Mechanics.separation s.drone s
     in
     if Orders.droneLimits.range < link then
-        Orders.loseDrone "Control link exceeded 100 m." s
+        Line.part s
 
     else
         let
@@ -175,10 +176,6 @@ outside dt s =
 fly : Float -> Flying w -> Flying w
 fly dt s =
     let
-        dock : Point
-        dock =
-            VehicleStatus.recoveryDock (Systems.hullOf s)
-
         bodies : List Obstacle
         bodies =
             obstacles s
@@ -278,14 +275,18 @@ fly dt s =
                 , y = y
             }
 
-        afterHulls : Flying w
-        afterHulls =
-            List.foldl (collide forward) (setDrone moved ordered) bodies
+        connected : Flying w
+        connected =
+            Line.constrain dt moved ordered
     in
-    afterHulls
-        |> seabed
-        |> pressureWaves
-        |> finish dock
+    if connected.drone.mode == Lost then
+        connected
+
+    else
+        List.foldl (collide forward) connected bodies
+            |> seabed
+            |> pressureWaves
+            |> finish (VehicleStatus.recoveryDock (Systems.hullOf s))
 
 
 {-| Each blast's pressure front reaches the drone on its own schedule,
@@ -345,7 +346,7 @@ finish dock s =
                     s
         in
         if Mechanics.separation recovered.drone (boatPosition recovered) > 100 then
-            Orders.loseDrone "Control link exceeded 100 m." recovered
+            Line.part recovered
 
         else
             recovered

@@ -140,6 +140,18 @@ async function renderSea(){
     const shadow=difference(()=>{eta.value=0;},(a,b)=>a+5<b);
     return {bent,shadow,underwater:ocean.waterUniforms.underwater.value};
   };
+  const partedLine=async()=>{
+    const world=await sim.create('recon',2,{timeOfDay:'day',weather:'clear',changing:false});
+    Object.assign(world,{x:0,y:0,depth:60,targetDepth:60,speed:0,targetSpeed:0});
+    Object.assign(world.drone,{mode:'remote',x:101,y:0,depth:60,targetDepth:60});
+    const lost=await sim.restore(JSON.stringify(world));
+    await sim.step(lost,5);
+    const {x,y,depth}=lost.drone;
+    ocean.render(lost,'orbit',1,lost.time,{focus:{x,y,depth},distance:12,pitch:.28,yaw:1.95});
+    const cable=difference(()=>{ocean.cable.visible=false;});
+    const rov=difference(()=>{ocean.rov.visible=false;});
+    return {cable,rov,mode:lost.drone.mode,depth,vertices:ocean.cable.geometry.drawRange.count};
+  };
   const wakeLayers=async()=>{
     const world=await sim.create('recon',2,{timeOfDay:'day',weather:'clear',changing:false});
     Object.assign(world,{x:712,y:420,depth:0,targetDepth:0,heading:0,targetHeading:0,speed:16,targetSpeed:16});
@@ -202,6 +214,7 @@ async function renderSea(){
       draws:ocean.renderer.info.render.calls};
   };
   try{
+    const lost=await partedLine();
     const wakePixels=await wakeLayers();
     const dry=await caustics(0,56,.07),wet=await caustics(8,16,.24);
     const hull={shallow:await throughWater(6,1.1),scope:await throughWater(12,1.1),
@@ -237,7 +250,7 @@ async function renderSea(){
     ocean.render(poor,'orbit',1,23,orbit);
     const fled=birds.visible&&birds.position.x<startX;
     ocean.render(poor,'orbit',1,123,orbit);
-    return {wakePixels,dry,wet,hull,still,windy,gale,harbor,underwaterMoorings,birds:{flew,birdDraws,fled,landed:!birds.visible}};
+    return {lost,wakePixels,dry,wet,hull,still,windy,gale,harbor,underwaterMoorings,birds:{flew,birdDraws,fled,landed:!birds.visible}};
   }finally{
     worker.terminate();
     ocean.renderer.dispose();
@@ -284,6 +297,9 @@ try{
   assert.ok(view.wakePixels.crests>100,JSON.stringify(view.wakePixels));
   assert.ok(view.wakePixels.detail>100,JSON.stringify(view.wakePixels));
   assert.ok(view.wakePixels.mast>100,JSON.stringify(view.wakePixels));
+  assert.equal(view.lost.mode,'lost');
+  assert.ok(view.lost.depth>60 && view.lost.vertices===17,JSON.stringify(view.lost));
+  assert.ok(view.lost.rov>100 && view.lost.cable>10,JSON.stringify(view.lost));
   assert.deepEqual(view.dry,{changed:0,submerged:0});
   assert.ok(view.wet.submerged===1&&view.wet.changed>100,JSON.stringify(view.wet));
   const {shallow,scope,angled,deep}=view.hull;

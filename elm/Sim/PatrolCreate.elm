@@ -179,6 +179,7 @@ freshDrone =
     , lowAlarm = False
     , rangeAlarm = False
     , lostReason = ""
+    , parted = Nothing
     , returnStage = 0
     , returnClearance = 8
     , returnHoldSide = 18

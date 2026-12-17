@@ -4,7 +4,7 @@ import {boatSurfacePose, environmentAt} from './environment.js';
 
 /** @typedef {{x: number, y: number, depth: number}} Point */
 /** @typedef {Point & {heading: number, pitch: number, roll?: number}} Pose */
-/** @typedef {Point & {mode: string, heading: number, verticalSpeed: number, nosePitch: number | null}} Drone */
+/** @typedef {Point & {mode: string, heading: number, verticalSpeed: number, nosePitch: number | null, parted?: {line: Point[]}}} Drone */
 /** @typedef {Pose & {time: number, speed: number, drone: Drone, environment?: import('./environment.js').EnvironmentConfig, wavePhase?: number}} Patrol */
 
 /** @param {Pose} pose @returns {Point} */
@@ -12,6 +12,9 @@ export const tetherAttachment = pose => renderMath({operation: 'tetherAttachment
 
 /** @param {Patrol} s @param {number} time @param {number} count @param {Pose} [pose] @returns {Point[]} */
 export function tetherPoints(s, time = s.time, count = 48, pose) {
+  if (s.drone.mode === 'lost' && s.drone.parted) {
+    return [droneTetherAttachment(s.drone), ...s.drone.parted.line];
+  }
   if (!tetherDeployed(s.drone.mode)) return [];
   const environment = environmentAt(s);
   const a = tetherAttachment(pose ?? boatSurfacePose(s, environment, time));

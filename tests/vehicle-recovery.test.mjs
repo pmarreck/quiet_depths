@@ -2,6 +2,8 @@ import {call,createGame,step,deployDrone,recallDrone,save,restore,fireDeckGun} f
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {controls as elmControls} from './elm-modules.mjs';
+import {tetherPoints} from '../src/tether.js';
+import {chartDepth} from '../src/coast.js';
 const {feedActive}=elmControls;
 
 // Independent acceptance oracles: compass arithmetic, elapsed simulation time,
@@ -144,6 +146,58 @@ test('return mode cannot replace physical motion with an instant pickup',()=>{
  assert.equal(s.drone.mode,'return','a ROV 65 m away cannot stow in a quarter second');
  assert.ok(distance(before,s.drone)<=(10*KNOT+1.5)*DT+.02,'recall must obey the same finite motion limit');
  assert.ok(distance(s,s.drone)>60,'the approach cannot snap straight to the hull');
+});
+
+function extended(range,speed=0){
+ const s=launch(ocean(),'starboard');
+ Object.assign(s.drone,{x:range,y:0,heading:90,targetHeading:90,speed,targetSpeed:speed});
+ return s;
+}
+
+test('line tension takes up slack, resists payout and responds to a sudden outward load',()=>{
+ const slack=extended(85),taut=extended(95),snatch=extended(96,10);
+ for(const s of [slack,taut,snatch])step(s,DT);
+ assert.equal(slack.drone.x,85);
+ assert.equal(taut.drone.mode,'remote');
+ assert.ok(taut.drone.x<95 && taut.drone.x>94);
+ assert.ok(distance(snatch,snatch.drone)<100,'dynamic loading can part the line before full extension');
+ assert.equal(snatch.drone.mode,'lost');
+ assert.match(snatch.drone.lostReason,/tether parted/i);
+ assert.equal(snatch.events.filter(e=>/tether parted/i.test(e.text)).length,1);
+});
+
+test('a parted line follows the tumbling ROV, survives restore, then settles independently on the bed',()=>{
+ const s=extended(101);
+ step(s,DT);
+ assert.equal(s.drone.mode,'lost');
+ const initial=tetherPoints(s);
+ assert.equal(initial.length,17);
+ const heading=s.drone.heading,depth=s.drone.depth;
+ step(s,5);
+ assert.ok(s.drone.depth>depth);
+ assert.notEqual(s.drone.heading,heading);
+ assert.ok(Math.abs(s.drone.nosePitch)>1);
+ assert.notDeepEqual(tetherPoints(s),initial);
+ const restored=restore(save(s));
+ assert.ok(restored);
+ step(s,3);step(restored,3);
+ assert.deepEqual(restored.drone,s.drone);
+ const bad=structuredClone(restored);
+ bad.drone.parted.line.pop();
+ assert.equal(restore(save(bad)),null,'a truncated line cannot be restored');
+ const before=tetherPoints(s);
+ s.x-=30;
+ assert.deepEqual(tetherPoints(s),before,'the severed end no longer follows the reel');
+ for(let i=0;i<80 && !s.drone.parted.settled;i++)step(s,10);
+ assert.ok(s.drone.parted.settled,'every section eventually comes to rest');
+ assert.equal(s.drone.verticalSpeed,0);
+ const bed=p=>chartDepth(p.x,p.y,s.environment.chartSeed);
+ assert.ok(Math.abs(bed(s.drone)-s.drone.depth-.7)<1e-7);
+ for(const p of tetherPoints(s).slice(1))assert.ok(Math.abs(bed(p)-p.depth-.05)<1e-7);
+ const resting=structuredClone(s.drone);
+ step(s,20);
+ assert.deepEqual(s.drone,resting);
+ assert.equal(s.events.filter(e=>/tether parted/i.test(e.text)).length,1);
 });
 
 test('manual control still collides with the boat instead of inheriting return immunity',()=>{
