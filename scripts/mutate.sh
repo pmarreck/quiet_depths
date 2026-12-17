@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs mutant lists (tests/mutants/*.mutants) against the committed HEAD.
 #
-#   scripts/mutate.sh [--dry|--check-targets] [--timeout SECONDS] LIST...
+#   scripts/mutate.sh [--dry|--check-files|--check-targets] [--timeout SECONDS] LIST...
 #
 # Each list is a shell fragment: variable settings, then one line per mutant,
 #   m FILE PERL-SUBSTITUTION LABEL "TEST FILES"
@@ -15,14 +15,16 @@
 #   DID NOT APPLY  the substitution changed nothing.
 # --dry checks against the working tree, without running tests, that every
 # mutant applies exactly once (a substitution matching twice would mutate
-# a different place than its label says). --check-targets only validates the
-# named test files, including lists whose old mutation source has retired.
+# a different place than its label says). --check-files validates both paths
+# without applying substitutions. --check-targets validates the named tests
+# alone, including lists whose old mutation source has retired.
 set -u
 root=$(CDPATH= cd "$(dirname "$0")/.." && pwd -P) || exit 2
-dry=0 targets_only=0 limit=240 lists=()
+dry=0 targets_only=0 files_only=0 limit=240 lists=()
 while [ $# -gt 0 ]; do
   case $1 in
     --dry) dry=1 ;;
+    --check-files) dry=1; files_only=1 ;;
     --check-targets) dry=1; targets_only=1 ;;
     --timeout) limit=$2; shift ;;
     -*) echo "unknown option $1" >&2; exit 2 ;;
@@ -48,19 +50,23 @@ validate_test_targets() {
 
 if [ $dry = 1 ]; then
   cd "$root" || exit 2
+  invalid_patterns=0
   m() {
     local before once all
     local -a test_args
     read -r -a test_args <<< "${4-}"
     validate_test_targets "${test_args[@]}" || exit 2
     [ "$targets_only" = 1 ] && return
-    [ -f "$1" ] || { echo "$3: SOURCE MISSING ($1)"; return; }
-    before=$(cat "$1") once=$(perl -0pe "$2" "$1") all=$(perl -0pe "${2}g" "$1")
-    if [ "$before" = "$once" ]; then echo "$3: DOES NOT APPLY"
-    elif [ "$once" != "$all" ]; then echo "$3: MATCHES MORE THAN ONCE"; fi
+    [ -f "$1" ] || { echo "$3: SOURCE MISSING ($1)" >&2; invalid_patterns=1; return; }
+    [ "$files_only" = 1 ] && return
+    before=$(cat "$1") || exit 2
+    once=$(perl -0pe "$2" "$1") || exit 2
+    all=$(perl -0pe "${2}g" "$1") || exit 2
+    if [ "$before" = "$once" ]; then echo "$3: DOES NOT APPLY"; invalid_patterns=1
+    elif [ "$once" != "$all" ]; then echo "$3: MATCHES MORE THAN ONCE"; invalid_patterns=1; fi
   }
-  for list in "${lists[@]}"; do . "$list"; done
-  exit 0
+  for list in "${lists[@]}"; do . "$list" || exit 2; done
+  exit "$invalid_patterns"
 fi
 
 umask 077
@@ -107,7 +113,7 @@ test_counts() {
 
 sequence=0
 m() {
-  local file=$1 pattern=$2 label=$3 tests=$4 t0 counts verdict base logfile status total passed failed cancelled invalid
+  local file=$1 pattern=$2 label=$3 tests=$4 t0 counts verdict base logfile status total passed failed canceled invalid
   local -a test_args
   read -r -a test_args <<< "$tests"
   validate_test_targets "${test_args[@]}" || exit 2
@@ -116,8 +122,8 @@ m() {
   if [ ! -f "$base.valid" ]; then
     status=0
     build_selection "$base.log" "${test_args[@]}" || status=$?
-    read -r total passed failed cancelled invalid <<< "$(test_counts "$base.log")"
-    if [ "$status" -ne 0 ] || [ "${passed:-0}" -le 0 ] || [ "$failed $cancelled $invalid" != '0 0 0' ]; then
+    read -r total passed failed canceled invalid <<< "$(test_counts "$base.log")"
+    if [ "$status" -ne 0 ] || [ "${passed:-0}" -le 0 ] || [ "$failed $canceled $invalid" != '0 0 0' ]; then
       printf 'Unmodified test selection failed. See %s\n' "$base.log" >&2
       exit 2
     fi
@@ -130,10 +136,10 @@ m() {
   logfile="$work/$sequence-$label.log"
   status=0
   build_selection "$logfile" "${test_args[@]}" || status=$?
-  read -r total passed failed cancelled invalid <<< "$(test_counts "$logfile")"
-  counts="pass ${passed:-?}, fail ${failed:-?}, cancelled ${cancelled:-?}"
+  read -r total passed failed canceled invalid <<< "$(test_counts "$logfile")"
+  counts="pass ${passed:-?}, fail ${failed:-?}, canceled ${canceled:-?}"
   verdict=UNKNOWN
-  if [ "$cancelled $invalid" = '0 0' ]; then
+  if [ "$canceled $invalid" = '0 0' ]; then
     if [ "$status" -eq 1 ] && [ "${failed:-0}" -gt 0 ]; then verdict=killed
     elif [ "$status" -eq 0 ] && [ "$failed" = 0 ] && [ "${passed:-0}" -gt 0 ]; then verdict=SURVIVED
     fi

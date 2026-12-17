@@ -37,3 +37,14 @@ test('every recorded mutation campaign names existing test files', () => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.equal(result.stdout, '');
 });
+
+test('weapon and recon mutations resolve to their actual Elm source files', () => {
+  const lists = ['combat','combat2','torp','torp2','torp3','recon','recon2'];
+  const result = run('--check-files', ...lists.map(name => 'tests/mutants/' + name + '.mutants'));
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  for (const mode of ['--dry', '--check-files']) {
+    const invalid = run(mode, fixture('misquoted-source'));
+    assert.equal(invalid.status, 1);
+    assert.match(invalid.stderr, /wrong-expansion: SOURCE MISSING/);
+  }
+});

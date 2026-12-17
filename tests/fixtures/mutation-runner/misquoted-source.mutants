@@ -1,0 +1,3 @@
+T="tests/worker-readings.test.mjs tests/drone-readings.test.mjs"
+TA=elm/Sim/Torpedo.elm
+m "$T"A 's/maxRun/maxRunBroken/' wrong-expansion "$T"
