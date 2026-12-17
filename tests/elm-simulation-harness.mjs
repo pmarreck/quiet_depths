@@ -58,5 +58,5 @@ export const pageless = s => {
   const w = exact(s);
   for (const key of ['photoArchive', 'photoSequence', 'captain']) delete w[key];
   for (const ship of w.ships) if (ship.tracking === null) delete ship.tracking;
-  return exact(w);
+  return w;
 };

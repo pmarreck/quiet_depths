@@ -152,14 +152,18 @@ export async function addOracle(recording, sim, engine) {
 }
 // Where a replay through `sim` first parts from the oracle of this engine's
 // math, or null if it never does; undefined if there is no such oracle.
-/** @param {Recording} recording @param {Simulation} sim */
-export async function checkReplay(recording, sim) {
+// An optional observer sees each live world before the next call can
+// change it, including steps between digests and calls after a mismatch.
+/** @param {Recording} recording @param {Simulation} sim
+ * @param {(index:number,world:World|null)=>void} [inspect] */
+export async function checkReplay(recording, sim, inspect) {
   const oracle = recording.oracles[oracleKey(recording.calls)];
   if (!oracle)
     return undefined;
   const replayed = { engine: '', results: {}, threw: {}, digests: {} };
   let steps = 0, first = null;
   await replayCalls(recording, sim, (i, c, result, threw, world) => {
+    inspect?.(i, world);
     if (first)
       return;
     observe(replayed, i, c, result, threw, world, c.call === 'step' ? ++steps : steps);

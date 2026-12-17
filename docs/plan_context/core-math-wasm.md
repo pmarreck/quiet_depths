@@ -1450,3 +1450,35 @@ moved 9 pixels across and 3 down per frame. The wheel moved 144 units
 every fourth frame, reversing halfway. These counts describe the gestures,
 excluding the initial fill and final refinement. They do not measure
 frame delivery on a physical display.
+
+### Checked ratios in the patrol worker
+
+A checked quotient through the ordinary Elm implementation checks the
+divisor and settles the result. The arithmetic linker had turned the
+individual comparisons and arithmetic in that path into many small Wasm
+calls. The worker now compiles one Worth program for the checked quotient.
+It divides magnitudes with a lower bound on the divisor, applies the two
+signs even if the magnitude rounded to zero, and canonicalizes zero.
+The linked adapter maps the reserved MAX result to Elm's `Nothing` before
+any caller can use it. The arithmetic audit covers this comparison too.
+The browser check compares 729 pairs, including neighbors of the normal
+floor, both signs of zero, MAX, infinities and NaN.
+
+The table shows median paired ratios of thread CPU time per tick against
+the earlier source tree `bc693165`. Lower values use less CPU. Both versions
+played the same inputs and produced identical final state hashes.
+
+| Mission | Separate checks | Fused quotient |
+| --- | ---: | ---: |
+| Recon | 1.166 | 0.996 |
+| Wolf in the Henhouse | 1.198 | 0.981 |
+| Tiebreaker | 1.112 | 1.023 |
+
+The probe loaded two Nix-packaged workers in a single Node process on one
+logical amd64 CPU, using the page adapter and structured clones. Each
+mission used seed 4242, scope observation, target depth 12 m, 1× speed
+and quarter-second steps. Each run warmed up for 24 steps before measuring
+128 steps. Nine pairs alternated execution order after an initial untimed
+comparison. The final hashes include signed zeros. Individual ratios varied
+considerably, so the results support approximate parity for the fused path.
+This probe excludes GPU rendering and browser scheduling.

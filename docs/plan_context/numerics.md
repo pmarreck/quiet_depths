@@ -995,3 +995,74 @@ matches zero or multiple times. The regular suite checks that each of
 these lists resolves its source and test paths, including a control that
 misquotes a shell variable. Only a mutation run can establish which
 substitutions the behavior tests detect.
+
+## Checked operations across the simulation
+
+The last 260 direct calls outside the arithmetic modules are gone.
+The review rule checks all 160 simulation modules for division, powers,
+roots, logarithms, arcsine and arccosine. Only `Sim.Finite` and
+`Sim.Math` may implement these operations directly. Their 23 expressions
+are pinned by module, binding, expression and count. The controls rejected
+870 injected bypasses. They also rejected a new caller that added its own
+exact exemption, and duplicated, moved, changed or stale primitive entries.
+
+A fleet shot with no positive flight interval stays at its launch point
+until launch, then appears at its destination with zero speed. A missing
+patrol area contributes no recognition bonus. A sonar estimate needs
+both velocity components. A collision needs a usable heading. An observer
+with no position sees no lightning flash. The camera test checks the new
+fallback for three nonfinite headings separately and reconstructs the old
+rotations to verify the existing digest over all 1,600 samples.
+
+A continuous Morse observation now examines at most two partial repeats.
+If a whole repeat falls between them, all letters were visible. This avoids
+a loop that stopped making progress when a repeat index grew too large to
+increment. The regression includes an uninterrupted 10¹⁸-second observation
+and two invalid intervals that must leave the watch untouched.
+
+The propeller has no pressure ratio when the water is still relative to
+the blades. Elm returns `Nothing` in that case and reports no cavitation.
+The compiled program uses a safe divisor and encodes the missing reading
+as zero, outside the range of physical ratios. The browser check covers
+300 combinations of speed, depth and shaft condition.
+
+A dry run resolved 858 mutation targets across the affected groups. This
+checks that each edit applies exactly once. It does not count mutants killed.
+The review rule covers operations with restricted domains. Stored fields,
+ordinary arithmetic that can saturate and the remaining fade thresholds
+still need separate checks before retiring the compatibility helpers.
+
+## Stored collision, pressure and sonar timers
+
+The submarine and ROV use independent `Cooldown` values for the delay
+between collisions. `PatrolTime.Elapsed` counts the time under critical
+pressure and the time since an active ping. Pressure exposure resets when
+the hull leaves the critical zone. A fresh patrol keeps its existing
+999-second ping age until a transmission resets it.
+
+All four fields keep their numeric save representation. Restoring a save
+and loading a world directly now reject negative times, nonfinite values
+and both saturation boundaries. Zero is always positive. A bad elapsed
+interval leaves the last valid reading in place. The four decoder tests
+each caught an accepted negative time in the previous build. A separate
+round trip verifies the two cooldowns end on successive ticks as the sonar
+age increases. The standalone boat decoder sees the same invalid times
+for both collision timers and pressure exposure.
+
+## Full verification under load
+
+Each of the 17 recordings used to run twice per transport. One run
+checked outcomes and world digests and a second run inspected the fields
+of every world. An observer now validates the actual world at every call
+in the checked run. This removes 50,160 repeated calls across the two
+transports. Each transport still runs all 25,080 calls. The tests require
+an observation at every index, including unsampled steps and refused
+restores. A deliberately corrupted recording must report the same first
+mismatch and continue inspection through the last call.
+
+Nix checks the packaged site before starting the Node and Chromium suites.
+With eight or more build cores they can run concurrently. Each uses its own
+home and runtime directories. The build waits for both exit statuses.
+The verification controls cover success, either failure and simultaneous
+failures under both scheduling modes. Mutation builds still run their
+designated tests with the mutation reporter.

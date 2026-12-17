@@ -118,6 +118,12 @@
         browserCatalog ? pageCatalog,
       }: let
         hasRevision = self ? rev && firstParentBase != null && baseCommitCount != null;
+        testEnvironment = ''
+          export HOME="$TMPDIR/test-home" XDG_RUNTIME_DIR="$TMPDIR/test-runtime"
+          export XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data"
+          export XDG_CACHE_HOME="$HOME/cache" XDG_STATE_HOME="$HOME/state"
+          export QUIET_DEPTHS_COMPILED_ELM="$TMPDIR/test-elm"
+        '';
         buildProvenance = {
           inherit releaseVersion firstParentBase baseCommitCount;
           status = if hasRevision then "verified" else if self ? dirtyRev then "dirty" else "unavailable";
@@ -160,9 +166,7 @@
           runHook preCheck
           patchShebangs --build build test run
           (
-            export HOME="$TMPDIR/test-home" XDG_RUNTIME_DIR="$TMPDIR/test-runtime"
-            export XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data"
-            export XDG_CACHE_HOME="$HOME/cache" XDG_STATE_HOME="$HOME/state"
+            ${testEnvironment}
             mkdir -p -m 700 "$HOME" "$XDG_RUNTIME_DIR"
             echo "Elm formatting and review passed: ${elmChecks}"
             # Each Elm program the tests run, compiled once here (the worker's raw output is the
@@ -171,11 +175,8 @@
             ln -s ${profilingHarness}/SimHarness.js "$TMPDIR/test-elm/SimHarness.js"
             ln -s ${profilingHarness}/ToastHarness.js "$TMPDIR/test-elm/ToastHarness.js"
             cp sim-worker.stock.js "$TMPDIR/test-elm/SimWorker.js"
-            export QUIET_DEPTHS_COMPILED_ELM="$TMPDIR/test-elm"
             node scripts/check-number-types.mjs "$TMPDIR"
-            ${if mutationTests == null then ''
-              node --test tests/*.test.mjs
-            '' else ''
+            ${pkgs.lib.optionalString (mutationTests != null) ''
               node --test --test-reporter=spec --test-reporter-destination=stdout \
                 --test-reporter=./scripts/mutation-reporter.mjs --test-reporter-destination=stdout \
                 ${pkgs.lib.escapeShellArgs mutationTests}
@@ -209,15 +210,26 @@
         installCheckPhase = ''
           runHook preInstallCheck
           node tests/site-artifact.mjs "$out"
-          ${if pkgs.stdenv.hostPlatform.isLinux then ''
-            (
+          # Both suites read the same completed build. Only Chromium
+          # needs the installed site. Each has a private home and runtime.
+          checkPatrols() (
+            ${testEnvironment}
+            node --test tests/*.test.mjs
+          )
+          checkBrowser() (
+            ${if pkgs.stdenv.hostPlatform.isLinux then ''
               export HOME="$TMPDIR/browser-home" FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}
-              mkdir -p -m 700 "$HOME"
+              export XDG_RUNTIME_DIR="$TMPDIR/browser-runtime"
+              export XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data"
+              export XDG_CACHE_HOME="$HOME/cache" XDG_STATE_HOME="$HOME/state"
+              mkdir -p -m 700 "$HOME" "$XDG_RUNTIME_DIR"
               BROWSER_CHECK_LOGS="$TMPDIR/browser-logs" CHROMIUM=${pkgs.chromium}/bin/chromium node scripts/browser-checks.mjs "$out"
-            )
-          '' else ''
-            echo "Browser checks: NOT RUN on ${system}, which has no Chromium in nixpkgs; run node scripts/browser-checks.mjs SITE_DIR on Linux."
-          ''}
+            '' else ''
+              echo "Browser checks: NOT RUN on ${system}, which has no Chromium in nixpkgs; run node scripts/browser-checks.mjs SITE_DIR on Linux."
+            ''}
+          )
+          source nix/site-checks.bash
+          runSiteChecks
           runHook postInstallCheck
         '';
       };

@@ -5,17 +5,62 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
-import {browserChecks, CHECK_NAME, slowestWaits} from '../scripts/browser-check-list.mjs';
+import {spawnSync} from 'node:child_process';
+import {browserChecks, browserGroups, CHECK_NAME, slowestWaits} from '../scripts/browser-check-list.mjs';
 import {observePatrol, nextMilestone} from '../scripts/patrol-progress.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const flake = read('flake.nix'), runner = read('scripts/browser-checks.mjs');
 
+test('site verification requires both suites on serial and parallel builders', () => {
+  assert.match(flake, /checkPatrols\(\) \([\s\S]*?node --test tests\/\*\.test\.mjs/);
+  assert.match(flake, /checkBrowser\(\) \([\s\S]*?source nix\/site-checks\.bash\s+runSiteChecks\s+runHook postInstallCheck/);
+  for (const cores of [1, 8]) for (const patrol of [0, 17]) for (const browser of [0, 23]) {
+    const result = spawnSync('bash', ['-euc', `
+      source nix/site-checks.bash
+      checkPatrols() { echo patrols; return ${patrol}; }
+      checkBrowser() { echo browser; return ${browser}; }
+      NIX_BUILD_CORES=${cores} runSiteChecks
+      echo verified
+    `], {cwd: new URL('../', import.meta.url), encoding: 'utf8'});
+    const failed = !!(patrol || browser);
+    assert.equal(result.status, failed ? 1 : 0, result.stderr);
+    assert.deepEqual(result.stdout.trim().split('\n').sort(),
+      failed ? ['browser', 'patrols'] : ['browser', 'patrols', 'verified']);
+    if (failed) assert.ok(result.stderr.includes(`patrols ${patrol}, browser ${browser}`));
+  }
+});
+
 test('the site build runs the browser checks on Linux and says so where it cannot', () => {
   assert.ok(flake.includes('BROWSER_CHECK_LOGS="$TMPDIR/browser-logs" CHROMIUM=${pkgs.chromium}/bin/chromium node scripts/browser-checks.mjs "$out"'));
   assert.match(flake, /\$\{if pkgs\.stdenv\.hostPlatform\.isLinux then ''[\s\S]*?node scripts\/browser-checks\.mjs "\$out"[\s\S]*?'' else ''\n\s+echo "Browser checks: NOT RUN on \$\{system\}/);
   assert.ok(flake.includes('FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}'), 'the browser has fonts, so text has widths');
-  assert.ok(runner.includes("import {browserChecks, slowestWaits} from './browser-check-list.mjs';"), 'the runner runs the checks found by name');
+  assert.ok(runner.includes("import {browserChecks, browserGroups, slowestWaits} from './browser-check-list.mjs';"), 'the runner runs the checks found by name');
+  assert.match(runner, /Promise\.allSettled\(groups\.map\(runGroup\)\)/);
+  assert.match(runner, /results\.every\(result => result\.status === 'fulfilled' && !result\.value\.length\)/);
+});
+
+test('serial and parallel browser groups cover every mission and interface check exactly once', () => {
+  const checks = browserChecks();
+  const smoke = c => c.script === 'browser-check.mjs';
+  for (const cores of [1, 8]) for (const size of [1, 12, 13, 14]) {
+    const ids = Array.from({length: size}, (_, i) => 'patrol-' + i);
+    const groups = browserGroups(checks, ids, cores);
+    assert.equal(groups.length, cores === 1 ? 1 : 2);
+    const work = groups.flat();
+    assert.deepEqual(work.filter(c => !smoke(c)).map(c => c.script).sort(), checks.filter(c => !smoke(c)).map(c => c.script).sort());
+    const played = work.filter(smoke).flatMap(({args}) => {
+      assert.deepEqual(args.slice(0, -1), ['', '2', '4']);
+      const missions = args.at(-1).split(',');
+      assert.ok(missions.length <= Math.ceil(size / 2));
+      return missions;
+    });
+    assert.deepEqual(played.sort(), ids.sort());
+  }
+  for (const ids of [[], ['twice', 'twice'], [''], ['a,b']])
+    assert.throws(() => browserGroups(checks, ids, 8), /unique mission/);
+  const focused = checks.filter(c => c.script === 'browser-briefing-check.mjs');
+  assert.deepEqual(browserGroups(focused, [], 8), [focused]);
 });
 
 test('every browser check in scripts is found by name, and nothing else is', () => {

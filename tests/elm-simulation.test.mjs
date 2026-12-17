@@ -104,6 +104,22 @@ test('a refreshed mirror keeps the identities the page relies on', () => {
 });
 // An entry differing from an old one only in the sign of a zero is new, so
 // the mirror holds the sign the simulation sent.
+test('patrol comparisons preserve unusual numbers and own fields without sharing nested data', () => {
+  const ship = JSON.parse('{"__proto__":{"id":"own"},"tracking":null}');
+  const world = Object.assign(Object.create({inherited: 5}), {
+    ships: [ship], absent: undefined, captain: 'Nell',
+    values: [-0, 0, NaN, Infinity, -Infinity, undefined, , {x: 1, missing: undefined}],
+  });
+  const copy = pageless(world);
+  assert.deepEqual(copy, {
+    ships: [{['__proto__']: {id: 'own'}}],
+    values: [-0, 0, NaN, Infinity, -Infinity, undefined, , {x: 1}],
+  });
+  assert.equal(ship.tracking, null);
+  copy.ships[0].__proto__.id = 'changed';
+  assert.equal(ship.__proto__.id, 'own');
+});
+
 test('a refreshed mirror keeps the sign of a zero', () => {
   const mirror = {wake: [{x: 0, time: 1}]};
   refreshMirror(mirror, {wake: [{x: -0, time: 1}]});

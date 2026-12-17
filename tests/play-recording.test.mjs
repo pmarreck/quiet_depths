@@ -128,7 +128,10 @@ test('a replay that parts from the oracle says where', async () => {
   delete recording.calls[i].unset;
   // The step that lost its removal keeps no digest; the next call that does shows it.
   const shown = recording.calls.findIndex((c, k) => k > i && k in recording.oracles[mathFingerprint()].digests);
-  const parted = await checkReplay(recording, page);
+  const observed = [];
+  const parted = await checkReplay(recording, page, (index, world) => observed.push([index, !!world]));
+  assert.deepEqual(observed, recording.calls.map((c, index) => [index, index < recording.calls.length - 1]),
+    'inspection covers unsampled steps, calls after the first mismatch and a refused restore');
   assert.deepEqual([parted.i, parted.call], [shown, recording.calls[shown].call + ' digests']);
   // A result that differs is caught as well as a world that does.
   const fired = fromExactJson(recorder.text()), at = fired.calls.findIndex(c => c.call === 'fire');

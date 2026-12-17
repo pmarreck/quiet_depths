@@ -101,8 +101,17 @@ export function sameResults(actual, expected) {
 // absent Maybe out of what it encodes.
 export function exact(value) {
   if (Array.isArray(value)) return value.map(exact);
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined).map(([k, v]) => [k, exact(v)]));
-  return value;
+  if (!value || typeof value !== 'object') return value;
+  // Whole patrols pass here after every tick. Avoid building separate
+  // arrays of pairs to enumerate, filter and copy each nested record.
+  const out = {};
+  for (const key of Object.keys(value)) {
+    const v = value[key];
+    if (v === undefined) continue;
+    if (key === '__proto__') Object.defineProperty(out, key, {value: exact(v), writable: true, enumerable: true, configurable: true});
+    else out[key] = exact(v);
+  }
+  return out;
 }
 
 export function seeded(seed) {

@@ -13,6 +13,27 @@ export function browserChecks(dir = fileURLToPath(new URL('.', import.meta.url))
   return readdirSync(dir).filter(name => CHECK_NAME.test(name)).sort().map(script => ({script, args: ARGS[script] ?? []}));
 }
 
+// Each patrol starts on a cleared origin, then measures its own saved world.
+// Divide the catalog, keeping both rates and every sample with its mission.
+// Small builders run the same groups in one browser.
+export function browserGroups(checks, missions, cores) {
+  const groups = [[], []];
+  for (const [i, check] of checks.entries()) {
+    if (check.script !== 'browser-check.mjs') {
+      groups[i % 2].push(check);
+      continue;
+    }
+    if (!missions.length || new Set(missions).size !== missions.length ||
+        !missions.every(id => typeof id === 'string' && id && !id.includes(',')))
+      throw Error('Expected a catalog of unique mission IDs');
+    for (const [index, group] of groups.entries()) {
+      const batch = missions.filter((_, j) => j % 2 === index);
+      if (batch.length) group.push({...check, args: [...check.args, batch.join(',')]});
+    }
+  }
+  return cores >= 8 ? groups.filter(group => group.length) : [groups.flat()];
+}
+
 // The longest waits in a check's run log (each line begins with its ISO time): the time
 // before each line that came more than `over` seconds after the one before it, the
 // longest `top` of them, longest first. The runner prints them for a check that passed,
