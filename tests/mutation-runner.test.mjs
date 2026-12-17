@@ -38,6 +38,23 @@ test('every recorded mutation campaign names existing test files', () => {
   assert.equal(result.stdout, '');
 });
 
+test('campaigns follow the patrol cases split out of their original files', () => {
+  const groups = [
+    ['elm-simulation', 'elm-patrol-page', 'elm-patrol-worker', 'worker-numeric-inputs'],
+    ['exploration', 'exploration-fleets'],
+  ];
+  const folder = new URL('./mutants/', import.meta.url);
+  for (const name of readdirSync(folder).filter(n => n.endsWith('.mutants'))) {
+    const source = readFileSync(new URL(name, folder), 'utf8');
+    for (const [original, ...parts] of groups) {
+      for (const line of source.split('\n')) {
+        if (!line.includes('tests/' + original + '.test.mjs')) continue;
+        for (const part of parts) assert.ok(line.includes('tests/' + part + '.test.mjs'), name + ' lost ' + part);
+      }
+    }
+  }
+});
+
 test('weapon and recon mutations resolve to their actual Elm source files', () => {
   const lists = ['combat','combat2','torp','torp2','torp3','recon','recon2'];
   const result = run('--check-files', ...lists.map(name => 'tests/mutants/' + name + '.mutants'));

@@ -1,4 +1,4 @@
-module Sim.SavedNumbers exposing (valid)
+module Sim.SavedNumbers exposing (guard, valid)
 
 {-| Numeric validation before saved fields migrate or enter the world. Walk
 every number, including nested records and arrays, with an explicit work list
@@ -25,6 +25,23 @@ part =
         , D.map (\_ -> Leaf) D.bool
         , D.null Leaf
         ]
+
+
+{-| Import a nested record only after all its numbers have passed the
+same checks as a save. Only run this on a whole snapshot or configuration.
+Frame orders check individual numeric arguments as they decode.
+-}
+guard : D.Decoder a -> D.Decoder a
+guard decoder =
+    D.value
+        |> D.andThen
+            (\raw ->
+                if valid raw then
+                    decoder
+
+                else
+                    D.fail "invalid number in patrol data"
+            )
 
 
 valid : D.Value -> Bool

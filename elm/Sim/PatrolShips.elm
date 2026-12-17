@@ -28,6 +28,7 @@ import Sim.PatrolContacts as PatrolContacts
 import Sim.PatrolHearing as PatrolHearing
 import Sim.Ship exposing (Ship)
 import Sim.SonarTransmitters exposing (Instrument(..), Profile)
+import Sim.Stored as Stored
 import Sim.Suspicion as Suspicion exposing (Clue)
 import Sim.Systems
 import Sim.Vessel exposing (Civilian(..), Kind(..), SurfaceShip(..))
@@ -168,7 +169,7 @@ sight watch ship s0 =
 
         look : Float
         look =
-            Maybe.withDefault (M.remainder (s1.heading + s1.scopeAngle) 360) watch.look
+            Maybe.withDefault (M.remainder (s1.heading + Stored.read s1.scopeAngle) 360) watch.look
 
         within : Float -> Bool
         within arc =

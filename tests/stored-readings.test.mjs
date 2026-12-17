@@ -15,7 +15,9 @@ const instants = [
 ];
 const onBoat = new Set(['gunLoudUntil', 'unpoweredSince', 'collisionHits.ground', 'propAngle', 'propRpm', 'cavitation']);
 
-for (const key of [...instants, 'gun.cooldown', 'propAngle', 'propRpm', 'cavitation']) {
+const signed = ['propAngle', 'propRpm', 'scopeAngle', 'scopeSteerBearing', 'towerAngle', 'towerPitch'];
+const counts = ['reconArchivedSequence', 'newYearWatch'];
+for (const key of [...instants, 'gun.cooldown', 'cavitation', ...signed, ...counts]) {
   test(key + ' checks the numeric domain on load and restore', async () => {
     const [field, nested] = key.split('.');
     const game = createGame('recon', 31);
@@ -25,17 +27,30 @@ for (const key of [...instants, 'gun.cooldown', 'propAngle', 'propRpm', 'cavitat
     });
     const read = s => nested ? s[field][nested] : s[field];
     const rejected = [...invalid];
-    const accepted = [-0, 0, 0.25, 1];
-    if (key === 'propRpm' || key === 'propAngle') accepted.push(-1);
+    const accepted = [-0, 0, 1];
+    if (counts.includes(key)) {
+      rejected.unshift(0.25, Number.MAX_SAFE_INTEGER + 1);
+      accepted.push(Number.MAX_SAFE_INTEGER);
+    } else accepted.push(0.25);
+    if (signed.includes(key)) accepted.push(-1);
     else rejected.unshift(-1);
     if (key === 'unpoweredSince' || key === 'collisionHits.ground') rejected.push(5.01);
     if (key === 'cavitation') rejected.push(1.01);
     for (const value of rejected) {
       assert.throws(() => call('world.roundTrip', sample(value)), /invalid|outside/i, String(value));
-      assert.equal(restore(save(sample(value))), null, String(value));
+      assert.equal(call('patrolRestore.restore', sample(value)), null, String(value));
+      const json = save(sample(value));
+      if (key === 'scopeSteerBearing' && !Number.isFinite(value)) {
+        // JSON.stringify replaces NaN and infinities with null. A null bearing
+        // means the scope is free, but a JSON number that overflows must fail.
+        assert.equal(read(JSON.parse(json)), null);
+        assert.equal(read(restore(json)), null);
+        assert.equal(restore(json.replace('"scopeSteerBearing":null', '"scopeSteerBearing":1e400')), null);
+      } else assert.equal(restore(json), null, String(value));
     }
     const expected = accepted.map(v => v === 0 ? 0 : v);
     assert.deepEqual(accepted.map(v => read(call('world.roundTrip', sample(v)))), expected);
+    assert.deepEqual(accepted.map(v => read(call('patrolRestore.restore', sample(v)))), expected);
     assert.deepEqual(accepted.map(v => read(restore(save(sample(v))))), expected);
     if (onBoat.has(key)) {
       const samples = [...rejected, ...accepted].map(value => [sample(value), game.time]);

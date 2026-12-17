@@ -163,22 +163,22 @@ type alias World =
     , trackTime : Float
     , version : Int
     , plantVersion : Maybe Int
-    , scopeAngle : Float
-    , scopeSteerBearing : Maybe Float
-    , towerAngle : Float
-    , towerPitch : Float
+    , scopeAngle : Stored.Value Stored.Signed
+    , scopeSteerBearing : Maybe (Stored.Value Stored.Signed)
+    , towerAngle : Stored.Value Stored.Signed
+    , towerPitch : Stored.Value Stored.Signed
     , lightning : List Strike
     , nextLightningAt : PatrolTime.Instant
     , wavePhase : Maybe Float
     , imagers : Transmitters
     , recon : Recon
-    , reconArchivedSequence : Float
+    , reconArchivedSequence : Stored.Value Stored.Count
     , soundBearings : List SoundBearing
     , wake : List WakeSample
     , watchWarnings : Maybe Warnings
     , shells : List Shell
     , imagingTime : Maybe Float
-    , newYearWatch : Maybe Float
+    , newYearWatch : Maybe (Stored.Value Stored.Count)
     , patrolId : Maybe String
     , honeypot : Maybe HoneypotState.Operation
     , aircraftDowned : Maybe Int

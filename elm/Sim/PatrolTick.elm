@@ -39,6 +39,7 @@ import Sim.Shock as Shock
 import Sim.Site exposing (Site)
 import Sim.SonarTransmitters exposing (Instrument(..), Profile)
 import Sim.Status exposing (Status(..))
+import Sim.Stored as Stored
 import Sim.SurfaceWake as SurfaceWake
 import Sim.Systems as Systems
 import Sim.TrackEstimates as TrackEstimates
@@ -141,13 +142,19 @@ to it.
 -}
 steerScope : World -> World
 steerScope s =
-    case s.scopeSteerBearing of
+    case Maybe.map Stored.read s.scopeSteerBearing of
         Just b ->
             if M.abs (Mechanics.delta b s.heading) < 0.1 then
-                { s | scopeAngle = 0, scopeSteerBearing = Nothing }
+                { s | scopeAngle = Stored.zero, scopeSteerBearing = Nothing }
 
             else
-                { s | scopeAngle = M.remainder (b - s.heading + 360) 360 }
+                -- Keep the last training angle if the relative bearing overflows.
+                case Stored.signed (M.remainder (b - s.heading + 360) 360) of
+                    Just angle ->
+                        { s | scopeAngle = angle }
+
+                    Nothing ->
+                        s
 
         Nothing ->
             s

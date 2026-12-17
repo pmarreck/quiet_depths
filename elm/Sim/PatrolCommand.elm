@@ -15,6 +15,7 @@ import Sim.ReplayEvents as Replay
 import Sim.SaveCodec exposing (andMap, optional)
 import Sim.SaveParts as SaveParts
 import Sim.SonarTransmitters as Sonar
+import Sim.Stored as Stored
 import Sim.World exposing (World)
 import Sim.WorldEncoder as WorldEncoder
 
@@ -54,8 +55,8 @@ input =
     D.succeed PatrolTick.Input
         |> andMap (switch "paused")
         |> andMap (switch "modal")
-        |> andMap (given "timeRate" D.float)
-        |> andMap (given "look" D.float)
+        |> andMap (given "timeRate" Stored.input)
+        |> andMap (given "look" Stored.input)
         |> andMap (given "observation" D.string)
         |> andMap
             (given "imaging"

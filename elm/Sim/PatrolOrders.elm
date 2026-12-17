@@ -1,4 +1,4 @@
-module Sim.PatrolOrders exposing (Orders, apply, decoder, encodeFields, fields)
+module Sim.PatrolOrders exposing (Orders, Reading, apply, decoder, encodeFields, fields)
 
 {-| The patrol fields the page writes itself between commands: the helm and
 the drone's, silent running, the engine and its diesel routing, the route,
@@ -18,31 +18,41 @@ import Sim.Electrical as Electrical
 import Sim.PowerPlant as Plant exposing (DieselMode, EngineMode)
 import Sim.SaveCodec exposing (andMap, optional)
 import Sim.SonarTransmitters as SonarTransmitters exposing (Transmitters)
+import Sim.Stored as Stored
 import Sim.World exposing (World)
 import Sim.WorldDecoder as WorldDecoder
 
 
+type alias Reading =
+    Stored.Value Stored.Signed
+
+
+reading : D.Decoder Reading
+reading =
+    Stored.decode Stored.signed
+
+
 type alias Orders =
-    { targetSpeed : Float
-    , targetDepth : Float
-    , targetHeading : Float
+    { targetSpeed : Reading
+    , targetDepth : Reading
+    , targetHeading : Reading
     , silent : Bool
     , engine : EngineMode
     , dieselMode : DieselMode
-    , route : Maybe { x : Float, y : Float, radius : Maybe Float }
-    , scopeAngle : Float
-    , scopeSteerBearing : Maybe Float
-    , towerAngle : Float
-    , towerPitch : Float
-    , gun : { angle : Float, elevation : Float }
-    , runSetting : Float
+    , route : Maybe { x : Reading, y : Reading, radius : Maybe Reading }
+    , scopeAngle : Reading
+    , scopeSteerBearing : Maybe Reading
+    , towerAngle : Reading
+    , towerPitch : Reading
+    , gun : { angle : Reading, elevation : Reading }
+    , runSetting : Reading
     , imagers : Transmitters
-    , repair : Float
+    , repair : Reading
     , photoCooldown : Cooldown.Cooldown
-    , reconArchivedSequence : Float
-    , newYearWatch : Maybe Float
+    , reconArchivedSequence : Stored.Value Stored.Count
+    , newYearWatch : Maybe (Stored.Value Stored.Count)
     , patrolId : Maybe String
-    , drone : { targetSpeed : Float, targetDepth : Float, targetHeading : Float, nosePitch : Maybe Float }
+    , drone : { targetSpeed : Reading, targetDepth : Reading, targetHeading : Reading, nosePitch : Maybe Reading }
     }
 
 
@@ -86,32 +96,32 @@ JavaScript reads an undefined one as none.
 decoder : D.Decoder Orders
 decoder =
     D.succeed Orders
-        |> andMap (D.field "targetSpeed" D.float)
-        |> andMap (D.field "targetDepth" D.float)
-        |> andMap (D.field "targetHeading" D.float)
+        |> andMap (D.field "targetSpeed" reading)
+        |> andMap (D.field "targetDepth" reading)
+        |> andMap (D.field "targetHeading" reading)
         |> andMap (D.field "silent" D.bool)
         |> andMap (D.field "engine" (named WorldDecoder.engineName [ Plant.Diesel, Plant.Electric ]))
         |> andMap (D.field "dieselMode" (named WorldDecoder.dieselModeName [ Plant.Charge, Plant.Drive, Plant.Assist ]))
-        |> andMap (nullable "route" WorldDecoder.route)
-        |> andMap (D.field "scopeAngle" D.float)
-        |> andMap (nullable "scopeSteerBearing" D.float)
-        |> andMap (D.field "towerAngle" D.float)
-        |> andMap (D.field "towerPitch" D.float)
-        |> andMap (D.field "gun" (D.map2 (\angle elevation -> { angle = angle, elevation = elevation }) (D.field "angle" D.float) (D.field "elevation" D.float)))
-        |> andMap (D.field "runSetting" D.float)
+        |> andMap (nullable "route" (WorldDecoder.route reading))
+        |> andMap (D.field "scopeAngle" reading)
+        |> andMap (nullable "scopeSteerBearing" reading)
+        |> andMap (D.field "towerAngle" reading)
+        |> andMap (D.field "towerPitch" reading)
+        |> andMap (D.field "gun" (D.map2 (\angle elevation -> { angle = angle, elevation = elevation }) (D.field "angle" reading) (D.field "elevation" reading)))
+        |> andMap (D.field "runSetting" reading)
         |> andMap (D.field "imagers" SonarTransmitters.decoder)
-        |> andMap (D.field "repair" D.float)
+        |> andMap (D.field "repair" reading)
         |> andMap (D.field "photoCooldown" Cooldown.decoder)
-        |> andMap (D.field "reconArchivedSequence" D.float)
-        |> andMap (optional "newYearWatch" D.float)
+        |> andMap (D.field "reconArchivedSequence" (Stored.decode Stored.count))
+        |> andMap (optional "newYearWatch" (Stored.decode Stored.count))
         |> andMap (optional "patrolId" D.string)
         |> andMap
             (D.field "drone"
                 (D.map4 (\speed depth heading pitch -> { targetSpeed = speed, targetDepth = depth, targetHeading = heading, nosePitch = pitch })
-                    (D.field "targetSpeed" D.float)
-                    (D.field "targetDepth" D.float)
-                    (D.field "targetHeading" D.float)
-                    (nullable "nosePitch" D.float)
+                    (D.field "targetSpeed" reading)
+                    (D.field "targetDepth" reading)
+                    (D.field "targetHeading" reading)
+                    (nullable "nosePitch" reading)
                 )
             )
 
@@ -153,24 +163,24 @@ applyPowered o s =
             s.drone
     in
     { s
-        | targetSpeed = o.targetSpeed
-        , targetDepth = o.targetDepth
-        , targetHeading = o.targetHeading
+        | targetSpeed = Stored.read o.targetSpeed
+        , targetDepth = Stored.read o.targetDepth
+        , targetHeading = Stored.read o.targetHeading
         , silent = o.silent
         , engine = o.engine
         , dieselMode = o.dieselMode
-        , route = o.route
+        , route = Maybe.map (\p -> { x = Stored.read p.x, y = Stored.read p.y, radius = Maybe.map Stored.read p.radius }) o.route
         , scopeAngle = o.scopeAngle
         , scopeSteerBearing = o.scopeSteerBearing
         , towerAngle = o.towerAngle
         , towerPitch = o.towerPitch
-        , gun = { gun | angle = o.gun.angle, elevation = o.gun.elevation }
-        , runSetting = o.runSetting
+        , gun = { gun | angle = Stored.read o.gun.angle, elevation = Stored.read o.gun.elevation }
+        , runSetting = Stored.read o.runSetting
         , imagers = o.imagers
-        , repair = o.repair
+        , repair = Stored.read o.repair
         , photoCooldown = o.photoCooldown
         , reconArchivedSequence = o.reconArchivedSequence
         , newYearWatch = o.newYearWatch
         , patrolId = o.patrolId
-        , drone = { drone | targetSpeed = o.drone.targetSpeed, targetDepth = o.drone.targetDepth, targetHeading = o.drone.targetHeading, nosePitch = o.drone.nosePitch }
+        , drone = { drone | targetSpeed = Stored.read o.drone.targetSpeed, targetDepth = Stored.read o.drone.targetDepth, targetHeading = Stored.read o.drone.targetHeading, nosePitch = Maybe.map Stored.read o.drone.nosePitch }
     }

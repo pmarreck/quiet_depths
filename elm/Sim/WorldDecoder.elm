@@ -237,7 +237,7 @@ decoder =
                                 |> andMap (D.field "alert" D.float)
                                 |> andMap (optional "alliedLamp" (D.map3 AlliedLamp (D.field "message" (D.nullable (SaveParts.transmission SaveParts.lampFix))) (D.field "sequence" D.float) (D.field "lastIssue" D.float)))
                                 |> andMap (optional "operation" (D.nullable Operation.decoder) |> D.map (Maybe.andThen identity))
-                                |> andMap (optional "route" (D.nullable route) |> D.map (Maybe.andThen identity))
+                                |> andMap (optional "route" (D.nullable (route D.float)) |> D.map (Maybe.andThen identity))
                                 |> andMap (D.field "home" point)
                                 |> andMap (D.field "environment" SaveParts.config)
                                 |> andMap (D.field "phase" phase)
@@ -245,22 +245,22 @@ decoder =
                                 |> andMap (D.field "trackTime" D.float)
                                 |> andMap (D.field "version" D.int)
                                 |> andMap (optional "plantVersion" D.int)
-                                |> andMap (D.field "scopeAngle" D.float)
-                                |> andMap (D.field "scopeSteerBearing" (D.nullable D.float))
-                                |> andMap (D.field "towerAngle" D.float)
-                                |> andMap (D.field "towerPitch" D.float)
+                                |> andMap (D.field "scopeAngle" (Stored.decode Stored.signed))
+                                |> andMap (D.field "scopeSteerBearing" (D.nullable (Stored.decode Stored.signed)))
+                                |> andMap (D.field "towerAngle" (Stored.decode Stored.signed))
+                                |> andMap (D.field "towerPitch" (Stored.decode Stored.signed))
                                 |> andMap (D.field "lightning" (D.list strike))
                                 |> andMap (D.field "nextLightningAt" PatrolTime.instant)
                                 |> andMap (optional "wavePhase" D.float)
                                 |> andMap (D.field "imagers" SonarTransmitters.decoder)
                                 |> andMap (D.field "recon" ReconSaves.decoder)
-                                |> andMap (D.field "reconArchivedSequence" D.float)
+                                |> andMap (D.field "reconArchivedSequence" (Stored.decode Stored.count))
                                 |> andMap (D.field "soundBearings" (D.list (D.map5 (\x y bearing time kind -> { x = x, y = y, bearing = bearing, time = time, kind = kind }) (D.field "x" D.float) (D.field "y" D.float) (D.field "bearing" D.float) (D.field "time" D.float) (D.field "kind" D.string))))
                                 |> andMap (D.field "wake" (D.list Wake.sampleDecoder))
                                 |> andMap (optional "watchWarnings" SaveParts.warnings)
                                 |> andMap (D.field "shells" (D.list shell))
                                 |> andMap (optional "imagingTime" D.float)
-                                |> andMap (optional "newYearWatch" D.float)
+                                |> andMap (optional "newYearWatch" (Stored.decode Stored.count))
                                 |> andMap (optional "patrolId" D.string)
                                 |> andMap (optional "honeypot" HoneypotState.decoder)
                                 |> andMap
@@ -305,9 +305,9 @@ difficulty =
 
 {-| A chart route: a point, and the radius within which it counts as reached.
 -}
-route : D.Decoder { x : Float, y : Float, radius : Maybe Float }
-route =
-    D.map3 (\x y radius -> { x = x, y = y, radius = radius }) (D.field "x" D.float) (D.field "y" D.float) (optional "radius" D.float)
+route : D.Decoder a -> D.Decoder { x : a, y : a, radius : Maybe a }
+route coordinate =
+    D.map3 (\x y radius -> { x = x, y = y, radius = radius }) (D.field "x" coordinate) (D.field "y" coordinate) (optional "radius" coordinate)
 
 
 point : D.Decoder { x : Float, y : Float }

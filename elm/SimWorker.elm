@@ -31,6 +31,8 @@ import Sim.PatrolCreate as PatrolCreate
 import Sim.PatrolOrders as PatrolOrders
 import Sim.PatrolRestore as PatrolRestore
 import Sim.SaveCodec exposing (optional)
+import Sim.SavedNumbers as SavedNumbers
+import Sim.Stored as Stored
 import Sim.World exposing (World)
 import Sim.WorldDecoder as WorldDecoder
 import Sim.WorldEncoder as WorldEncoder
@@ -90,8 +92,8 @@ command model =
                                 ( Just s, E.object (( "world", WorldEncoder.encodeWorld s ) :: PageReadings.fields s) )
                             )
                             (D.field "mission" D.string)
-                            (D.field "seed" D.float)
-                            (D.oneOf [ D.field "options" options, D.succeed { timeOfDay = Nothing, weather = Nothing, changing = Nothing, difficulty = E.null } ])
+                            (D.field "seed" Stored.input)
+                            (optional "options" options |> D.map (Maybe.withDefault { timeOfDay = Nothing, weather = Nothing, changing = Nothing, difficulty = E.null }))
 
                     "restore" ->
                         D.map2 (restore model)
@@ -115,7 +117,7 @@ command model =
                             |> D.map (\assignment -> ( model, E.object [ ( "result", Shortcuts.assignment assignment ) ] ))
 
                     "load" ->
-                        D.field "world" WorldDecoder.decoder |> D.map (\s -> ( Just s, E.object (( "world", WorldEncoder.encodeWorld s ) :: PageReadings.fields s) ))
+                        D.field "world" (SavedNumbers.guard WorldDecoder.decoder) |> D.map (\s -> ( Just s, E.object (( "world", WorldEncoder.encodeWorld s ) :: PageReadings.fields s) ))
 
                     "step" ->
                         D.map3
@@ -128,7 +130,7 @@ command model =
                                 ( Just (List.foldl (\t _ -> t.world) s ticks), E.object [ ( "ticks", E.list (PatrolCommand.encodeTickWith PageReadings.fields) ticks ) ] )
                             )
                             (ordered model)
-                            (D.field "dt" D.float)
+                            (D.field "dt" Stored.input)
                             (D.field "input" PatrolCommand.input)
 
                     "act" ->
@@ -168,4 +170,4 @@ options =
         (optional "timeOfDay" D.string)
         (optional "weather" D.string)
         (optional "changing" D.bool)
-        (optional "difficulty" D.value)
+        (optional "difficulty" (SavedNumbers.guard D.value))

@@ -7,6 +7,7 @@ tripped bus must be repaired before either source can feed the boat.
 import Sim.Mechanics as Mechanics exposing (LogEntry, LogKind(..))
 import Sim.PatrolTime as PatrolTime
 import Sim.PowerPlant as Plant
+import Sim.Stored as Stored
 
 
 type alias Fix =
@@ -49,7 +50,7 @@ type alias Watch w parts =
             , targetHeading : Float
             , targetSpeed : Float
             , route : Maybe { x : Float, y : Float, radius : Maybe Float }
-            , scopeSteerBearing : Maybe Float
+            , scopeSteerBearing : Maybe (Stored.Value Stored.Signed)
             , blackoutFix : Maybe Fix
             , unpoweredSince : Maybe PatrolTime.Instant
             , events : List LogEntry

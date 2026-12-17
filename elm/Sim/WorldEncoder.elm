@@ -273,15 +273,15 @@ encodeWorld s =
                , ( "alert", E.float s.alert )
                , ( "trackTime", E.float s.trackTime )
                , ( "version", E.int s.version )
-               , ( "scopeAngle", E.float s.scopeAngle )
-               , ( "scopeSteerBearing", nullable E.float s.scopeSteerBearing )
-               , ( "towerAngle", E.float s.towerAngle )
-               , ( "towerPitch", E.float s.towerPitch )
+               , ( "scopeAngle", E.float (Stored.read s.scopeAngle) )
+               , ( "scopeSteerBearing", nullable (Stored.read >> E.float) s.scopeSteerBearing )
+               , ( "towerAngle", E.float (Stored.read s.towerAngle) )
+               , ( "towerPitch", E.float (Stored.read s.towerPitch) )
                , ( "lightning", E.list encodeStrike s.lightning )
                , ( "nextLightningAt", E.float (PatrolTime.timestamp s.nextLightningAt) )
                , ( "imagers", E.object [ ( "scribbler", nullable profile s.imagers.scribbler ), ( "painter", nullable profile s.imagers.painter ) ] )
                , ( "recon", ReconSaves.encode s.recon )
-               , ( "reconArchivedSequence", E.float s.reconArchivedSequence )
+               , ( "reconArchivedSequence", E.float (Stored.read s.reconArchivedSequence) )
                , ( "soundBearings", E.list (\b -> E.object [ ( "x", E.float b.x ), ( "y", E.float b.y ), ( "bearing", E.float b.bearing ), ( "time", E.float b.time ), ( "kind", E.string b.kind ) ]) s.soundBearings )
                , ( "wake", E.list Wake.encodeSample s.wake )
                , ( "shells", E.list encodeShell s.shells )
@@ -297,7 +297,7 @@ encodeWorld s =
             ++ present "wavePhase" E.float s.wavePhase
             ++ present "watchWarnings" encodeWarnings s.watchWarnings
             ++ present "imagingTime" E.float s.imagingTime
-            ++ present "newYearWatch" E.float s.newYearWatch
+            ++ present "newYearWatch" (Stored.read >> E.float) s.newYearWatch
             ++ present "patrolId" E.string s.patrolId
             ++ present "honeypot" HoneypotState.encode s.honeypot
             ++ present "aircraftDowned" E.int s.aircraftDowned

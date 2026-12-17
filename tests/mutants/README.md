@@ -26,6 +26,12 @@ The adapter's tests were split in two on 2026-11-28; the lists that named
 `tests/elm-simulation.test.mjs` now name `elm-simulation-orders.test.mjs`
 too, so a rerun has the coverage each list was first run with.
 
+The full patrol comparisons now run in separate files for the page and
+worker transports. Both use the same mission catalog, orders, seeds and
+tick comparisons. The extended fleet patrol runs separately from the two
+rescues. Every affected list includes the new files alongside the original
+targets. The adapter campaigns also exercise malformed numeric commands.
+
 The combat and torpedo comparison tests were retired with their TypeScript
 implementations during the cutover. Their six lists now target the retained
 Elm behavior suites, worker display fixtures and charge-altitude geometry

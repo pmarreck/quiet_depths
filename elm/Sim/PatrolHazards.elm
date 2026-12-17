@@ -18,6 +18,7 @@ import Sim.Mechanics as Mechanics
 import Sim.Ordnance as Ordnance exposing (BlastKind(..))
 import Sim.PatrolTime as PatrolTime
 import Sim.Ship exposing (Ship)
+import Sim.Stored as Stored
 import Sim.SurfaceMotion exposing (hash01)
 import Sim.Systems as Systems
 import Sim.World exposing (Strike, World)
@@ -100,7 +101,7 @@ strike look s0 =
         angle : Float
         angle =
             if s0.time < 30 then
-                Mechanics.rad (Maybe.withDefault (s0.heading + s0.scopeAngle) look + (a - 0.5) * 26)
+                Mechanics.rad (Maybe.withDefault (s0.heading + Stored.read s0.scopeAngle) look + (a - 0.5) * 26)
 
             else
                 a * pi * 2

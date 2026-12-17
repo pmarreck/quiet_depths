@@ -1,4 +1,4 @@
-T="tests/scenario-saves.test.mjs tests/elm-simulation.test.mjs"; PC=elm/Sim/PatrolCreate.elm
+T="tests/scenario-saves.test.mjs tests/elm-simulation.test.mjs tests/elm-patrol-page.test.mjs tests/elm-patrol-worker.test.mjs tests/worker-numeric-inputs.test.mjs"; PC=elm/Sim/PatrolCreate.elm
 SOUND="tests/soundings-reading-parity.test.mjs $T"
 m elm/Sim/BoatSensors.elm 's/patrol.drone.depth 0.7/patrol.drone.depth 0.5/' sound-drone-keel "$SOUND"
 m elm/Sim/BoatSensors.elm 's/5 \+ 27.5 \* Math.abs \(sin patrol.pitch\)/5 + 27.5 * sin patrol.pitch/' sound-pitch-abs "$SOUND"

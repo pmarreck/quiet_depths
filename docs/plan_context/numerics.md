@@ -1117,3 +1117,43 @@ floor, signed zeros, nonfinite operands and ordinary travel.
 These checks cover the listed readings. Other world and vessel fields
 still use plain floats. Keep the compatibility helpers until all affected
 fields and fades have been verified.
+
+## Returning to an in-memory patrol
+
+The page can keep more than one patrol while the worker holds one. On a
+switch, the worker now validates every nested number in the incoming
+snapshot before replacing its current world. Creation checks the seed and
+the supplied difficulty settings. The same validation used by restore runs
+on whole snapshots and configurations only. The frame path decodes each
+numeric order as a checked reading, including chart routes, both gun axes
+and the ROV controls. Frame duration, time rate and look angle are checked
+before use. A rejected command leaves the held patrol in place.
+
+The original worker accepted an infinite gun angle and an infinite frame
+duration. It also accepted a ship position at MAX when switching patrols.
+All six regressions failed on the previous build and passed on both worker
+transports after the fix. The order tests enumerate the numbers in a real
+command with its optional fields filled in and try nine invalid values at
+each position. They then advance the active patrol and switch to a valid
+one. The signed zero transport check and invalid gun action reports remain
+separate contracts. These input checks do not prove every internal tick
+can only produce valid numbers.
+
+The two transport comparisons run in separate processes. Each still
+compares every tick for both lengths of every mission. The long fleet
+patrol runs separately from the two rescue patrols with the same steps,
+clock, pause, save and restore. A test checks that each mutation campaign
+keeps all the cases that used to share one file.
+
+The scope angle, steering bearing, tower angle and tower pitch keep their
+checked signed values in the world. An unrepresentable relative bearing
+leaves the last valid angle in place. The reconnaissance archive sequence
+and the day of the last New Year greeting are nonnegative safe integer
+counts. The worker checks these domains on receipt, before an order can
+change the patrol. A negative archive count used to pass in both transports.
+
+World and restore checks pass bad numbers directly to Elm, before JSON
+can turn a nonfinite value into null. A null scope steering bearing is
+legitimate and releases the scope. A JSON number that parses as infinity
+must still fail. Tests cover both cases and preserve the sign of real
+angles while normalizing negative zero.

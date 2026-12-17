@@ -1,4 +1,4 @@
-T="tests/equipment.test.mjs tests/combat-1972.test.mjs tests/seabed-rest.test.mjs tests/patrol-timing.test.mjs tests/patrol-watch.test.mjs tests/exploration.test.mjs"; PT="elm/Sim/PatrolTick.elm"; PS=elm/Sim/PatrolShips.elm; PH=elm/Sim/PatrolHearing.elm; PZ=elm/Sim/PatrolHazards.elm; PE=elm/Sim/PatrolEnd.elm
+T="tests/equipment.test.mjs tests/combat-1972.test.mjs tests/seabed-rest.test.mjs tests/patrol-timing.test.mjs tests/patrol-watch.test.mjs tests/exploration.test.mjs tests/exploration-fleets.test.mjs"; PT="elm/Sim/PatrolTick.elm"; PS=elm/Sim/PatrolShips.elm; PH=elm/Sim/PatrolHearing.elm; PZ=elm/Sim/PatrolHazards.elm; PE=elm/Sim/PatrolEnd.elm
 m $PT 's/ \|\| input.paused \|\| / || /' step-paused "$T"
 m $PT 's/ \|\| input.modal then/ then/' step-modal "$T"
 m $PT 's/ticks input \(M.min dt 60\) s/ticks input (M.min dt 30) s/' step-cap "$T"
@@ -41,7 +41,7 @@ m $PS 's/F.ratio \(negate s0.depth\) 80/F.ratio (negate s0.depth) 60/' hear-stor
 m $PS 's/\(s0.silent \|\| s0.speed < 9\)/s0.speed < 9/' hear-silent "$T"
 m $PS 's/ && d < reach && watch.newTriad then/ \&\& d < reach then/' hear-triad "$T"
 m $PS 's/\(watch.observation == Just "tower" \|\| watch.observation == Just "gun"\)/watch.observation == Just "tower"/' topside-gun "$T"
-m $PS 's/Maybe.withDefault \(M.remainder \(s1.heading \+ s1.scopeAngle\) 360\) watch.look/Maybe.withDefault s1.heading watch.look/' look-default "$T"
+m $PS 's/Maybe.withDefault \(M.remainder \(s1.heading \+ Stored.read s1.scopeAngle\) 360\) watch.look/Maybe.withDefault s1.heading watch.look/' look-default "$T"
 m $PS 's/d < watch.env.opticalRange && within 25/d < watch.env.opticalRange \&\& within 30/' topside-arc "$T"
 m $PS 's/0.16\n(\s+)< watch.env.fog/0.3\n${1}< watch.env.fog/' lights-fog "$T"
 m $PS 's/&& within 19\n/\&\& within 25\n/' lights-arc "$T"

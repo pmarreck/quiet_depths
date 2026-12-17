@@ -1,4 +1,4 @@
-T="tests/scenario-saves.test.mjs tests/elm-simulation.test.mjs tests/elm-simulation-orders.test.mjs"; PT="elm/Sim/Patrol.elm"; PC=elm/Sim/PatrolCommand.elm; PO=elm/Sim/PatrolOrders.elm; SW=elm/SimWorker.elm; WM=src/world-mirror.js; ES=src/elm-simulation.js; SM=src/simulation.js
+T="tests/scenario-saves.test.mjs tests/elm-simulation.test.mjs tests/elm-patrol-page.test.mjs tests/elm-patrol-worker.test.mjs tests/worker-numeric-inputs.test.mjs tests/elm-simulation-orders.test.mjs"; PT="elm/Sim/Patrol.elm"; PC=elm/Sim/PatrolCommand.elm; PO=elm/Sim/PatrolOrders.elm; SW=elm/SimWorker.elm; WM=src/world-mirror.js; ES=src/elm-simulation.js; SM=src/simulation.js
 m $PT 's/ \|\| input.paused \|\| / || /' pt-paused "$T"
 m $PT 's/ticks input \(M.min dt 60\)/ticks input (M.min dt 30)/' pt-cap "$T"
 m $PT 's/poweredFlag \(PatrolContacts\.photograph \(environment s\) look\)/poweredFlag (PatrolContacts.photograph (environment s) (look + 1))/' pt-photo-look "$T"
