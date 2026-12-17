@@ -395,3 +395,10 @@ Publication evidence: the first public release commit, 7fe8e4d4300d0354bbc721a32
 
 - [x] [Releases] Published the verified CoreMath build as r584-895159 on GitHub Pages and held updates to OpenAI Sites (context: docs/plan_context/core-math-wasm.md, done: 2026-12-02T17:18:28-05:00, commit: 8951592, id: 01a249cc312b704f9802964a3f65b2f3)
 - [x] [Elm migration] Completed the Elm cutover with zero tracked TypeScript files and a TypeScript-free build. Elm owns the simulation and UI rules, and JavaScript handles browser effects (context: docs/plan_context/simulation-to-elm.md, done: 2026-12-02T12:18:47-05:00, commit: 13b6323, id: 01a249cc317e772ca15998110093e4fb)
+
+## Retired 2026-12-17
+
+- [x] [Playtest fixes] Let enemy escorts ram surfaced submarines, circle submerged fixes, and resupply their eight depth charges at Greybank Naval Base. Give each new player patrol eight torpedoes (done: 2026-12-04T02:38:44-05:00, commit: 3b20004, id: 01a23ffdbfa0700080014c0a3871c31a, impact: 5, exposure: 5, upfront: 6, carrying: 4)
+- [x] [Playtest fixes] Reduce Firefox Chart hitches on cold tile boundaries with batched CoreMath depth sampling, batched Elm pixel shading and background preparation. In two 240-frame pans, gaps above 25 ms dropped from 19–33 to 13–15 (done: 2026-12-04T00:39:56-05:00, commit: a3ceb5f, id: 01a23f90fbe0700080099b462c28c6dc, impact: 5, exposure: 10, upfront: 4, carrying: 3)
+- [x] [Playtest fixes] Switch a powered dive from diesel to electric below 14 m and show a toast and log entry. Preserve emergency diesel recovery on ascent after a blackout (done: 2026-12-04T00:39:57-05:00, commit: 975aff7, id: 01a23f90ffc8700080167ac9eccbf326, impact: 5, exposure: 10, upfront: 2, carrying: 1)
+- [x] [Playtest fixes] Fix Firefox Chart stutter by retaining the terrain layer and drawing tactical marks over it. At 2× display scaling the 95th-percentile frame interval went from 34–50 ms to 17 ms for a running patrol and from 50 ms to 33 ms while panning in the multicore Firefox checks (done: 2026-12-03T22:42:37-05:00, commit: 600102b, id: 01a23f2593c8700080091d4a5b9ec143, impact: 5, exposure: 10, upfront: 5, carrying: 3)

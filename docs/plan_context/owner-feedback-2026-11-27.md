@@ -189,7 +189,16 @@ the player's torpedoes are offered.
 
 The owner asked on November 27 at 23:50 EST to let aircraft spot the hull down
 to a little below periscope depth after the Elm cutover. Visibility, daylight
-and sea state should affect the range and depth. The cutoff remains to be
-chosen. As reviewed on December 6, `Sim.AircraftFlight.canSee` still checks a
-hull at 2 m or shallower, or a raised periscope at 15 m or shallower within
-400 m before sensitivity and mast-height adjustments.
+and sea state should affect the range and depth.
+
+In clear daylight with calm water, the submerged hull disappears at 16 m.
+Each meter above that limit gives an aircraft another 65 m of horizontal
+spotting range, or 260 m at 12 m depth with default sensitivity. Daylight,
+visibility and wave height reduce the limit toward 2 m. The difficulty
+setting scales the range alone. These are gameplay choices.
+
+Both convoy scouts and aircraft following a report can update the fix.
+A failed sighting leaves the report unchanged. Surface sightings and
+strafing retain their 2 m limit. A functioning raised periscope still has
+its own 400 m range before mast height and sensitivity adjustments. The
+simulation uses the patrol weather directly and never reads camera pixels.

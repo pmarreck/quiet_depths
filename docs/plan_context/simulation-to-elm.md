@@ -1770,10 +1770,20 @@ the exact `$out` just built, so `./test`, `nix build` and CI all run them
   failing check's full log and Chromium's own output, and stops both by
   process group. `scripts/browser-check-list.mjs` finds the checks by name
   (`browser-check.mjs`, `browser-<name>-check.mjs`), so a new check cannot
-  be left out; `browser-check.mjs`, which plays every mission, runs for
-  2 s at 1x and 4 s at 20x per mission there, and now fails unless each
-  patrol's own clock ran (its autosave readings stay at time 0 after so
-  short a play).
+  be left out. In `browser-check.mjs`, each mission must advance at least
+  two patrol seconds at 1× and 80 at 20×, and the displayed clock must
+  catch up. A patrol that ends early must have played at both rates.
+  The check credits each completed step to the rate sent to the worker.
+
+  In Intercept, seed 19830604 reports new contacts at three patrol seconds.
+  A contact from an outstanding 1× step could cancel a 20× order before
+  the first accelerated step. The observer then saw no rate transition.
+  The test clock now drains that step and its notices before the check
+  clicks once. The check waits for both the page rate and the selected
+  button before releasing the clock. Each subsequent observed slowdown
+  permits one new order. A dropped order fails even if the button shows
+  an optimistic selection. `tests/test-clock.test.mjs` forces each ordering
+  with the seeded contact and a held worker reply.
 - The build gives Chromium a fonts configuration (DejaVu), since the
   notices' overflow check measures text. nixpkgs has Chromium only for
   Linux; elsewhere the build prints that the browser checks did NOT RUN.

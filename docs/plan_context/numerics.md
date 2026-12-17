@@ -920,3 +920,46 @@ Both modules join `NoRawPartialOperations`. The scripted review control
 discovers 13 checked modules and rejects 143 raw-operation bypasses. Before
 the conversion, the mast regression observed negative extension, and the
 casualty regression observed invalid depth at zero age and duration.
+
+## ROV flight, recovery and line tension
+
+The hull geometry helpers for checked division now live in `Sim.Finite`.
+`quotient` reuses a checked divisor for a vector and `ratio` checks a single
+division. Both return a missing result for an invalid quotient. Recovery
+then requests no extra turn or speed, a failed repair calculation adds
+no repair and an invalid blast fraction adds no damage. With no valid
+interval, a tether gets no extra load from separation speed.
+
+`DroneFlight`, `DroneReturn` and `DroneLine` bring the review scope to
+16 modules. The negative control rejected all 176 raw operations, including
+qualified, aliased and higher-order forms. Stored-number and fade coverage
+elsewhere remains open.
+
+## Coverage across the simulation
+
+`NoRawPartialOperations` now visits every `Sim` module. The reviewer
+resolves the Elm names of division, powers, roots, inverse sine and
+cosine, and logarithms. The remaining calls are listed by module,
+function and expression in `RemainingPartialOperations.elm`. The count
+of each expression must match. Duplicate, moved, changed and obsolete
+entries each have a failing control. Adding a module requires no opt-in.
+
+The first inventory found 336 calls across 63 modules outside the 22
+entries in `Math` and `Finite`. Checked hull collisions, deck gun
+ballistics, aircraft and save migration brought the count to 304 in 58
+modules. This measures outstanding review work. It does not measure
+the fraction of arithmetic executed by CoreMath.
+
+An absent submerged wreck position now gives no underwater collision.
+An invalid strafing direction produces no shot. A convoy scout with zero
+or negative speed stops searching without moving backward. Gun drag,
+seabed friction and damped vehicle motion end at exact zero at the
+normal floor.
+
+Restore reads a single nonnegative clock before either migration pass.
+Each pass requires an opaque `SaveFields.Clock`. Missing values no longer
+produce a NaN clock, sailing day or old torpedo count. Unbounded counters
+use an explicit lower bound. Tests cover the first-tick shock migration,
+lightning deadline, missing values and invalid counters. There are nine
+compiler rejections and 379 raw-operation controls across 159 modules.
+Further stored-field checks, arithmetic and fade conversions remain open.
