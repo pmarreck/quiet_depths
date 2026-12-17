@@ -19,6 +19,7 @@ import Sim.MessWatch as MessWatch
 import Sim.MissionObjective as MissionObjective
 import Sim.PatrolPhase exposing (Phase(..))
 import Sim.PatrolSearch as PatrolSearch
+import Sim.PatrolTime as PatrolTime
 import Sim.RestoreChecks as RestoreChecks
 import Sim.RestoreFields as RestoreFields
 import Sim.SaveFields as SaveFields exposing (Fields)
@@ -192,7 +193,7 @@ crewWatch s =
             List.foldl
                 (\p quiet ->
                     if p.owner == PlayerTorpedo && 0 <= p.age && p.age <= s.time then
-                        M.max quiet (s.time - p.age + MessWatch.launchWatchSeconds)
+                        PatrolTime.at (M.max (PatrolTime.timestamp quiet) (s.time - p.age + MessWatch.launchWatchSeconds)) |> Maybe.withDefault quiet
 
                     else
                         quiet

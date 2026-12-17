@@ -11,6 +11,7 @@ import Sim.Combat as Combat
 import Sim.Contact as Contact
 import Sim.Environment as Env
 import Sim.OrdnanceSaves exposing (blast, encodeAirSupport, encodeAircraft, encodeBlast, encodeRound, encodeTorpedo)
+import Sim.PatrolTime as PatrolTime
 import Sim.SaveParts exposing (encodeGun)
 import Sim.Ship as Ship
 import Sim.TorpedoSaves as TorpedoSaves
@@ -34,9 +35,9 @@ encodeCombat s =
                , ( "blasts", E.list encodeBlast s.blasts )
                , ( "gunRounds", E.list encodeRound s.gunRounds )
                , ( "reports", E.list (\r -> E.object [ ( "id", E.string r.id ), ( "text", E.string r.text ), ( "time", E.float r.time ) ]) s.reports )
-               , ( "tubeReadyAt", E.object [ ( "port", E.float s.tubeReadyAt.port_ ), ( "starboard", E.float s.tubeReadyAt.starboard ) ] )
+               , ( "tubeReadyAt", E.object [ ( "port", E.float (PatrolTime.timestamp s.tubeReadyAt.port_) ), ( "starboard", E.float (PatrolTime.timestamp s.tubeReadyAt.starboard) ) ] )
                , ( "gun", encodeGun s.gun )
-               , ( "crewQuietUntil", E.float s.crewQuietUntil )
+               , ( "crewQuietUntil", E.float (PatrolTime.timestamp s.crewQuietUntil) )
                ]
         )
 

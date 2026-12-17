@@ -27,6 +27,7 @@ import Sim.Operation as Operation
 import Sim.PageObjective as PageObjective
 import Sim.PatrolReports as PatrolReports
 import Sim.PatrolTick as PatrolTick
+import Sim.PatrolTime as PatrolTime
 import Sim.PlantDisplay as PlantDisplay
 import Sim.PlantReadings as PlantReadings
 import Sim.Pressure as Pressure
@@ -199,7 +200,7 @@ tubeReadings s =
     let
         ready : Tubes.Tubes
         ready =
-            Tubes.tubes { time = s.time, torps = s.torps, portReadyAt = s.tubeReadyAt.port_, starboardReadyAt = s.tubeReadyAt.starboard }
+            Tubes.tubes { time = s.time, torps = s.torps, portReadyAt = PatrolTime.timestamp s.tubeReadyAt.port_, starboardReadyAt = PatrolTime.timestamp s.tubeReadyAt.starboard }
 
         name : Tubes.Tube -> String
         name tube =

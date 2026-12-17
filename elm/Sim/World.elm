@@ -39,6 +39,7 @@ import Sim.Site exposing (Site)
 import Sim.SonarTransmitters exposing (Transmitters)
 import Sim.Sound exposing (Sound)
 import Sim.Status exposing (Status)
+import Sim.Stored as Stored
 import Sim.SurfaceWake exposing (WakeSample)
 import Sim.Systems exposing (Difficulty, Impact)
 import Sim.Torpedo exposing (Torpedo)
@@ -91,19 +92,19 @@ type alias World =
     , ballast : Float
     , planes : Float
     , rudder : Float
-    , propAngle : Float
-    , cavitation : Maybe Float
-    , propRpm : Maybe Float
+    , propAngle : Stored.Value Stored.Signed
+    , cavitation : Maybe (Stored.Value Stored.Fraction)
+    , propRpm : Maybe (Stored.Value Stored.Signed)
     , noise : Float
     , silent : Bool
-    , gunLoudUntil : Maybe Float
-    , unpoweredSince : Maybe Float
+    , gunLoudUntil : Maybe PatrolTime.Instant
+    , unpoweredSince : Maybe PatrolTime.Instant
     , electricalFault : Maybe Float
     , blackoutFix : Maybe Electrical.Fix
     , repair : Float
     , floodAlarm : Bool
     , collisionCooldown : Cooldown.Cooldown
-    , collisionHits : Dict String Float
+    , collisionHits : Dict String PatrolTime.Instant
     , bottomed : Bool
     , torps : Int
     , cookoff : Bool
@@ -137,9 +138,9 @@ type alias World =
     , noisemaker : Maybe Noisemaker
     , reports : List Report
     , contacts : List Contact
-    , tubeReadyAt : { port_ : Float, starboard : Float }
+    , tubeReadyAt : { port_ : PatrolTime.Instant, starboard : PatrolTime.Instant }
     , gun : Gun
-    , crewQuietUntil : Float
+    , crewQuietUntil : PatrolTime.Instant
     , nextId : Float
     , convoy : Maybe Convoy
     , battle : Maybe Battle
@@ -167,7 +168,7 @@ type alias World =
     , towerAngle : Float
     , towerPitch : Float
     , lightning : List Strike
-    , nextLightningAt : Float
+    , nextLightningAt : PatrolTime.Instant
     , wavePhase : Maybe Float
     , imagers : Transmitters
     , recon : Recon

@@ -1,6 +1,6 @@
-module Sim.Cooldown exposing (Cooldown, active, collision, decay, decoder, photograph, ping, ready, seconds)
+module Sim.Cooldown exposing (Cooldown, active, collision, decay, decoder, photograph, ping, positive, ready, seconds)
 
-{-| Time remaining before the next ping, photograph or collision damage.
+{-| Time remaining before the next shot, ping, photograph or collision damage.
 -}
 
 import Json.Decode as D

@@ -237,6 +237,6 @@ sail chart wind dt ship =
     { ship
         | heading = heading
         , speed = F.ratio (dt * (force.drive - flow)) 6100 |> Maybe.andThen (\change -> F.ratio (M.clamp 0 4.38 (speed + change)) knots) |> Maybe.withDefault ship.speed
-        , roll = Just (heel + (force.heel - heel) * blend)
-        , sailing = Just { rig | leg = leg, tack = tack, sheet = rig.sheet + (force.sheet - rig.sheet) * blend }
+        , roll = Just (F.endFade (heel + (force.heel - heel) * blend))
+        , sailing = Just { rig | leg = leg, tack = tack, sheet = F.endFade (rig.sheet + (force.sheet - rig.sheet) * blend) }
     }

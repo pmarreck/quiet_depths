@@ -16,6 +16,7 @@ import Sim.HostileTracks exposing (Shell)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.Ordnance as Ordnance exposing (BlastKind(..))
+import Sim.PatrolTime as PatrolTime
 import Sim.Ship exposing (Ship)
 import Sim.SurfaceMotion exposing (hash01)
 import Sim.Systems as Systems
@@ -147,7 +148,7 @@ lightning look env s0 =
     let
         s1 : World
         s1 =
-            if s0.nextLightningAt <= s0.time then
+            if PatrolTime.timestamp s0.nextLightningAt <= s0.time then
                 let
                     struck : World
                     struck =
@@ -160,7 +161,7 @@ lightning look env s0 =
                     ( roll, rng ) =
                         Mechanics.rand struck.rng
                 in
-                { struck | rng = rng, nextLightningAt = struck.time + 18 + roll * 36 }
+                { struck | rng = rng, nextLightningAt = PatrolTime.at (struck.time + 18 + roll * 36) |> Maybe.withDefault struck.nextLightningAt }
 
             else
                 s0

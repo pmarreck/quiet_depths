@@ -1089,3 +1089,31 @@ The timing checks also cover three failures exposed under load.
   interface check plots a waypoint. The check holds the patrol clock before
   launch, verifies the empty list at zero, then starts the patrol and selects
   a contact. The simulation still picks up contacts at three seconds.
+
+## Patrol timestamps, propulsion readings and motion at rest
+
+The port and starboard reload deadlines, gun noise, quiet watch, next
+lightning strike, last collisions and onset of a blackout use an opaque
+patrol instant. A past event cannot load with a future time. The deck
+gun uses the same checked cooldown as the other equipment. A shot needs
+a valid reload time before it can consume ammunition.
+
+The shaft angle and RPM are signed. Cavitation is a fraction between
+zero and one. The three readings keep their numeric save representation
+and the optional fields can still be absent. The world, boat and restore
+decoders check the bounds, reject saturated values and write positive zero.
+Compiler controls try to substitute a signed reading for a fraction and
+an elapsed interval for an instant.
+
+Motion tests start just above the smallest normal magnitude in either
+direction. At constant target depth the old build left subnormal ballast
+and vertical speed after one tick. A yacht turning head to wind left
+subnormal roll and sheet position. Neither patrol could reload. These
+fades now end at zero, and the same patrols survive a save and restore.
+The compiled dive program settles vertical speed before integrating depth.
+Its check compares all three outputs on 585 inputs, including the normal
+floor, signed zeros, nonfinite operands and ordinary travel.
+
+These checks cover the listed readings. Other world and vessel fields
+still use plain floats. Keep the compatibility helpers until all affected
+fields and fades have been verified.

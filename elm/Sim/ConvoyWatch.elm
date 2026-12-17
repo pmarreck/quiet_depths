@@ -336,7 +336,7 @@ type alias Raiding s p =
         { s
             | x : Float
             , y : Float
-            , crewQuietUntil : Float
+            , crewQuietUntil : PatrolTime.Instant
             , patrol : { p | seed : Float }
             , ships : List Ship
             , convoy : Maybe Convoy

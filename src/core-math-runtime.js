@@ -125,11 +125,14 @@ export function compilePatrolMath(batch, uncertified) {
       ['f64'], ['f64'],
     ),
     // Vertical speed, depth, through-water speed, pitch, buoyancy, and dt.
+    // As in Sim.Finite.endFade, settle both readings at the normal floor.
     diveTravel: batch.compileDirect(`
       $3 sincos
       $2 fneg fmul $0 fsub 0.8 fmul
       $4 fswap fadd $5 fmul $0 fswap fadd 3.2 fmin -2.8 fmax
-      fdup f. $5 fmul $1 fadd 330.0 fmin 0.0 fmax f.
+      fdup fabs 2.2250738585072014e-308 f<= 0.0 fswap fselect
+      fdup f. $5 fmul $1 fadd 330.0 fmin 0.0 fmax
+      fdup 2.2250738585072014e-308 f<= 0.0 fswap fselect f.
       $2 fmul f.
     `, ['f64', 'f64', 'f64', 'f64', 'f64', 'f64'], ['f64', 'f64', 'f64']),
     // Speed in knots, depth, operating fraction, and propeller radius.

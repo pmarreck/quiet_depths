@@ -15,6 +15,7 @@ import Sim.PatrolTime as PatrolTime
 import Sim.PowerPlant exposing (DieselMode, EngineMode)
 import Sim.ReplayEvents as Replay
 import Sim.Status as Status
+import Sim.Stored as Stored
 import Sim.Systems as Systems exposing (World)
 
 
@@ -32,14 +33,14 @@ type alias Moving w =
             , rudder : Float
             , ballast : Float
             , planes : Float
-            , propAngle : Float
-            , cavitation : Maybe Float
-            , propRpm : Maybe Float
+            , propAngle : Stored.Value Stored.Signed
+            , cavitation : Maybe (Stored.Value Stored.Fraction)
+            , propRpm : Maybe (Stored.Value Stored.Signed)
             , noise : Float
             , silent : Bool
-            , gunLoudUntil : Maybe Float
+            , gunLoudUntil : Maybe PatrolTime.Instant
             , oxygen : Float
-            , unpoweredSince : Maybe Float
+            , unpoweredSince : Maybe PatrolTime.Instant
             , electricalFault : Maybe Float
             , repair : Float
             , floodAlarm : Bool

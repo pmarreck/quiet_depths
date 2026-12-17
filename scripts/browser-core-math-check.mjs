@@ -129,11 +129,13 @@ try{
       }
       if(!Object.is(planeFlow(speed),flow*flow)) return ['dive-plane flow',String(speed)];
     }
-    for(const v of [-Infinity,-4,-0,0,3.3,Infinity,NaN]){
-      for(const depth of [-0,0,0.01,30,329.99,330]){
-        for(const [speed,pitch,buoyancy,dt] of [[0,-0,0,-0],[-4,-0.2,0.8,0.25],[9,0.4,-0.3,0.5],[1,NaN,0,0.25]]){
-          const vertical=Math.max(-2.8,Math.min(3.2,v+(buoyancy+(-speed*gameMath.sin(pitch)-v)*0.8)*dt));
-          const expected=[vertical,Math.max(0,Math.min(330,depth+vertical*dt)),speed*gameMath.cos(pitch)];
+    const floor = 2 ** -1022;
+    const settled = n => Math.abs(n) <= floor ? 0 : n;
+    for(const v of [-Infinity,-4,-2*floor,-floor,-Number.MIN_VALUE,-0,0,Number.MIN_VALUE,floor,2*floor,3.3,Infinity,NaN]){
+      for(const depth of [-0,0,Number.MIN_VALUE,floor,2*floor,0.01,30,329.99,330]){
+        for(const [speed,pitch,buoyancy,dt] of [[0,-0,0,-0],[0,0,0,0.25],[-4,-0.2,0.8,0.25],[9,0.4,-0.3,0.5],[1,NaN,0,0.25]]){
+          const vertical=settled(Math.max(-2.8,Math.min(3.2,v+(buoyancy+(-speed*gameMath.sin(pitch)-v)*0.8)*dt)));
+          const expected=[vertical,settled(Math.max(0,Math.min(330,depth+vertical*dt))),speed*gameMath.cos(pitch)];
           if(diveTravel(v,depth,speed,pitch,buoyancy,dt).some((value,i)=>!Object.is(value,expected[i])))
             return ['dive travel',String(v),depth,speed,pitch];
         }

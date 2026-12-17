@@ -11,6 +11,7 @@ import Sim.Missions as Missions
 import Sim.Operation as Operation
 import Sim.OrdnanceSaves exposing (encodeAirSupport)
 import Sim.PatrolPhase as PatrolPhase
+import Sim.PatrolTime as PatrolTime
 import Sim.SaveParts exposing (encodeBattle, encodeConvoy)
 import Sim.Ship as Ship
 import Sim.Site as Site
@@ -48,7 +49,7 @@ encodeWorld s =
                , ( "patrol", E.object [ ( "seed", E.float s.patrol.seed ), ( "startingTorpedoes", E.int s.patrol.startingTorpedoes ), ( "photoGoal", E.float s.patrol.photoGoal ), ( "trackGoal", E.float s.patrol.trackGoal ), ( "variant", E.int s.patrol.variant ) ] )
                , ( "phase", E.string (PatrolPhase.phaseName s.phase) )
                , ( "airSupport", encodeAirSupport s.airSupport )
-               , ( "crewQuietUntil", E.float s.crewQuietUntil )
+               , ( "crewQuietUntil", E.float (PatrolTime.timestamp s.crewQuietUntil) )
                , ( "trackTime", E.float s.trackTime )
                ]
             ++ List.filterMap identity

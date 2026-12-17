@@ -17,6 +17,7 @@ import Sim.Finite as F
 import Sim.InvalidNumber as InvalidNumber exposing (InvalidNumber)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogEntry, LogKind(..))
+import Sim.PatrolTime as PatrolTime
 import Sim.Periscope as Periscope
 import Sim.ReplayEvents as Replay
 import Sim.Shock as Shock
@@ -61,7 +62,7 @@ type alias World w =
         , scopeTravel : Maybe Float
         , torps : Int
         , cookoff : Bool
-        , collisionHits : Dict String Float
+        , collisionHits : Dict String PatrolTime.Instant
         , drone : Drone
         , chart : Maybe Coastline
         , impacts : List Impact

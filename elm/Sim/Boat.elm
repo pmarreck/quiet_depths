@@ -16,6 +16,7 @@ import Sim.Equipment exposing (System(..))
 import Sim.PatrolTime as PatrolTime
 import Sim.PowerPlant as Plant exposing (DieselMode, EngineMode)
 import Sim.Shock as Shock
+import Sim.Stored as Stored
 
 
 type alias Systems =
@@ -149,17 +150,17 @@ type alias Boat =
     , ballast : Float
     , planes : Float
     , rudder : Float
-    , propAngle : Float
-    , cavitation : Float
-    , propRpm : Float
+    , propAngle : Stored.Value Stored.Signed
+    , cavitation : Stored.Value Stored.Fraction
+    , propRpm : Stored.Value Stored.Signed
     , noise : Float
     , silent : Bool
-    , gunLoudUntil : Maybe Float
-    , unpoweredSince : Maybe Float
+    , gunLoudUntil : Maybe PatrolTime.Instant
+    , unpoweredSince : Maybe PatrolTime.Instant
     , repair : Float
     , floodAlarm : Bool
     , collisionCooldown : Cooldown.Cooldown
-    , collisionHits : Dict String Float
+    , collisionHits : Dict String PatrolTime.Instant
     , bottomed : Bool
     , torps : Int
     , cookoff : Bool
@@ -354,17 +355,17 @@ decoder now =
                     |> andMap (D.field "ballast" finite)
                     |> andMap (D.field "planes" finite)
                     |> andMap (D.field "rudder" finite)
-                    |> andMap (D.field "propAngle" finite)
-                    |> andMap (D.field "cavitation" finite)
-                    |> andMap (D.field "propRpm" finite)
+                    |> andMap (D.field "propAngle" (Stored.decode Stored.signed))
+                    |> andMap (D.field "cavitation" (Stored.decode Stored.fraction))
+                    |> andMap (D.field "propRpm" (Stored.decode Stored.signed))
                     |> andMap (D.field "noise" finite)
                     |> andMap (D.field "silent" D.bool)
-                    |> andMap (optional "gunLoudUntil" finite)
-                    |> andMap (optional "unpoweredSince" (between 0 now))
+                    |> andMap (optional "gunLoudUntil" PatrolTime.instant)
+                    |> andMap (optional "unpoweredSince" (PatrolTime.history now))
                     |> andMap (D.field "repair" finite)
                     |> andMap (D.field "floodAlarm" D.bool)
                     |> andMap (D.field "collisionCooldown" Cooldown.decoder)
-                    |> andMap (D.field "collisionHits" (D.dict (between 0 now)))
+                    |> andMap (D.field "collisionHits" (D.dict (PatrolTime.history now)))
                     |> andMap (D.field "bottomed" D.bool)
                     |> andMap (D.field "torps" (check "whole torpedoes" (\n -> n >= 0) D.int))
                     |> andMap (D.field "cookoff" D.bool)
@@ -414,7 +415,7 @@ systemFields p =
 encode : Boat -> List ( String, E.Value )
 encode b =
     let
-        field : String -> (Float -> E.Value) -> Maybe Float -> Maybe ( String, E.Value )
+        field : String -> (v -> E.Value) -> Maybe v -> Maybe ( String, E.Value )
         field key enc =
             Maybe.map (\v -> ( key, enc v ))
 
@@ -446,9 +447,9 @@ encode b =
         , ( "ballast", b.ballast )
         , ( "planes", b.planes )
         , ( "rudder", b.rudder )
-        , ( "propAngle", b.propAngle )
-        , ( "cavitation", b.cavitation )
-        , ( "propRpm", b.propRpm )
+        , ( "propAngle", Stored.read b.propAngle )
+        , ( "cavitation", Stored.read b.cavitation )
+        , ( "propRpm", Stored.read b.propRpm )
         , ( "noise", b.noise )
         , ( "repair", b.repair )
         , ( "collisionCooldown", Cooldown.seconds b.collisionCooldown )
@@ -465,9 +466,9 @@ encode b =
            , ( "pressureAlarm", E.int b.pressureAlarm )
            , ( "engine", E.string (engineName b.engine) )
            , ( "dieselMode", E.string (dieselModeName b.dieselMode) )
-           , ( "collisionHits", E.dict identity E.float b.collisionHits )
+           , ( "collisionHits", E.dict identity (PatrolTime.timestamp >> E.float) b.collisionHits )
            , ( "systems", encodeParts (systemFields b.systems) )
            , ( "repairLimits", encodeParts (( "hull", b.repairLimits.hull ) :: systemFields b.repairLimits) )
            , ( "drone", Drone.encode b.drone )
            ]
-        ++ List.filterMap identity [ field "roll" E.float b.roll, field "gunLoudUntil" E.float b.gunLoudUntil, field "unpoweredSince" E.float b.unpoweredSince, field "scopeTravel" E.float b.scopeTravel ]
+        ++ List.filterMap identity [ field "roll" E.float b.roll, field "gunLoudUntil" (PatrolTime.timestamp >> E.float) b.gunLoudUntil, field "unpoweredSince" (PatrolTime.timestamp >> E.float) b.unpoweredSince, field "scopeTravel" E.float b.scopeTravel ]

@@ -10,6 +10,7 @@ import Sim.Equipment exposing (System(..))
 import Sim.HullGeometry exposing (Body, keelLimit, pushOffShoal)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
+import Sim.PatrolTime as PatrolTime
 import Sim.ReplayEvents as Replay
 import Sim.SeabedRest as SeabedRest
 import Sim.Systems as Systems
@@ -114,7 +115,7 @@ touchdown impact start =
                     |> Replay.mark (Replay.at Replay.Ground { x = drawn.x, y = drawn.y, depth = drawn.depth })
                     |> Systems.hurt (SeabedRest.touchdownDamage impact) "Hard landing on the seabed. Check the hull." (Just Planes) Nothing
         in
-        { hurt | collisionHits = Dict.insert "ground" hurt.time hurt.collisionHits }
+        { hurt | collisionHits = PatrolTime.record "ground" hurt.time hurt.collisionHits }
 
 
 scrapeSeabed : Float -> Moving w -> Moving w
@@ -133,8 +134,8 @@ scrapeSeabed dt s =
             worn =
                 { s | outerHull = M.clamp 0 100 (s.outerHull - wear) }
         in
-        if 20 < worn.time - (Dict.get "scrape" worn.collisionHits |> Maybe.withDefault -99) then
-            Mechanics.log "Hull scraping the seabed. All stop or rise to stop the wear." Damage { worn | collisionHits = Dict.insert "scrape" worn.time worn.collisionHits }
+        if Dict.get "scrape" worn.collisionHits |> Maybe.map (\t -> 20 < worn.time - PatrolTime.timestamp t) |> Maybe.withDefault True then
+            Mechanics.log "Hull scraping the seabed. All stop or rise to stop the wear." Damage { worn | collisionHits = PatrolTime.record "scrape" worn.time worn.collisionHits }
 
         else
             worn

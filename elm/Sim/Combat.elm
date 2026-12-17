@@ -14,6 +14,7 @@ import Sim.BoatSensors as BoatSensors
 import Sim.ColdWatch as ColdWatch
 import Sim.CombatGeometry as Geometry
 import Sim.Contact exposing (Contact)
+import Sim.Cooldown as Cooldown
 import Sim.Environment exposing (Environment)
 import Sim.Equipment as Equipment
 import Sim.Finite as F
@@ -27,6 +28,7 @@ import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
 import Sim.MessWatch as MessWatch
 import Sim.Ordnance exposing (GunOwner(..))
+import Sim.PatrolTime as PatrolTime
 import Sim.Ship exposing (Ship)
 import Sim.ShipDamage as ShipDamage
 import Sim.Status as Status
@@ -47,7 +49,7 @@ reloadSeconds =
 
 
 type alias Gun =
-    { ammo : Float, cooldown : Float, shots : Float, angle : Float, elevation : Float }
+    { ammo : Float, cooldown : Cooldown.Cooldown, shots : Float, angle : Float, elevation : Float }
 
 
 {-| The patrol fields combat reads and writes: a torpedo run's, and the
@@ -57,10 +59,10 @@ type alias Combat s p n =
     Firing
         { s
             | contacts : List Contact
-            , tubeReadyAt : { port_ : Float, starboard : Float }
+            , tubeReadyAt : { port_ : PatrolTime.Instant, starboard : PatrolTime.Instant }
             , gun : Gun
-            , gunLoudUntil : Maybe Float
-            , crewQuietUntil : Float
+            , gunLoudUntil : Maybe PatrolTime.Instant
+            , crewQuietUntil : PatrolTime.Instant
             , runSetting : Float
         }
         p
@@ -146,9 +148,9 @@ launchTorpedo sea id s =
     let
         tube : Maybe Tube
         tube =
-            (TorpedoTubes.tubes { time = s.time, torps = s.torps, portReadyAt = s.tubeReadyAt.port_, starboardReadyAt = s.tubeReadyAt.starboard }).next
+            (TorpedoTubes.tubes { time = s.time, torps = s.torps, portReadyAt = PatrolTime.timestamp s.tubeReadyAt.port_, starboardReadyAt = PatrolTime.timestamp s.tubeReadyAt.starboard }).next
     in
-    case ( List.filter (\v -> v.id == id) s.contacts |> List.head, tube, F.ratio reloadSeconds (Equipment.operatingFraction s.systems.tubes) ) of
+    case ( List.filter (\v -> v.id == id) s.contacts |> List.head, tube, F.ratio reloadSeconds (Equipment.operatingFraction s.systems.tubes) |> Maybe.andThen (\delay -> PatrolTime.at (s.time + delay)) ) of
         ( Just c, Just ready, Just reload ) ->
             if c.side == Just Sim.Vessel.Friendly || (c.identified == Just True && c.military /= Just True) || s.status /= Status.Patrol || 100 < s.depth then
                 ( False, s )
@@ -160,7 +162,7 @@ launchTorpedo sea id s =
             ( False, s )
 
 
-fire : SurfaceMotion.Sea e -> Contact -> Tube -> Float -> Combat s p n -> Combat s p n
+fire : SurfaceMotion.Sea e -> Contact -> Tube -> PatrolTime.Instant -> Combat s p n -> Combat s p n
 fire sea c ready reload s0 =
     let
         tubeSide : Float
@@ -171,13 +173,13 @@ fire sea c ready reload s0 =
             else
                 1
 
-        readyAt : { port_ : Float, starboard : Float }
+        readyAt : { port_ : PatrolTime.Instant, starboard : PatrolTime.Instant }
         readyAt =
             if ready == Port then
-                { port_ = s0.time + reload, starboard = s0.tubeReadyAt.starboard }
+                { port_ = reload, starboard = s0.tubeReadyAt.starboard }
 
             else
-                { port_ = s0.tubeReadyAt.port_, starboard = s0.time + reload }
+                { port_ = s0.tubeReadyAt.port_, starboard = reload }
 
         s : Combat s p n
         s =
@@ -352,11 +354,11 @@ fireRound ballistic spread aim s0 =
                )
         )
 
-    else if s0.status /= Status.Patrol || not (VehicleStatus.isSurfaced s0) || s0.gun.ammo <= 0 || 0 < s0.gun.cooldown then
+    else if s0.status /= Status.Patrol || not (VehicleStatus.isSurfaced s0) || s0.gun.ammo <= 0 || Cooldown.active s0.gun.cooldown then
         ( False, s0 )
 
     else
-        case F.ratio 0.25 (Equipment.operatingFraction s0.systems.deckgun) of
+        case F.ratio 0.25 (Equipment.operatingFraction s0.systems.deckgun) |> Maybe.andThen Cooldown.positive of
             Just cooldown ->
                 shoot ballistic spread aim cooldown s0
 
@@ -364,7 +366,7 @@ fireRound ballistic spread aim s0 =
                 ( False, s0 )
 
 
-shoot : Bool -> Float -> Ballistics.Aim -> Float -> Combat s p n -> ( Bool, Combat s p n )
+shoot : Bool -> Float -> Ballistics.Aim -> Cooldown.Cooldown -> Combat s p n -> ( Bool, Combat s p n )
 shoot ballistic spread aim cooldown s0 =
     let
         gun : Gun
@@ -427,7 +429,7 @@ shoot ballistic spread aim cooldown s0 =
     in
     ( True
     , { fired
-        | gunLoudUntil = Just (fired.time + 3)
+        | gunLoudUntil = PatrolTime.at (fired.time + 3)
         , ships =
             List.map
                 (\v ->
@@ -492,7 +494,7 @@ updateCombat visibility dt s =
         gun =
             s.gun
     in
-    { s | gun = { gun | cooldown = M.max 0 (gun.cooldown - dt) } }
+    { s | gun = { gun | cooldown = Cooldown.decay dt gun.cooldown } }
         |> AirSupport.requestSupport
         |> AircraftFlight.updateAircraft visibility dt
         |> TorpedoRun.updateTorpedoes dt

@@ -13,6 +13,7 @@ import Sim.Finite as F
 import Sim.FleetTheater as Fleet
 import Sim.Math as M
 import Sim.PatrolReports as Reports
+import Sim.PatrolTime as PatrolTime
 import Sim.Ship exposing (Ship)
 import Sim.Status exposing (Status(..))
 import Sim.Vessel exposing (Kind(..), Side(..))
@@ -211,7 +212,7 @@ ending afloat summary s =
     else if s.mission == Tiebreaker && s.status == Expired && afloat.friendly < 2 then
         { title = "Fleet recalled.", body = "Fewer than two friendly vessels survived to earn extraction clearance." }
 
-    else if s.status == Expired && (s.unpoweredSince |> Maybe.map (\since -> M.isZero s.fuel || s.time - since >= 120) |> Maybe.withDefault False) then
+    else if s.status == Expired && (s.unpoweredSince |> Maybe.map (\since -> M.isZero s.fuel || s.time - PatrolTime.timestamp since >= 120) |> Maybe.withDefault False) then
         -- Recognize the old battery watch in reports restored from saves.
         { title = "Power exhausted.", body = "The sub could no longer power its systems. Command recalled the patrol." }
 

@@ -12,11 +12,13 @@ import Sim.Equipment as Equipment
 import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
+import Sim.PatrolTime as PatrolTime
 import Sim.Periscope as Periscope
 import Sim.PowerPlant as Plant exposing (EngineMode(..), Propulsion)
 import Sim.Pressure as Pressure
 import Sim.SeabedContact exposing (seabed)
 import Sim.Status as Status
+import Sim.Stored as Stored
 
 
 {-| One tick of `dt` seconds. Returns the state and whether the diesel ran.
@@ -174,7 +176,7 @@ drive dt powered power s =
 
         rudder : Float
         rudder =
-            s.rudder + M.clamp (negate dt * 1.8) (dt * 1.8) (helm - s.rudder)
+            F.endFade (s.rudder + M.clamp (negate dt * 1.8) (dt * 1.8) (helm - s.rudder))
 
         yaw : Float
         yaw =
@@ -223,9 +225,9 @@ diveTravel verticalSpeed depth throughWater pitch buoyancy dt =
     let
         nextVertical : Float
         nextVertical =
-            M.clamp -2.8 3.2 (verticalSpeed + (buoyancy + (negate throughWater * sin pitch - verticalSpeed) * 0.8) * dt)
+            F.endFade (M.clamp -2.8 3.2 (verticalSpeed + (buoyancy + (negate throughWater * sin pitch - verticalSpeed) * 0.8) * dt))
     in
-    ( nextVertical, M.clamp 0 330 (depth + nextVertical * dt), throughWater * cos pitch )
+    ( nextVertical, F.endFade (M.clamp 0 330 (depth + nextVertical * dt)), throughWater * cos pitch )
 
 
 keepDepth : Float -> Bool -> Moving w -> Moving w
@@ -264,7 +266,7 @@ keepDepth dt powered s =
 
         ballast : Float
         ballast =
-            s.ballast + M.clamp (negate dt * 0.24) (dt * 0.24) (ballastAuthority * M.clamp -1 1 (demand * 0.16 - v * 0.8) - s.ballast)
+            F.endFade (s.ballast + M.clamp (negate dt * 0.24) (dt * 0.24) (ballastAuthority * M.clamp -1 1 (demand * 0.16 - v * 0.8) - s.ballast))
 
         planeAuthority : Float
         planeAuthority =
@@ -276,7 +278,7 @@ keepDepth dt powered s =
 
         planes : Float
         planes =
-            s.planes + M.clamp (negate dt * 0.5) (dt * 0.5) (planeAuthority * M.clamp -0.55 0.55 (error * 0.09 - v * 0.65) * M.sign s.speed - s.planes)
+            F.endFade (s.planes + M.clamp (negate dt * 0.5) (dt * 0.5) (planeAuthority * M.clamp -0.55 0.55 (error * 0.09 - v * 0.65) * M.sign s.speed - s.planes))
 
         authority : Float
         authority =
@@ -288,7 +290,7 @@ keepDepth dt powered s =
 
         pitch : Float
         pitch =
-            s.pitch + M.clamp (negate dt * 0.065) (dt * 0.065) (negate planes * authority * 0.54 - s.pitch)
+            F.endFade (s.pitch + M.clamp (negate dt * 0.065) (dt * 0.065) (negate planes * authority * 0.54 - s.pitch))
 
         buoyancy : Float
         buoyancy =
@@ -339,16 +341,7 @@ runPlant dt power diesel s =
 
         gunLoud : Float
         gunLoud =
-            case s.gunLoudUntil of
-                Just until ->
-                    if M.truthy until then
-                        until
-
-                    else
-                        0
-
-                Nothing ->
-                    0
+            Maybe.map PatrolTime.timestamp s.gunLoudUntil |> Maybe.withDefault 0
 
         loud : Float
         loud =
@@ -404,7 +397,15 @@ runPlant dt power diesel s =
 
         turning : Moving w
         turning =
-            { s | propAngle = M.remainder (s.propAngle + Mechanics.angularSpeed prop.rpm * dt) (2 * pi), cavitation = Just prop.cavitation, propRpm = Just prop.rpm, noise = noise }
+            { s
+                | propAngle =
+                    M.remainder (Stored.read s.propAngle + Mechanics.angularSpeed prop.rpm * dt) (2 * pi)
+                        |> Stored.signed
+                        |> Maybe.withDefault s.propAngle
+                , cavitation = Stored.fraction (F.endFade prop.cavitation)
+                , propRpm = Stored.signed (F.endFade prop.rpm)
+                , noise = noise
+            }
 
         fed : Moving w
         fed =
@@ -448,7 +449,7 @@ runPlant dt power diesel s =
     else if not (Electrical.online fed) then
         case fed.unpoweredSince of
             Nothing ->
-                Ok { fed | unpoweredSince = Just fed.time }
+                Ok { fed | unpoweredSince = PatrolTime.at fed.time }
 
             Just _ ->
                 Ok fed

@@ -18,6 +18,7 @@ import Sim.HullTraffic exposing (Hurt, Role(..), Traffic, Work, bodyOf, roleKey,
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
 import Sim.PatrolReports as Reports
+import Sim.PatrolTime as PatrolTime
 import Sim.Periscope as Periscope
 import Sim.Ship exposing (Ship)
 import Sim.Vessel exposing (Kind(..), SurfaceShip(..))
@@ -167,11 +168,13 @@ resolvePair hurt roleA roleB work =
                 key =
                     List.sort [ roleKey roleA a, roleKey roleB b ] |> String.join "/"
 
-                lastHit : Float
-                lastHit =
-                    Dict.get key pushed.s.collisionHits |> Maybe.withDefault -99
+                recentHit : Bool
+                recentHit =
+                    Dict.get key pushed.s.collisionHits
+                        |> Maybe.map (\t -> pushed.s.time - PatrolTime.timestamp t < 4)
+                        |> Maybe.withDefault False
             in
-            if pushed.s.time - lastHit < 4 then
+            if recentHit then
                 pushed
 
             else
@@ -189,7 +192,7 @@ resolvePair hurt roleA roleB work =
                             s =
                                 pushed.s
                         in
-                        { pushed | s = { s | collisionHits = Dict.insert key s.time s.collisionHits } }
+                        { pushed | s = { s | collisionHits = PatrolTime.record key s.time s.collisionHits } }
 
                     severity : Float
                     severity =

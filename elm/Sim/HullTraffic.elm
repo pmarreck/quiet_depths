@@ -12,6 +12,7 @@ import Sim.Coast exposing (Coastline)
 import Sim.Debrief as Debrief
 import Sim.HullGeometry exposing (Body)
 import Sim.Mechanics exposing (LogEntry)
+import Sim.PatrolTime as PatrolTime
 import Sim.Ship exposing (Ship)
 import Sim.Site as MissionSite
 import Sim.SurfaceMotion exposing (Point)
@@ -44,7 +45,7 @@ type alias Traffic t c r =
         , site : Maybe MissionSite.Site
         , ships : List Ship
         , chart : Maybe Coastline
-        , collisionHits : Dict String Float
+        , collisionHits : Dict String PatrolTime.Instant
         , systems : { c | periscope : Float }
         , repairLimits : { r | periscope : Float }
         , scope : Bool

@@ -11,6 +11,7 @@ import Sim.Debrief as Debrief
 import Sim.HullContacts as Contacts
 import Sim.HullGeometry as Geometry exposing (Body)
 import Sim.Mechanics as Mechanics
+import Sim.PatrolTime as PatrolTime
 import Sim.SaveParts exposing (logKind)
 import Sim.Ship as Ship
 import Sim.Site as Site
@@ -102,7 +103,7 @@ traffic =
                     |> andMap (optional "site" (D.nullable Site.decoder) |> D.map (Maybe.andThen identity))
                     |> andMap (D.field "ships" (D.list (Ship.decoder now)))
                     |> andMap (D.at [ "environment", "chartSeed" ] D.float)
-                    |> andMap (D.field "collisionHits" (D.dict D.float))
+                    |> andMap (D.field "collisionHits" (D.dict PatrolTime.instant))
                     |> andMap (D.field "systems" (D.map (\p -> { periscope = p }) (D.field "periscope" D.float)))
                     |> andMap (D.field "repairLimits" (D.map (\p -> { periscope = p }) (D.field "periscope" D.float)))
                     |> andMap (D.field "scope" D.bool)
@@ -114,7 +115,7 @@ traffic =
             )
 
 
-encodeTraffic : { a | x : Float, y : Float, depth : Float, speed : Float, verticalSpeed : Float, site : Maybe Site.Site, ships : List Ship.Ship, collisionHits : Dict.Dict String Float, systems : { periscope : Float }, repairLimits : { periscope : Float }, scope : Bool, scopeTravel : Maybe Float, events : List Mechanics.LogEntry, debrief : List Debrief.Entry, collisions : List { target : Maybe String, point : { x : Float, y : Float, depth : Float } }, hurts : List Recorded, hull : Float } -> E.Value
+encodeTraffic : { a | x : Float, y : Float, depth : Float, speed : Float, verticalSpeed : Float, site : Maybe Site.Site, ships : List Ship.Ship, collisionHits : Dict.Dict String PatrolTime.Instant, systems : { periscope : Float }, repairLimits : { periscope : Float }, scope : Bool, scopeTravel : Maybe Float, events : List Mechanics.LogEntry, debrief : List Debrief.Entry, collisions : List { target : Maybe String, point : { x : Float, y : Float, depth : Float } }, hurts : List Recorded, hull : Float } -> E.Value
 encodeTraffic s =
     E.object
         [ ( "x", E.float s.x )
@@ -124,7 +125,7 @@ encodeTraffic s =
         , ( "verticalSpeed", E.float s.verticalSpeed )
         , ( "site", Maybe.map Site.encode s.site |> Maybe.withDefault E.null )
         , ( "ships", E.list Ship.encode s.ships )
-        , ( "collisionHits", E.dict identity E.float s.collisionHits )
+        , ( "collisionHits", E.dict identity (PatrolTime.timestamp >> E.float) s.collisionHits )
         , ( "systems", E.object [ ( "periscope", E.float s.systems.periscope ) ] )
         , ( "repairLimits", E.object [ ( "periscope", E.float s.repairLimits.periscope ) ] )
         , ( "scope", E.bool s.scope )

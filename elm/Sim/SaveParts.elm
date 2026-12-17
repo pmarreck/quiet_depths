@@ -37,6 +37,7 @@ import Json.Decode as D
 import Json.Encode as E
 import Sim.Combat as Combat
 import Sim.ConvoyWatch exposing (Convoy)
+import Sim.Cooldown as Cooldown
 import Sim.Environment as Env
 import Sim.FleetTheater exposing (Area, Battle)
 import Sim.FleetVolleys exposing (Position, Volley)
@@ -392,4 +393,4 @@ encodeConvoy c =
 
 encodeGun : Combat.Gun -> E.Value
 encodeGun g =
-    E.object [ ( "ammo", E.float g.ammo ), ( "cooldown", E.float g.cooldown ), ( "shots", E.float g.shots ), ( "angle", E.float g.angle ), ( "elevation", E.float g.elevation ) ]
+    E.object [ ( "ammo", E.float g.ammo ), ( "cooldown", E.float (Cooldown.seconds g.cooldown) ), ( "shots", E.float g.shots ), ( "angle", E.float g.angle ), ( "elevation", E.float g.elevation ) ]

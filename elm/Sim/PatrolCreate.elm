@@ -30,6 +30,7 @@ import Sim.Sailing as Sailing
 import Sim.Ship as Ship exposing (Ship)
 import Sim.Shock as Shock
 import Sim.Status exposing (Status(..))
+import Sim.Stored as Stored
 import Sim.SurfaceMotion exposing (hash01)
 import Sim.Systems exposing (Difficulty)
 import Sim.TrafficEncounters as TrafficEncounters
@@ -249,12 +250,12 @@ createGame missionId seed options =
             , ballast = 0
             , planes = 0
             , rudder = 0
-            , propAngle = 0
-            , cavitation = Just 0
-            , propRpm = Just 52
+            , propAngle = Stored.zero
+            , cavitation = Just Stored.zero
+            , propRpm = Stored.signed 52
             , noise = 12
             , silent = False
-            , gunLoudUntil = Just 0
+            , gunLoudUntil = Just PatrolTime.origin
             , unpoweredSince = Nothing
             , electricalFault = Nothing
             , blackoutFix = Nothing
@@ -295,9 +296,9 @@ createGame missionId seed options =
             , noisemaker = Nothing
             , reports = []
             , contacts = []
-            , tubeReadyAt = { port_ = 0, starboard = 0 }
-            , gun = { ammo = 240, cooldown = 0, shots = 0, angle = 0, elevation = 0 }
-            , crewQuietUntil = 0
+            , tubeReadyAt = { port_ = PatrolTime.origin, starboard = PatrolTime.origin }
+            , gun = { ammo = 240, cooldown = Cooldown.ready, shots = 0, angle = 0, elevation = 0 }
+            , crewQuietUntil = PatrolTime.origin
             , nextId = 1
             , convoy = Nothing
             , battle = Nothing
@@ -325,7 +326,7 @@ createGame missionId seed options =
             , towerAngle = 0
             , towerPitch = 0
             , lightning = []
-            , nextLightningAt = 8 + hash01 seed 0 * 8
+            , nextLightningAt = PatrolTime.at (8 + hash01 seed 0 * 8) |> Maybe.withDefault PatrolTime.origin
             , wavePhase = Nothing
             , imagers = { scribbler = Nothing, painter = Nothing }
             , recon = Recon.freshRecon

@@ -1,13 +1,80 @@
-module Sim.PatrolTime exposing (Elapsed, advance, crossing, decoder, initialPingAge, seconds, start, uncompressed)
+module Sim.PatrolTime exposing (Elapsed, Instant, advance, at, crossing, decoder, history, initialPingAge, instant, origin, record, seconds, start, timestamp, uncompressed)
 
 {-| Patrol time moves faster than the watcher's clock at high time rates.
 Keep the order of operations when a caller scales an interval before
 removing time compression.
 -}
 
+import Dict exposing (Dict)
 import Json.Decode as D
 import Sim.Finite as F
 import Sim.Math as M
+
+
+{-| A point on the patrol clock. A reload deadline and an elapsed duration
+are different quantities even though both are expressed in seconds in saves.
+-}
+type Instant
+    = Instant Float
+
+
+origin : Instant
+origin =
+    Instant 0
+
+
+timestamp : Instant -> Float
+timestamp (Instant t) =
+    t
+
+
+at : Float -> Maybe Instant
+at t =
+    if M.isZero t then
+        Just origin
+
+    else if 0 < t && F.savable t then
+        Just (Instant t)
+
+    else
+        Nothing
+
+
+record : String -> Float -> Dict String Instant -> Dict String Instant
+record key now events =
+    case at now of
+        Just time ->
+            Dict.insert key time events
+
+        Nothing ->
+            events
+
+
+instant : D.Decoder Instant
+instant =
+    D.float
+        |> D.andThen
+            (\t ->
+                case at t of
+                    Just valid ->
+                        D.succeed valid
+
+                    Nothing ->
+                        D.fail "invalid patrol time"
+            )
+
+
+history : Float -> D.Decoder Instant
+history now =
+    instant
+        |> D.andThen
+            (\t ->
+                if timestamp t <= now then
+                    D.succeed t
+
+                else
+                    D.fail "invalid future event"
+            )
 
 
 {-| An interval accumulated since an event. Unlike a cooldown, it counts

@@ -5,6 +5,7 @@ tripped bus must be repaired before either source can feed the boat.
 -}
 
 import Sim.Mechanics as Mechanics exposing (LogEntry, LogKind(..))
+import Sim.PatrolTime as PatrolTime
 import Sim.PowerPlant as Plant
 
 
@@ -50,7 +51,7 @@ type alias Watch w parts =
             , route : Maybe { x : Float, y : Float, radius : Maybe Float }
             , scopeSteerBearing : Maybe Float
             , blackoutFix : Maybe Fix
-            , unpoweredSince : Maybe Float
+            , unpoweredSince : Maybe PatrolTime.Instant
             , events : List LogEntry
         }
         parts
@@ -72,7 +73,7 @@ transition before s =
     else if s.blackoutFix == Nothing then
         { s
             | blackoutFix = Just { x = before.x, y = before.y, time = before.time }
-            , unpoweredSince = Just (Maybe.withDefault s.time s.unpoweredSince)
+            , unpoweredSince = PatrolTime.at (Maybe.withDefault s.time (Maybe.map PatrolTime.timestamp s.unpoweredSince))
             , targetSpeed = 0
             , targetHeading = s.heading
             , route = Nothing

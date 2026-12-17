@@ -13,6 +13,7 @@ import Sim.Boat exposing (Limits, Systems)
 import Sim.CrewReadings as CrewReadings
 import Sim.FleetVolleys as Volleys exposing (Volley)
 import Sim.MessWatch as MessWatch exposing (CrewPeriod(..))
+import Sim.PatrolTime as PatrolTime
 import Sim.SaveParts exposing (volley)
 import Sim.Ship as Ship exposing (Ship)
 import Sim.Shock as Shock
@@ -33,7 +34,7 @@ type alias Watch =
     { x : Float
     , y : Float
     , time : Float
-    , crewQuietUntil : Float
+    , crewQuietUntil : PatrolTime.Instant
     , hull : Float
     , systems : Systems
     , repairLimits : Limits
@@ -52,7 +53,7 @@ type alias Watch =
     , shock : Shock.Shock
     , flood : Float
     , pressureAlarm : Int
-    , gunLoudUntil : Maybe Float
+    , gunLoudUntil : Maybe PatrolTime.Instant
     }
 
 
@@ -84,7 +85,7 @@ watch =
                     |> andMap (D.field "x" D.float)
                     |> andMap (D.field "y" D.float)
                     |> andMap (D.succeed now)
-                    |> andMap (D.field "crewQuietUntil" D.float)
+                    |> andMap (D.field "crewQuietUntil" PatrolTime.instant)
                     |> andMap (D.field "hull" D.float)
                     |> andMap (D.field "systems" systems)
                     |> andMap (D.field "repairLimits" limits)
@@ -103,7 +104,7 @@ watch =
                     |> andMap (D.field "shock" Shock.decoder)
                     |> andMap (D.field "flood" D.float)
                     |> andMap (D.field "pressureAlarm" D.int)
-                    |> andMap (optional "gunLoudUntil" D.float)
+                    |> andMap (optional "gunLoudUntil" PatrolTime.instant)
             )
 
 
@@ -147,8 +148,8 @@ function name =
 
         "messWatch.recordLocalLaunch" ->
             Just
-                (D.map2 (\s launcher -> E.float (MessWatch.recordLocalLaunch launcher s).crewQuietUntil)
-                    (arg 0 (D.map4 (\x y time quiet -> { x = x, y = y, time = time, crewQuietUntil = quiet }) (D.field "x" D.float) (D.field "y" D.float) (D.field "time" D.float) (D.field "crewQuietUntil" D.float)))
+                (D.map2 (\s launcher -> E.float (PatrolTime.timestamp (MessWatch.recordLocalLaunch launcher s).crewQuietUntil))
+                    (arg 0 (D.map4 (\x y time quiet -> { x = x, y = y, time = time, crewQuietUntil = quiet }) (D.field "x" D.float) (D.field "y" D.float) (D.field "time" D.float) (D.field "crewQuietUntil" PatrolTime.instant)))
                     (arg 1 point)
                 )
 

@@ -23,6 +23,7 @@ import Sim.Math as M
 import Sim.Mechanics exposing (LogEntry)
 import Sim.Ordnance exposing (Aloft, Blast, Round)
 import Sim.PatrolReports as PatrolReports exposing (Report)
+import Sim.PatrolTime as PatrolTime
 import Sim.ReplayEvents as Replay
 import Sim.Ship exposing (Ship)
 import Sim.Shock as Shock
@@ -63,7 +64,7 @@ type alias Firing s p n =
         , scopeTravel : Maybe Float
         , torps : Int
         , cookoff : Bool
-        , collisionHits : Dict String Float
+        , collisionHits : Dict String PatrolTime.Instant
         , drone : Drone
         , chart : Maybe Coastline
         , impacts : List Impact

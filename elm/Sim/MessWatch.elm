@@ -14,6 +14,7 @@ import Sim.Equipment as Equipment
 import Sim.FleetTheater as Theater
 import Sim.FleetVolleys as Volleys exposing (Volley)
 import Sim.Math as M
+import Sim.PatrolTime as PatrolTime
 import Sim.Ship exposing (Pursuit(..), Ship)
 import Sim.Shock as Shock
 
@@ -31,10 +32,10 @@ nearby a b =
 {-| Remembers a launch within range, even when the crew audio is off or the
 shot has already ended.
 -}
-recordLocalLaunch : { l | x : Float, y : Float } -> { s | x : Float, y : Float, time : Float, crewQuietUntil : Float } -> { s | x : Float, y : Float, time : Float, crewQuietUntil : Float }
+recordLocalLaunch : { l | x : Float, y : Float } -> { s | x : Float, y : Float, time : Float, crewQuietUntil : PatrolTime.Instant } -> { s | x : Float, y : Float, time : Float, crewQuietUntil : PatrolTime.Instant }
 recordLocalLaunch launcher s =
     if nearby s launcher then
-        { s | crewQuietUntil = s.time + launchWatchSeconds }
+        { s | crewQuietUntil = PatrolTime.at (s.time + launchWatchSeconds) |> Maybe.withDefault s.crewQuietUntil }
 
     else
         s
@@ -51,7 +52,7 @@ type alias CrewWatch w b c t p a =
         | x : Float
         , y : Float
         , time : Float
-        , crewQuietUntil : Float
+        , crewQuietUntil : PatrolTime.Instant
         , hull : Float
         , systems : Systems
         , repairLimits : Limits
@@ -70,7 +71,7 @@ type alias CrewWatch w b c t p a =
         , shock : Shock.Shock
         , flood : Float
         , pressureAlarm : Int
-        , gunLoudUntil : Maybe Float
+        , gunLoudUntil : Maybe PatrolTime.Instant
     }
 
 
@@ -84,7 +85,7 @@ crewOnAlert actionStations s =
         gunLoud =
             case s.gunLoudUntil of
                 Just until ->
-                    s.time < until
+                    s.time < PatrolTime.timestamp until
 
                 Nothing ->
                     False
@@ -95,7 +96,7 @@ crewOnAlert actionStations s =
         || (0 < s.flood)
         || M.truthy (toFloat s.pressureAlarm)
         || gunLoud
-        || (s.time < s.crewQuietUntil)
+        || (s.time < PatrolTime.timestamp s.crewQuietUntil)
         || (0 < s.fuelLeak)
         || (0 < s.fuelFire)
         || (4 < s.water)

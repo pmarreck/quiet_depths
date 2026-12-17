@@ -25,6 +25,7 @@ import Sim.Site as Site
 import Sim.SonarTransmitters as SonarTransmitters
 import Sim.Sound as Sound
 import Sim.Status as Status
+import Sim.Stored as Stored
 import Sim.SurfaceWake as Wake
 import Sim.World exposing (Strike, World)
 import Sim.WorldDecoder exposing (dieselModeName, engineName)
@@ -122,7 +123,7 @@ encodeFields s =
         , ( "ballast", s.ballast )
         , ( "planes", s.planes )
         , ( "rudder", s.rudder )
-        , ( "propAngle", s.propAngle )
+        , ( "propAngle", Stored.read s.propAngle )
         , ( "noise", s.noise )
         , ( "repair", s.repair )
         , ( "collisionCooldown", Cooldown.seconds s.collisionCooldown )
@@ -140,7 +141,7 @@ encodeFields s =
            , ( "pressureAlarm", E.int s.pressureAlarm )
            , ( "imploded", E.bool s.imploded )
            , ( "scope", E.bool s.scope )
-           , ( "collisionHits", E.dict identity E.float s.collisionHits )
+           , ( "collisionHits", E.dict identity (PatrolTime.timestamp >> E.float) s.collisionHits )
            , ( "systems", encodeParts (systemFields s.systems) )
            , ( "repairLimits", encodeParts (( "hull", s.repairLimits.hull ) :: systemFields s.repairLimits) )
            , ( "drone", Drone.encode s.drone )
@@ -155,10 +156,10 @@ encodeFields s =
            ]
         ++ List.filterMap identity
             [ field "roll" E.float s.roll
-            , field "cavitation" E.float s.cavitation
-            , field "propRpm" E.float s.propRpm
-            , field "gunLoudUntil" E.float s.gunLoudUntil
-            , field "unpoweredSince" E.float s.unpoweredSince
+            , field "cavitation" (Stored.read >> E.float) s.cavitation
+            , field "propRpm" (Stored.read >> E.float) s.propRpm
+            , field "gunLoudUntil" (PatrolTime.timestamp >> E.float) s.gunLoudUntil
+            , field "unpoweredSince" (PatrolTime.timestamp >> E.float) s.unpoweredSince
             , field "electricalFault" E.float s.electricalFault
             , field "blackoutFix" (\fix -> E.object [ ( "x", E.float fix.x ), ( "y", E.float fix.y ), ( "time", E.float fix.time ) ]) s.blackoutFix
             , field "scopeTravel" E.float s.scopeTravel
@@ -259,9 +260,9 @@ encodeWorld s =
                , ( "gunRounds", E.list encodeRound s.gunRounds )
                , ( "reports", E.list (\r -> E.object [ ( "id", E.string r.id ), ( "text", E.string r.text ), ( "time", E.float r.time ) ]) s.reports )
                , ( "contacts", E.list Contact.encode s.contacts )
-               , ( "tubeReadyAt", E.object [ ( "port", E.float s.tubeReadyAt.port_ ), ( "starboard", E.float s.tubeReadyAt.starboard ) ] )
+               , ( "tubeReadyAt", E.object [ ( "port", E.float (PatrolTime.timestamp s.tubeReadyAt.port_) ), ( "starboard", E.float (PatrolTime.timestamp s.tubeReadyAt.starboard) ) ] )
                , ( "gun", encodeGun s.gun )
-               , ( "crewQuietUntil", E.float s.crewQuietUntil )
+               , ( "crewQuietUntil", E.float (PatrolTime.timestamp s.crewQuietUntil) )
                , ( "nextId", E.float s.nextId )
                , ( "pingAge", E.float (PatrolTime.seconds s.pingAge) )
                , ( "pingCooldown", E.float (Cooldown.seconds s.pingCooldown) )
@@ -277,7 +278,7 @@ encodeWorld s =
                , ( "towerAngle", E.float s.towerAngle )
                , ( "towerPitch", E.float s.towerPitch )
                , ( "lightning", E.list encodeStrike s.lightning )
-               , ( "nextLightningAt", E.float s.nextLightningAt )
+               , ( "nextLightningAt", E.float (PatrolTime.timestamp s.nextLightningAt) )
                , ( "imagers", E.object [ ( "scribbler", nullable profile s.imagers.scribbler ), ( "painter", nullable profile s.imagers.painter ) ] )
                , ( "recon", ReconSaves.encode s.recon )
                , ( "reconArchivedSequence", E.float s.reconArchivedSequence )

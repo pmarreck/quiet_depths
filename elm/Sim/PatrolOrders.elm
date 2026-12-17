@@ -144,7 +144,7 @@ encodeFields =
 applyPowered : Orders -> World -> World
 applyPowered o s =
     let
-        gun : { ammo : Float, cooldown : Float, shots : Float, angle : Float, elevation : Float }
+        gun : { ammo : Float, cooldown : Cooldown.Cooldown, shots : Float, angle : Float, elevation : Float }
         gun =
             s.gun
 

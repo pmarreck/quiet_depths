@@ -24,6 +24,7 @@ import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.MessWatch as MessWatch
 import Sim.PatrolReports as PatrolReports
+import Sim.PatrolTime as PatrolTime
 import Sim.ReplayEvents as Replay
 import Sim.SeabedRest as SeabedRest
 import Sim.Ship exposing (Ship)
@@ -341,7 +342,7 @@ type alias Listening =
         , invalid : List InvalidNumber
         , impacts : List Systems.Impact
         , replay : List Replay.Marked
-        , crewQuietUntil : Float
+        , crewQuietUntil : PatrolTime.Instant
         }
         { startingTorpedoes : Int, photoGoal : Float, trackGoal : Float, variant : Int }
 

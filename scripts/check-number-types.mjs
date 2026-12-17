@@ -35,6 +35,8 @@ const fixtures=join(project,'tests/number-types'),negative=[
  {file:'UnsettledDivision.elm',title:'TYPE MISMATCH',words:['Settled','Float']},
  {file:'UncheckedArcsine.elm',title:'TYPE MISMATCH',words:['Unit','Finite']},
  {file:'UncheckedClock.elm',title:'TYPE MISMATCH',words:['Clock','Float']},
+ {file:'SwappedTime.elm',title:'TYPE MISMATCH',words:['Instant','Elapsed']},
+ {file:'SwappedReading.elm',title:'TYPE MISMATCH',words:['Signed','Fraction']},
  {file:'UncheckedPower.elm',title:'TYPE MISMATCH',words:['NonNegative','Finite']},
  {file:'UnsettledPower.elm',title:'TYPE MISMATCH',words:['Settled','Finite']},
 ];

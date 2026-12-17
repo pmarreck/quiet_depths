@@ -25,6 +25,7 @@ import Sim.Operation as Operation exposing (Operation)
 import Sim.OperationWork as OperationWork
 import Sim.PatrolPhase exposing (Phase(..))
 import Sim.PatrolSearch exposing (SearchArea)
+import Sim.PatrolTime as PatrolTime
 import Sim.ReconPhotos as ReconPhotos
 import Sim.ReplayEvents as Replay
 import Sim.Ship as Ship exposing (Ship)
@@ -47,7 +48,7 @@ type alias Battling s p =
         , ships : List Ship
         , battle : Maybe Battle
         , patrol : { p | seed : Float }
-        , crewQuietUntil : Float
+        , crewQuietUntil : PatrolTime.Instant
         , soundSequence : Int
         , acoustics : List Sound
         , invalid : List InvalidNumber
@@ -60,7 +61,7 @@ type alias Heard t =
     { t
         | x : Float
         , y : Float
-        , crewQuietUntil : Float
+        , crewQuietUntil : PatrolTime.Instant
         , soundSequence : Int
         , acoustics : List Sound
         , invalid : List InvalidNumber
