@@ -83,6 +83,21 @@ export function compilePatrolMath(batch, uncertified) {
   const bearing = 'atan2 180.0 fmul pi fdiv 360.0 fadd 360.0 fmod f.';
   const hullLimit = '0.15 0.35 $0 fmul 100.0 fdiv fadd 0.5 $1 fmul 100.0 fdiv fadd 220.0 fmul fround';
   return Object.freeze({
+    // Sim.Finite.ratio in one call. Clamp the divisor magnitude before
+    // division, restore the signs separately even under complete underflow,
+    // and reserve MAX for Nothing. A zero numerator gives positive zero.
+    checkedRatio: batch.compileDirect(`
+      $1 0.0 f<> $1 fabs 1.7976931348623157e308 f<
+      $0 0.0 f= 0.0
+        $0 fabs $1 fabs 2.2250738585072014e-308 fmax fdiv
+        fdup 1.7976931348623157e308 f<
+          2.2250738585072014e-308 fmax
+          $0 0.0 f< -1.0 1.0 fselect fmul
+          $1 0.0 f< -1.0 1.0 fselect fmul
+        1.7976931348623157e308 fselect
+      fselect
+      1.7976931348623157e308 fselect 1.7976931348623157e308 fselect f.
+    `, coordinates, ['f64']),
     // Position, heading in degrees, speed, and elapsed seconds.
     project: batch.compileDirect(
       '$2 pi fmul 180.0 fdiv sincos $3 fmul $4 fmul $0 fadd f. $3 fmul $4 fmul $1 fadd f.',
@@ -118,15 +133,16 @@ export function compilePatrolMath(batch, uncertified) {
       $2 fmul f.
     `, ['f64', 'f64', 'f64', 'f64', 'f64', 'f64'], ['f64', 'f64', 'f64']),
     // Speed in knots, depth, operating fraction, and propeller radius.
-    // Keep dynamic pressure on the stack for both sigma and cavitation.
+    // Zero denotes a missing (strictly positive) pressure ratio. Select
+    // the divisor first so a stopped shaft never divides by zero.
     propellerSample: batch.compileDirect(`
       $0 13.0 fmul $2 fmul fdup f.
       fdup pi fmul 30.0 fdiv $3 fmul fdup fmul
       $0 0.514444 fmul fdup fmul fswap fadd 512.5 fmul
-      fdup 0.0 f> fdup
+      fdup 0.0 f> fdup 0.0 f> 1.0 fselect
       101325.0 1025.0 9.81 fmul 0.0 $1 $3 fsub fmax fmul fadd 2300.0 fsub fswap fdiv
-      1.0 0.0 fdiv fselect fdup f.
-      fswap 0.0 f> fswap 0.0 f<>
+      0.0 fselect fdup 1.7976931348623157e308 f< 0.0 fselect fdup f.
+      fdup 0.0 f> fswap 0.0 f<>
       1.25 fswap fsub 1.25 fdiv 1.0 fmin 0.0 fmax 0.0 fselect 0.0 fselect f.
     `, ['f64', 'f64', 'f64', 'f64'], ['f64', 'f64', 'f64']),
     combinedPropulsionSpeed: batch.compileDirect(

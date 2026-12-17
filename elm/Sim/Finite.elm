@@ -28,6 +28,7 @@ module Sim.Finite exposing
     , pending
     , plus
     , power
+    , powerOf
     , quotient
     , ratio
     , ratio2
@@ -397,6 +398,24 @@ power (NonNegative base) (Finite exponent) =
 
         else
             settle (Pending result)
+
+
+{-| For a physical quantity that must be nonnegative, either return its
+finite power or let the caller decide what to do without the measurement.
+-}
+powerOf : Float -> Finite -> Maybe Float
+powerOf raw exponent =
+    case nonNegative raw of
+        Just base ->
+            case power base exponent of
+                Within n ->
+                    Just (value n)
+
+                _ ->
+                    Nothing
+
+        Nothing ->
+            Nothing
 
 
 sine : Finite -> Unit

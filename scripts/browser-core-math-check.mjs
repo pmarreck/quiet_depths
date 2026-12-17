@@ -95,7 +95,22 @@ try{
     const {bearingFrom,bearingOfPoints,turnDelta,wrapHeading,hullLimit,pressureAt,leakOccurs,implosionOccurs}=patrol;
     const {project,projectContact,distance,separation,rudderYaw,planeFlow,combinedPropulsionSpeed}=patrol;
     const {diveTravel,propellerSample,energyRates,waveDisplacedPose}=patrol;
-    const {randomUnit,innerShelfDepth}=patrol;
+    const {randomUnit,innerShelfDepth,checkedRatio}=patrol;
+    const min=2.2250738585072014e-308, max=Number.MAX_VALUE;
+    const inputs=[0,-0,NaN,Infinity,-Infinity];
+    for(const x of [Number.MIN_VALUE,min-Number.MIN_VALUE,min,min+Number.MIN_VALUE,0.5,1,3,180,1e307,max-2**971,max])inputs.push(x,-x);
+    function reference(a,b){
+      if(!b||!(Math.abs(b)<max))return max;
+      const divisor=Math.abs(b)<min?Math.sign(b)*min:b;
+      const q=a/divisor;
+      if(!(Math.abs(q)<max))return max;
+      if(a===0)return 0;
+      if(Math.abs(q)<min)return (a<0)===(b<0)?min:-min;
+      return q;
+    }
+    for(const a of inputs)for(const b of inputs){
+      if(!Object.is(checkedRatio(a,b),reference(a,b)))return ['ratio',String(a),String(b),checkedRatio(a,b),reference(a,b)];
+    }
     for(let i=-1024;i<=1024;i++){
       const x=i*1.25,y=i/7,heading=i*0.75,speed=(i%23)*0.875,dt=(i%11)*0.125;
       const angle=heading*Math.PI/180;
@@ -129,8 +144,9 @@ try{
         for(const fraction of [0,0.2,0.7,1,NaN]){
           const radius=1.9, rpm=speed*13*fraction, omega=rpm*Math.PI/30;
           const q=0.5*1025*(gameMath.pow(speed*0.514444,2)+gameMath.pow(omega*radius,2));
-          const sigma=q>0?(101325+1025*9.81*Math.max(0,depth-radius)-2300)/q:Infinity;
-          const cavitation=rpm!==0&&q>0?Math.max(0,Math.min(1,(1.25-sigma)/1.25)):0;
+          const pressure=q>0?(101325+1025*9.81*Math.max(0,depth-radius)-2300)/q:0;
+          const sigma=pressure>0&&pressure<Number.MAX_VALUE?pressure:0;
+          const cavitation=rpm!==0&&sigma>0?Math.max(0,Math.min(1,(1.25-sigma)/1.25)):0;
           const expected=[rpm,sigma,cavitation];
           if(propellerSample(speed,depth,fraction,radius).some((value,i)=>!Object.is(value,expected[i])))
             return ['propeller sample',String(speed),depth,fraction];

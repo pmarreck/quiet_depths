@@ -192,7 +192,7 @@ function name =
                 )
 
         "mechanics.propellerState" ->
-            Just (call3 D.float D.float D.float (\p -> E.object [ ( "rpm", E.float p.rpm ), ( "sigma", E.float p.sigma ), ( "cavitation", E.float p.cavitation ) ]) Mechanics.propellerState)
+            Just (call3 D.float D.float D.float (\p -> E.object [ ( "rpm", E.float p.rpm ), ( "sigma", Maybe.map E.float p.sigma |> Maybe.withDefault E.null ), ( "cavitation", E.float p.cavitation ) ]) Mechanics.propellerState)
 
         "seafloor.constants" ->
             Just (D.succeed (E.object [ ( "FLOOR_WIDTH", E.float Seafloor.floorWidth ), ( "FLOOR_SEGMENTS", E.float Seafloor.floorSegments ) ]))

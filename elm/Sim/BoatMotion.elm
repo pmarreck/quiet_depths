@@ -9,6 +9,7 @@ one record in place; here each step takes the state the step before it left.
 import Sim.DamageControl exposing (Moving, crewWork, lose)
 import Sim.Electrical as Electrical
 import Sim.Equipment as Equipment
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
 import Sim.Periscope as Periscope
@@ -99,7 +100,7 @@ drive dt powered power s =
     let
         lever : Float
         lever =
-            Plant.throttlePercent s.targetSpeed / 100
+            Equipment.conditionFraction (Plant.throttlePercent s.targetSpeed)
 
         order : Float
         order =
@@ -169,7 +170,7 @@ drive dt powered power s =
 
         helm : Float
         helm =
-            steering * M.clamp -1 1 (turn / 8) * M.sign direction
+            steering * M.clamp -1 1 (turn * 0.125) * M.sign direction
 
         rudder : Float
         rudder =
@@ -194,9 +195,14 @@ drive dt powered power s =
     { s | speed = speed, rudder = rudder, heading = M.remainder (s.heading + swing + 360) 360 }
 
 
+flowAtSpeed : Float -> Float
+flowAtSpeed speed =
+    F.ratio speed 5 |> Maybe.map M.tanh |> Maybe.withDefault 0
+
+
 rudderYaw : Float -> Float -> Float -> Float
 rudderYaw speed rudder dt =
-    3 * M.tanh (speed / 5) * rudder * dt
+    3 * flowAtSpeed speed * rudder * dt
 
 
 planeFlow : Float -> Float
@@ -204,7 +210,7 @@ planeFlow speed =
     let
         flow : Float
         flow =
-            M.tanh (speed / 5)
+            flowAtSpeed speed
     in
     flow * flow
 
@@ -327,7 +333,7 @@ runPlant dt power diesel s =
         powered =
             Electrical.online s
 
-        prop : { rpm : Float, sigma : Float, cavitation : Float }
+        prop : { rpm : Float, sigma : Maybe Float, cavitation : Float }
         prop =
             Mechanics.propellerState s.speed s.depth s.systems.propeller
 
@@ -398,7 +404,7 @@ runPlant dt power diesel s =
 
         turning : Moving w
         turning =
-            { s | propAngle = M.remainder (s.propAngle + prop.rpm * pi / 30 * dt) (2 * pi), cavitation = Just prop.cavitation, propRpm = Just prop.rpm, noise = noise }
+            { s | propAngle = M.remainder (s.propAngle + Mechanics.angularSpeed prop.rpm * dt) (2 * pi), cavitation = Just prop.cavitation, propRpm = Just prop.rpm, noise = noise }
 
         fed : Moving w
         fed =

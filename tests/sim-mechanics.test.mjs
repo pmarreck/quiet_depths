@@ -19,7 +19,12 @@ test('Elm mechanics geometry matches the renderer', async () => {
   };
   const triples = n.map(v => [v, (random() - .5) * 100, 50 + random() * 100]).concat([[NaN, 0, 1], [5, 10, 0], [-0, 0, 1]]);
   await agree('clamp', triples);
-  await agree('rad', n.map(v => [v]));
+  const oldRadians = n.map(mechanicsReference.rad);
+  assert.equal(oldRadians[1], -0);
+  assert.ok(Number.isNaN(oldRadians[9]));
+  const radians = oldRadians.map((angle, i) => i === 1 || i === 9 ? 0 : angle);
+  sameResults(await elm('mechanics.rad', n.map(v => [v])), radians);
+  sameResults(n.map(mech.rad), radians);
   const pairs = n.map(v => [v, n[Math.floor(random() * n.length)]]);
   await agree('delta', pairs);
   const points = Array.from({length: 800}, () => [pt(), pt()]).concat([[{x: 1, y: 2, depth: 3}, {x: 1, y: 2, depth: 3}]]);
@@ -50,12 +55,15 @@ test('an indeterminate capsule cannot produce a contact normal', async () => {
   const body = {x: 0, y: 0, depth: 45, heading: 0, pitch: 0};
   const invalid = [
     [point, {...body, heading: Infinity}, 27.5, 5, .7],
+    [point, {...body, heading: NaN}, 27.5, 5, .7],
+    [point, {...body, heading: Number.MAX_VALUE}, 27.5, 5, .7],
     [{...point, x: NaN}, body, 27.5, 5, .7],
     [point, body, 27.5, Infinity, .7],
   ];
   assert.ok(invalid.every(args => mechanicsReference.capsuleContact(...args) !== null));
-  assert.deepEqual(await elm('mechanics.capsuleContact',invalid),[null,null,null]);
-  assert.deepEqual(invalid.map(args=>mech.capsuleContact(...args)),[null,null,null]);
+  const expected = invalid.map(() => null);
+  assert.deepEqual(await elm('mechanics.capsuleContact', invalid), expected);
+  assert.deepEqual(invalid.map(args => mech.capsuleContact(...args)), expected);
 });
 
 test('the Elm seafloor and ROV attachment geometry match independent renderer calculations', async () => {

@@ -75,6 +75,7 @@ assert.match(mathWorker,/\bpatrolMath\.project\(x, y, heading, speed, dt\)/);
 assert.match(mathWorker,/\bpatrolMath\.projectContact\(x, y, vx, vy, age\)/);
 assert.match(mathWorker,/F4\(patrolMath\.distance\)/);
 assert.match(mathWorker,/F6\(patrolMath\.separation\)/);
+assert.match(mathWorker,/patrolMath\.checkedRatio\(numerator, denominator\)/);
 assert.match(mathWorker,/patrolMath\.compareNumbers\(x, y\)/);
 assert.match(mathWorker,/patrolMath\.equalNumbers\(x, y\)/);
 assert.match(mathWorker,/patrolMath\.sailLoad\(wind, speed, heading\)/);

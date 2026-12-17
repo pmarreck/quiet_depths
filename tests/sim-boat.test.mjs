@@ -14,11 +14,16 @@ test('the page plant constants and diesel-mode guard match the canonical definit
   sameResults(await elm('powerPlant.isDieselMode', modes), modes.map(([v]) => isDieselMode(v)));
 });
 
-test('the Elm throttle lever preserves the original page conversion', async () => {
+test('the Elm throttle lever preserves the original page conversion and canonicalizes idle', async () => {
   const random = seeded(62), levers = [-5, -4, -3.9999, -0, 0, 1, 16.9999, 17, 18, ...Array.from({length: 500}, () => random() * 30 - 8)].map(v => [v]);
-  sameResults(await elm('powerPlant.throttlePercent', levers), levers.map(([v]) => Math.min(100, Math.max(-100, v * 100 / (v < 0 ? 4 : 17)))));
+  const canonical = n => Object.is(n, -0) ? 0 : n;
+  const converted = levers.map(([v]) => Math.min(100, Math.max(-100, v * 100 / (v < 0 ? 4 : 17))));
+  assert.equal(converted[3], -0);
+  sameResults(await elm('powerPlant.throttlePercent', levers), converted.map(canonical));
   const percents = [-101, -100, -50, -0, 0, 50, 100, 101, ...Array.from({length: 500}, () => random() * 220 - 110)].map(v => [v]);
-  sameResults(await elm('powerPlant.throttleOrder', percents), percents.map(([v]) => v * (v < 0 ? 4 : 17) / 100));
+  const orders = percents.map(([v]) => v * (v < 0 ? 4 : 17) / 100);
+  assert.equal(orders[3], -0);
+  sameResults(await elm('powerPlant.throttleOrder', percents), orders.map(canonical));
 });
 
 test('the worker and renderer agree with the independent sea, hull and seed calculations', async () => {
@@ -86,7 +91,12 @@ test('the Elm ROV nose, camera pitch and tether point preserve the recorded Type
   for (const vs of [-3, -1, -.5, -0, 0, .5, 1, 3]) for (const nose of [null, 0, -60, 60, 15]) pitches.push([vs, nose]);
   for (let i = 0; i < 300; i++) pitches.push([(random() - .5) * 4, random() < .5 ? null : (random() - .5) * 120]);
   const pitchAnswers = pitches.map(([vs, nose]) => rov.droneCameraPitch(vs, nose));
-  sameResults(await elm('rovFlight.droneCameraPitch', pitches), recorded(pitchAnswers, 340, '08d967f1964e1a6736b58075239d860be34f6ace10b3ffc9ff10c22a254e9f87'));
+  const oldPitch = pitches.map(([vs, nose]) => (nose ?? -18 * Math.max(-1, Math.min(1, vs))) * Math.PI / 180);
+  recorded(oldPitch, 340, '08d967f1964e1a6736b58075239d860be34f6ace10b3ffc9ff10c22a254e9f87');
+  assert.equal(oldPitch.filter(n => Object.is(n, -0)).length, 1);
+  const level = oldPitch.map(n => Object.is(n, -0) ? 0 : n);
+  sameResults(pitchAnswers, level);
+  sameResults(await elm('rovFlight.droneCameraPitch', pitches), level);
   const poses = Array.from({length: 1000}, () => [{x: (random() - .5) * 2000, y: (random() - .5) * 2000, depth: random() * 300, heading: random() * 360,
     verticalSpeed: (random() - .5) * 4, nosePitch: random() < .4 ? null : (random() - .5) * 120}]);
   const attachments = poses.map(([d]) => rov.droneTetherAttachment(d));

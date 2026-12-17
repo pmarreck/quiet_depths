@@ -5,6 +5,7 @@ left to the automatic depth controller (no order).
 -}
 
 import Sim.Math as M
+import Sim.Mechanics as Mechanics
 import Sim.SurfaceMotion as Motion exposing (Offset, Point)
 
 
@@ -22,7 +23,7 @@ depthHoldPitch verticalSpeed =
 -}
 droneCameraPitch : Float -> Maybe Float -> Float
 droneCameraPitch verticalSpeed nosePitch =
-    Maybe.withDefault (depthHoldPitch verticalSpeed) nosePitch * pi / 180
+    Mechanics.rad (Maybe.withDefault (depthHoldPitch verticalSpeed) nosePitch)
 
 
 {-| The cable gland is mounted aft on the starboard frame. The model and the

@@ -47,6 +47,11 @@ export function linkCoreMath(source, target) {
       '})', true);
   }
   if (patrol) {
+    source = replaceBinding(source, '$author$project$Sim$Finite$ratio',
+      'F2((numerator, denominator) => {\n' +
+      '  const value = patrolMath.checkedRatio(numerator, denominator);\n' +
+      '  return value === 1.7976931348623157e308 ? $elm$core$Maybe$Nothing : $elm$core$Maybe$Just(value);\n' +
+      '})', true);
     source = replaceBinding(source, '$author$project$Sim$Mechanics$project',
       'F5((x, y, heading, speed, dt) => _Utils_Tuple2(...patrolMath.project(x, y, heading, speed, dt)))', true);
     source = replaceBinding(source, '$author$project$Sim$ContactReadings$projectedPosition',

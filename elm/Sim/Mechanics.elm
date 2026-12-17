@@ -1,4 +1,4 @@
-module Sim.Mechanics exposing (CapsuleContact, LogEntry, LogKind(..), bearing, bearingFrom, capsuleContact, degreesFromRadians, delta, distance, log, logKindName, orZero, project, propellerState, rad, rand, recordLog, separation)
+module Sim.Mechanics exposing (CapsuleContact, LogEntry, LogKind(..), angularSpeed, bearing, bearingFrom, capsuleContact, degreesFromRadians, delta, distance, log, logKindName, orZero, project, propellerState, rad, rand, randomUnit, recordLog, separation)
 
 {-| Geometry, the patrol's seeded random draws, the captain's log, hull
 contact and propeller cavitation. Coordinates: x east, y north, depth down;
@@ -13,9 +13,14 @@ import Sim.HullDesign exposing (design)
 import Sim.Math as M
 
 
+radiansFor : Float -> Maybe Float
+radiansFor d =
+    F.ratio (d * pi) 180
+
+
 rad : Float -> Float
 rad d =
-    d * pi / 180
+    radiansFor d |> Maybe.withDefault 0
 
 
 {-| Advance the two horizontal coordinates together. The packaged patrol
@@ -105,7 +110,8 @@ rand rng =
 
 randomUnit : Int -> Float
 randomUnit unsignedState =
-    toFloat unsignedState / 4294967296
+    -- Exact binary64 value of 2^-32.
+    toFloat unsignedState * 2.3283064365386963e-10
 
 
 type LogKind
@@ -179,21 +185,37 @@ type alias CapsuleContact =
 
 
 capsuleContact : { a | x : Float, y : Float, depth : Float } -> { b | x : Float, y : Float, depth : Float, heading : Float, pitch : Float } -> Float -> Float -> Float -> Maybe CapsuleContact
-capsuleContact point body =
-    CapsuleGeometry.contact (rad body.heading) (orZero body.pitch) point body
+capsuleContact point body halfLength radius pointRadius =
+    radiansFor body.heading
+        |> Maybe.andThen (\angle -> CapsuleGeometry.contact angle (orZero body.pitch) point body halfLength radius pointRadius)
+
+
+angularSpeed : Float -> Float
+angularSpeed rpm =
+    F.ratio (rpm * pi) 30 |> Maybe.withDefault 0
 
 
 {-| Local cavitation number, following MIT 2.611 Cavitation Notes. Blade
 loading (critical sigma 1.25), RPM gearing and bubble density are fictional
-tuning.
+tuning. No dynamic pressure means the ratio is undefined. The three-number
+CoreMath interface uses zero for that case, outside the range of physical
+ratios. Consumers see a missing reading.
 -}
-propellerState : Float -> Float -> Float -> { rpm : Float, sigma : Float, cavitation : Float }
+propellerState : Float -> Float -> Float -> { rpm : Float, sigma : Maybe Float, cavitation : Float }
 propellerState speed depth health =
     let
         ( rpm, sigma, cavitation ) =
             propellerSample speed depth (operatingFraction health) design.propellerRadius
     in
-    { rpm = rpm, sigma = sigma, cavitation = cavitation }
+    { rpm = rpm
+    , sigma =
+        if 0 < sigma then
+            Just sigma
+
+        else
+            Nothing
+    , cavitation = cavitation
+    }
 
 
 propellerSample : Float -> Float -> Float -> Float -> ( Float, Float, Float )
@@ -203,27 +225,28 @@ propellerSample speed depth fraction radius =
         rpm =
             speed * 13 * fraction
 
-        omega : Float
-        omega =
-            rpm * pi / 30
+        axial : Float
+        axial =
+            speed * 0.514444
+
+        tip : Float
+        tip =
+            angularSpeed rpm * radius
 
         q : Float
         q =
-            0.5 * 1025 * ((speed * 0.514444) ^ 2 + (omega * radius) ^ 2)
-
-        sigma : Float
-        sigma =
-            if q > 0 then
-                (101325 + 1025 * 9.81 * M.max 0 (depth - radius) - 2300) / q
-
-            else
-                1 / 0
+            0.5 * 1025 * (axial * axial + tip * tip)
     in
-    ( rpm
-    , sigma
-    , if not (M.isZero rpm) && q > 0 then
-        M.clamp 0 1 ((1.25 - sigma) / 1.25)
+    case F.ratio (101325 + 1025 * 9.81 * M.max 0 (depth - radius) - 2300) q of
+        Just sigma ->
+            ( rpm
+            , sigma
+            , if M.isZero rpm then
+                0
 
-      else
-        0
-    )
+              else
+                F.ratio (1.25 - sigma) 1.25 |> Maybe.map (M.clamp 0 1) |> Maybe.withDefault 0
+            )
+
+        Nothing ->
+            ( rpm, 0, 0 )

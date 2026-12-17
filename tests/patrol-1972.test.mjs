@@ -86,6 +86,17 @@ test('falling bombs cross the surface before sinking to the fuse depth',()=>{
  assert.equal(altitude(0),90);assert.ok(altitude(1.5)>0);assert.equal(altitude(3),0);assert.equal(altitude(5.5),-15);assert.equal(altitude(8),-30);
  assert.equal(combat.chargeAltitude({depth:60,totalDelay:10,delay:5,exploded:false}),-30);
 });
+test('a stationary or nearly stationary propeller never publishes infinite pressure',()=>{
+ for(const speed of [0,-0,1e-160,-1e-160]){
+  const prop=propellerState(speed,20);
+  assert.equal(prop.sigma,null);
+  assert.equal(prop.cavitation,0);
+ }
+ const disabled=propellerState(8,20,0);
+ assert.ok(Number.isFinite(disabled.sigma)&&disabled.sigma>0);
+ assert.equal(disabled.cavitation,0);
+});
+
 test('cavitation pressure uses the radius of the rendered propeller',async()=>{
  const {SUB_DESIGN:d}=await import('../src/page-catalog.js'),p=propellerState(12,20);
  const expected=(101325+1025*9.81*(20-d.propellerRadius)-2300)/(.5*1025*((12*.514444)**2+(p.rpm*Math.PI/30*d.propellerRadius)**2));

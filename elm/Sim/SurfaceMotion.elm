@@ -8,8 +8,10 @@ its chances from.
 import Bitwise
 import Json.Decode as D
 import Json.Encode as E
+import Sim.Finite as F
 import Sim.HullDesign exposing (design)
 import Sim.Math as M
+import Sim.Mechanics as Mechanics
 import Sim.WakeField as Field
 import Sim.WavePacket as Packet
 
@@ -31,6 +33,13 @@ waveComponents =
     , { kx = 0.14, ky = 0.06, omega = 1.8, amplitude = 0.3 }
     , { kx = 0, ky = 0.31, omega = -2.3, amplitude = 0.11 }
     ]
+
+
+{-| A sample with no valid support length contributes no motion.
+-}
+displacement : Float -> Float -> Float
+displacement total span =
+    F.ratio total span |> Maybe.withDefault 0
 
 
 pitchArm : Float
@@ -249,9 +258,13 @@ effect.
 surfaceMotion : { a | x : Float, y : Float, heading : Float, depth : Float, pitch : Float } -> Sea b -> Float -> Pose
 surfaceMotion boat sea time =
     let
+        exposure : Float
+        exposure =
+            F.ratio (M.max 0 boat.depth) periscopeDepth |> Maybe.map (\fraction -> M.max 0 (1 - fraction)) |> Maybe.withDefault 0
+
         response : Float
         response =
-            M.max 0 (1 - M.max 0 boat.depth / periscopeDepth) ^ 2
+            exposure * exposure
     in
     if not (M.truthy response) then
         { x = boat.x, y = boat.y, heading = boat.heading, depth = boat.depth, pitch = boat.pitch, roll = 0 }
@@ -264,7 +277,7 @@ surfaceMotion boat sea time =
 
             angle : Float
             angle =
-                boat.heading * pi / 180
+                Mechanics.rad boat.heading
 
             ( heave, pitchSlope, rollSlope ) =
                 hullWaveSums hullWaveGeometry boat.x boat.y angle (wavePhaseAt time sea) sea.waveSpeed sea.waveScale
@@ -341,9 +354,9 @@ wakeSupport pulses boat angle beam =
                 ( aft, aftRoll ) =
                     pair -pitchArm
             in
-            ( (fore + middle + aft) / 12
-            , (fore - aft) / (8 * pitchArm)
-            , (foreRoll + middleRoll + aftRoll) / (12 * beam)
+            ( displacement (fore + middle + aft) 12
+            , displacement (fore - aft) (8 * pitchArm)
+            , displacement (foreRoll + middleRoll + aftRoll) (12 * beam)
             )
 
 
@@ -355,7 +368,7 @@ hullSupport sample hull arm beam =
     let
         angle : Float
         angle =
-            hull.heading * pi / 180
+            Mechanics.rad hull.heading
 
         east : Float
         east =
@@ -381,9 +394,9 @@ hullSupport sample hull arm beam =
         portSide =
             sample (hull.x - north * beam) (hull.y + east * beam)
     in
-    ( (2 * sample hull.x hull.y + fore + aft + starboard + portSide) / 6
-    , (fore - aft) / (2 * arm)
-    , (starboard - portSide) / (2 * beam)
+    ( displacement (2 * sample hull.x hull.y + fore + aft + starboard + portSide) 6
+    , displacement (fore - aft) (2 * arm)
+    , displacement (starboard - portSide) (2 * beam)
     )
 
 
@@ -423,7 +436,7 @@ hullWaveSums ( waves, _ ) x y angle phase speed waveScale =
 
                 scale : Float
                 scale =
-                    w.amplitude * waveScale / (1 + lag * lag)
+                    displacement (w.amplitude * waveScale) (1 + lag * lag)
 
                 s : Float
                 s =
@@ -441,9 +454,9 @@ hullWaveSums ( waves, _ ) x y angle phase speed waveScale =
                 slope =
                     scale * (c + lag * s)
             in
-            ( h + height * (1 + cos front) / 2
-            , p + slope * sin front / pitchArm
-            , r + slope * sin side / hullRadius
+            ( h + height * (1 + cos front) * 0.5
+            , p + displacement (slope * sin front) pitchArm
+            , r + displacement (slope * sin side) hullRadius
             )
         )
         ( 0, 0, 0 )
@@ -452,7 +465,7 @@ hullWaveSums ( waves, _ ) x y angle phase speed waveScale =
 
 waveDisplacedPose : Float -> Float -> Float -> Float -> Float -> Float -> Float -> ( Float, Float, Float )
 waveDisplacedPose depth pitch response hullRadius heave pitchSlope rollSlope =
-    ( depth + response * (hullRadius / 2 - heave)
+    ( depth + response * (hullRadius * 0.5 - heave)
     , pitch + response * atan pitchSlope
     , response * 0.45 * atan rollSlope
     )
@@ -466,7 +479,7 @@ hullAxes heading pitch roll =
     let
         angle : Float
         angle =
-            heading * pi / 180
+            Mechanics.rad heading
     in
     ( ( sin angle, cos angle ), ( sin pitch, cos pitch ), ( sin roll, cos roll ) )
 
@@ -551,4 +564,4 @@ hash01 seed n =
         mixed =
             mix (mix start 0x21F0AAAD 16) 0x735A2D97 15
     in
-    toFloat (Bitwise.shiftRightZfBy 0 (Bitwise.xor mixed (Bitwise.shiftRightZfBy 15 mixed))) / 4294967296
+    Mechanics.randomUnit (Bitwise.shiftRightZfBy 0 (Bitwise.xor mixed (Bitwise.shiftRightZfBy 15 mixed)))

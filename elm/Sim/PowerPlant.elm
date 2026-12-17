@@ -23,7 +23,8 @@ the speeds they allow, battery charging and assist, and the energy each
 second of running costs.
 -}
 
-import Sim.Equipment exposing (operatingFraction)
+import Sim.Equipment exposing (conditionFraction, operatingFraction)
+import Sim.Finite as F
 import Sim.Math as M exposing (cbrt)
 
 
@@ -110,30 +111,23 @@ batteryOutput s =
 -}
 throttlePercent : Float -> Float
 throttlePercent order =
-    M.min 100
-        (M.max -100
-            (order
-                * 100
-                / (if order < 0 then
-                    4
+    F.ratio (order * 100) (fullTravel order)
+        |> Maybe.map (M.clamp -100 100)
+        |> Maybe.withDefault 0
 
-                   else
-                    17
-                  )
-            )
-        )
+
+fullTravel : Float -> Float
+fullTravel lever =
+    if lever < 0 then
+        4
+
+    else
+        17
 
 
 throttleOrder : Float -> Float
 throttleOrder percent =
-    percent
-        * (if percent < 0 then
-            4
-
-           else
-            17
-          )
-        / 100
+    conditionFraction (percent * fullTravel percent)
 
 
 {-| Moving a speed slider near zero engages its stop detent.
@@ -179,7 +173,7 @@ propulsion s =
             let
                 submerged : Float
                 submerged =
-                    M.max 0 (M.min 1 ((s.depth - 1) / 4))
+                    M.max 0 (M.min 1 ((s.depth - 1) * 0.25))
 
                 rating : Float -> Float -> Float
                 rating surface snorkeling =
@@ -203,7 +197,7 @@ propulsion s =
 
                 reserve : Float
                 reserve =
-                    charging * M.min 1 (space / 2)
+                    charging * M.min 1 (space * 0.5)
 
                 drive : Float
                 drive =
@@ -236,9 +230,9 @@ propulsion s =
                                      else
                                         assisted
                                     )
-                                    (M.max 0 (throttlePercent s.targetSpeed) / 100 * assisted)
+                                    (conditionFraction (M.max 0 (throttlePercent s.targetSpeed)) * assisted)
                         in
-                        ( assisted, 0.2 * M.max 0 (demand ^ 3 - genKnots ^ 3) / electricKnots ^ 3 )
+                        ( assisted, F.ratio (0.2 * M.max 0 (shaftPower demand - shaftPower genKnots)) (shaftPower electricKnots) |> Maybe.withDefault 0 )
 
                     else
                         let
@@ -251,7 +245,7 @@ propulsion s =
                 acceleration : Float
                 acceleration =
                     if reserve > 0 || assistDrain > 0 then
-                        ahead / dieselRating
+                        F.ratio ahead dieselRating |> Maybe.withDefault 0
 
                     else
                         drive
@@ -290,9 +284,17 @@ dieselRoutingStatus s plant =
                     "BATTERY ASSIST READY"
 
 
+{-| These speeds are magnitudes in knots. Use the same correctly rounded
+cube as the linked energy and assist programs.
+-}
+shaftPower : Float -> Float
+shaftPower speed =
+    F.powerOf speed (F.literal 3) |> Maybe.withDefault 0
+
+
 combinedPropulsionSpeed : Float -> Float -> Float -> Float
 combinedPropulsionSpeed generatorKnots batteryFraction electricRating =
-    cbrt (generatorKnots ^ 3 + (batteryFraction * electricRating) ^ 3)
+    cbrt (shaftPower generatorKnots + shaftPower (batteryFraction * electricRating))
 
 
 {-| Patrol-scale energy per simulation second. The fixed load keeps the
@@ -314,7 +316,15 @@ energyRates speed chargeRate assistDrain electricRating surfaceRating =
         knots : Float
         knots =
             M.abs speed
+
+        demand : Float -> Float -> Float
+        demand magnitude rating =
+            F.ratio magnitude rating |> Maybe.map shaftPower |> Maybe.withDefault 0
+
+        assist : Float
+        assist =
+            Maybe.withDefault 0 (F.ratio assistDrain 0.2) * demand electricRating surfaceRating
     in
-    ( 0.009 + 0.18 * (knots / electricRating) ^ 3
-    , 0.004 + 0.032 * M.max 0 ((knots / surfaceRating) ^ 3 - assistDrain / 0.2 * (electricRating / surfaceRating) ^ 3) + 0.1 * chargeRate
+    ( 0.009 + 0.18 * demand knots electricRating
+    , 0.004 + 0.032 * M.max 0 (demand knots surfaceRating - assist) + 0.1 * chargeRate
     )

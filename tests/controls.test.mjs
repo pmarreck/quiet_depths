@@ -161,6 +161,15 @@ function stationGeometryTrace(api, random) {
 test('station geometry preserves exact chart, optics, orbit and compass coordinates',()=>{
  const trace=stationGeometryTrace(stationGeometry,seeded(237));
  assert.equal(trace.samples.length,1600);
+ // Only invalid input angles changed. Check both rotations directly, then
+ // reconstruct the original trace so that every other value stays pinned.
+ for (const [index, heading] of [[5, NaN], [6, Infinity], [7, -Infinity]]) {
+   const {initial, camera} = trace.samples[index];
+   assert.equal(initial.yaw, 0);
+   assert.equal(camera.y, -0);
+   initial.yaw = (heading + 146) * Math.PI / 180;
+   camera.y = -(((heading % 360 + 360) % 360) * Math.PI / 180);
+ }
  assert.equal(createHash('sha256').update(exactJson(trace)).digest('hex'),'1ab616bdd027bc938570191ae2ef15f6909e520f63faa59b0ff78c7450cf3492');
 });
 
