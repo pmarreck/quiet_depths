@@ -25,6 +25,7 @@ Keep paired frontend geometry, settings and worker protocol contracts aligned. S
 		- [x] Batch wake geometry and waterline sampling in f64 register lanes and compile the shared single-point wave height (context: docs/plan_context/core-math-wasm.md, done: 2026-12-03T19:57:50-05:00, commit: 3c1e1b0, id: 01a23e8eb6b070008008b80c417eeeeb, impact: 5, exposure: 10, upfront: 4, carrying: 3)
 		- [x] Qualify CoreMath db2109b3 and use paired wave-phase and forward-lever trig in the shared five-wave hull calculation (context: docs/plan_context/core-math-wasm.md, done: 2026-12-03T17:53:04-05:00, commit: fa9cf05, id: 01a23e1c7c8070008018c6d519c6bea2, impact: 5, exposure: 10, upfront: 4, carrying: 3)
 	- [ ] Confirm packaged CoreMath startup and offline resume in Safari on Apple hardware. Linux WebKit passed (context: docs/plan_context/core-math-wasm.md, blocker: Access to Safari on Apple hardware, id: 01a249cc31f07885b150cbb1939f3cb5, impact: 10, exposure: 5, upfront: 3, carrying: 2)
+- [x] Limit SIMD 3D Essentials direct arithmetic to f32, f64 and native integers and verify the smaller package against recorded patrols (commit: ce4706e, context: docs/plan_context/core-math-wasm.md, impact: 5, exposure: 10, upfront: 1, carrying: 1, id: 01a285062e147008a7486c4cb87066b3, done: 2026-12-17T12:21:44.571867980-05:00)
 
 ## New gameplay
 

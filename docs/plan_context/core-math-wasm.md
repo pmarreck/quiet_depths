@@ -1389,6 +1389,25 @@ release. Chromium, Firefox, and Linux WebKit reproduced those calls.
 A save from the previous release resumed with 120 matching world digests,
 and Linux WebKit also resumed a saved patrol offline.
 
+### Smaller SIMD 3D Essentials package
+
+Quiet Depths `ce4706e` pins CoreMath `f9f1b3a` and sets
+`directArithmetic = "stacks";` in `core-math-wasm.lib.mkBatch`.
+The site test checks the packaged module for exactly 24 direct arithmetic
+exports covering add, subtract, multiply and divide on f32, f64, i32,
+u32, i64 and u64. The previous package included 16 unused operations
+on b16, bf16, b80 and b128. Both pins use CORE-MATH `2c5c3189`.
+
+| CoreMath pin | Wasm bytes | Gzip bytes at level 9 | Exports |
+| --- | ---: | ---: | ---: |
+| `2782cde` | 648,142 | 243,041 | 103 |
+| `f9f1b3a` | 633,791 | 237,713 | 87 |
+
+The two packaged workers produced byte-identical results and canonical
+worlds for all 25,080 calls in 17 recordings. Chromium, Firefox and Linux
+WebKit reproduced the recordings. A save from the previous worker matched
+the next 120 world digests. Chromium and Linux WebKit resumed offline.
+
 ### Rendering a moving sea and fleet
 
 Each buoy reads the center and four neighbors. With a wake, all visible
