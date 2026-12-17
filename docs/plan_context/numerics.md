@@ -963,3 +963,35 @@ use an explicit lower bound. Tests cover the first-tick shock migration,
 lightning deadline, missing values and invalid counters. There are nine
 compiler rejections and 379 raw-operation controls across 159 modules.
 Further stored-field checks, arithmetic and fade conversions remain open.
+
+## Ordnance, damage control and satellite fixes
+
+`Finite.power` requires a nonnegative base and a finite exponent. Callers
+must settle the result before using it. Positive bases round up to the
+normal floor on underflow. Zero raised to a negative power reports
+`Beyond`. Zero to the zeroth power stays one. The compiler tests reject
+both an unchecked base and a caller that uses a result without settling it.
+Player weapons and incoming damage now use the same scale with opposite
+signs on the difficulty setting.
+
+Guns and torpedoes choose the first hit without an infinite initial
+distance. A tie preserves target order. A torpedo bearing survives an
+overflow in its estimated arrival time, but the deadline is withheld.
+The regression covers both an overflowing product and a finite travel
+time whose addition to the observation time overflows. A normal closing
+track keeps its original arrival.
+
+Hull and equipment percentages, flood rates, seeker scores, launch
+pitch, radio links and satellite progress use checked ratios. An unknown
+depth holds the radio link. A satellite track requires a valid velocity
+on both axes. The remaining inventory is 260 calls in 45 modules plus
+23 primitive and compatibility calls in `Finite` and `Math`. The reviewer
+rejected 489 injected bypasses, and the compiler rejected 11 invalid
+programs.
+
+The dry run of the combat, torpedo and reconnaissance mutation lists
+checks 241 substitutions. It fails if a source is missing or a pattern
+matches zero or multiple times. The regular suite checks that each of
+these lists resolves its source and test paths, including a control that
+misquotes a shell variable. Only a mutation run can establish which
+substitutions the behavior tests detect.
