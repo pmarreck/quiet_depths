@@ -2,6 +2,7 @@ module Sim.CivilianTraffic exposing (course, peacetime, spawn)
 
 import PatrolMission exposing (CrewWatch(..), EncounterOrders(..), Mission(..))
 import Sim.Coast as Coast exposing (Coastline)
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.Sailing as Sailing
@@ -158,7 +159,7 @@ motorCourse chart storm dt civilian ship =
 
         speed : Float
         speed =
-            Maybe.withDefault ship.speed ship.patrolSpeed * (1 - reduction * storm)
+            F.endFade (Maybe.withDefault ship.speed ship.patrolSpeed * (1 - reduction * storm))
 
         ( aheadX, aheadY ) =
             Mechanics.project ship.x ship.y ship.heading (140 + speed * 4) 1
@@ -168,7 +169,7 @@ motorCourse chart storm dt civilian ship =
             Vessel.civilianSize civilian
     in
     if Coast.chartDepth chart aheadX aheadY < dimensions.draft + 7 then
-        { ship | speed = speed * 0.72, heading = M.remainder (ship.heading + 5 * dt) 360 }
+        { ship | speed = F.endFade (speed * 0.72), heading = M.remainder (ship.heading + 5 * dt) 360 }
 
     else
         { ship | speed = speed }

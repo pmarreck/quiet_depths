@@ -189,6 +189,7 @@ report : E.Value
 report =
     E.object
         [ ( "zeroRejected", E.bool (F.nonZero F.zero == Nothing) )
+        , ( "fades", E.list (F.endFade >> E.float) [ negate 0, -5.0e-324, -2.2250738585072014e-308, 2.2250738585072014e-308, 2.225073858507202e-308, -0.5 ] )
         , ( "quotients"
           , E.list identity
                 [ quotient (F.pending (F.literal 6)) (F.literal 2)

@@ -62,6 +62,17 @@ test('light, atmospheric visibility and waves independently reduce hull sighting
   assert.equal(sighting({hour:0,scope:true,range:410}).seen,false);
 });
 
+test('a convoy scout with no usable speed stops searching without reversing its return leg', () => {
+  const s = ocean();
+  Object.assign(s.airSupport,{status:'airborne',launchAt:0,convoySearch:{x:0,y:0}});
+  const {x,y}=s.airSupport.base;
+  s.aircraft=[plane('landed',x,y,130,{phase:'search'}),
+    plane('stalled',x+100,y,130,{phase:'search',speed:-1})];
+  const result=call('airSupport.updateAircraft',s,.25);
+  assert.equal(result.airSupport.status,'spent');
+  assert.deepEqual(result.aircraft.map(p=>[p.id,p.phase,p.x,p.y]),[['stalled','return',x+100,y]]);
+});
+
 test('a bomb aimed at a surfaced boat is set for the shallowest depth; only a report without a depth falls back to 40 m', () => {
   const bombDepth = lastKnown => {
     const s = ocean(); s.depth = s.targetDepth = 80;

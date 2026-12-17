@@ -12,6 +12,7 @@ module Sim.Finite exposing
     , cosine
     , divide
     , divisor
+    , endFade
     , fromFloat
     , hypot3
     , larger
@@ -119,6 +120,18 @@ minimumNormal =
 atNormalFloor : Float -> Bool
 atNormalFloor raw =
     M.abs raw <= minimumNormal
+
+
+{-| A diminishing motion stops at the normal floor. Neither the floor nor
+a negative zero should ever become the next tick's starting velocity.
+-}
+endFade : Float -> Float
+endFade remaining =
+    if atNormalFloor remaining then
+        0
+
+    else
+        remaining
 
 
 {-| A result within the range made normal: negative zero becomes zero, and a

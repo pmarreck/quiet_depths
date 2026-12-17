@@ -53,6 +53,7 @@ while(scheduled.size){const [id,fn]=scheduled.entries().next().value;scheduled.d
 assert.equal(answers.length,1,'the positive program must answer once');const report=answers[0];assert.equal(report.zeroRejected,true);
 assert.deepEqual(JSON.parse(JSON.stringify(report.quotients)),[{kind:'within',value:3},{kind:'within',value:-3},{kind:'within',value:0},{kind:'zero'},{kind:'beyond'}]);
 assert.equal(Object.is(report.quotients[2].value,-0),false,'zero numerators stay canonical');
+assert.deepEqual(Array.from(report.fades),[0,0,0,0,2.225073858507202e-308,-.5],'motion ends exactly at the normal floor');
 assert.equal(report.geometry.length,6000);const seen=new Set(),counts={box:{hit:0,miss:0},sphere:{hit:0,miss:0}};
 for(const row of report.geometry){
  assert.ok(Object.hasOwn(counts,row.kind));assert.ok(Number.isInteger(row.id)&&row.id>=0&&row.id<3000);

@@ -13,6 +13,7 @@ import Sim.AirSupport exposing (AirReport, AirSupport, Aircraft, Skies, Sortie(.
 import Sim.AircraftPhase exposing (Phase(..))
 import Sim.CombatGeometry as CombatGeometry
 import Sim.Environment exposing (Environment)
+import Sim.Finite as F
 import Sim.HunterReports as Reports exposing (Track)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
@@ -123,13 +124,18 @@ fly visibility dt start s =
 
             travel : Float
             travel =
-                p.speed * dt
+                M.max 0 p.speed * dt
         in
         if remaining <= M.max 10 travel then
             ( { p | phase = Gone }, s )
 
         else
-            ( { p | phase = Return, heading = Mechanics.bearing p home, bank = 0, x = p.x + (home.x - p.x) * travel / remaining, y = p.y + (home.y - p.y) * travel / remaining }, s )
+            let
+                advance : Float -> Float
+                advance delta =
+                    F.ratio (delta * travel) remaining |> Maybe.withDefault 0
+            in
+            ( { p | phase = Return, heading = Mechanics.bearing p home, bank = 0, x = p.x + advance (home.x - p.x), y = p.y + advance (home.y - p.y) }, s )
 
     else
         let
@@ -161,7 +167,12 @@ scoutNeedsFuel : Aircraft -> Skies s p d -> Bool
 scoutNeedsFuel p s =
     case ( s.airSupport.convoySearch, s.airSupport.launchAt ) of
         ( Just _, Just launched ) ->
-            s.time - launched + Mechanics.distance p s.airSupport.base / p.speed + 24 >= 8 * 60
+            case F.ratio (Mechanics.distance p s.airSupport.base) p.speed of
+                Just seconds ->
+                    p.speed <= 0 || 8 * 60 <= s.time - launched + seconds + 24
+
+                Nothing ->
+                    True
 
         _ ->
             False
@@ -334,7 +345,7 @@ steer dt destination p =
                 0
 
             else
-                M.clamp -0.5 0.5 (negate turn / M.max dt 0.001 * 0.02)
+                M.clamp -0.5 0.5 (Maybe.withDefault 0 (F.ratio (negate turn) (M.max dt 0.001)) * 0.02)
         , altitude = p.altitude + climb dt p
     }
 
@@ -416,7 +427,7 @@ strafe : Float -> AirReport -> Aircraft -> Skies s p d -> ( Aircraft, Skies s p 
 strafe r report p s =
     let
         ( point, aimed ) =
-            Reports.scatterAim (8 + r * 0.045) (Reports.projectedReport s.time (r / 500) (toReport report)) s
+            Reports.scatterAim (8 + r * 0.045) (Reports.projectedReport s.time (Maybe.withDefault 0 (F.ratio r 500)) (toReport report)) s
 
         to : { x : Float, y : Float, altitude : Float }
         to =
@@ -426,33 +437,49 @@ strafe r report p s =
         n =
             M.hypot3 (to.x - p.x) (to.y - p.y) (to.altitude - p.altitude)
 
-        round : Sim.Ordnance.Round
-        round =
+        direction : Maybe ( Float, Float, Float )
+        direction =
+            F.divisor n
+                |> Maybe.andThen
+                    (\length ->
+                        Maybe.map3 (\x y z -> ( x, y, z ))
+                            (F.quotient length (to.x - p.x))
+                            (F.quotient length (to.y - p.y))
+                            (F.quotient length (to.altitude - p.altitude))
+                    )
+
+        round : Float -> Float -> Float -> Sim.Ordnance.Round
+        round x y z =
             { id = aimed.weaponSequence
             , owner = AircraftGun
             , x = p.x
             , y = p.y
             , altitude = p.altitude
-            , vx = (to.x - p.x) / n * 500
-            , vy = (to.y - p.y) / n * 500
-            , vz = (to.altitude - p.altitude) / n * 500
+            , vx = x * 500
+            , vy = y * 500
+            , vz = z * 500
             , age = 0
             , tracer = True
             , previous = Nothing
             , ballistic = Nothing
             }
     in
-    ( { p
-        | attack =
-            if s.mission == Honeypot then
-                8.5
+    case direction of
+        Nothing ->
+            ( p, s )
 
-            else
-                0.45
-      }
-    , { aimed | gunRounds = aimed.gunRounds ++ [ round ], weaponSequence = aimed.weaponSequence + 1 }
-        |> Systems.emit { kind = Acoustics.Gunfire, x = p.x, y = p.y, depth = Nothing, altitude = Just p.altitude, power = 0.5 }
-    )
+        Just ( x, y, z ) ->
+            ( { p
+                | attack =
+                    if s.mission == Honeypot then
+                        8.5
+
+                    else
+                        0.45
+              }
+            , { aimed | gunRounds = aimed.gunRounds ++ [ round x y z ], weaponSequence = aimed.weaponSequence + 1 }
+                |> Systems.emit { kind = Acoustics.Gunfire, x = p.x, y = p.y, depth = Nothing, altitude = Just p.altitude, power = 0.5 }
+            )
 
 
 {-| The aircraft's one depth bomb, fused for the reported depth (40 m when a
@@ -473,11 +500,11 @@ dropBomb plane report s =
 
             airTime : Float
             airTime =
-                2 + plane.altitude / 70
+                2 + Maybe.withDefault 0 (F.ratio plane.altitude 70)
 
             delay : Float
             delay =
-                airTime + depth / 6
+                airTime + Maybe.withDefault 0 (F.ratio depth 6)
 
             aim : Track
             aim =

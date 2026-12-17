@@ -12,6 +12,7 @@ import Array
 import Dict
 import Sim.Carrier as Carrier
 import Sim.Equipment as Equipment
+import Sim.Finite as F
 import Sim.HullGeometry exposing (Body, Contact, hullContact, is, keelLimit, orZero, pushOffShoal, weight)
 import Sim.HullTraffic exposing (Hurt, Role(..), Traffic, Work, bodyOf, roleKey, shipBody, store)
 import Sim.Math as M
@@ -22,11 +23,21 @@ import Sim.Ship exposing (Ship)
 import Sim.Vessel exposing (Kind(..), SurfaceShip(..))
 
 
-{-| Legacy missing ship values still follow the traffic rules for NaN.
+{-| Without a submerged position there is no fixed underwater hull to
+collide with. A surface vessel begins its descent at sea level.
 -}
-nan : Float
-nan =
-    0 / 0
+wreckDepth : Ship -> Maybe Float
+wreckDepth ship =
+    if ship.kind == Submarine then
+        Maybe.map2 (+) ship.depth ship.sinkDepth
+
+    else
+        ship.sinkDepth
+
+
+share : Float -> Float -> Float
+share amount total =
+    F.ratio amount total |> Maybe.withDefault 0
 
 
 resolvePair : Hurt t c r -> Role -> Role -> Work t c r -> Work t c r
@@ -87,7 +98,7 @@ resolvePair hurt roleA roleB work =
                 da0 : Float
                 da0 =
                     if M.truthy va then
-                        move0 * hit.nd * va / (va + vb)
+                        share (move0 * hit.nd * va) (va + vb)
 
                     else
                         0
@@ -95,19 +106,19 @@ resolvePair hurt roleA roleB work =
                 db0 : Float
                 db0 =
                     if M.truthy vb then
-                        negate move0 * hit.nd * vb / (va + vb)
+                        share (negate move0 * hit.nd * vb) (va + vb)
 
                     else
                         0
 
                 blocked : Body -> Float -> Bool
                 blocked x d =
-                    let
-                        depth : Float
-                        depth =
-                            Maybe.withDefault nan x.depth
-                    in
-                    d < 0 && depth + d < 0 || d > 0 && keelLimit x work.s.chart < depth + d
+                    case x.depth of
+                        Just depth ->
+                            d < 0 && depth + d < 0 || d > 0 && keelLimit x work.s.chart < depth + d
+
+                        Nothing ->
+                            M.truthy d
 
                 ( n, move, ( da, db ) ) =
                     if not (M.truthy (va + vb)) || blocked a da0 || blocked b db0 then
@@ -117,7 +128,7 @@ resolvePair hurt roleA roleB work =
                                 M.hypot2 hit.nx hit.ny
                         in
                         ( if len > 0.001 then
-                            { nx = hit.nx / len, ny = hit.ny / len }
+                            { nx = share hit.nx len, ny = share hit.ny len }
 
                           else
                             let
@@ -140,7 +151,7 @@ resolvePair hurt roleA roleB work =
                         , y = x.y + amount * n.ny
                         , depth =
                             if M.truthy vertical then
-                                Just (Maybe.withDefault nan x.depth + vertical)
+                                Maybe.map ((+) vertical) x.depth
 
                             else
                                 x.depth
@@ -149,8 +160,8 @@ resolvePair hurt roleA roleB work =
                 pushed : Work t c r
                 pushed =
                     work
-                        |> store roleA (displace a (move * wa / sum) da)
-                        |> (\w -> store roleB (displace (bodyOf roleB w) (negate move * wb / sum) db) w)
+                        |> store roleA (displace a (share (move * wa) sum) da)
+                        |> (\w -> store roleB (displace (bodyOf roleB w) (share (negate move * wb) sum) db) w)
 
                 key : String
                 key =
@@ -257,18 +268,8 @@ strike hurt roleA roleB a b hit severity role work =
         in
         store role
             { x
-                | speed = x.speed * 0.45
-                , verticalSpeed =
-                    case x.verticalSpeed of
-                        Just v ->
-                            if M.truthy v then
-                                Just (v * 0.4)
-
-                            else
-                                x.verticalSpeed
-
-                        Nothing ->
-                            Nothing
+                | speed = F.endFade (x.speed * 0.45)
+                , verticalSpeed = Maybe.map (\v -> F.endFade (v * 0.4)) x.verticalSpeed
             }
             damaged
 
@@ -344,29 +345,17 @@ resolveTraffic hurt traffic =
                         acc
 
                     else
-                        let
-                            copy : Body
-                            copy =
-                                shipBody v
-                        in
-                        resolvePair hurt
-                            Boat
-                            (WreckCopy
-                                { copy
-                                    | depth =
-                                        Just
-                                            ((if v.kind == Submarine then
-                                                Maybe.withDefault nan v.depth
+                        case wreckDepth v of
+                            Nothing ->
+                                acc
 
-                                              else
-                                                0
-                                             )
-                                                + Maybe.withDefault nan v.sinkDepth
-                                            )
-                                    , fixedWreck = True
-                                }
-                            )
-                            acc
+                            Just depth ->
+                                let
+                                    copy : Body
+                                    copy =
+                                        shipBody v
+                                in
+                                resolvePair hurt Boat (WreckCopy { copy | depth = Just depth, fixedWreck = True }) acc
                 )
                 w
                 traffic.ships
@@ -481,7 +470,7 @@ ground i w =
                         else
                             pushed
                 in
-                { w | ships = Array.set i { hit | speed = hit.speed * 0.35 } w.ships }
+                { w | ships = Array.set i { hit | speed = F.endFade (hit.speed * 0.35) } w.ships }
 
             else
                 w

@@ -5,6 +5,7 @@ linear drag can be integrated over a tick and inverted over the same flight.
 -}
 
 import Sim.CombatGeometry exposing (wrap)
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics exposing (rad)
 import Sim.Ordnance exposing (Aloft, Round)
@@ -61,11 +62,11 @@ flight seconds =
 
         distance : Float
         distance =
-            -(M.expm1 (-drag * seconds)) / drag
+            F.ratio (negate (M.expm1 (-drag * seconds))) drag |> Maybe.withDefault seconds
     in
     { fraction = fraction
     , distance = distance
-    , drop = gravity * (seconds - distance) / drag
+    , drop = F.ratio (gravity * (seconds - distance)) drag |> Maybe.withDefault (0.5 * gravity * seconds * seconds)
     }
 
 
@@ -80,10 +81,20 @@ advance seconds round =
         | x = round.x + round.vx * curve.distance
         , y = round.y + round.vy * curve.distance
         , altitude = round.altitude + round.vz * curve.distance - curve.drop
-        , vx = round.vx * curve.fraction
-        , vy = round.vy * curve.fraction
-        , vz = round.vz * curve.fraction - gravity * curve.distance
+        , vx = F.endFade (round.vx * curve.fraction)
+        , vy = F.endFade (round.vy * curve.fraction)
+        , vz = F.endFade (round.vz * curve.fraction - gravity * curve.distance)
     }
+
+
+square : Float -> Float
+square n =
+    n * n
+
+
+degrees : Float -> Maybe Float
+degrees angle =
+    F.ratio (angle * 180) pi
 
 
 aim : Aloft -> Target -> Maybe Aim
@@ -107,7 +118,7 @@ aim origin target =
                 point =
                     offset seconds
             in
-            point.x ^ 2 + point.y ^ 2 + (point.altitude + curve.drop) ^ 2 <= (muzzleSpeed * curve.distance) ^ 2
+            square point.x + square point.y + square (point.altitude + curve.drop) <= square (muzzleSpeed * curve.distance)
     in
     firstWindow reachable 1
         |> Maybe.andThen
@@ -121,15 +132,19 @@ aim origin target =
                     point =
                         offset seconds
 
-                    elevation : Float
+                    elevation : Maybe Float
                     elevation =
-                        atan2 (point.altitude + (flight seconds).drop) (M.hypot2 point.x point.y) * 180 / pi
+                        degrees (atan2 (point.altitude + (flight seconds).drop) (M.hypot2 point.x point.y))
                 in
-                if -15 <= elevation && elevation <= 85 then
-                    Just { bearing = wrap (atan2 point.x point.y * 180 / pi), elevation = elevation }
+                elevation
+                    |> Maybe.andThen
+                        (\angle ->
+                            if -15 <= angle && angle <= 85 then
+                                degrees (atan2 point.x point.y) |> Maybe.map (\bearing -> Aim (wrap bearing) angle)
 
-                else
-                    Nothing
+                            else
+                                Nothing
+                        )
             )
 
 
@@ -138,7 +153,7 @@ firstWindow reachable tick =
     let
         seconds : Float
         seconds =
-            toFloat tick / 4
+            toFloat tick * 0.25
     in
     if reachable seconds then
         Just ( seconds - 0.25, seconds )
@@ -159,7 +174,7 @@ converge reachable remaining before after =
         let
             middle : Float
             middle =
-                (before + after) / 2
+                (before + after) * 0.5
         in
         if reachable middle then
             converge reachable (remaining - 1) before middle

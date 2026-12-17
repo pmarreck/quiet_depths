@@ -8,6 +8,7 @@ slowed.
 import Sim.Carrier as Carrier
 import Sim.Drone exposing (Drone)
 import Sim.DroneOrders as Orders exposing (Flying, dronePosition, setDrone)
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.ReplayEvents as Replay
@@ -175,7 +176,7 @@ collide forward object s =
                     else
                         setDrone pushed s
             in
-            setDrone (struck.drone |> (\x -> { x | speed = x.speed * 0.15, verticalSpeed = x.verticalSpeed * 0.2 })) struck
+            setDrone (struck.drone |> (\x -> { x | speed = F.endFade (x.speed * 0.15), verticalSpeed = F.endFade (x.verticalSpeed * 0.2) })) struck
 
 
 seabed : Flying w -> Flying w
@@ -204,7 +205,7 @@ seabed s =
                 else
                     settled
         in
-        setDrone (hit.drone |> (\x -> { x | verticalSpeed = 0, speed = x.speed * 0.7 })) hit
+        setDrone (hit.drone |> (\x -> { x | verticalSpeed = 0, speed = F.endFade (x.speed * 0.7) })) hit
 
     else
         s

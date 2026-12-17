@@ -77,16 +77,7 @@ so the speed cannot get stuck at a signed saturation boundary.
 -}
 scrapedSpeed : Float -> Float -> Float
 scrapedSpeed dt speed =
-    let
-        remaining : Float
-        remaining =
-            speed * M.exp (negate dt * 1.5)
-    in
-    if F.atNormalFloor remaining then
-        0
-
-    else
-        remaining
+    F.endFade (speed * M.exp (negate dt * 1.5))
 
 
 {-| Outer hull points lost while the sub works against the seabed.
