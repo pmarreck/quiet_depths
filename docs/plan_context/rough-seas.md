@@ -154,7 +154,12 @@ Linux WebKit. The patrol turned at second 12, reloaded at second 23 and
 ordered a dive at second 26. All three browsers produced identical
 per-second world digests, hull poses and crossing lists. The trail was
 empty by second 72. The desktop and 390 × 844 viewport checks cover
-rendering. Sustained power use on a physical phone remains unmeasured.
+rendering.
+
+On 2026-12-17, the player reported that the game had been running well
+throughout regular iPhone playtesting. That covers the practical phone
+check. The report included no separate assessment of individual water
+effects or measurements of temperature and power use.
 
 The archive comparison covered 25,080 commands and 993 world samples in
 17 recordings. Twelve recordings needed new Node world digests. For
