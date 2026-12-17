@@ -2,6 +2,8 @@ import {call,createGame,step,contact,fire,save,restore} from './elm-sim.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {estimateAt} from './contact-display-fixture.mjs';
+import {listenForReplayEvents} from '../src/replay-events.js';
+import {patrolKills} from './report-reading-fixture.mjs';
 
 test('a torpedo fix can keep its bearing without storing an overflowing arrival time', () => {
   const plot = (time, y, tracks = []) => call('torpedoWatch.observe', {x:0, y:0, torpedoTracks:tracks},
@@ -33,6 +35,131 @@ function vessel(id,bearing,range,extra={}){
  return {id,name:id,kind:'merchant',military:true,x:Math.sin(radians(bearing))*range,y:Math.cos(radians(bearing))*range,heading:270,speed:0,hull:100,alert:0,attack:999,noise:100,...extra};
 }
 function headingError(a,b){return Math.abs((a-b+540)%360-180);}
+
+function salvo(kind,delay,depth=50){
+ const s=ocean(),hits=[];
+ if(kind==='sub')s.depth=s.targetDepth=50;
+ const target=vessel('target',0,650,kind==='sub'?{kind,depth,torpedoDecoys:0}:{kind});
+ const neutral=vessel('bystander',0,866,{x:86,military:false});
+ s.ships=[neutral,target];
+ listenForReplayEvents(s,{mark(time,event){
+  if(event.kind==='torpedo')hits.push({time,...event});
+ }});
+ contact(s,target,'active');
+ assert.ok(fire(s,target.id));
+ if(delay)step(s,delay);
+ assert.ok(fire(s,target.id));
+ return {s,hits,target,neutral,shots:s.projectiles.map(p=>p.id)};
+}
+
+function firstHit(s,hits,target){
+ while(!hits.length&&s.time<30)step(s,TICK);
+ assert.equal(hits[0]?.target,target.id);
+ assert.equal(target.hull,0);
+ assert.equal(s.projectiles.length,1);
+}
+
+test('a temporary return can give way to the selected contact, then the seeker holds that contact',()=>{
+ const {s,target,neutral}=salvo('merchant',0);
+ target.noise=0;
+ step(s,5);
+ assert.deepEqual(s.projectiles.map(p=>p.lock),[neutral.id,neutral.id]);
+ target.noise=100;
+ step(s,TICK);
+ assert.deepEqual(s.projectiles.map(p=>p.lock),[target.id,target.id]);
+ target.noise=0;
+ step(s,TICK);
+ assert.deepEqual(s.projectiles.map(p=>p.lock),[target.id,target.id]);
+});
+
+for(const kind of ['merchant','sub']){
+ test(`a second torpedo follows the sinking ${kind} down instead of switching to a neutral`,()=>{
+  const {s,hits,target,neutral,shots}=salvo(kind,12);
+  step(s,5);
+  assert.deepEqual(s.projectiles.map(p=>p.lock),[target.id,target.id]);
+  firstHit(s,hits,target);
+  target.noise=0;
+  if(kind==='sub')target.torpedoDecoys=2;
+  const locks=new Set();
+  while(s.projectiles.length&&s.time<55){
+   locks.add(s.projectiles[0].lock);
+   step(s,TICK);
+  }
+  assert.deepEqual([...locks],[target.id]);
+  assert.deepEqual(hits.map(h=>[h.shot,h.target]),shots.map(id=>[id,target.id]));
+  assert.ok(hits[1].point.depth>hits[0].point.depth+1,'the second impact follows the descent');
+  assert.equal(neutral.hull,100);
+  assert.equal(target.sunkAt,hits[0].time);
+  if(kind==='sub')assert.equal(target.torpedoDecoys,2,'a sinking submarine cannot launch decoys');
+  assert.deepEqual(patrolKills(s),kind==='sub'?{ships:0,submarines:1}:{ships:1,submarines:0});
+ });
+}
+
+test('both shots can detonate on the same hull before its sinking clock starts',()=>{
+ const {s,hits,target,shots}=salvo('merchant',0);
+ step(s,27);
+ assert.deepEqual(hits.map(h=>[h.shot,h.target]),shots.map(id=>[id,target.id]));
+ assert.equal(hits[0].time,hits[1].time);
+ assert.equal(s.projectiles.length,0);
+});
+
+test('the first hit can precede arming of the second shot',()=>{
+ const {s,hits,target}=salvo('merchant',23);
+ firstHit(s,hits,target);
+ assert.equal(s.projectiles[0].lock,null);
+ step(s,3);
+ assert.equal(s.projectiles[0].lock,target.id);
+});
+
+test('striking an independently sinking ship cannot claim the kill or restart its descent',()=>{
+ const {s,hits,target}=salvo('merchant',0);
+ step(s,16);
+ assert.ok(s.projectiles.every(p=>p.lock===target.id));
+ target.hull=0;
+ step(s,TICK);
+ const began=target.sunkAt;
+ assert.ok(Number.isFinite(began));
+ step(s,12);
+ assert.deepEqual(hits.map(h=>h.target),[target.id,target.id]);
+ assert.equal(target.sunkAt,began);
+ assert.deepEqual(patrolKills(s),{ships:0,submarines:0});
+});
+
+test('a sinking submarine loses its pursuer when its pressure hull actually collapses',()=>{
+ const {s,hits,target,neutral}=salvo('sub',12,102);
+ firstHit(s,hits,target);
+ while(!target.collapsed&&s.time<36){
+  assert.equal(s.projectiles[0].lock,target.id);
+  step(s,TICK);
+ }
+ assert.ok(target.collapsed);
+ step(s,TICK);
+ assert.equal(s.projectiles[0].lock,neutral.id);
+});
+
+test('a ship that settles intact stops attracting or intercepting the second shot',()=>{
+ const {s,hits,target,neutral}=salvo('merchant',12);
+ firstHit(s,hits,target);
+ target.settled=true;
+ neutral.x=0;
+ step(s,TICK);
+ assert.equal(s.projectiles[0].lock,neutral.id);
+ step(s,23);
+ assert.equal(hits[1]?.target,neutral.id,'the old hull no longer blocks the path');
+});
+
+test('a diverted enemy torpedo retains its military lock but cannot claim a fresh wreck',()=>{
+ const {s,hits,target,neutral}=salvo('merchant',12);
+ firstHit(s,hits,target);
+ neutral.military=true;
+ const p=s.projectiles[0];
+ Object.assign(p,{owner:'enemy',launcher:'other',aim:null,diverted:true,intended:null,lock:target.id});
+ step(s,TICK);
+ assert.equal(p.lock,target.id);
+ p.lock=null;
+ step(s,TICK);
+ assert.equal(p.lock,neutral.id);
+});
 
 test('a torpedo fired at a visual fix beyond seeker range holds its course, acquires the target and sinks it',()=>{
  // Reported case: a selected merchant about 2.7 km ahead at bearing 343.

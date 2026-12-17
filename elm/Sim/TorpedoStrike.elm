@@ -1,7 +1,7 @@
 module Sim.TorpedoStrike exposing (Firing, torpedoStrike)
 
 {-| A torpedo striking: the first hull it enters along this moment's run, the
-boat's for an enemy torpedo or any ship afloat, takes the detonation. The
+boat's for an enemy torpedo or any intact hull, takes the detonation. The
 boat takes a heavy hit; the carrier registers a direct hit and raises the
 alarm; an enemy torpedo sinks any other ship it strikes, and the boat's
 torpedo does too unless the damage setting spares it.
@@ -133,7 +133,7 @@ torpedoStrike p from s =
 
         nearer : ( Int, Ship ) -> Maybe ( Struck, Float ) -> Maybe ( Struck, Float )
         nearer ( i, ship ) found =
-            if ship.hull <= 0 then
+            if not (Torpedo.intactHull ship) then
                 found
 
             else
@@ -211,7 +211,12 @@ struckBy p struck s =
                 |> Systems.addDebrief "An incoming torpedo struck your sub."
 
         AShip i ship ->
-            if ship.kind == Surface Carrier then
+            if ship.hull <= 0 then
+                -- The blast and replay are real. Leave the sinking clock,
+                -- damage credit, alarms and civilian reports alone.
+                s
+
+            else if ship.kind == Surface Carrier then
                 carrierStruck p i ship s
 
             else

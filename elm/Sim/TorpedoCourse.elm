@@ -1,10 +1,9 @@
 module Sim.TorpedoCourse exposing (Course, Seeking, torpedoCourse)
 
-{-| Where a torpedo steers each moment. The boat's torpedoes home on the
-loudest return ahead, preferring the intended target, and a submarine they
-close on may drop a decoy; an enemy's torpedo knows only the point it was
-aimed at, may be pulled off by the boat's noisemaker, and searches once past
-it. Both ping as they run and circle outward when they have nothing.
+{-| The boat's torpedoes acquire a return ahead, favoring the intended
+target, and follow it while it stays in view. A submarine may drop a decoy.
+An enemy's torpedo knows only its aim point unless diverted by a noisemaker.
+Both ping as they run and circle outward when they have nothing.
 -}
 
 import Sim.Acoustics as Acoustics
@@ -43,79 +42,134 @@ type alias Course =
     { heading : Float, depth : Float }
 
 
-{-| The depth a torpedo runs at to meet a ship: a submarine's own (65 m when
-unknown), otherwise just under the surface.
+{-| Follow the same vertical displacement as the collision box. A submarine
+starts at its own depth, a surface ship just below the waterline.
 -}
 targetRunDepth : Ship -> Float
 targetRunDepth ship =
-    if ship.kind == Submarine then
-        Maybe.withDefault 65 ship.depth
+    let
+        initial : Float
+        initial =
+            if ship.kind == Submarine then
+                Maybe.withDefault 65 ship.depth
 
-    else
-        Torpedo.surfaceRunDepth
+            else
+                Torpedo.surfaceRunDepth
+    in
+    initial + Maybe.withDefault 0 ship.sinkDepth
 
 
-{-| The loudest return within 1,800 m and 40 degrees of the torpedo's
-heading, weighed by range; the intended target counts two and a half times
-until the torpedo is diverted.
+type Return
+    = NoReturn
+    | HoldLock
+    | Candidate Float
+
+
+{-| A temporary contact can give way to the selected target. Once acquired,
+the selected target takes priority even if its engines fall silent.
 -}
 seekerReturn : Torpedo -> List Ship -> Maybe ( Int, Ship )
 seekerReturn p ships =
     let
-        consider : ( Int, Ship ) -> ( Maybe ( Int, Ship ), Float ) -> ( Maybe ( Int, Ship ), Float )
-        consider ( i, ship ) ( best, score ) =
-            let
-                d : Float
-                d =
-                    M.hypot2 (Mechanics.distance p ship) (targetRunDepth ship - p.depth)
-            in
-            if ship.hull <= 0 || 1800 < d || 40 < M.abs (Mechanics.delta (Mechanics.bearing p ship) p.heading) then
-                ( best, score )
+        sweep : Int -> List Ship -> Maybe ( Int, Ship ) -> Float -> Maybe ( Int, Ship )
+        sweep i remaining best score =
+            case remaining of
+                [] ->
+                    best
+
+                ship :: rest ->
+                    case listen p ship of
+                        NoReturn ->
+                            sweep (i + 1) rest best score
+
+                        HoldLock ->
+                            Just ( i, ship )
+
+                        Candidate value ->
+                            if score < value then
+                                sweep (i + 1) rest (Just ( i, ship )) value
+
+                            else
+                                sweep (i + 1) rest best score
+    in
+    sweep 0 ships Nothing 0
+
+
+{-| If the first shot hit before this one armed, the intended hull can still
+answer its first ping. Other sinking hulls never attract a searching torpedo.
+-}
+listen : Torpedo -> Ship -> Return
+listen p ship =
+    let
+        selected : Bool
+        selected =
+            p.intended == Just ship.id && not p.diverted
+
+        follow : Bool
+        follow =
+            case p.lock of
+                Just id ->
+                    ship.id == id && (selected || ship.hull <= 0)
+
+                Nothing ->
+                    selected && ship.hull <= 0
+    in
+    if not (Torpedo.intactHull ship) || (ship.hull <= 0 && not follow) then
+        NoReturn
+
+    else
+        let
+            d : Float
+            d =
+                M.hypot2 (Mechanics.distance p ship) (targetRunDepth ship - p.depth)
+        in
+        if 1800 < d || 40 < M.abs (Mechanics.delta (Mechanics.bearing p ship) p.heading) then
+            NoReturn
+
+        else if follow then
+            HoldLock
+
+        else
+            Candidate (returnStrength selected ship d)
+
+
+{-| Weigh new returns by range and favor the intended target until diverted.
+-}
+returnStrength : Bool -> Ship -> Float -> Float
+returnStrength selected ship d =
+    let
+        loud : Float
+        loud =
+            case ship.noise of
+                Just noise ->
+                    noise
+
+                Nothing ->
+                    (case ship.kind of
+                        Surface Merchant ->
+                            75
+
+                        Surface Escort ->
+                            65
+
+                        Submarine ->
+                            28
+
+                        _ ->
+                            40
+                    )
+                        + M.abs ship.speed
+                        * 3
+
+        preference : Float
+        preference =
+            if selected then
+                2.5
 
             else
-                let
-                    loud : Float
-                    loud =
-                        case ship.noise of
-                            Just noise ->
-                                noise
-
-                            Nothing ->
-                                (case ship.kind of
-                                    Surface Merchant ->
-                                        75
-
-                                    Surface Escort ->
-                                        65
-
-                                    Submarine ->
-                                        28
-
-                                    _ ->
-                                        40
-                                )
-                                    + M.abs ship.speed
-                                    * 3
-
-                    preference : Float
-                    preference =
-                        if Just ship.id == p.intended && not p.diverted then
-                            2.5
-
-                        else
-                            1
-
-                    value : Float
-                    value =
-                        F.ratio (loud * preference) (d + 80) |> Maybe.withDefault 0
-                in
-                if score < value then
-                    ( Just ( i, ship ), value )
-
-                else
-                    ( best, score )
+                1
     in
-    List.foldl consider ( Nothing, 0 ) (List.indexedMap Tuple.pair ships) |> Tuple.first
+    F.ratio (loud * preference) (d + 80) |> Maybe.withDefault 0
 
 
 {-| A military submarine the torpedo closes within 220 m of spends one of its
@@ -135,7 +189,7 @@ releaseEnemyDecoy p chosen s =
                 remaining =
                     Maybe.withDefault Torpedo.enemyDecoySupply ship.torpedoDecoys
             in
-            if ship.kind /= Submarine || ship.military /= Just True || List.member ship.id p.decoysChecked || 220 < M.hypot2 (Mechanics.distance p ship) (depth - p.depth) || M.isZero (toFloat remaining) then
+            if ship.hull <= 0 || ship.kind /= Submarine || ship.military /= Just True || List.member ship.id p.decoysChecked || 220 < M.hypot2 (Mechanics.distance p ship) (depth - p.depth) || M.isZero (toFloat remaining) then
                 ( p, s )
 
             else
@@ -290,10 +344,20 @@ enemyCourse dt knows p0 s =
                 Nothing ->
                     p0
 
+        -- After diversion, keep an existing military lock through the
+        -- descent. Only a live vessel can attract a new lock.
+        consider : Ship -> Maybe Ship -> Maybe Ship
+        consider v found =
+            if (Just v.id == p.lock || (found == Nothing && 0 < v.hull)) && v.military == Just True && Just v.id /= knows.launcher && Torpedo.intactHull v && Mechanics.distance p v < 750 then
+                Just v
+
+            else
+                found
+
         other : Maybe Ship
         other =
             if p.diverted then
-                List.filter (\v -> v.military == Just True && Just v.id /= knows.launcher && 0 < v.hull && Mechanics.distance p v < 750) s.ships |> List.head
+                List.foldl consider Nothing s.ships
 
             else
                 Nothing
@@ -338,9 +402,8 @@ enemyCourse dt knows p0 s =
                     searchCourse dt unlocked
 
 
-{-| The boat's torpedo: a decoy it follows expires after 18 seconds; it homes
-on the best return, or the decoy, and resets its search there; with nothing,
-it holds its ordered course until its run-out distance, then searches.
+{-| A decoy takes priority over a hull for up to 18 seconds. Without a
+return, hold the ordered course until the run-out distance, then search.
 -}
 playerCourse : Float -> Torpedo -> Seeking s p n -> ( Course, Torpedo, Seeking s p n )
 playerCourse dt p0 s0 =

@@ -1,4 +1,4 @@
-module Sim.Torpedo exposing (DecoyTarget, Launching, Orders, Owner(..), Torpedo, Trace, armingTime, enemyDecoySupply, maxPitch, maxRun, putTorpedoInWater, surfaceRunDepth, torpedoLife, torpedoOrders, torpedoSpeed)
+module Sim.Torpedo exposing (DecoyTarget, Launching, Orders, Owner(..), Torpedo, Trace, armingTime, enemyDecoySupply, intactHull, maxPitch, maxRun, putTorpedoInWater, surfaceRunDepth, torpedoLife, torpedoOrders, torpedoSpeed)
 
 {-| A torpedo in the water and how one is put there. Fictional combat tuning;
 positions are meters. The run itself is `Sim.TorpedoCourse` and
@@ -41,6 +41,14 @@ surfaceRunDepth =
 enemyDecoySupply : Int
 enemyDecoySupply =
     2
+
+
+{-| A sinking hull can still return a ping and intercept a shot, even on
+the tick of the fatal hit, before ship damage starts the sinking clock.
+-}
+intactHull : { a | collapsed : Maybe Bool, settled : Maybe Bool } -> Bool
+intactHull ship =
+    ship.collapsed /= Just True && ship.settled /= Just True
 
 
 {-| Whose torpedo: the boat's, or an enemy's, which knows only where it was

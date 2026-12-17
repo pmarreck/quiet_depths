@@ -12,6 +12,7 @@ Keep paired frontend geometry, settings and worker protocol contracts aligned. S
 
 - [x] Add neutral tankers, sailboats, motorboats and occasional 50 mph speedboats, with less traffic in rough weather and during combat patrols. Sailboats carry directional running lights and all-round mast lights, and civilian strikes count against the patrol (done: 2026-12-04T02:38:44-05:00, commit: 3b20004, id: 01a23ffdbfa0700080014c0a3871c31b, impact: 5, exposure: 5, upfront: 6, carrying: 4)
 - [x] Keep the full chart and a border of tiles cached on ultrawide displays, and reuse terrain while panning and zooming in Firefox. (context: docs/plan_context/core-math-wasm.md, impact: 5, exposure: 10, upfront: 3, carrying: 2, id: 01a28234bbff7090a8d331e8d27e10b4, done: 2026-12-16T23:21:50.054733217-05:00, commit: fb50aef)
+- [x] Keep follow-up torpedoes tracking and striking a sinking hull until collapse or seabed rest without crediting a second kill (impact: 10, exposure: 5, upfront: 2, carrying: 1, id: 01a2852cb5247cd682d10e99f82782ed, done: 2026-12-17T13:10:49.465920363-05:00)
 
 ## Elm migration
 
