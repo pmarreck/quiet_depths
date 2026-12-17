@@ -1066,3 +1066,26 @@ home and runtime directories. The build waits for both exit statuses.
 The verification controls cover success, either failure and simultaneous
 failures under both scheduling modes. Mutation builds still run their
 designated tests with the mutation reporter.
+
+The browser runner splits the installed mission catalog into two groups,
+keeping each patrol's play and both sets of worker measurements together.
+Larger builders use separate Chromium profiles. Small builders run both
+groups in one profile. The runner verifies the catalog against the briefing
+and fails on a missing mission or a failed group. Node checks the standard
+and long patrol saves independently and runs the complete recording archive
+through each transport in a separate process.
+
+The timing checks also cover three failures exposed under load.
+
+- The last simulation reply can land after the briefing opens. Holding
+  that reply until the slot label is requested reproduced a backup whose
+  clock was zero and whose wake was already at 0.1 seconds. The worker
+  correctly refused it. Both export formats and slot saves now capture the
+  nested patrol data and station together before waiting for the label.
+- A notice can expire while the browser is still waiting for its first
+  frame. The controlled clock holds that frame for six seconds and requires
+  a full 4.5 seconds of display time after it.
+- The survey's first listening sweep can fill the contacts list while the
+  interface check plots a waypoint. The check holds the patrol clock before
+  launch, verifies the empty list at zero, then starts the patrol and selects
+  a contact. The simulation still picks up contacts at three seconds.

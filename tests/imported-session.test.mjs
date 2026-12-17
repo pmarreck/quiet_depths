@@ -10,10 +10,12 @@ import {droneDeployReason, readingsOf} from '../src/worker-readings.js';
 import {createGame} from './elm-sim.mjs';
 import {transport, SOURCES, strict} from './elm-simulation-harness.mjs';
 
-function storedSession(t, backup) {
+function storedSession(t, backup, globals = {}) {
   const token = 'import:regression', entries = new Map([[token, backup]]), session = new Map([['quiet-depths-import-tab-v1', token]]);
   const db = {close() {}, transaction() {
     const tx = {objectStore: () => ({get: id => request(() => structuredClone(entries.get(id))),
+      getAll: () => request(() => structuredClone([...entries.values()].filter(v => Number.isInteger(v.id)))),
+      put: entry => entries.set(entry.id, structuredClone(entry)),
       delete: id => request(() => { entries.delete(id); })})};
     function request(value) {
       const req = {};
@@ -22,7 +24,7 @@ function storedSession(t, backup) {
     }
     return tx;
   }};
-  const replacements = {indexedDB: {open() {
+  const replacements = {...globals, IDBKeyRange: {bound: (first, last) => [first, last]}, indexedDB: {open() {
     const req = {};
     queueMicrotask(() => { req.result = db; req.onsuccess(); });
     return req;
@@ -45,6 +47,56 @@ function page(restore) {
 }
 const backup = started => ({setup: {seed: '7'}, started,
   current: {patrol: createGame('recon', 7), station: {view: 'sonar'}}});
+
+// Opening the briefing cancels future frames. The last frame's reply can
+// still arrive while Elm is preparing the label for a save.
+for (const action of ['export-state', 'export-current', 'save-slot']) {
+  test(action + ' captures a single patrol tick while a step is in flight', async t => {
+    let download, save, transfer;
+    const stored = storedSession(t, backup(true), {
+      localStorage: {length: 0},
+      document: {body: {appendChild() {}}, createElement: () => ({click() {}, remove() {}})},
+      window: {setTimeout() {}},
+    });
+    t.mock.method(URL, 'createObjectURL', blob => { download = blob; return 'blob:patrol'; });
+    const wire = transport({shipped: true, hold: true});
+    const release = async job => { await wire.release(); return job; };
+    const sim = await release(elmSimulation(wire, strict));
+    const live = await release(sim.create('recon', 424242, {timeOfDay: 'dusk', weather: 'rain', changing: false}));
+    live.captain = 'Ahab';
+    const before = JSON.parse(JSON.stringify(live));
+    const pending = sim.step(live, .1, {timeRate: 1, observation: 'chart'});
+    const {view, notices} = page();
+    view.ports.saveSlot = {subscribe: f => { save = f; }};
+    view.ports.transferFile = {subscribe: f => { transfer = f; }};
+    view.ports.showSlots = {send() {}};
+    pageSaves({...view, briefingOpen: () => true, briefingVisit: () => 1, briefingPatrol: () => live,
+      live: () => live, started: () => true, station: () => ({time: live.time}), portrait: () => '',
+      library: () => [], typedSetup: () => ({captain: 'Ahab'}),
+      labelTransfer: async ({time}) => {
+        await release(pending);
+        return {mission: 'Recon', slot: 'Recon at ' + time};
+      }});
+    let patrol, station;
+    if (action === 'save-slot') {
+      await save({id: 1, revision: ''});
+      const entry = stored.entries.get(1);
+      assert.equal(entry.label, 'Recon at 0');
+      patrol = JSON.parse(entry.snapshot);
+      station = entry.station;
+    } else {
+      await transfer({action, setup: {mission: 'recon'}});
+      assert.equal(notices.at(-1), 'JSON file ready to save.');
+      const file = JSON.parse(await download.text());
+      ({patrol, station} = action === 'export-state' ? file.current : file);
+    }
+    assert.equal(live.time, .1);
+    assert.equal(live.wake.at(-1).time, .1);
+    assert.ok(await release(sim.restore(JSON.stringify(patrol))), 'worker can resume the exported patrol');
+    assert.equal(station.time, before.time);
+    assert.deepEqual(patrol, before);
+  });
+}
 
 for (const [how, via] of SOURCES) for (const started of [false, true])
   test('an imported ' + (started ? 'live' : 'saved') + ' session regains worker readings, ' + how, async t => {

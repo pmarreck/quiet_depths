@@ -161,7 +161,7 @@ export async function beginPatrol(page, url, mission) {
 // Begins `mission` with clear storage and a fixed `seed`, typed into the briefing as a player
 // would, so the patrol meets the same contacts every run. Copying the seed shows the page has
 // it before Begin Mission (the check grants the clipboard so the copy cannot fall back).
-export async function beginSeededPatrol(page, site, mission, seed) {
+export async function beginSeededPatrol(page, site, mission, seed, {holdClock = false} = {}) {
   await page.clear(site);
   await page.send('Browser.grantPermissions', {origin: new URL(site).origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']});
   await page.load(site);
@@ -170,6 +170,9 @@ export async function beginSeededPatrol(page, site, mission, seed) {
   await page.send('Input.insertText', {text: String(seed)});
   await page.evaluate(`document.getElementById('copy-seed').click()`);
   await page.until(`document.getElementById('seed-status').textContent === 'Copied seed ${seed}.'`);
+  // Hold before Start. Waiting until the briefing closes can race the
+  // first simulation step, even when the caller immediately takes a hold.
+  if (holdClock) await page.evaluate('window.quietDepthsTestClock.hold()');
   await page.evaluate(`document.querySelector('[data-mission="${mission}"]').click()`);
   await page.until(`document.querySelector('[data-mission="${mission}"]').getAttribute('aria-pressed') === 'true'`);
   await page.evaluate(`document.getElementById('start').click()`);

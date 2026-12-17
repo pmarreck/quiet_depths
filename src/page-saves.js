@@ -105,10 +105,11 @@ export function pageSaves(page) {
     let image='';
     try { image=page.portrait(current); } catch { /* A camera failure leaves the save usable. */ }
     try {
-      const {slot}=await patrolLabels(current,current.time);
+      const patrol=patrolSnapshot(current),station=current===page.live()?page.station():null;
+      const {slot}=await patrolLabels(patrol,patrol.time);
       if(!currentVisit(visit))return;
       if(slot===null)throw new Error(message('unlabeledSlot'));
-      await writeSlot(id,revision,withPhotos(current),image,slot,current===page.live()?page.station():null);
+      await writeSlot(id,revision,patrol,image,slot,station);
       await refreshSlots(message('saved',id));
     } catch(error) {
       if(currentVisit(visit))await refreshSlots(error instanceof Error && error.message || message('writeFailed'));
@@ -122,14 +123,17 @@ export function pageSaves(page) {
     } catch(error) { await refreshSlots(error instanceof Error && error.message || message('readFailed')); }
   });
   /** @param {SavesPatrol} patrol */
-  function withPhotos(patrol) {
+  function patrolSnapshot(patrol) {
     const photoArchive=present('archive',{count:patrol.photoArchive?.length??0}) ? patrol.photoArchive : page.library();
-    return {...patrol,captain:patrolCaptain(patrol),photoArchive};
+    // The final step can land while we await a label or read other slots.
+    // The worker mirror updates arrays such as the wake in place. Copy
+    // them with their clock before yielding, just as we do for the station.
+    return structuredClone({...patrol,captain:patrolCaptain(patrol),photoArchive});
   }
   async function portableCurrent() {
     const current=page.briefingPatrol();
     if(!current)return null;
-    const patrol=withPhotos(current),station=page.started()?page.station():null;
+    const patrol=patrolSnapshot(current),station=page.started()?page.station():null;
     const {mission:label}=await patrolLabels(patrol);
     return {patrol,station,image:'',label};
   }

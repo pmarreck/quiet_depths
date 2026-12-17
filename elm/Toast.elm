@@ -12,6 +12,7 @@ to the millisecond without waiting.
 -}
 
 import Browser
+import Browser.Events
 import Html exposing (Html, div, text)
 import Html.Attributes exposing (attribute, classList, id)
 import Process
@@ -26,11 +27,12 @@ port toastReading : (Reading -> msg) -> Sub msg
 
 
 type alias Model =
-    { text : String, shown : Bool, seq : Int, showFor : Float }
+    { text : String, shown : Bool, seq : Int, showFor : Float, awaitingFrame : Bool }
 
 
 type Msg
     = Arrived Reading
+    | Drawn Int
     | Expired Int
 
 
@@ -58,7 +60,7 @@ duration override =
 
 init : Maybe String -> ( Model, Cmd Msg )
 init override =
-    ( { text = "", shown = False, seq = 0, showFor = duration override }, Cmd.none )
+    ( { text = "", shown = False, seq = 0, showFor = duration override, awaitingFrame = False }, Cmd.none )
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -66,10 +68,19 @@ update msg model =
     case msg of
         Arrived r ->
             if r.show then
-                ( { model | text = r.text, shown = True, seq = r.seq }, Process.sleep model.showFor |> Task.perform (\_ -> Expired r.seq) )
+                ( { model | text = r.text, shown = True, seq = r.seq, awaitingFrame = True }, Cmd.none )
 
             else
-                ( { model | shown = False, seq = r.seq }, Cmd.none )
+                ( { model | shown = False, seq = r.seq, awaitingFrame = False }, Cmd.none )
+
+        Drawn seq ->
+            -- A busy frame can outlast the entire display interval. Start
+            -- the timer only once the view has had a frame to show it.
+            if model.awaitingFrame && seq == model.seq then
+                ( { model | awaitingFrame = False }, Process.sleep model.showFor |> Task.perform (\_ -> Expired seq) )
+
+            else
+                ( model, Cmd.none )
 
         Expired seq ->
             if seq == model.seq then
@@ -80,8 +91,12 @@ update msg model =
 
 
 subscriptions : Model -> Sub Msg
-subscriptions _ =
-    toastReading Arrived
+subscriptions model =
+    if model.awaitingFrame then
+        Sub.batch [ toastReading Arrived, Browser.Events.onAnimationFrame (\_ -> Drawn model.seq) ]
+
+    else
+        toastReading Arrived
 
 
 view : Model -> Html Msg

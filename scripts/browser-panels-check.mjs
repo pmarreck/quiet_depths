@@ -9,7 +9,8 @@
 // scripts/browser-checks.mjs runs it with a browser and server of its own.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {openPage, beginPatrol, eventually, heardSince} from './cdp.mjs';
+import {acceleratePatrol} from './patrol-progress.mjs';
+import {openPage, beginPatrol, beginSeededPatrol, eventually, heardSince} from './cdp.mjs';
 
 const [cdp, site, query = ''] = process.argv.slice(2);
 if (!cdp || !site) { console.error('usage: node scripts/browser-panels-check.mjs CDP_URL SITE_URL [QUERY]'); process.exit(2); }
@@ -35,7 +36,7 @@ await page.clear(url);
 await page.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
 
 // The deck gun and noisemaker, surfaced in the convoy defense.
-await beginPatrol(page, url, 'wolf-in-the-henhouse');
+await beginSeededPatrol(page, url, 'wolf-in-the-henhouse', 19830604);
 const gun = () => page.evaluate(`({ammo: document.getElementById('gun-ammo').textContent, decoys: document.getElementById('decoy-count').textContent,
   targets: [...document.querySelectorAll('#gun-target option')].map(o => o.textContent), station: document.body.dataset.station,
   toast: document.getElementById('toast').textContent, toastShown: document.getElementById('toast').classList.contains('show')})`);
@@ -48,26 +49,24 @@ const countermeasures = await page.evaluate(`(() => {
 })()`);
 assert.equal(countermeasures.label, 'Countermeasures');
 assert.ok(countermeasures.height >= 44 && countermeasures.belowTorpedoes);
-// The toast shows up. At its real display time (4.5 s) a frame always falls while it is up, even
-// on a busy machine, where the checks' browser draws a frame only every 130 to 470 ms (measured
-// with scripts/frame-gap-probe.mjs, 2026-11-29); a toast shorter than a frame could come and go
-// unseen. The page clicks the noisemaker and answers the moment its toast is drawn shown; at
-// this point (1×, no drone, no route) the game raises no toast of its own. The 15 s bound is
-// reached only by a toast that never shows.
-const noisemakerToast = show('noisemaker toast', await page.evaluate(`new Promise(done => {
-  const toast = document.getElementById('toast'), words = 'Noisemaker deployed. Turn away and go quiet.', since = performance.now();
-  new MutationObserver((_, watch) => {
-    if (toast.classList.contains('show') && toast.textContent === words) { watch.disconnect(); done({shown: true, afterMs: Math.round(performance.now() - since)}); }
-  }).observe(toast, {attributes: true, childList: true, characterData: true, subtree: true});
-  setTimeout(() => done({shown: false}), 15000);
-  const decoy = document.getElementById('decoy');
-  if (decoy.disabled || document.querySelector('dialog[open]')) { done({shown: false, blocked: true}); return; }
-  decoy.click();
-})`));
-assert.equal(noisemakerToast.shown, true, 'the noisemaker\'s toast showed');
-show('after a noisemaker', await eventually(gun, g => assert.equal(g.decoys, '2 LEFT')));
-await click('#decoy');
-await eventually(gun, g => assert.equal(g.decoys, '1 LEFT'));
+// Hold the patrol while the order lands so a new detection cannot
+// supersede the confirmation. The real UI, worker and toast clock run.
+await withClockHeld(async () => {
+  const noisemakerToast = show('noisemaker toast', await page.evaluate(`new Promise(done => {
+    const toast = document.getElementById('toast'), words = 'Noisemaker deployed. Turn away and go quiet.', since = performance.now();
+    new MutationObserver((_, watch) => {
+      if (toast.classList.contains('show') && toast.textContent === words) { watch.disconnect(); done({shown: true, afterMs: Math.round(performance.now() - since)}); }
+    }).observe(toast, {attributes: true, childList: true, characterData: true, subtree: true});
+    setTimeout(() => done({shown: false, seq: toast.dataset.seq, text: toast.textContent, count: document.getElementById("decoy-count").textContent}), 15000);
+    const decoy = document.getElementById('decoy');
+    if (decoy.disabled || document.querySelector('dialog[open]')) { done({shown: false, blocked: true}); return; }
+    decoy.click();
+  })`));
+  assert.equal(noisemakerToast.shown, true, 'the noisemaker\'s toast showed');
+  show('after a noisemaker', await eventually(gun, g => assert.equal(g.decoys, '2 LEFT')));
+  await click('#decoy');
+  await eventually(gun, g => assert.equal(g.decoys, '1 LEFT'));
+});
 
 // The red beacon, the patrol notices and the orbit camera's pressure alarm.
 const alerts = show('alerts', await page.evaluate(`(() => { const b = document.getElementById('red-beacon'), t = document.getElementById('status-ticker'), p = document.getElementById('pressure-warning');
@@ -166,19 +165,14 @@ show('autosave recovered', await eventually(saveStatus, status => assert.equal(s
 await closeBriefing();
 
 // The survey patrol's page shows its toasts for QUICK_TOAST_MS.
-await beginPatrol(page, quickToasts, 'survey');
+// The first listening sweep is at 3 s. The waypoint and its notices
+// need animation frames, but no patrol time, before the empty list check.
+await beginSeededPatrol(page, quickToasts, 'survey', 19830604, {holdClock: true});
 
-// The toast goes away. A waypoint is plotted on the chart from inside the page, away from the boat
-// so it is not reached; the page's pointer handler raises its toast at once. Rather than look at a
-// fixed time (a busy machine may not have drawn a frame by then), the look is at the first frame
-// drawn after the toast's time is up: a probe set once the toast's number (data-seq) is drawn,
-// after its timer, waits QUICK_TOAST_MS, then a frame, in which Elm draws before the probe reads
-// it. So, whatever the load, the toast is gone at that frame, or a newer one replaced it. The
-// probe starts on the number, not on the toast drawn shown: under load a frame may not fall in
-// its 100 ms, and Elm then draws the new number with the toast already hidden (the shows-up test
-// above proves a toast is drawn shown). At the patrol's start (1×, no drone, no route) the game
-// raises no toast of its own, and every toast drawn is probed by the same rule. The trial gives
-// up after 15 s, reached only when no toast reaches the page.
+// The waypoint toast must be visible on its first draw and gone (or
+// replaced) on the first frame after the display interval. A mutation
+// observer runs between frame callbacks. Post a task so Elm's frame
+// subscription has started the clock before the probe measures it.
 const stationBefore = await page.evaluate(`document.getElementById('viewport').dataset.station`);
 await click('[data-view="chart"]');
 await page.until(`document.getElementById('viewport').dataset.station === 'chart'`);
@@ -190,10 +184,15 @@ const trial = show('toast goes away', await page.evaluate(`new Promise(done => {
     const now = drawn();
     if (now.seq <= before || waiting.has(now.seq) || probes.some(p => p.seq === now.seq)) return;
     waiting.add(now.seq);
-    setTimeout(() => requestAnimationFrame(() => {
-      const then = drawn(); waiting.delete(now.seq); probes.push({seq: now.seq, text: now.text, drawnShown: now.shown, shownAfter: then.shown, seqAfter: then.seq});
-      if (!waiting.size) done({timedOut: false, probes});
-    }), D);
+    const {port1, port2} = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close(); port2.close();
+      setTimeout(() => requestAnimationFrame(() => {
+        const then = drawn(); waiting.delete(now.seq); probes.push({seq: now.seq, text: now.text, drawnShown: now.shown, shownAfter: then.shown, seqAfter: then.seq});
+        if (!waiting.size) done({timedOut: false, probes});
+      }), D);
+    };
+    port2.postMessage(null);
   }).observe(toast, {attributes: true, attributeFilter: ['class', 'data-seq']});
   setTimeout(() => done({timedOut: true, probes}), 15000);
   for (const type of ['pointerdown', 'pointerup']) vp.dispatchEvent(new PointerEvent(type, {pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0,
@@ -201,6 +200,7 @@ const trial = show('toast goes away', await page.evaluate(`new Promise(done => {
 })`));
 assert.equal(trial.timedOut, false, 'the plot\'s toast reached the page, and every toast drawn was probed');
 assert.ok(trial.probes.length >= 1);
+assert.ok(trial.probes.every(p => p.drawnShown), 'each message was visible on its first frame');
 for (const p of trial.probes) assert.ok(!p.shownAfter || p.seqAfter > p.seq, `toast ${p.seq} (${p.text}) was gone at the first frame after its ${QUICK_TOAST_MS} ms, or a newer one replaced it`);
 // The route cleared again, so the patrol below runs as before: the clear's words are drawn.
 const cleared = await page.evaluate(`new Promise(done => {
@@ -218,7 +218,8 @@ await page.until(`document.getElementById('viewport').dataset.station === ${JSON
 const contacts = () => page.evaluate(`({count: document.getElementById('contacts-count').textContent, rows: document.querySelectorAll('#contacts .contact-row').length,
   empty: !!document.querySelector('#contacts .empty-contacts'), active: document.querySelectorAll('#contacts .contact-row.active').length, hint: document.getElementById('weapon-hint').textContent})`);
 show('contacts at the start', await eventually(contacts, c => assert.deepEqual([c.count, c.rows, c.empty], ['00', 0, true])));
-await click('.time-controls [data-time="20"]');
+assert.equal(await page.evaluate('window.quietDepthsTestClock.hold()'), 0, 'checked the empty list at launch');
+await acceleratePatrol(page);
 await page.until(`document.querySelectorAll('#contacts .contact-row').length > 0`, 180000);
 await click('#contacts .contact-row');
 show('after selecting a contact', await eventually(contacts, c => assert.ok(!c.empty && c.active === 1 && c.hint !== 'Select a contact to set firing bearing.')));

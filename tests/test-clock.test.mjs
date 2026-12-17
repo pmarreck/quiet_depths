@@ -21,6 +21,30 @@ test('only ?test-clock offers the hold', () => {
   assert.ok(app.includes("if(launchQuery.has('test-clock'))window.quietDepthsTestClock=loop.testClock;"), 'the page offers it only when asked');
 });
 
+test('the survey stays empty across UI frames only if the clock is held before launch', async () => {
+  const survey = () => createGame('survey', 19830604);
+  const running = survey();
+  for (let i = 0; i < 11; i++) step(running, .25, {timeRate: 1, observation: 'chart'});
+  assert.equal(running.contacts.length, 0);
+  step(running, .25, {timeRate: 1, observation: 'chart'});
+  assert.ok(running.contacts.length > 0, 'the first listening sweep populated the list');
+
+  const f = loopFixture();
+  try {
+    await f.loop.testClock.hold();
+    f.page.state = survey();
+    f.loop.resetPatrolClock(0);
+    f.begin();
+    for (let i = 1; i <= 24; i++) f.frame(i * 250);
+    assert.equal(f.calls.length, 0);
+    assert.equal(f.page.state.contacts.length, 0);
+    assert.equal(f.loop.testClock.release(), 0);
+    f.frame(6250);
+    assert.equal(f.calls[0].dt, .25);
+    await f.finish();
+  } finally { f.dispose(); }
+});
+
 test('a contact landing between a speed order and the next frame can cancel the order', async () => {
   for (const scenario of ['race', 'synchronized', 'dropped']) {
     const f = loopFixture();

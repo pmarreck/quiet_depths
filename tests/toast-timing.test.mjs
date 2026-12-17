@@ -9,16 +9,25 @@ import {test, mock} from 'node:test';
 import assert from 'node:assert/strict';
 import {compiledElm} from './sim-harness.mjs';
 
-const {ToastHarness} = compiledElm('elm/ToastHarness.elm');
+// Bind the browser frame API to the same fake clock as Elm's Process.sleep.
+// A frame due immediately preserves the original exact-duration checks.
+const framesAfter = delay => compiledElm('elm/ToastHarness.elm', js => `
+  const requestAnimationFrame = callback => setTimeout(callback, ${delay});
+  const cancelAnimationFrame = id => clearTimeout(id);
+  ${js}`).ToastHarness;
+const immediate = framesAfter(0);
 
 // A toast shown for `ms`, its clock fake. `drawn()` is what the view draws now:
 // Elm hands a port's value over after a 0 ms timer, so it first runs the timers
 // due now, which moves the clock not at all.
-function toastFor(override) {
-  const app = ToastHarness.init({flags: override}), seen = [];
+function toastFor(override, harness = immediate) {
+  const app = harness.init({flags: override}), seen = [];
   app.ports.toastDrawn.subscribe(d => seen.push(d));
   return {
-    show: (text, seq) => app.ports.toastReading.send({text, seq, show: true}),
+    show(text, seq) {
+      app.ports.toastReading.send({text, seq, show: true});
+      mock.timers.tick(0);
+    },
     clear: seq => app.ports.toastReading.send({text: '', seq, show: false}),
     drawn: () => { mock.timers.tick(0); return seen.at(-1); },
   };
@@ -41,6 +50,17 @@ test('a toast is up for exactly its display time', () => withFakeClock(tick => {
 test('the default display time is 4.5 s in play', () => withFakeClock(tick => {
   const t = toastFor(null);
   t.show('Noisemaker deployed.', 1);
+  tick(4499);
+  assert.equal(t.drawn().shown, true);
+  tick(1);
+  assert.equal(t.drawn().shown, false);
+}));
+
+test('a delayed first frame leaves the entire display interval for the player', () => withFakeClock(tick => {
+  const t = toastFor(null, framesAfter(6000));
+  t.show('Noisemaker deployed.', 1);
+  tick(6000);
+  assert.deepEqual(t.drawn(), {text: 'Noisemaker deployed.', shown: true, seq: 1});
   tick(4499);
   assert.equal(t.drawn().shown, true);
   tick(1);

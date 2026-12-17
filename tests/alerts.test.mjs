@@ -41,6 +41,6 @@ test('Elm chooses the alerts from live facts, and the toast hides itself',()=>{
  // times under a fake clock: the display time from the flags, and an older toast's timer
  // leaving a newer one shown.
  assert.match(toast,/main =\n\s+Browser\.element\n\s+\{ init = init\n\s+, update = update\n\s+, view = view\n\s+, subscriptions = subscriptions\n\s+\}/);
- assert.match(toast,/init override =\n\s+\( \{ text = "", shown = False, seq = 0, showFor = duration override \}, Cmd\.none \)/,'the view decodes the display time from its flags');
+ assert.match(toast,/init override =\n\s+\( \{ text = "", shown = False, seq = 0, showFor = duration override, awaitingFrame = False \}, Cmd\.none \)/,'the view decodes the display time from its flags');
  assert.match(ticker,/items\.scene\.width > ticker\.viewport\.width/,'the page-through button shows only while the notices overflow');
 });
