@@ -40,6 +40,7 @@ export function createTilePrefetch(worker) {
   };
 
   return {
+    get failed() { return failed; },
     /** @param {Tile[]} tiles */
     schedule(tiles) {
       if (failed) return;
@@ -50,6 +51,9 @@ export function createTilePrefetch(worker) {
     /** @param {string} key */
     take(key) {
       const pixels = ready.get(key);
+      // Visible cells check on each frame. A miss must leave the request
+      // in the queue, including a job that is already in flight.
+      if (!pixels) return undefined;
       ready.delete(key);
       wanted.delete(key);
       return pixels;

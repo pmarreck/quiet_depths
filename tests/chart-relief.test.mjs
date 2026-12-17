@@ -96,3 +96,94 @@ test('the prefetch keeps one job in flight and ignores completed tiles past the 
   assert.equal(prefetch.take(tileKey(latest)),undefined);
   assert.deepEqual(jobs,[previous,latest,next]);
 });
+
+test('an ultrawide drag keeps visible chart cells and a zoom refines the right map', t => {
+  const jobs = [];
+  let worker, synchronous = 0, detached = 0;
+  const attached = new Set();
+  const layer = {
+    style: {setProperty(name, value) { this[name] = value; }},
+    replaceChildren(...nodes) { attached.clear(); for (const c of nodes) attached.add(c); },
+    append(canvas) { attached.add(canvas); },
+  };
+  function install(name, value) {
+    const before = Object.getOwnPropertyDescriptor(globalThis, name);
+    t.after(() => {
+      if (before) Object.defineProperty(globalThis, name, before);
+      else delete globalThis[name];
+    });
+    Object.defineProperty(globalThis, name, {configurable:true, value});
+  }
+  install('Worker', class {
+    constructor() { worker = this; }
+    postMessage(job) { jobs.push(job); }
+    terminate() { this.terminated = true; }
+  });
+  install('ImageData', class { constructor(data) { this.data = data; } });
+  install('document', {createElement() {
+    const canvas = {style: {}, remove() { detached++; attached.delete(canvas); }};
+    canvas.getContext = () => ({
+      createImageData(width, height) {
+        synchronous++;
+        return {data:new Uint8ClampedArray(width * height * 4)};
+      },
+      putImageData(image) { canvas.source = image.data[0]; },
+      drawImage(source) { canvas.preview = source.source; },
+    });
+    return canvas;
+  }});
+  const draw = (offset, scale = .125, seed = 7) =>
+    chartRelief(layer, 16 * 192, 7 * 192, offset, 0, scale, seed);
+  const reply = value => worker.onmessage({data: new Uint8ClampedArray([value])});
+  const fill = value => {
+    for (let i = 0; i < 200 && jobs.length; i++) {
+      jobs.shift();
+      reply(value);
+    }
+    assert.equal(jobs.length, 0, 'the queue drains');
+  };
+  draw(0);
+  assert.equal(attached.size, 112);
+  assert.equal(synchronous, 2, 'only two overview tiles for this aligned view');
+  worker.onmessage({data:null});
+  fill(7);
+  draw(0);
+  const first = [...attached];
+  assert.ok(first.every(c => c.source === 7));
+  draw(-192);
+  assert.equal(detached, 7, 'only the departing column leaves the DOM');
+  assert.equal(first.filter(c => attached.has(c)).length, 105);
+  assert.equal(synchronous, 2, 'the prepared border was ready');
+  draw(0);
+  assert.ok(first.every(c => attached.has(c)), 'the return pan reuses all 112 tiles');
+  const oldTransform = layer.style.transform;
+  const settled = (scale, seed = 7) => {
+    for (let frame = 0; frame < 6; frame++) draw(0, scale, seed);
+  };
+  fill(7);
+  draw(0, .18);
+  draw(0, .25);
+  assert.notEqual(layer.style.transform, oldTransform);
+  assert.equal(jobs.length, 0, 'wheel bursts skip intermediate levels covered by displayed tiles');
+  settled(.25);
+  assert.ok(first.every(c => attached.has(c)), 'zoom transforms the detailed chart while tiles load');
+  fill(25);
+  draw(0, .25);
+  assert.ok([...attached].every(c => c.source === 25));
+  settled(.5);
+  const stale = jobs.shift();
+  assert.equal(stale.seed, 7);
+  draw(0, .5, 8);
+  reply(99);
+  draw(0, .5, 8);
+  assert.ok([...attached].every(c => c.source === undefined), 'previous patrol cannot replace previews');
+  fill(8);
+  draw(0, .5, 8);
+  assert.ok([...attached].every(c => c.source === 8));
+  for (let frame = 0; frame < 6; frame++) chartRelief(layer, 192, 192, 0, 0, 1, 8);
+  worker.onerror({preventDefault() {}});
+  const before = synchronous;
+  chartRelief(layer, 192, 192, 0, 0, 1, 8);
+  assert.equal(synchronous, before + 1, 'a failed worker cannot strand an unfinished zoom');
+  assert.equal(attached.size, 1);
+});
