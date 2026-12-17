@@ -66,6 +66,9 @@ async function runGroup(group, index) {
   const profile = join(work, 'profile-' + index), browserLog = join(logs, `chromium-${index}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`);
   const out = openSync(browserLog, 'a');
   start('Chromium', process.env.CHROMIUM ?? 'chromium', [
+    // Clearing an origin can otherwise wait on the desktop keyring in a
+    // headless session. This profile is private, disposable and has no logins.
+    '--password-store=basic',
     '--headless=new', '--no-sandbox', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
     '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     '--disable-backgrounding-occluded-windows', '--disable-dev-shm-usage', '--mute-audio', '--noerrdialogs', '--ozone-platform=headless',

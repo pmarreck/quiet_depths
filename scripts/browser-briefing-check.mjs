@@ -29,7 +29,7 @@ const typeInto = async (id, text) => {
   await page.evaluate(`(() => { const e = document.getElementById(${JSON.stringify(id)}); e.focus(); e.select(); })()`);
   for (const ch of text) { await page.send('Input.insertText', {text: ch}); await page.frames(2); }
 };
-const briefing = () => page.evaluate(`(() => {
+const readBriefing = `(() => {
   const $ = id => document.getElementById(id);
   return {open: $('briefing').open, seed: $('patrol-seed').value, seedStatus: $('seed-status').textContent, seedInvalid: $('patrol-seed').validationMessage,
     captain: $('captain-name').value, placeholder: $('captain-name').placeholder, roster: [...$('captain-roster').options].map(o => o.value).sort(),
@@ -37,7 +37,15 @@ const briefing = () => page.evaluate(`(() => {
     current: !$('current-patrol').hidden, mission: $('current-mission').textContent, currentSeed: $('current-seed').textContent,
     currentSeedLabel: $('current-seed').getAttribute('aria-label'), currentStatus: $('current-seed-status').textContent,
     resume: !$('resume').classList.contains('hidden'), focused: document.activeElement?.id ?? ''};
-})()`);
+})()`;
+const briefing = () => page.evaluate(readBriefing);
+// showModal() opens the dialog immediately. Elm draws the patrol and seed
+// on the next animation frame. Read that frame in the same page, even when
+// rendering the last patrol frame occupied the browser for a long time.
+const reopen = () => page.evaluate(`new Promise(resolve => {
+  document.getElementById('choose-mission').click();
+  requestAnimationFrame(() => resolve(${readBriefing}));
+})`);
 
 // Two captains have served: Nemo with five successes (a service star), Ahab with one loss. Each
 // record is keyed by its patrol's id, 32 hex digits as the game makes them (src/app.js), which a
@@ -151,14 +159,13 @@ assert.deepEqual(
 
 // The briefing reopened mid-patrol shows the current patrol, keeps the captain's name and
 // offers a fresh seed for the next.
-await click('#choose-mission');
-const reopened = show('briefing reopened', await eventually(briefing, b => {
-  assert.deepEqual([b.open, b.current, b.resume], [true, true, true]);
-  assert.match(b.mission, /^Captain Ahab · ./);
-  assert.deepEqual([b.currentSeed, b.currentSeedLabel, b.currentStatus], ['Seed 424242', 'Copy patrol seed 424242', '']);
-  assert.equal(b.captain, 'Ahab');
-  assert.match(b.seed, /^\d+$/); assert.notEqual(b.seed, '424242');
-}));
+const reopened = show('briefing reopened', await reopen());
+assert.deepEqual([reopened.open, reopened.current, reopened.resume], [true, true, true]);
+assert.match(reopened.mission, /^Captain Ahab · ./);
+assert.deepEqual([reopened.currentSeed, reopened.currentSeedLabel, reopened.currentStatus], ['Seed 424242', 'Copy patrol seed 424242', '']);
+assert.equal(reopened.captain, 'Ahab');
+assert.match(reopened.seed, /^\d+$/);
+assert.notEqual(reopened.seed, '424242');
 await click('#current-seed');
 show('current seed copied', await eventually(briefing, b => assert.equal(b.currentStatus, 'Copied seed 424242.')));
 await click(difficultyField('instantReplay'));
@@ -178,8 +185,8 @@ show('reused difficulty, including disabled choices', await eventually(difficult
 }));
 await click('#resume');
 show('resumed', await eventually(briefing, b => assert.equal(b.open, false)));
-await click('#choose-mission');
-show('the same patrol', await eventually(briefing, b => assert.deepEqual([b.open, b.currentSeed, b.mission, b.currentStatus], [true, 'Seed 424242', reopened.mission, ''])));
+const same = show('the same patrol', await reopen());
+assert.deepEqual([same.open, same.currentSeed, same.mission, same.currentStatus], [true, 'Seed 424242', reopened.mission, '']);
 
 // The save transfer.
 const downloads = mkdtempSync(join(tmpdir(), 'quiet-depths-briefing-'));
@@ -230,8 +237,9 @@ await eventually(transfer, x => assert.equal(x.confirm, true));
 await click('#close-briefing');
 // The dialog's close event, which drops the question, comes a task after it closes.
 show('dropped when the briefing closed', await eventually(transfer, x => assert.deepEqual([x.notice, x.confirm], [null, false])));
-await click('#choose-mission');
-show('still dropped when it reopens', await eventually(briefing, b => assert.equal(b.open, true)).then(transfer).then(x => { assert.deepEqual([x.notice, x.confirm], [null, false]); return x; }));
+assert.equal((await reopen()).open, true);
+const dropped = show('still dropped when it reopens', await transfer());
+assert.deepEqual([dropped.notice, dropped.confirm], [null, false]);
 // The whole game's backup: exported, then the game changed (the patrol saved into empty slot 3),
 // then the backup imported after its question; the page reloads into the backup, says so, and
 // holds the patrol and the slots as they were exported.

@@ -36,6 +36,8 @@ test('the site build runs the browser checks on Linux and says so where it canno
   assert.match(flake, /\$\{if pkgs\.stdenv\.hostPlatform\.isLinux then ''[\s\S]*?node scripts\/browser-checks\.mjs "\$out"[\s\S]*?'' else ''\n\s+echo "Browser checks: NOT RUN on \$\{system\}/);
   assert.ok(flake.includes('FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}'), 'the browser has fonts, so text has widths');
   assert.ok(runner.includes("import {browserChecks, browserGroups, slowestWaits} from './browser-check-list.mjs';"), 'the runner runs the checks found by name');
+  assert.ok(runner.includes("'--password-store=basic'") && runner.includes('--user-data-dir=${profile}'),
+    'the temporary browser profile is independent of the desktop keyring');
   assert.match(runner, /Promise\.allSettled\(groups\.map\(runGroup\)\)/);
   assert.match(runner, /results\.every\(result => result\.status === 'fulfilled' && !result\.value\.length\)/);
 });
