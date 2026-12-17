@@ -10,13 +10,15 @@
 // See scripts/cdp.mjs for starting the browser and serving the site.
 import assert from 'node:assert/strict';
 import {openPage, beginSeededPatrol, eventually, heardSince} from './cdp.mjs';
-import {observePatrol, nextMilestone} from './patrol-progress.mjs';
+import {observePatrol, nextMilestone, acceleratePatrol} from './patrol-progress.mjs';
 
 const [cdp, site, query = '', oneX = '8', twentyX = '20', only = ''] = process.argv.slice(2);
 if (!cdp || !site) { console.error('usage: node scripts/browser-check.mjs CDP_URL SITE_URL [QUERY] [SECONDS_1X] [SECONDS_20X] [MISSIONS]'); process.exit(2); }
 const goals = {normal: Number(oneX), accelerated: Number(twentyX) * 20};
 assert.ok(Object.values(goals).every(n => Number.isFinite(n) && n > 0), 'Both play durations must be positive');
-const url = site + query, page = await openPage(cdp);
+const source = new URL(site + query);
+source.searchParams.set('test-clock', '');
+const url = source.href, page = await openPage(cdp);
 await page.clear(url);
 await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
 await page.load(url);
@@ -45,7 +47,7 @@ for (const mission of missions) {
     if (action === 'accelerate') {
       at1 ??= state;
       resumed = state.slowdowns;
-      await page.evaluate(`document.querySelector('.time-controls [data-time="20"]').click()`);
+      await acceleratePatrol(page);
     }
     return {state, action};
   }, ({state, action}) => assert.equal(action, 'done', mission + ' ' + JSON.stringify({goals, state})), 180000);

@@ -238,6 +238,8 @@ export function pageLoop(page) {
             return presentationSeconds;
         },
         testClock: {
+            // The selected button may still be waiting for the Elm port.
+            get rate() { return page.rate; },
             // Resolve after the pending step and its notices have landed.
             hold () {
                 clockHeld = true;

@@ -21,6 +21,22 @@ export function observePatrol(recordPlay, recording) {
   return progress;
 }
 
+// A contact from the last normal step can cancel a click before even one
+// accelerated step starts. Land that step and its notices, issue one real
+// order and confirm both the port and the button before allowing a new step.
+export async function acceleratePatrol(page) {
+  const button = `document.querySelector('.time-controls [data-time="20"]')`;
+  const held = await page.evaluate('window.quietDepthsTestClock.hold()');
+  try {
+    await page.until(`!${button}.disabled`);
+    await page.evaluate(`${button}.click()`);
+    await page.until(`window.quietDepthsTestClock.rate === 20 && ${button}.classList.contains("active")`);
+  } finally {
+    const released = await page.evaluate('window.quietDepthsTestClock.release()');
+    if (held !== released) throw Error('The patrol advanced during the speed order');
+  }
+}
+
 // A new contact can legitimately end time compression. Resume it once per
 // observed transition. A missed click or a frozen worker must fail the check.
 export function nextMilestone({normal, accelerated, slowdowns, result, clock}, goals, resumed) {

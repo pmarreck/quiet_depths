@@ -1,6 +1,9 @@
 import {pageSource} from './page-source.mjs';
 import {loopFixture} from './page-loop-fixture.mjs';
-import {createGame} from './elm-sim.mjs';
+import {createGame,step} from './elm-sim.mjs';
+import {pageActions} from '../src/page-actions.js';
+import {acceleratePatrol} from '../scripts/patrol-progress.mjs';
+import {runInNewContext} from 'node:vm';
 // The test clock: under ?test-clock a check may hold the patrol's clock still while it works
 // controls that need no time to pass, so nothing the game does on its own can overtake a press.
 // scripts/browser-panels-check.mjs holds it for the time-rate presses.
@@ -16,6 +19,72 @@ test('only ?test-clock offers the hold', () => {
   assert.deepEqual(['?test-clock', '?sim=elm&test-clock=1', '?toast-ms=100&test-clock'].map(testClockAllowed), [true, true, true]);
   assert.ok(app.includes('const launchQuery=new URLSearchParams(location.search);'));
   assert.ok(app.includes("if(launchQuery.has('test-clock'))window.quietDepthsTestClock=loop.testClock;"), 'the page offers it only when asked');
+});
+
+test('a contact landing between a speed order and the next frame can cancel the order', async () => {
+  for (const scenario of ['race', 'synchronized', 'dropped']) {
+    const f = loopFixture();
+    try {
+      const {page, loop} = f;
+      page.state = createGame('intercept', 19830604);
+      const advance = s => step(s, .25, {timeRate:1, observation:'scope'});
+      for (let tick = 0; tick < 11; tick++) advance(page.state);
+      const landing = createGame('intercept', 19830604);
+      for (let tick = 0; tick < 12; tick++) advance(landing);
+      assert.equal(landing.events[0].kind, 'contact');
+      assert.ok(landing.events[0].t > page.state.time);
+      page.extractionArmed = false;
+      page.lastToast = '';
+      page.sound.tone = page.toast = () => {};
+      const {stepNotices} = pageActions(page);
+      page.stepNotices = prior => {
+        page.state.events = landing.events;
+        stepNotices(prior);
+      };
+      let clicks = 0;
+      const button = {
+        disabled: false,
+        click() {
+          clicks++;
+          if (scenario !== 'dropped') page.setRate(20);
+        },
+        classList: {contains: name => name === 'active'}, // Elm can show a pending choice.
+      };
+      const context = {
+        window: {quietDepthsTestClock: loop.testClock},
+        document: {querySelector: selector => {
+          assert.equal(selector, '.time-controls [data-time="20"]');
+          return button;
+        }},
+      };
+      const harness = {
+        evaluate: code => runInNewContext(code, context),
+        until: code => assert.equal(runInNewContext(code, context), true, 'order must reach the page'),
+      };
+      f.begin();
+      f.frame(250);
+      if (scenario === 'race') {
+        button.click();
+        await f.finish();
+        loop.testClock.release();
+      } else {
+        const change = acceleratePatrol(harness);
+        assert.equal(clicks, 0);
+        f.jobs.shift()();
+        if (scenario === 'dropped') await assert.rejects(change, /order must reach the page/);
+        else await change;
+      }
+      assert.equal(clicks, 1);
+      const synchronized = scenario === 'synchronized';
+      assert.deepEqual(f.trace.filter(([kind]) => kind === 'rate').map(([, rate]) => rate),
+        synchronized ? [1, 20] : scenario === 'race' ? [20, 1] : [1]);
+      f.frame(500);
+      assert.equal(f.calls[1].timeRate, synchronized ? 20 : 1);
+      await f.finish();
+    } finally {
+      f.dispose();
+    }
+  }
 });
 
 test('a held clock starts no step and saves up no frame time, and the hold waits for a step in flight',async()=>{
