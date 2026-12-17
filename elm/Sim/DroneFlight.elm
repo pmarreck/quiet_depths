@@ -6,6 +6,7 @@ with hulls and the seabed, depth-charge pressure waves, and recovery.
 -}
 
 import Sim.Acoustics as Acoustics
+import Sim.Cooldown as Cooldown
 import Sim.Drone exposing (Drone, Limits, Mode(..))
 import Sim.DroneCollisions exposing (Obstacle, collide, obstacles, seabed)
 import Sim.DroneLine as Line
@@ -31,7 +32,7 @@ updateDrone dt diesel start =
     let
         cooled : Drone
         cooled =
-            start.drone |> (\d -> { d | collisionCooldown = M.max 0 (d.collisionCooldown - dt) })
+            start.drone |> (\d -> { d | collisionCooldown = Cooldown.decay dt d.collisionCooldown })
 
         s : Flying w
         s =

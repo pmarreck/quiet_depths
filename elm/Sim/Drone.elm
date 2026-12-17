@@ -5,6 +5,7 @@ module Sim.Drone exposing (Drone, Limits, Mode(..), Parted, Strand, decoder, enc
 
 import Json.Decode as D
 import Json.Encode as E
+import Sim.Cooldown as Cooldown
 import Sim.SaveCodec as Codec
 
 
@@ -61,7 +62,7 @@ type alias Drone =
     , targetSpeed : Float
     , targetDepth : Float
     , targetHeading : Float
-    , collisionCooldown : Float
+    , collisionCooldown : Cooldown.Cooldown
     , lowAlarm : Bool
     , rangeAlarm : Bool
     , lostReason : String
@@ -162,7 +163,7 @@ decoder =
                     |> andMap (D.field "targetSpeed" finite)
                     |> andMap (D.field "targetDepth" finite)
                     |> andMap (D.field "targetHeading" finite)
-                    |> andMap (D.field "collisionCooldown" finite)
+                    |> andMap (D.field "collisionCooldown" Cooldown.decoder)
                     |> andMap (D.field "lowAlarm" D.bool)
                     |> andMap (D.field "rangeAlarm" D.bool)
                     |> andMap (D.field "lostReason" D.string)
@@ -213,7 +214,7 @@ encode d =
         , ( "targetSpeed", E.float d.targetSpeed )
         , ( "targetDepth", E.float d.targetDepth )
         , ( "targetHeading", E.float d.targetHeading )
-        , ( "collisionCooldown", E.float d.collisionCooldown )
+        , ( "collisionCooldown", E.float (Cooldown.seconds d.collisionCooldown) )
         , ( "lowAlarm", E.bool d.lowAlarm )
         , ( "rangeAlarm", E.bool d.rangeAlarm )
         , ( "lostReason", E.string d.lostReason )

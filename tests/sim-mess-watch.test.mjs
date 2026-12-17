@@ -45,6 +45,44 @@ test('sonar and photo cooldowns keep their save format and stop exactly at zero'
   assert.deepEqual([pingCooldown, photoCooldown], [0, 0]);
 });
 
+for (const [field, drone] of [['collisionCooldown', false], ['collisionCooldown', true], ['criticalExposure', false], ['pingAge', false]]) {
+  test((drone ? 'ROV ' : 'boat ') + field + ' accepts only nonnegative representable time', async () => {
+    const patrol = createGame('recon', 37);
+    const withTime = value => drone
+      ? {...patrol, drone: {...patrol.drone, [field]: value}}
+      : {...patrol, [field]: value};
+    const time = state => (drone ? state.drone : state)[field];
+    const invalid = [-1, NaN, Infinity, -Infinity, Number.MAX_VALUE, 2 ** -1022, Number.MIN_VALUE];
+    const reason = field === 'collisionCooldown' ? /invalid cooldown duration/ : /invalid elapsed time/;
+    for (const value of invalid) {
+      assert.throws(() => call('world.roundTrip', withTime(value)), reason);
+      assert.equal(restore(save(withTime(value))), null);
+    }
+    for (const value of [-0, 0, 0.25, 20, 999]) {
+      assert.equal(time(call('world.roundTrip', withTime(value))), value === 0 ? 0 : value);
+    }
+    if (field !== 'pingAge') {
+      const boats = await elm('boat.roundTrip', [...invalid, -0, 0.25].map(value => [withTime(value), patrol.time]));
+      assert.deepEqual(boats.slice(0, invalid.length), invalid.map(() => null));
+      assert.deepEqual(boats.slice(-2).map(time), [0, 0.25]);
+    }
+  });
+}
+
+test('a restored sub and ROV finish collision cooldowns independently while sonar age advances', () => {
+  const s = createGame('recon', 39);
+  s.collisionCooldown = 0.5;
+  s.drone.collisionCooldown = 0.25;
+  s.pingAge = 1;
+  const game = restore(save(s));
+  const timers = w => [w.collisionCooldown, w.drone.collisionCooldown, w.pingAge];
+  assert.deepEqual(timers(game), [0.5, 0.25, 1]);
+  step(game, 0.25);
+  assert.deepEqual(timers(game), [0.25, 0, 1.25]);
+  step(game, 0.25);
+  assert.deepEqual(timers(JSON.parse(save(game))), [0, 0, 1.5]);
+});
+
 test('the mess deck\'s routine, lines and clips match', async () => {
   const lines = [];
   for (const period of ['breakfast', 'coffee', 'meal', 'sleep', 'music', 'lights-out', null])

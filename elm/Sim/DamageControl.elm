@@ -5,11 +5,13 @@ fires, flooding and its alarm, and repairs to the hull and every system.
 -}
 
 import Sim.Boat as Boat
+import Sim.Cooldown as Cooldown
 import Sim.Electrical as Electrical
 import Sim.Equipment as Equipment exposing (System(..))
 import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
+import Sim.PatrolTime as PatrolTime
 import Sim.PowerPlant exposing (DieselMode, EngineMode)
 import Sim.ReplayEvents as Replay
 import Sim.Status as Status
@@ -41,12 +43,12 @@ type alias Moving w =
             , electricalFault : Maybe Float
             , repair : Float
             , floodAlarm : Bool
-            , collisionCooldown : Float
+            , collisionCooldown : Cooldown.Cooldown
             , bottomed : Bool
             , engine : EngineMode
             , dieselMode : DieselMode
             , pressureAlarm : Int
-            , criticalExposure : Float
+            , criticalExposure : PatrolTime.Elapsed
             , imploded : Bool
             , fuelFire : Float
         }
@@ -161,7 +163,7 @@ crewWork dt diesel start =
             else
                 soaked
     in
-    { ended | collisionCooldown = M.max 0 (ended.collisionCooldown - dt) }
+    { ended | collisionCooldown = Cooldown.decay dt ended.collisionCooldown }
 
 
 restoreBus : Float -> Float -> Moving w -> Moving w

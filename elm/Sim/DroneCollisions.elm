@@ -6,6 +6,7 @@ slowed.
 -}
 
 import Sim.Carrier as Carrier
+import Sim.Cooldown as Cooldown
 import Sim.Drone exposing (Drone)
 import Sim.DroneOrders as Orders exposing (Flying, dronePosition, setDrone)
 import Sim.Finite as F
@@ -144,7 +145,7 @@ collide forward object s =
 
                 struck : Flying w
                 struck =
-                    if closing > 0.3 && pushed.collisionCooldown <= 0 then
+                    if closing > 0.3 && not (Cooldown.active pushed.collisionCooldown) then
                         let
                             damage : Float
                             damage =
@@ -171,7 +172,7 @@ collide forward object s =
                                 else
                                     damaged
                         in
-                        setDrone (plated.drone |> (\x -> { x | collisionCooldown = 2 })) plated
+                        setDrone (plated.drone |> (\x -> { x | collisionCooldown = Cooldown.collision })) plated
 
                     else
                         setDrone pushed s
@@ -198,9 +199,9 @@ seabed s =
 
             hit : Flying w
             hit =
-                if settled.drone.collisionCooldown <= 0 then
+                if not (Cooldown.active settled.drone.collisionCooldown) then
                     Orders.damageDrone (3 + M.abs settled.drone.speed * 1.5) "seabed" settled
-                        |> (\x -> setDrone (x.drone |> (\y -> { y | collisionCooldown = 2 })) x)
+                        |> (\x -> setDrone (x.drone |> (\y -> { y | collisionCooldown = Cooldown.collision })) x)
 
                 else
                     settled

@@ -3,6 +3,7 @@ module Sim.DroneOrders exposing (Flying, damageDrone, deployDrone, droneDeployRe
 {-| The inspection drone's launch, recall, damage and loss.
 -}
 
+import Sim.Cooldown as Cooldown
 import Sim.Drone exposing (Drone, Mode(..))
 import Sim.Equipment as Equipment
 import Sim.InvalidNumber as InvalidNumber
@@ -93,7 +94,7 @@ deployDrone s =
         in
         ( Mechanics.log "Inspection drone deployed. Stay within 100 m; slow the sub for recovery."
             Info
-            { s | drone = { d | mode = Remote, nosePitch = Nothing, x = x, y = y, depth = depth, targetDepth = depth, heading = heading, targetHeading = heading, speed = 0, targetSpeed = 0, verticalSpeed = 0, collisionCooldown = 0 } }
+            { s | drone = { d | mode = Remote, nosePitch = Nothing, x = x, y = y, depth = depth, targetDepth = depth, heading = heading, targetHeading = heading, speed = 0, targetSpeed = 0, verticalSpeed = 0, collisionCooldown = Cooldown.ready } }
         , True
         )
 

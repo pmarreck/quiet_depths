@@ -10,5 +10,5 @@ m $S/DroneFlight.elm 's/if link >= 70 && not/if link >= 71 \&\& not/' range-alar
 m $S/DroneFlight.elm 's/, if r < 140 then/, if r < 130 then/' wave-reach "$T"
 m $S/DroneReturn.elm 's/M.abs \(local.down - 2.5\) < 0.7/M.abs (local.down - 2.5) < 0.5/' hatch-stage "$T"
 m $S/DroneCollisions.elm 's/Carrier.carrierSize.halfLength - Carrier.carrierSize.halfBeam/Carrier.carrierSize.halfLength/' carrier-capsule "$T"
-m $S/DroneCollisions.elm 's/if closing > 0.3 && pushed.collisionCooldown/if closing > 0.6 \&\& pushed.collisionCooldown/' closing-threshold "$T"
+m $S/DroneCollisions.elm 's/if closing > 0.3 && not/if closing > 0.6 \&\& not/' closing-threshold "$T"
 m $S/DroneCollisions.elm 's/                                19\n/                                20\n/' fishing-capsule "$T"

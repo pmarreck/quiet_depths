@@ -23,6 +23,7 @@ import Sim.Mechanics as Mechanics exposing (LogEntry, LogKind(..))
 import Sim.Missions as Missions
 import Sim.PatrolPhase exposing (Phase(..))
 import Sim.PatrolSearch as PatrolSearch
+import Sim.PatrolTime as PatrolTime
 import Sim.PowerPlant exposing (DieselMode(..), EngineMode(..))
 import Sim.Recon as Recon
 import Sim.Sailing as Sailing
@@ -175,7 +176,7 @@ freshDrone =
     , targetSpeed = 0
     , targetDepth = 25
     , targetHeading = 0
-    , collisionCooldown = 0
+    , collisionCooldown = Cooldown.ready
     , lowAlarm = False
     , rangeAlarm = False
     , lostReason = ""
@@ -259,7 +260,7 @@ createGame missionId seed options =
             , blackoutFix = Nothing
             , repair = 0
             , floodAlarm = False
-            , collisionCooldown = 0
+            , collisionCooldown = Cooldown.ready
             , collisionHits = Dict.empty
             , bottomed = False
             , torps = PatrolMission.startingTorpedoes
@@ -267,7 +268,7 @@ createGame missionId seed options =
             , engine = Electric
             , dieselMode = Charge
             , pressureAlarm = 0
-            , criticalExposure = 0
+            , criticalExposure = PatrolTime.start
             , imploded = False
             , scope = True
             , scopeTravel = Nothing
@@ -302,7 +303,7 @@ createGame missionId seed options =
             , battle = Nothing
             , traffic = Just (TrafficEncounters.freshTraffic 0)
             , search = Nothing
-            , pingAge = 999
+            , pingAge = PatrolTime.initialPingAge
             , pingCooldown = Cooldown.ready
             , torpedoTracks = []
             , photos = []

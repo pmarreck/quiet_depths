@@ -15,6 +15,7 @@ import Sim.Mechanics as Mechanics
 import Sim.Operation as Operation
 import Sim.OrdnanceSaves exposing (encodeAirSupport, encodeAircraft, encodeBlast, encodeRound, encodeTorpedo)
 import Sim.PatrolPhase as PatrolPhase
+import Sim.PatrolTime as PatrolTime
 import Sim.ReconSaves as ReconSaves
 import Sim.ReplayEvents as Replay
 import Sim.SaveParts as SaveParts exposing (encodeBattle, encodeConfig, encodeConvoy, encodeGun, encodeSearch, encodeTrack, encodeTraffic, encodeWarnings)
@@ -124,8 +125,8 @@ encodeFields s =
         , ( "propAngle", s.propAngle )
         , ( "noise", s.noise )
         , ( "repair", s.repair )
-        , ( "collisionCooldown", s.collisionCooldown )
-        , ( "criticalExposure", s.criticalExposure )
+        , ( "collisionCooldown", Cooldown.seconds s.collisionCooldown )
+        , ( "criticalExposure", PatrolTime.seconds s.criticalExposure )
         ]
         ++ [ ( "status", E.string (Status.statusName s.status) )
            , ( "rng", E.int s.rng )
@@ -262,7 +263,7 @@ encodeWorld s =
                , ( "gun", encodeGun s.gun )
                , ( "crewQuietUntil", E.float s.crewQuietUntil )
                , ( "nextId", E.float s.nextId )
-               , ( "pingAge", E.float s.pingAge )
+               , ( "pingAge", E.float (PatrolTime.seconds s.pingAge) )
                , ( "pingCooldown", E.float (Cooldown.seconds s.pingCooldown) )
                , ( "torpedoTracks", E.list encodeTrack s.torpedoTracks )
                , ( "photos", E.list E.string s.photos )

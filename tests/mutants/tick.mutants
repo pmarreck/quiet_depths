@@ -34,7 +34,7 @@ m $PT 's/PatrolTime.uncompressed rate \(env0.waveSpeed \* dt\)/env0.waveSpeed * 
 m $PT 's/if M.truthy r then\n(\s+)r\n/if True then\n${1}r\n/' rate-zero "$T"
 m $PT 's/800 \* \(PatrolSearch.approachProgress advanced/700 * (PatrolSearch.approachProgress advanced/' formation-travel "$T"
 m $PT 's/o.lastCasualty \+ dt/o.lastCasualty/' casualty-clock "$T"
-m $PT 's/pingAge = s1.pingAge \+ dt/pingAge = s1.pingAge/' ping-age "$T"
+m $PT 's/pingAge = PatrolTime.advance dt s1.pingAge/pingAge = s1.pingAge/' ping-age "$T"
 m $PT 's/photoCooldown = Cooldown.decay dt s1.photoCooldown/photoCooldown = s1.photoCooldown/' photo-cooldown "$T"
 m $PS 's/2300\n/2000\n/' hear-fishing "$T"
 m $PS 's/F.ratio \(negate s0.depth\) 80/F.ratio (negate s0.depth) 60/' hear-storm "$T"

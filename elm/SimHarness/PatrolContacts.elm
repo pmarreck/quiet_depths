@@ -15,6 +15,7 @@ import Sim.Environment as Env
 import Sim.Ordnance as Ordnance exposing (BlastKind)
 import Sim.OrdnanceSaves exposing (encodeBlast)
 import Sim.PatrolContacts as PatrolContacts
+import Sim.PatrolTime as PatrolTime
 import Sim.SaveParts as SaveParts
 import Sim.Ship as Ship
 import Sim.SignalLamp exposing (LampFix)
@@ -115,7 +116,7 @@ encodeWorld s =
         (Patrol.encodeFields s
             ++ [ ( "contacts", E.list Contact.encode s.contacts )
                , ( "nextId", E.float s.nextId )
-               , ( "pingAge", E.float s.pingAge )
+               , ( "pingAge", E.float (PatrolTime.seconds s.pingAge) )
                , ( "pingCooldown", E.float (Cooldown.seconds s.pingCooldown) )
                , ( "torpedoTracks", E.list SaveParts.encodeTrack s.torpedoTracks )
                , ( "ships", E.list Ship.encode s.ships )

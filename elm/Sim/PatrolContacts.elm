@@ -23,6 +23,7 @@ import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogEntry, LogKind(..))
 import Sim.Ordnance exposing (Blast, BlastKind)
 import Sim.PatrolSearch exposing (SearchArea)
+import Sim.PatrolTime as PatrolTime
 import Sim.ReconPhotos as ReconPhotos
 import Sim.Ship exposing (Ship)
 import Sim.Site exposing (Site)
@@ -64,7 +65,7 @@ type alias Pinging s p c t d =
         { s
             | depth : Float
             , status : Status.Status
-            , pingAge : Float
+            , pingAge : PatrolTime.Elapsed
             , pingCooldown : Cooldown.Cooldown
             , systems : Boat.Systems
             , search : Maybe SearchArea
@@ -100,13 +101,13 @@ ping s0 =
                 case ( s0.search, s0.site ) of
                     ( Just search, Just site ) ->
                         if not search.located && Mechanics.separation s0 site < 1500 * reach then
-                            Mechanics.log "Mission site echo identified. Position marked on chart." Success { s0 | search = Just { search | located = True }, pingAge = 0, pingCooldown = Cooldown.ping }
+                            Mechanics.log "Mission site echo identified. Position marked on chart." Success { s0 | search = Just { search | located = True }, pingAge = PatrolTime.start, pingCooldown = Cooldown.ping }
 
                         else
-                            { s0 | pingAge = 0, pingCooldown = Cooldown.ping }
+                            { s0 | pingAge = PatrolTime.start, pingCooldown = Cooldown.ping }
 
                     _ ->
-                        { s0 | pingAge = 0, pingCooldown = Cooldown.ping }
+                        { s0 | pingAge = PatrolTime.start, pingCooldown = Cooldown.ping }
 
             observe : TorpedoWatch.Echo -> Pinging s p c t d -> Pinging s p c t d
             observe echo s =

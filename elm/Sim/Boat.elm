@@ -10,8 +10,10 @@ are counted as remaining work (docs/plan\_context/ship-and-contact-records.md).
 import Dict exposing (Dict)
 import Json.Decode as D
 import Json.Encode as E
+import Sim.Cooldown as Cooldown
 import Sim.Drone as Drone exposing (Drone)
 import Sim.Equipment exposing (System(..))
+import Sim.PatrolTime as PatrolTime
 import Sim.PowerPlant as Plant exposing (DieselMode, EngineMode)
 import Sim.Shock as Shock
 
@@ -156,7 +158,7 @@ type alias Boat =
     , unpoweredSince : Maybe Float
     , repair : Float
     , floodAlarm : Bool
-    , collisionCooldown : Float
+    , collisionCooldown : Cooldown.Cooldown
     , collisionHits : Dict String Float
     , bottomed : Bool
     , torps : Int
@@ -164,7 +166,7 @@ type alias Boat =
     , engine : EngineMode
     , dieselMode : DieselMode
     , pressureAlarm : Int
-    , criticalExposure : Float
+    , criticalExposure : PatrolTime.Elapsed
     , imploded : Bool
     , scope : Bool
     , scopeTravel : Maybe Float
@@ -361,7 +363,7 @@ decoder now =
                     |> andMap (optional "unpoweredSince" (between 0 now))
                     |> andMap (D.field "repair" finite)
                     |> andMap (D.field "floodAlarm" D.bool)
-                    |> andMap (D.field "collisionCooldown" finite)
+                    |> andMap (D.field "collisionCooldown" Cooldown.decoder)
                     |> andMap (D.field "collisionHits" (D.dict (between 0 now)))
                     |> andMap (D.field "bottomed" D.bool)
                     |> andMap (D.field "torps" (check "whole torpedoes" (\n -> n >= 0) D.int))
@@ -369,7 +371,7 @@ decoder now =
                     |> andMap (D.field "engine" (named [ ( "diesel", Plant.Diesel ), ( "electric", Plant.Electric ) ]))
                     |> andMap (D.field "dieselMode" (named [ ( "charge", Plant.Charge ), ( "drive", Plant.Drive ), ( "assist", Plant.Assist ) ]))
                     |> andMap (D.field "pressureAlarm" (check "alarm level 0, 1 or 2" (\n -> 0 <= n && n <= 2) D.int))
-                    |> andMap (D.field "criticalExposure" (check "exposure at or above zero" (\n -> n >= 0) finite))
+                    |> andMap (D.field "criticalExposure" PatrolTime.decoder)
                     |> andMap (D.field "imploded" D.bool)
                     |> andMap (D.field "scope" D.bool)
                     |> andMap (optional "scopeTravel" (between 0 1))
@@ -449,8 +451,8 @@ encode b =
         , ( "propRpm", b.propRpm )
         , ( "noise", b.noise )
         , ( "repair", b.repair )
-        , ( "collisionCooldown", b.collisionCooldown )
-        , ( "criticalExposure", b.criticalExposure )
+        , ( "collisionCooldown", Cooldown.seconds b.collisionCooldown )
+        , ( "criticalExposure", PatrolTime.seconds b.criticalExposure )
         , ( "plantVersion", 1 )
         ]
         ++ [ ( "silent", E.bool b.silent )

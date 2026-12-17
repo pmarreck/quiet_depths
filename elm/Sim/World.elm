@@ -29,6 +29,7 @@ import Sim.Ordnance exposing (Blast, Round)
 import Sim.PatrolPhase exposing (Phase)
 import Sim.PatrolReports exposing (Report)
 import Sim.PatrolSearch exposing (SearchArea)
+import Sim.PatrolTime as PatrolTime
 import Sim.PowerPlant exposing (DieselMode, EngineMode)
 import Sim.Recon exposing (Recon)
 import Sim.ReplayEvents as Replay
@@ -101,7 +102,7 @@ type alias World =
     , blackoutFix : Maybe Electrical.Fix
     , repair : Float
     , floodAlarm : Bool
-    , collisionCooldown : Float
+    , collisionCooldown : Cooldown.Cooldown
     , collisionHits : Dict String Float
     , bottomed : Bool
     , torps : Int
@@ -109,7 +110,7 @@ type alias World =
     , engine : EngineMode
     , dieselMode : DieselMode
     , pressureAlarm : Int
-    , criticalExposure : Float
+    , criticalExposure : PatrolTime.Elapsed
     , imploded : Bool
     , scope : Bool
     , scopeTravel : Maybe Float
@@ -144,7 +145,7 @@ type alias World =
     , battle : Maybe Battle
     , traffic : Maybe Traffic
     , search : Maybe SearchArea
-    , pingAge : Float
+    , pingAge : PatrolTime.Elapsed
     , pingCooldown : Cooldown.Cooldown
     , torpedoTracks : List TorpedoWatch.Track
     , photos : List String

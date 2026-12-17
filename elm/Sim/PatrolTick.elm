@@ -508,7 +508,7 @@ tick dt input s0 =
         s2 =
             { s1
                 | time = s1.time + dt
-                , pingAge = s1.pingAge + dt
+                , pingAge = PatrolTime.advance dt s1.pingAge
                 , pingCooldown = Cooldown.decay dt s1.pingCooldown
                 , photoCooldown = Cooldown.decay dt s1.photoCooldown
                 , shock = Shock.decay dt s1.shock

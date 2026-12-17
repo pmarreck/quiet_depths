@@ -9,6 +9,7 @@ import Sim.Coast
 import Sim.CombatGeometry as Geometry
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
+import Sim.PatrolTime as PatrolTime
 import Sim.Pressure as Pressure
 import Sim.Seafloor as Seafloor
 import Sim.Shock as Shock
@@ -94,7 +95,7 @@ type alias PressureBoat =
     , hull : Float
     , depth : Float
     , pressureAlarm : Int
-    , criticalExposure : Float
+    , criticalExposure : PatrolTime.Elapsed
     , flood : Float
     , repairLimits : { hull : Float }
     , status : Status.Status
@@ -114,7 +115,7 @@ pressureBoat =
         |> andMap (D.field "hull" D.float)
         |> andMap (D.field "depth" D.float)
         |> andMap (D.field "pressureAlarm" D.int)
-        |> andMap (D.field "criticalExposure" D.float)
+        |> andMap (D.field "criticalExposure" PatrolTime.decoder)
         |> andMap (D.field "flood" D.float)
         |> andMap (D.field "repairLimits" (D.map (\h -> { hull = h }) (D.field "hull" D.float)))
         |> andMap (D.field "status" status)
@@ -133,7 +134,7 @@ encodePressureBoat s =
         , ( "hull", E.float s.hull )
         , ( "depth", E.float s.depth )
         , ( "pressureAlarm", E.int s.pressureAlarm )
-        , ( "criticalExposure", E.float s.criticalExposure )
+        , ( "criticalExposure", E.float (PatrolTime.seconds s.criticalExposure) )
         , ( "flood", E.float s.flood )
         , ( "repairLimits", E.object [ ( "hull", E.float s.repairLimits.hull ) ] )
         , ( "status", E.string (Status.statusName s.status) )

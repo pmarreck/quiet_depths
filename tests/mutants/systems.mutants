@@ -37,7 +37,7 @@ m $S/DroneReturn.elm 's/M.abs \(local.down - 2.5\) < 0.7/M.abs (local.down - 2.5
 m $S/DroneReturn.elm 's/\(goal.x - d.x\) \* 0.35/(goal.x - d.x) * 0.4/' lane-gain "$T"
 m $S/DroneReturn.elm 's/if magnitude > 0.02 then/if magnitude > 0.2 then/' heading-deadband "$T"
 m $S/DroneCollisions.elm 's/Carrier.carrierSize.halfLength - Carrier.carrierSize.halfBeam/Carrier.carrierSize.halfLength/' carrier-capsule "$T"
-m $S/DroneCollisions.elm 's/if closing > 0.3 && pushed.collisionCooldown/if closing > 0.6 \&\& pushed.collisionCooldown/' closing-threshold "$T"
+m $S/DroneCollisions.elm 's/if closing > 0.3 && not/if closing > 0.6 \&\& not/' closing-threshold "$T"
 m $S/DroneCollisions.elm 's/Systems.hurt \(damage \* 0.07\)/Systems.hurt (damage * 0.08)/' plating-damage "$T"
 m $S/DroneCollisions.elm 's/x.speed \* 0.15/x.speed * 0.2/' collision-slowing "$T"
 m $S/DroneCollisions.elm 's/                                19\n/                                20\n/' fishing-capsule "$T"

@@ -11,6 +11,7 @@ import Sim.Equipment as Equipment
 import Sim.Finite as F
 import Sim.Math as M exposing (expm1)
 import Sim.Mechanics as Mechanics exposing (LogKind(..), rand)
+import Sim.PatrolTime as PatrolTime
 import Sim.Shock as Shock
 import Sim.Status exposing (Status(..))
 
@@ -65,7 +66,7 @@ type alias Boat a r =
         , hull : Float
         , depth : Float
         , pressureAlarm : Int
-        , criticalExposure : Float
+        , criticalExposure : PatrolTime.Elapsed
         , flood : Float
         , repairLimits : { r | hull : Float }
         , status : Status
@@ -124,10 +125,10 @@ updatePressure dt s0 =
             { announced
                 | criticalExposure =
                     if level == 2 then
-                        announced.criticalExposure + dt
+                        PatrolTime.advance dt announced.criticalExposure
 
                     else
-                        0
+                        PatrolTime.start
             }
     in
     if level < 1 then
@@ -156,7 +157,7 @@ updatePressure dt s0 =
                 else
                     { s1 | rng = rng1 }
         in
-        if level == 2 && s2.criticalExposure > 20 then
+        if level == 2 && PatrolTime.seconds s2.criticalExposure > 20 then
             let
                 ( implodeRoll, rng3 ) =
                     rand s2.rng
