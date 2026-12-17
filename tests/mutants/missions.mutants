@@ -43,7 +43,7 @@ m $MI 's/Just \(15 \+ h \(960 \+ n\) \* 35\)/Just (15 + h (960 + n) * 30)/' tran
 m $MI 's/if v.kind == Surface Escort \|\| v.kind == Submarine then/if v.kind == Surface Escort then/' transit-sweep-subs "$T"
 m $MI 's/if 0.4 <= h 87 then/if 0.5 <= h 87 then/' convoy-echo-odds "$T"
 m $MI 's/if List.member v.id MissionObjective.convoyTransportIds then/if False then/' convoy-armed "$T"
-m $MI 's/\/ 45\) \* 45\)/\/ 40) * 40)/' convoy-bearing "$T"
+m $MI 's/(F.ratio \(Mechanics.bearing start convoy\) )45(.*round sector \* )45/${1}40${2}40/' convoy-bearing "$T"
 m $MI 's/String.padLeft 3/String.padLeft 2/' convoy-bearing-digits "$T"
 m $MI 's/\n            if longPatrol then\n                hunted\n/\n            if False then\n                hunted\n/' convoy-long-quiet "$T"
 m $CA 's/y = y \+ dy, heading/y = y - dy, heading/' group-offsets "$T"

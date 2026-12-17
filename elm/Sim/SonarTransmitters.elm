@@ -8,6 +8,7 @@ paper is drawn by the page.
 
 import Json.Decode as D
 import Sim.Math as M
+import Sim.Mechanics as Mechanics
 
 
 type Instrument
@@ -95,7 +96,7 @@ notice t online =
 
 radians : Float
 radians =
-    pi / 180
+    Mechanics.rad 1
 
 
 {-| Whether an object lies in the beam: the Painter looks ahead in a cone,

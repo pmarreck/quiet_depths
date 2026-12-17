@@ -30,6 +30,7 @@ module Sim.Finite exposing
     , power
     , quotient
     , ratio
+    , ratio2
     , savable
     , scale
     , scaled
@@ -333,6 +334,15 @@ quotient denominator numerator =
 ratio : Float -> Float -> Maybe Float
 ratio numerator denominator =
     divisor denominator |> Maybe.andThen (\checked -> quotient checked numerator)
+
+
+{-| Both components of a vector must use the same valid divisor. If either
+result would overflow, the pair is unavailable.
+-}
+ratio2 : Float -> Float -> Float -> Maybe ( Float, Float )
+ratio2 x y denominator =
+    divisor denominator
+        |> Maybe.andThen (\d -> Maybe.map2 Tuple.pair (quotient d x) (quotient d y))
 
 
 {-| Check a square-root input without wrapping ordinary arithmetic. Invalid

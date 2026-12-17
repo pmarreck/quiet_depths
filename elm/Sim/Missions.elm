@@ -12,6 +12,7 @@ import Sim.Carrier as Carrier
 import Sim.Coast exposing (Coastline)
 import Sim.ConvoyTracking as ConvoyTracking
 import Sim.ConvoyWatch as ConvoyWatch
+import Sim.Finite as F
 import Sim.FleetAction as FleetAction
 import Sim.FleetTheater as FleetTheater exposing (Battle)
 import Sim.FleetVolleys exposing (Volley)
@@ -563,7 +564,7 @@ randomizePatrol seed s0 =
                 let
                     lastBearing : Int
                     lastBearing =
-                        modBy 360 (round (Mechanics.bearing start convoy / 45) * 45)
+                        F.ratio (Mechanics.bearing start convoy) 45 |> Maybe.map (\sector -> modBy 360 (round sector * 45)) |> Maybe.withDefault 0
                 in
                 Mechanics.log (patrolNumber ++ "Last report put the convoy around bearing " ++ String.padLeft 3 '0' (String.fromInt lastBearing) ++ "°. Listen for the transports and escort.") Info hunted
 

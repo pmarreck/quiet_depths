@@ -16,6 +16,7 @@ import Sim.CombatGeometry as Geometry
 import Sim.Contact exposing (Contact)
 import Sim.Environment exposing (Environment)
 import Sim.Equipment as Equipment
+import Sim.Finite as F
 import Sim.FleetTheater as FleetTheater
 import Sim.GunBallistics as Ballistics
 import Sim.GunRounds as GunRounds
@@ -99,13 +100,20 @@ chargeAltitude charge =
                 orZero charge.airTime
         in
         if M.truthy air && elapsed < air then
-            orZero charge.airHeight * (1 - (elapsed / air) ^ 2)
+            case F.ratio elapsed air of
+                Just fall ->
+                    orZero charge.airHeight * (1 - fall * fall)
+
+                Nothing ->
+                    orZero charge.airHeight
 
         else
             let
                 sinking : Float
                 sinking =
-                    negate charge.depth * M.clamp 0 1 ((elapsed - air) / M.max 0.001 (charge.totalDelay - air))
+                    F.ratio (elapsed - air) (M.max 0.001 (charge.totalDelay - air))
+                        |> Maybe.map (\progress -> negate charge.depth * M.clamp 0 1 progress)
+                        |> Maybe.withDefault 0
             in
             if M.truthy sinking then
                 sinking
@@ -140,25 +148,20 @@ launchTorpedo sea id s =
         tube =
             (TorpedoTubes.tubes { time = s.time, torps = s.torps, portReadyAt = s.tubeReadyAt.port_, starboardReadyAt = s.tubeReadyAt.starboard }).next
     in
-    case ( List.filter (\v -> v.id == id) s.contacts |> List.head, tube ) of
-        ( Just c, Just ready ) ->
-            let
-                condition : Float
-                condition =
-                    Equipment.operatingFraction s.systems.tubes
-            in
-            if c.side == Just Sim.Vessel.Friendly || (c.identified == Just True && c.military /= Just True) || s.status /= Status.Patrol || 100 < s.depth || not (M.truthy condition) then
+    case ( List.filter (\v -> v.id == id) s.contacts |> List.head, tube, F.ratio reloadSeconds (Equipment.operatingFraction s.systems.tubes) ) of
+        ( Just c, Just ready, Just reload ) ->
+            if c.side == Just Sim.Vessel.Friendly || (c.identified == Just True && c.military /= Just True) || s.status /= Status.Patrol || 100 < s.depth then
                 ( False, s )
 
             else
-                ( True, fire sea c ready condition s )
+                ( True, fire sea c ready reload s )
 
         _ ->
             ( False, s )
 
 
 fire : SurfaceMotion.Sea e -> Contact -> Tube -> Float -> Combat s p n -> Combat s p n
-fire sea c ready condition s0 =
+fire sea c ready reload s0 =
     let
         tubeSide : Float
         tubeSide =
@@ -171,10 +174,10 @@ fire sea c ready condition s0 =
         readyAt : { port_ : Float, starboard : Float }
         readyAt =
             if ready == Port then
-                { port_ = s0.time + reloadSeconds / condition, starboard = s0.tubeReadyAt.starboard }
+                { port_ = s0.time + reload, starboard = s0.tubeReadyAt.starboard }
 
             else
-                { port_ = s0.tubeReadyAt.port_, starboard = s0.time + reloadSeconds / condition }
+                { port_ = s0.tubeReadyAt.port_, starboard = s0.time + reload }
 
         s : Combat s p n
         s =
@@ -207,7 +210,7 @@ fire sea c ready condition s0 =
                     M.min s.runSetting (Mechanics.distance origin estimate)
 
                 Nothing ->
-                    M.min s.runSetting (s.runSetting / 2)
+                    F.ratio s.runSetting 2 |> Maybe.map (M.min s.runSetting) |> Maybe.withDefault 0
 
         ( _, launched ) =
             Torpedo.putTorpedoInWater PlayerTorpedo origin heading depth (\p -> { p | intended = Just c.id, heading = pose.heading, pitch = pose.pitch, tubeSide = tubeSide, runOut = runOut }) s
@@ -349,84 +352,94 @@ fireRound ballistic spread aim s0 =
                )
         )
 
-    else if s0.status /= Status.Patrol || not (VehicleStatus.isSurfaced s0) || s0.gun.ammo <= 0 || 0 < s0.gun.cooldown || not (M.truthy (Equipment.operatingFraction s0.systems.deckgun)) then
+    else if s0.status /= Status.Patrol || not (VehicleStatus.isSurfaced s0) || s0.gun.ammo <= 0 || 0 < s0.gun.cooldown then
         ( False, s0 )
 
     else
-        let
-            gun : Gun
-            gun =
-                s0.gun
+        case F.ratio 0.25 (Equipment.operatingFraction s0.systems.deckgun) of
+            Just cooldown ->
+                shoot ballistic spread aim cooldown s0
 
-            shots : Float
-            shots =
-                gun.shots + 1
+            Nothing ->
+                ( False, s0 )
 
-            origin : Sim.Ordnance.Aloft
-            origin =
-                Ballistics.mount s0
 
-            scattered : Float -> Float -> Float
-            scattered axis angle =
+shoot : Bool -> Float -> Ballistics.Aim -> Float -> Combat s p n -> ( Bool, Combat s p n )
+shoot ballistic spread aim cooldown s0 =
+    let
+        gun : Gun
+        gun =
+            s0.gun
+
+        shots : Float
+        shots =
+            gun.shots + 1
+
+        origin : Sim.Ordnance.Aloft
+        origin =
+            Ballistics.mount s0
+
+        scattered : Float -> Float -> Float
+        scattered axis angle =
+            if ballistic then
+                angle + spread * (2 * SurfaceMotion.hash01 s0.patrol.seed (toFloat s0.weaponSequence * 2 + axis) - 1)
+
+            else
+                angle
+
+        b : Float
+        b =
+            Mechanics.rad (scattered 0 aim.bearing)
+
+        e : Float
+        e =
+            Mechanics.rad (M.clamp -15 85 (scattered 1 aim.elevation))
+
+        round : Sim.Ordnance.Round
+        round =
+            { id = s0.weaponSequence
+            , owner = PlayerGun
+            , x = origin.x
+            , y = origin.y
+            , altitude = origin.altitude
+            , vx = sin b * cos e * Ballistics.muzzleSpeed
+            , vy = cos b * cos e * Ballistics.muzzleSpeed
+            , vz = sin e * Ballistics.muzzleSpeed
+            , age = 0
+            , tracer = M.isZero (M.remainder shots 5)
+            , previous = Nothing
+            , ballistic =
                 if ballistic then
-                    angle + spread * (2 * SurfaceMotion.hash01 s0.patrol.seed (toFloat s0.weaponSequence * 2 + axis) - 1)
+                    Just True
 
                 else
-                    angle
+                    Nothing
+            }
 
-            b : Float
-            b =
-                Mechanics.rad (scattered 0 aim.bearing)
-
-            e : Float
-            e =
-                Mechanics.rad (M.clamp -15 85 (scattered 1 aim.elevation))
-
-            round : Sim.Ordnance.Round
-            round =
-                { id = s0.weaponSequence
-                , owner = PlayerGun
-                , x = origin.x
-                , y = origin.y
-                , altitude = origin.altitude
-                , vx = sin b * cos e * Ballistics.muzzleSpeed
-                , vy = cos b * cos e * Ballistics.muzzleSpeed
-                , vz = sin e * Ballistics.muzzleSpeed
-                , age = 0
-                , tracer = M.isZero (M.remainder shots 5)
-                , previous = Nothing
-                , ballistic =
-                    if ballistic then
-                        Just True
+        fired : Combat s p n
+        fired =
+            { s0
+                | gun = { gun | ammo = gun.ammo - 1, shots = shots, cooldown = cooldown }
+                , gunRounds = s0.gunRounds ++ [ round ]
+                , weaponSequence = s0.weaponSequence + 1
+            }
+                |> Systems.emit { kind = Acoustics.Gunfire, x = s0.x, y = s0.y, depth = Nothing, altitude = Just 6, power = 0.6 }
+    in
+    ( True
+    , { fired
+        | gunLoudUntil = Just (fired.time + 3)
+        , ships =
+            List.map
+                (\v ->
+                    if FleetTheater.isOpponent v && Mechanics.distance fired v < 6000 then
+                        { v | alert = M.max v.alert 65 }
 
                     else
-                        Nothing
-                }
-
-            fired : Combat s p n
-            fired =
-                { s0
-                    | gun = { gun | ammo = gun.ammo - 1, shots = shots, cooldown = 0.25 / Equipment.operatingFraction s0.systems.deckgun }
-                    , gunRounds = s0.gunRounds ++ [ round ]
-                    , weaponSequence = s0.weaponSequence + 1
-                }
-                    |> Systems.emit { kind = Acoustics.Gunfire, x = s0.x, y = s0.y, depth = Nothing, altitude = Just 6, power = 0.6 }
-        in
-        ( True
-        , { fired
-            | gunLoudUntil = Just (fired.time + 3)
-            , ships =
-                List.map
-                    (\v ->
-                        if FleetTheater.isOpponent v && Mechanics.distance fired v < 6000 then
-                            { v | alert = M.max v.alert 65 }
-
-                        else
-                            v
-                    )
-                    fired.ships
-          }
-        )
+                        v
+                )
+                fired.ships
+      }
+    )
 
 
 trainDeckGun : Ballistics.Aim -> Combat s p n -> Combat s p n
@@ -456,26 +469,18 @@ aimGunAt point s =
         d : Float
         d =
             Mechanics.distance mount point
-
-        travel : Float
-        travel =
-            d / 600
-
-        future : { x : Float, y : Float }
-        future =
-            { x = point.x + orZero point.vx * travel, y = point.y + orZero point.vy * travel }
-
-        gun : Gun
-        gun =
-            s.gun
     in
-    { s
-        | gun =
-            { gun
-                | angle = Geometry.wrap (Mechanics.bearing mount future - s.heading)
-                , elevation = M.clamp -15 85 (atan2 (Maybe.withDefault 2 point.altitude - 6) d * 180 / pi)
-            }
-    }
+    case ( F.ratio d 600, Mechanics.degreesFromRadians (atan2 (Maybe.withDefault 2 point.altitude - 6) d) ) of
+        ( Just travel, Just elevation ) ->
+            let
+                future : { x : Float, y : Float }
+                future =
+                    { x = point.x + orZero point.vx * travel, y = point.y + orZero point.vy * travel }
+            in
+            trainDeckGun { bearing = Mechanics.bearing mount future, elevation = M.clamp -15 85 elevation } s
+
+        _ ->
+            s
 
 
 {-| One moment of combat under the current sky and sea conditions.

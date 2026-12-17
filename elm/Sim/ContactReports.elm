@@ -7,6 +7,7 @@ earns, and the fix a lamp signal spells out.
 import PatrolMission exposing (Mission(..))
 import Sim.Contact exposing (Contact, Sighting(..))
 import Sim.ContactReadings as Readings
+import Sim.Finite as F
 import Sim.FleetTheater as FleetTheater exposing (Battle)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogEntry)
@@ -219,6 +220,19 @@ contact ship method s0 =
         ( c2, store c2 s3 )
 
 
+{-| An active return can resolve a course only when both components are available.
+Keep the estimate within the submarine's 9 m/s speed limit.
+-}
+course : Float -> Float -> Float -> Maybe ( Float, Float )
+course east north seconds =
+    F.ratio2 east north seconds
+        |> Maybe.andThen
+            (\( dx, dy ) ->
+                F.ratio (M.hypot2 dx dy) 9
+                    |> Maybe.andThen (\scale -> F.ratio2 dx dy (M.max 1 scale))
+            )
+
+
 {-| A ranging report's fix, when the contact needs one.
 -}
 ranged : Sighted -> Sighting -> Float -> Float -> Float -> Contact -> Reporting s p c -> ( Contact, Reporting s p c )
@@ -285,32 +299,17 @@ ranged ship method b d observationRoll c s =
 
                         depthEstimate : Maybe Float
                         depthEstimate =
-                            Maybe.map (\depth -> M.clamp 0 320 (toFloat (round ((depth + (roll - 0.5) * (12 + d * 0.012)) / 10)) * 10)) ship.depth
+                            ship.depth
+                                |> Maybe.andThen (\depth -> F.ratio (depth + (roll - 0.5) * (12 + d * 0.012)) 10)
+                                |> Maybe.map (\bins -> M.clamp 0 320 (toFloat (round bins) * 10))
 
                         withDepth : Contact
                         withDepth =
                             { placed | kind = Just Submarine, depthEstimate = depthEstimate }
                     in
-                    case c.fix of
-                        Just fix ->
-                            let
-                                dt : Float
-                                dt =
-                                    s.time - fix.time
-
-                                dx : Float
-                                dx =
-                                    (placed.x - fix.x) / dt
-
-                                dy : Float
-                                dy =
-                                    (placed.y - fix.y) / dt
-
-                                scale : Float
-                                scale =
-                                    M.max 1 (M.hypot2 dx dy / 9)
-                            in
-                            ( { withDepth | courseEstimated = Just True }, { measurement | vx = Just (dx / scale), vy = Just (dy / scale) }, { s | rng = rng } )
+                    case c.fix |> Maybe.andThen (\fix -> course (placed.x - fix.x) (placed.y - fix.y) (s.time - fix.time)) of
+                        Just ( vx, vy ) ->
+                            ( { withDepth | courseEstimated = Just True }, { measurement | vx = Just vx, vy = Just vy }, { s | rng = rng } )
 
                         Nothing ->
                             ( withDepth, measurement, { s | rng = rng } )

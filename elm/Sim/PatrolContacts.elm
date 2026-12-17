@@ -15,6 +15,7 @@ import Sim.ContactReports exposing (Reporting, contact, sighted)
 import Sim.Cooldown as Cooldown
 import Sim.Environment exposing (Environment)
 import Sim.Equipment as Equipment
+import Sim.Finite as F
 import Sim.FleetTheater as FleetTheater
 import Sim.FleetVolleys as Volleys exposing (Volley)
 import Sim.HostileTracks exposing (Noisemaker)
@@ -166,7 +167,11 @@ ping s0 =
                             let
                                 chance : Float
                                 chance =
-                                    (s.difficulty |> Maybe.andThen .pingDetection |> Maybe.withDefault (0 / 0)) * M.clamp 0 1 (1 - Mechanics.distance s v / 7500)
+                                    Maybe.map2
+                                        (\detection distance -> detection * M.clamp 0 1 (1 - distance))
+                                        (s.difficulty |> Maybe.andThen .pingDetection)
+                                        (F.ratio (Mechanics.distance s v) 7500)
+                                        |> Maybe.withDefault 0
                             in
                             if 0 < chance then
                                 let

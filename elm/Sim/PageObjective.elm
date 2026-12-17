@@ -10,6 +10,7 @@ import PatrolMission exposing (Mission(..))
 import Sim.Carrier as Carrier
 import Sim.ConvoyWatch as ConvoyWatch
 import Sim.Drone as Drone
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.Operation as Operation
@@ -69,7 +70,7 @@ missionReading s =
                 }
 
         Transit ->
-            Just { label = "GATE A → GATE B", text = "Reach Gate B at any depth", progress = Text.toFixed 1 (Mechanics.distance s s.home / 1000) ++ " km", advice = "The convoy is expecting you." }
+            Just { label = "GATE A → GATE B", text = "Reach Gate B at any depth", progress = F.ratio (Mechanics.distance s s.home) 1000 |> Maybe.map (\km -> Text.toFixed 1 km ++ " km") |> Maybe.withDefault "Unknown range", advice = "The convoy is expecting you." }
 
         SubHunt ->
             Just { label = "HUNT OR WITHDRAW", text = "Surface at extraction to survive the patrol", progress = marked s, advice = "" }

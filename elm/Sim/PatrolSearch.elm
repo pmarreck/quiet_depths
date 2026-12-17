@@ -6,7 +6,9 @@ find it within a search area, earning protected transit time on the way.
 
 import PatrolMission exposing (Mission(..))
 import Set
+import Sim.Finite as F
 import Sim.Math as M
+import Sim.Mechanics as Mechanics
 import Sim.SurfaceMotion exposing (hash01)
 import Sim.Vessel as Vessel exposing (Kind(..), Side(..), SurfaceShip(..))
 
@@ -102,7 +104,17 @@ longPatrol mission seed site ships =
             toFloat (List.length points)
 
         ( meanX, meanY ) =
-            List.foldl (\p ( mx, my ) -> ( mx + p.x / count, my + p.y / count )) ( 0, 0 ) points
+            List.foldl
+                (\p ( mx, my ) ->
+                    case F.ratio2 p.x p.y count of
+                        Just ( dx, dy ) ->
+                            ( mx + dx, my + dy )
+
+                        Nothing ->
+                            ( mx, my )
+                )
+                ( 0, 0 )
+                points
 
         angle : Float
         angle =
@@ -142,7 +154,7 @@ longPatrol mission seed site ships =
 
         heading : Float
         heading =
-            M.remainder (atan2 (x - startX) (y - startY) * 180 / pi + 360) 360
+            Mechanics.bearingFrom (x - startX) (y - startY)
     in
     { x = startX
     , y = startY
@@ -194,7 +206,7 @@ advanceApproach dt timeRate search =
         let
             active : Float
             active =
-                search.activeSeconds + dt / M.max 1 timeRate
+                search.activeSeconds + Maybe.withDefault 0 (F.ratio dt (M.max 1 timeRate))
         in
         ( True
         , { search
@@ -211,7 +223,9 @@ advanceApproach dt timeRate search =
 
 approachProgress : SearchArea -> Float
 approachProgress a =
-    M.min (M.min 1 (a.activeSeconds / searchSeconds)) (a.protectedTime / protectedTransit)
+    Maybe.map2 M.min (F.ratio a.activeSeconds searchSeconds) (F.ratio a.protectedTime protectedTransit)
+        |> Maybe.map (M.min 1)
+        |> Maybe.withDefault 0
 
 
 {-| A saved search area: finite and in range, naming exactly the objective

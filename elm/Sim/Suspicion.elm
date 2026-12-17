@@ -5,7 +5,9 @@ solution; a watcher who has one searches it until it goes stale, making an
 inquiry now and then. Imaging sonar transmissions risk leaving clues.
 -}
 
+import Sim.Finite as F
 import Sim.Math as M
+import Sim.Mechanics as Mechanics
 import Sim.SonarTransmitters as Sonar exposing (Instrument, Profile)
 import Sim.SurfaceMotion exposing (hash01)
 import Sim.Text exposing (codePointUnits)
@@ -81,10 +83,15 @@ leaveClue amount observed v =
             600
 
         center : Float -> Float
-        center c =
-            (toFloat (floor (c / square)) + 0.5) * square
+        center cell =
+            (toFloat (floor cell) + 0.5) * square
     in
-    { v | clue = Just { x = center observed.x, y = center observed.y, time = observed.time }, alert = M.min 100 (v.alert + amount) }
+    case F.ratio2 observed.x observed.y square of
+        Just ( x, y ) ->
+            { v | clue = Just { x = center x, y = center y, time = observed.time }, alert = M.min 100 (v.alert + amount) }
+
+        Nothing ->
+            v
 
 
 {-| A transmission within one and a half ranges may leave a clue; a direct
@@ -174,11 +181,11 @@ searchClue s dt maybeClue v =
                         let
                             course : Float
                             course =
-                                atan2 dx dy * 180 / pi
+                                Mechanics.degreesFromRadians (atan2 dx dy) |> Maybe.withDefault v.heading
 
                             turn : Float
                             turn =
-                                M.remainder (course - v.heading + 540) 360 - 180
+                                Mechanics.delta course v.heading
                         in
                         { v | heading = M.remainder (v.heading + M.min dt (M.max (negate dt) turn) + 360) 360 }
 

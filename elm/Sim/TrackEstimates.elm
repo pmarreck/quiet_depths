@@ -9,6 +9,7 @@ velocity is east and north in m/s.
 import Set exposing (Set)
 import Sim.Contact as Contact exposing (Contact, SavedFix, Sighting(..))
 import Sim.ContactReadings as Readings
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.Ship exposing (Ship)
@@ -289,7 +290,7 @@ apply at ( track, o ) s =
                                                 1
 
                                             else
-                                                M.clamp 0.2 0.95 (1 - sigma / 1200)
+                                                F.ratio sigma 1200 |> Maybe.map (\loss -> M.clamp 0.2 0.95 (1 - loss)) |> Maybe.withDefault 0.2
 
                                         Nothing ->
                                             1
@@ -387,7 +388,7 @@ chartContacts s =
                 let
                     angle : Float
                     angle =
-                        ship.heading * pi / 180
+                        Mechanics.rad ship.heading
                 in
                 { id = ship.id
                 , name = ship.name

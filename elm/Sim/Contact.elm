@@ -7,6 +7,7 @@ see docs/plan\_context/ship-and-contact-records.md.
 
 import Json.Decode as D
 import Json.Encode as E
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Vessel as Vessel exposing (Kind, Side)
 
@@ -137,9 +138,19 @@ designation index =
                 acc
 
             else
-                letters (toFloat (floor ((column - 1) / 26))) (String.fromChar (Char.fromCode (65 + round (M.remainder (column - 1) 26))) ++ acc)
+                case F.ratio (column - 1) 26 of
+                    Just prefix ->
+                        letters (toFloat (floor prefix)) (String.fromChar (Char.fromCode (65 + round (M.remainder (column - 1) 26))) ++ acc)
+
+                    Nothing ->
+                        "?"
     in
-    letters (toFloat (floor ((index - 1) / 9)) + 1) "" ++ String.fromFloat (M.remainder (index - 1) 9 + 1)
+    case F.ratio (index - 1) 9 of
+        Just group ->
+            letters (toFloat (floor group) + 1) "" ++ String.fromFloat (M.remainder (index - 1) 9 + 1)
+
+        Nothing ->
+            "?"
 
 
 
