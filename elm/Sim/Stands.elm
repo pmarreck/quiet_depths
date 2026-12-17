@@ -7,8 +7,10 @@ patrol answers, and each ship's side, strength, range and bearing.
 
 import PatrolMission exposing (Mission)
 import Sim.Coast exposing (Coastline)
+import Sim.Finite as F
 import Sim.FleetVolleys exposing (Volley)
 import Sim.Math as M
+import Sim.Mechanics as Mechanics
 import Sim.Ship exposing (Order(..), Parley, Ship)
 import Sim.TrafficEncounters exposing (Traffic)
 import Sim.Vessel exposing (Kind(..), Side(..), SurfaceShip(..))
@@ -94,9 +96,9 @@ disabled v =
     v.disabled == Just True
 
 
-strength : Ship -> Float
-strength v =
-    (case v.kind of
+weight : Kind -> Float
+weight kind =
+    case kind of
         Surface Merchant ->
             1
 
@@ -105,15 +107,20 @@ strength v =
 
         _ ->
             3
-    )
-        * v.hull
-        / 100
-        * (if disabled v then
-            0.5
 
-           else
-            1
-          )
+
+strength : Ship -> Float
+strength v =
+    let
+        intact : Float
+        intact =
+            F.ratio (weight v.kind * v.hull) 100 |> Maybe.withDefault 0
+    in
+    if disabled v then
+        intact * 0.5
+
+    else
+        intact
 
 
 scripted : { s | mission : Mission } -> Ship -> Bool
@@ -128,7 +135,7 @@ range a b =
 
 bearingTo : { a | x : Float, y : Float } -> { b | x : Float, y : Float } -> Float
 bearingTo a b =
-    M.remainder (atan2 (b.x - a.x) (b.y - a.y) * 180 / pi + 360) 360
+    Mechanics.bearing a b
 
 
 clamp01 : Float -> Float

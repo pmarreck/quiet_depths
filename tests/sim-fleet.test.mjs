@@ -107,6 +107,26 @@ test('Elm fleet action preserves captured volleys, arrivals, turns, yielding and
   for(const f of captured.transitions)equivalent(summary(runs[f.index].output),f.expected,'transition '+f.index);
 });
 
+test('instantaneous or reversed flights have a stationary finite pose at either end', async () => {
+  const shot = {id: 3, underwater: true, source: 'a', target: 'b', damage: 20, launched: 5,
+    from: {x: 12, y: 30, altitude: -20}, to: {x: 18, y: 38, altitude: -20}};
+  for (const arrives of [5, 4, 7]) {
+    const poses = await elm('fleetAction.fleetShotPose', [4, 5, 6, 7].map(t => [{...shot, arrives}, t]));
+    const expected = arrives === 7 ? [12, 12, 15, 18] : [12, 18, 18, 18];
+    assert.deepEqual(poses.map(p => p.x), expected);
+    assert.deepEqual(poses.map(p => p.y), expected.map(x => 30 + (x - 12) * 4 / 3));
+    for (const pose of poses) assert.equal(pose.speed, arrives === 7 ? 5 : 0);
+  }
+});
+
+test('a missing patrol area grants no friendly recognition bonus', async () => {
+  const {battle} = theaters()[0], location = battle.areas[1], ship = {kind: 'sub', side: 'friendly'};
+  const missing = {...battle, areas: battle.areas.slice(0, 1)};
+  const results = await elm('fleetAction.classifyEcho', [[battle, ship, location, .75],
+    [missing, ship, location, .75], [missing, ship, location, .6]]);
+  assert.deepEqual(results, ['friendly', null, 'friendly']);
+});
+
 test('active volleys, shot poses, echo affiliations and side counts match', async () => {
   const random = seeded(72), runs = battles();
   const volleys = [...new Map(runs.flatMap(r => r.output.battle.volleys).map(v => [v.id + ':' + v.source, v])).values()];

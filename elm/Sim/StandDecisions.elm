@@ -6,6 +6,7 @@ a fight or a warning puts in the water.
 -}
 
 import PatrolMission
+import Sim.Equipment as Equipment
 import Sim.FleetVolleys exposing (Volley)
 import Sim.Math as M
 import Sim.Ship exposing (Order(..), Parley, Ship)
@@ -221,8 +222,7 @@ engage holiday signal turn i v opponent target s =
         damage : Float
         damage =
             clamp01
-                ((100 - v.hull)
-                    / 100
+                (Equipment.conditionFraction (100 - v.hull)
                     + Maybe.withDefault 0 v.flood
                     * 0.035
                     + (if disabled v then

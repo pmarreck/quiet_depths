@@ -7,7 +7,9 @@ at a given moment.
 
 import Json.Decode as D
 import Json.Encode as E
+import Sim.Finite as F
 import Sim.Math as M
+import Sim.Mechanics as Mechanics
 
 
 type alias Position =
@@ -85,9 +87,17 @@ encodeShotPose p =
 fleetShotPose : Volley -> Float -> ShotPose
 fleetShotPose v time =
     let
-        seconds : Float
-        seconds =
-            v.arrives - v.launched
+        flight : Maybe F.NonZero
+        flight =
+            if v.launched < v.arrives then
+                F.divisor (v.arrives - v.launched)
+
+            else
+                Nothing
+
+        perSecond : Float -> Maybe Float
+        perSecond amount =
+            flight |> Maybe.andThen (\seconds -> F.quotient seconds amount)
 
         age : Float
         age =
@@ -95,7 +105,15 @@ fleetShotPose v time =
 
         f : Float
         f =
-            M.min 1 (age / seconds)
+            perSecond age
+                |> Maybe.map (M.min 1)
+                |> Maybe.withDefault
+                    (if time < v.launched then
+                        0
+
+                     else
+                        1
+                    )
 
         dx : Float
         dx =
@@ -115,7 +133,7 @@ fleetShotPose v time =
     , depth = negate (v.from.altitude + dz * f)
     , time = time
     , age = age
-    , heading = M.remainder (atan2 dx dy * 180 / pi + 360) 360
+    , heading = Mechanics.bearingFrom dx dy
     , pitch = atan2 dz (M.hypot2 dx dy)
-    , speed = M.hypot3 dx dy dz / seconds
+    , speed = perSecond (M.hypot3 dx dy dz) |> Maybe.withDefault 0
     }

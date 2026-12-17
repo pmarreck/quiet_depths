@@ -1,10 +1,11 @@
-module Sim.FleetTheater exposing (Area, Battle, affiliation, classifyEcho, countAfloat, fleetTheater, friendlyLead, isOpponent, sidesAfloat)
+module Sim.FleetTheater exposing (Area, Battle, affiliation, classifyEcho, countAfloat, fleetTheater, friendlyLead, isOpponent, plannedArea, sidesAfloat)
 
 {-| The fleet action's stage: two task groups of four, friendly and hostile,
 laid out from the patrol's seed around their planned patrol areas; counts of
 each side afloat; and how a sonar echo or a contact reads its affiliation.
 -}
 
+import Sim.Finite as F
 import Sim.FleetVolleys exposing (Volley)
 import Sim.Math as M
 import Sim.Ship as Ship exposing (Ship)
@@ -160,7 +161,7 @@ fleetTheater origin seed =
 
                 angle : Float
                 angle =
-                    2 * pi * (toFloat i / 3 + h (1 + offset) * 0.28)
+                    2 * pi * (Maybe.withDefault 0 (F.ratio (toFloat i) 3) + h (1 + offset) * 0.28)
 
                 radius : Float
                 radius =
@@ -200,28 +201,29 @@ fleetTheater origin seed =
     }
 
 
+plannedArea : Battle -> Kind -> Maybe Area
+plannedArea battle kind =
+    if kind == Submarine then
+        List.head (List.drop 1 battle.areas)
+
+    else
+        List.head battle.areas
+
+
 {-| A sonar echo's affiliation from the sailing plan, never from the live
 contact: friendly hulls near their planned area read friendly more often.
 -}
 classifyEcho : Battle -> { v | kind : Kind, side : Maybe Side } -> { o | x : Float, y : Float } -> Float -> Maybe Side
 classifyEcho battle ship observation roll =
     let
-        area : Area
-        area =
-            List.drop
-                (if ship.kind == Submarine then
-                    1
-
-                 else
-                    0
-                )
-                battle.areas
-                |> List.head
-                |> Maybe.withDefault { x = 0 / 0, y = 0 / 0, label = "", radius = 0 / 0 }
-
         nearPlan : Bool
         nearPlan =
-            M.hypot2 (observation.x - area.x) (observation.y - area.y) < area.radius * 1.8
+            case plannedArea battle ship.kind of
+                Just area ->
+                    M.hypot2 (observation.x - area.x) (observation.y - area.y) < area.radius * 1.8
+
+                Nothing ->
+                    False
     in
     if
         ship.side

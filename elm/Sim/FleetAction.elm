@@ -10,9 +10,11 @@ shots draw from. The stage is `Sim.FleetTheater`, the shots
 `Sim.FleetVolleys`, and save validation `Sim.FleetActionSaves`.
 -}
 
-import Sim.FleetTheater exposing (Area, Battle)
+import Sim.Finite as F
+import Sim.FleetTheater exposing (Battle, plannedArea)
 import Sim.FleetVolleys exposing (Position, Volley)
 import Sim.Math as M
+import Sim.Mechanics as Mechanics
 import Sim.Ship exposing (Ship)
 import Sim.SurfaceMotion exposing (hash01)
 import Sim.Vessel exposing (Kind(..), Side(..))
@@ -29,11 +31,6 @@ type alias OnEvent t p =
     Ship -> Volley -> Bool -> Theater t p -> Theater t p
 
 
-nan : Float
-nan =
-    0 / 0
-
-
 {-| Where a shot meets its target: underwater at its depth (at least 2 m), or
 just above the surface.
 -}
@@ -43,7 +40,7 @@ aimPoint underwater target =
     , y = target.y
     , altitude =
         if underwater then
-            negate (M.max 2 (Maybe.withDefault nan target.depth))
+            negate (M.max 2 (Maybe.withDefault 0 target.depth))
 
         else
             2
@@ -186,8 +183,12 @@ sideFires onEvent round roll ( index, side ) s =
                 n : Int
                 n =
                     index * 16
+
+                advantage : Float
+                advantage =
+                    F.ratio (0.55 * toFloat teamSize) (toFloat otherSize) |> Maybe.withDefault 0
             in
-            if teamSize < otherSize && 0.45 + 0.55 * toFloat teamSize / toFloat otherSize < roll (n + 10) then
+            if teamSize < otherSize && 0.45 + advantage < roll (n + 10) then
                 s
 
             else
@@ -295,7 +296,7 @@ fire onEvent roll n unit target s =
         duration : Float
         duration =
             if underwater then
-                M.min 48 (M.max 5 (M.hypot2 (point.x - unit.x) (point.y - unit.y) / 30))
+                F.ratio (Mechanics.distance point unit) 30 |> Maybe.map (M.clamp 5 48) |> Maybe.withDefault 48
 
             else
                 2.5 + roll (n + 8) * 2
@@ -309,7 +310,7 @@ fire onEvent roll n unit target s =
                 , y = unit.y
                 , altitude =
                     if underwater then
-                        negate (M.max 2 (Maybe.withDefault nan unit.depth))
+                        negate (M.max 2 (Maybe.withDefault 0 unit.depth))
 
                     else
                         3
@@ -331,27 +332,22 @@ fire onEvent roll n unit target s =
         fired =
             onEvent unit shot True { s | weaponSequence = s.weaponSequence + 1, battle = { b | volleys = b.volleys ++ [ shot ] } }
 
-        area : Area
-        area =
-            nth
-                (if sub then
-                    1
-
-                 else
-                    0
-                )
-                fired.battle.areas
-                |> Maybe.withDefault { x = nan, y = nan, label = "", radius = nan }
-
         turn : Ship -> Ship
         turn v =
-            { v
-                | heading =
-                    if 1800 < M.hypot2 (v.x - area.x) (v.y - area.y) then
-                        M.remainder (atan2 (area.x - v.x) (area.y - v.y) * 180 / pi + 360) 360
+            let
+                maneuver : Ship
+                maneuver =
+                    { v | heading = M.remainder (v.heading + (roll (n + 9) - 0.5) * 32 + 360) 360 }
+            in
+            case plannedArea fired.battle v.kind of
+                Just area ->
+                    if 1800 < Mechanics.distance v area then
+                        { v | heading = Mechanics.bearing v area }
 
                     else
-                        M.remainder (v.heading + (roll (n + 9) - 0.5) * 32 + 360) 360
-            }
+                        maneuver
+
+                Nothing ->
+                    maneuver
     in
     { fired | ships = updateShip unit.id turn fired.ships }

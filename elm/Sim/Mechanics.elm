@@ -1,4 +1,4 @@
-module Sim.Mechanics exposing (CapsuleContact, LogEntry, LogKind(..), bearing, bearingFrom, capsuleContact, delta, distance, log, logKindName, orZero, project, propellerState, rad, rand, recordLog, separation)
+module Sim.Mechanics exposing (CapsuleContact, LogEntry, LogKind(..), bearing, bearingFrom, capsuleContact, degreesFromRadians, delta, distance, log, logKindName, orZero, project, propellerState, rad, rand, recordLog, separation)
 
 {-| Geometry, the patrol's seeded random draws, the captain's log, hull
 contact and propeller cavitation. Coordinates: x east, y north, depth down;
@@ -8,6 +8,7 @@ SI units except knots and degrees.
 import Bitwise
 import Sim.CapsuleGeometry as CapsuleGeometry
 import Sim.Equipment exposing (operatingFraction)
+import Sim.Finite as F
 import Sim.HullDesign exposing (design)
 import Sim.Math as M
 
@@ -42,11 +43,16 @@ bearingOfPoints ax ay bx by =
     bearingFrom (bx - ax) (by - ay)
 
 
+degreesFromRadians : Float -> Maybe Float
+degreesFromRadians angle =
+    F.ratio (angle * 180) pi
+
+
 {-| Compass bearing of a displacement east and north.
 -}
 bearingFrom : Float -> Float -> Float
 bearingFrom east north =
-    M.remainder (atan2 east north * 180 / pi + 360) 360
+    degreesFromRadians (atan2 east north) |> Maybe.map (\angle -> M.remainder (angle + 360) 360) |> Maybe.withDefault 0
 
 
 {-| The signed turn from bearing b to bearing a, -180 to 180.

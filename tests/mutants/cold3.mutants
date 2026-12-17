@@ -40,9 +40,9 @@ m $D 's/if target.id \/= "player" && not \(disabled v\) && v.kind \/= Surface Me
 m $S 's/Surface Merchant ->\n            1\n/Surface Merchant ->\n            2\n/' merchant-strength "$T"
 m $S 's/Surface Carrier ->\n            4\n/Surface Carrier ->\n            3\n/' carrier-strength "$T"
 m $S 's/        _ ->\n            3\n/        _ ->\n            2\n/' warship-strength "$T"
-m $S 's/            0.5\n/            0.6\n/' disabled-strength "$T"
+m $S 's/intact \* 0.5/intact * 0.6/' disabled-strength "$T"
 m $S 's/time - t < 45/time - t < 40/' recent-attack "$T"
-m $S 's/\* 180 \/ pi \+ 360\) 360/* 180 \/ pi) 360/' bearing-wrap "$T"
+m $S 's/Mechanics.bearing a b/Maybe.withDefault 0 (Mechanics.degreesFromRadians (atan2 (b.x - a.x) (b.y - a.y)))/' bearing-wrap "$T"
 m $S 's/fresh \(Just p.cruise\)/fresh Nothing/' cruise-kept "$T"
 # The watch
 m $W 's/round \(h.x \/ 250\)\) \* 250/round (h.x \/ 200)) * 200/' origin-grid "$T"

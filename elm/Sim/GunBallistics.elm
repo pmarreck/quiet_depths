@@ -7,7 +7,7 @@ linear drag can be integrated over a tick and inverted over the same flight.
 import Sim.CombatGeometry exposing (wrap)
 import Sim.Finite as F
 import Sim.Math as M
-import Sim.Mechanics exposing (rad)
+import Sim.Mechanics exposing (degreesFromRadians, rad)
 import Sim.Ordnance exposing (Aloft, Round)
 
 
@@ -92,11 +92,6 @@ square n =
     n * n
 
 
-degrees : Float -> Maybe Float
-degrees angle =
-    F.ratio (angle * 180) pi
-
-
 aim : Aloft -> Target -> Maybe Aim
 aim origin target =
     let
@@ -134,13 +129,13 @@ aim origin target =
 
                     elevation : Maybe Float
                     elevation =
-                        degrees (atan2 (point.altitude + (flight seconds).drop) (M.hypot2 point.x point.y))
+                        degreesFromRadians (atan2 (point.altitude + (flight seconds).drop) (M.hypot2 point.x point.y))
                 in
                 elevation
                     |> Maybe.andThen
                         (\angle ->
                             if -15 <= angle && angle <= 85 then
-                                degrees (atan2 point.x point.y) |> Maybe.map (\bearing -> Aim (wrap bearing) angle)
+                                degreesFromRadians (atan2 point.x point.y) |> Maybe.map (\bearing -> Aim (wrap bearing) angle)
 
                             else
                                 Nothing
