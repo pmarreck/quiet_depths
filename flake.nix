@@ -241,6 +241,20 @@
       profiling-harness = profilingHarness;
       tooling = build { tooling = true; };
       elm-checks = elmChecks;
+      # The user service runs a reviewed snapshot, never a script from the
+      # incoming checkout. GitHub and CI credentials stay outside the build.
+      pages-publisher = let
+        publisher = pkgs.lib.fileset.toSource {
+          root = ./.;
+          fileset = pkgs.lib.fileset.unions [
+            ./nix/pages-release.nix ./scripts/publish-pages.mjs
+            ./scripts/pages-publisher.mjs ./scripts/stamp-pages.mjs
+            ./scripts/site-revision.mjs
+          ];
+        };
+      in pkgs.writeShellScriptBin "quiet-depths-pages" ''
+        exec ${pkgs.nodejs}/bin/node ${publisher}/scripts/publish-pages.mjs "$@"
+      '';
     });
     # Keep these lazy so ordinary flake checks can evaluate without the
     # experimental feature. Only the two generated catalogs float.

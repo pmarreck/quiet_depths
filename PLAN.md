@@ -7,6 +7,7 @@ Keep paired frontend geometry, settings and worker protocol contracts aligned. S
 ## Releases
 
 - [ ] Remove the owner-only OpenAI Sites publication and then assess its tracked `dist/` snapshot. GitHub Pages is the sole release channel (context: docs/plan_context/simulation-to-elm.md, blocker: Access to the owner-only Sites publication controls, id: 01a249cc3136740f8657c7ed2aec62d7, impact: 5, exposure: 1, upfront: 2, carrying: 1)
+- [x] Publish the tested Mechatron site to gh-pages with verified revision and offline integrity. Keep GitHub limited to serving the static release (impact: 10, exposure: 10, upfront: 4, carrying: 2, id: 01a285683aef762187d6b3c43d2868e8, done: 2026-12-17T14:16:29.830999014-05:00)
 
 ## Playtest fixes
 
@@ -37,7 +38,7 @@ Keep paired frontend geometry, settings and worker protocol contracts aligned. S
 ## Future features
 
 - [ ] Evaluate Roc + Joy determinism, speed, platform fit and migration cost, then decide whether to rewrite (context: docs/plan_context/roc-joy.md, blocker: Explicitly deferred until requested, id: 01a249cc321a70c397c681d39b879cdd, impact: 5, exposure: 1, upfront: 8, carrying: 5)
-- [ ] Add a public Mechatron cache to the Pages workflow once GitHub-hosted runners can use it (context: docs/plan_context/numerics.md, blocker: Mechatron public cache pending CPU-portability review, id: 01a249cc322474da9198df3d26266e5c, impact: 5, exposure: 10, upfront: 4, carrying: 4)
+- [x] Retire the proposed public Nix cache for Pages. Publishing the tested static site directly removes the need for a GitHub-hosted build (context: docs/plan_context/numerics.md, id: 01a249cc322474da9198df3d26266e5c, impact: 5, exposure: 10, upfront: 4, carrying: 4, done: 2026-12-17T14:16:29.752414446-05:00)
 - [x] Replace fixed browser smoke-test play intervals with patrol-clock milestones while preserving coverage at 1× and 20× (context: docs/plan_context/simulation-to-elm.md, id: 01a249cc3230730a9b82d8b1a002113f, done: 2026-12-16T23:21:32.565950226-05:00, commit: c532ac1, impact: 5, exposure: 10, upfront: 3, carrying: 2)
 - [ ] Experiment with two iPhones on shared Wi-Fi using QR pairing and one authoritative patrol host (context: docs/plan_context/co-op.md, blocker: Deferred until you request the multiplayer experiment, id: 01a249cc323b708fbb8e1d958edcddcb, impact: 5, exposure: 1, upfront: 7, carrying: 5)
 - [x] Integrate the Arc Blanc surface shader, reflect the surfaced hull, and clip refracted sunlight to the moving waterline. Verify on desktop and at phone dimensions. (context: docs/plan_context/rough-seas.md, impact: 5, exposure: 10, upfront: 4, carrying: 3, id: 01a27f6bf0e3740f950febc02e081e6b, done: 2026-12-16T11:18:59.165890811-05:00)

@@ -1,14 +1,12 @@
-import { mkdir, readdir, cp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, cp, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { wreckPlateModule } from './wreck-plates.mjs';
+import { stamp } from './site-revision.mjs';
 
 const output = process.argv[2];
 if (!output) throw new Error('A fresh output directory is required');
 const provenance = JSON.parse(process.argv[3]);
-const buildNumber = provenance.status === 'verified'
-  ? `r${provenance.baseCommitCount}`
-  : 'Build number unavailable';
 
 for (const name of await readdir('src')) {
   if (!name.endsWith('.js')) continue;
@@ -20,11 +18,5 @@ await mkdir(output);
 await cp('src', output, { recursive: true });
 await cp('vendor', join(output, 'vendor'), { recursive: true });
 await writeFile(join(output, 'wreck-plates.js'), wreckPlateModule(), {flag:'wx'});
-const index = join(output, 'index.html');
-const html = await readFile(index, 'utf8');
-const buildNumberElement = '<span id="briefing-build">Build number unavailable</span>';
-if (!html.includes(buildNumberElement)) throw new Error('The briefing is missing its build number field');
-const title=provenance.status==='verified'?` title="${provenance.revision}"`:'';
-await writeFile(index, html.replace(buildNumberElement, `<span id="briefing-build"${title}>${buildNumber}</span>`));
-await writeFile(join(output, 'build-provenance.json'), JSON.stringify(provenance) + '\n', { flag: 'wx' });
+await stamp(output,provenance);
 console.log('Built static game');

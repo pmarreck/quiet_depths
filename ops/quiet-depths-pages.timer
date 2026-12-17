@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch for a new tested Quiet Depths site
+
+[Timer]
+OnActiveSec=5s
+OnUnitInactiveSec=45s
+AccuracySec=3s
+
+[Install]
+WantedBy=timers.target

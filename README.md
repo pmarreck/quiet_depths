@@ -240,7 +240,9 @@ nix build --extra-experimental-features ca-derivations .#patrol-catalog-ca .#pag
 nix build --extra-experimental-features ca-derivations .#site-ca --no-link --print-out-paths
 ```
 
-A build from clean, complete Git history records its version, full commit and `rN-abcdef` revision in `build-provenance.json` when built via the project scripts. The briefing shows `rN` and exposes the full identifier in its tooltip. GitHub Actions checks that the tested artifact matches the exact push to `yolo` before publishing it to Pages. Pull requests run the same build. [Pages workflow](.github/workflows/pages.yml)
+A build from clean, complete Git history records its version, full commit and `rN-abcdef` revision in `build-provenance.json` when built via the project scripts. The briefing shows `rN` and exposes the full identifier in its tooltip.
+
+Mechatron CI builds and tests pushes to `yolo`. The [Pages publisher](ops/README.md) checks both CI results for the exact tip, stamps the tested site with its revision and verifies the offline cache. GitHub Pages serves the generated `gh-pages` branch. Run `./test` locally before submitting changes. Pull requests no longer start a GitHub build.
 
 The test suite also checks how work grows for contact lists, extraction, weapon bearings, lamp signals and disciplinary findings. Run `./big_o` to compare measurements on the same hardware over time. Elm reading probes use the optimized `profiling-harness` Nix output through a retained build link. It uses an existing history directory, defaulting to `$XDG_STATE_HOME/performance-history` or `~/.local/state/performance-history`. Override that directory with `PERFORMANCE_HISTORY_URL`. Measured baselines are preapproved. Accept an approvable measurement after its correctness and declared-growth controls pass, recording the exact run and reason in history. [Performance workload](profiling.json)
 

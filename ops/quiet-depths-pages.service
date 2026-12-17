@@ -1,0 +1,12 @@
+[Unit]
+Description=Publish the latest verified Quiet Depths site
+
+[Service]
+Type=oneshot
+WorkingDirectory=%S/quiet-depths-pages
+Environment=QD_CI_ROOTS=ci-roots
+Environment=GH_PROMPT_DISABLED=1
+Environment=GIT_TERMINAL_PROMPT=0
+ExecStart=%S/quiet-depths-pages/publisher/bin/quiet-depths-pages --timer
+UMask=0077
+TimeoutStartSec=8min

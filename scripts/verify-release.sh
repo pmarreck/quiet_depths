@@ -1,28 +1,35 @@
 #!/usr/bin/env bash
-# Follows a pushed commit to the live site: waits for its push workflow run,
-# reports the run's conclusion and test counts, then waits until GitHub Pages
-# serves that exact commit, optionally counting a pattern in a changed asset.
+# Verify the source revision, independent of the generated gh-pages commit.
 #   scripts/verify-release.sh FULL_SHA [ASSET_PATH PATTERN]
-# Needs gh (signed in), curl, jq and rg.
-set -u
-sha=$1 asset=${2:-} pattern=${3:-}
-cd "$(dirname "$0")/.." || exit 1
+set -euo pipefail
+sha=${1:?supply the full yolo commit} asset=${2:-} pattern=${3:-}
+[[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo 'Expected a full commit ID' >&2; exit 2; }
+cd "$(dirname "$0")/.."
 site=https://pmarreck.github.io/quiet_depths
-id=
-for _ in $(seq 1 24); do
-  id=$(gh run list --commit "$sha" --json databaseId,event --jq '.[] | select(.event=="push") | .databaseId' | head -1)
-  [ -n "$id" ] && break; sleep 5
+repo=https://github.com/pmarreck/quiet_depths.git
+for _ in $(seq 1 160); do
+  head=$(git ls-remote --exit-code "$repo" refs/heads/yolo | cut -f1)
+  [[ $head == "$sha" ]] || { echo "Superseded by $head" >&2; exit 1; }
+  result=$(mechatron-ci log --project quiet_depths --commit "$sha" --json |
+    jq -r --arg sha "$sha" '.results[0] | select(.repository=="pmarreck/quiet_depths" and .commit_sha==$sha) | .status')
+  case $result in
+    success) break ;;
+    '') sleep 15 ;;
+    *) echo "Mechatron returned $result for $sha" >&2; exit 1 ;;
+  esac
 done
-[ -n "$id" ] || { echo "no workflow run found for $sha"; exit 1; }
-echo "run $id"
-gh run watch "$id" --exit-status --interval 20 > /dev/null 2>&1; echo "watch exit $?"
-gh run view "$id" --json conclusion,headSha --jq '{conclusion,headSha}'
-gh run view "$id" --log 2>/dev/null | rg -o "ℹ (tests|pass|fail) [0-9]+" | head -3
-rev=
+[[ $result == success ]] || { echo "Missing CI result for $sha" >&2; exit 1; }
 for _ in $(seq 1 45); do
-  rev=$(curl -fsS "$site/build-provenance.json?nocache=$(date +%s)" | jq -r '.revision + " " + .commit')
-  case "$rev" in *"$sha"*) break;; esac; sleep 20
+  if info=$(curl --max-time 15 -fsS "$site/build-provenance.json?rev=$sha&check=$(date +%s)") &&
+    jq -e --arg sha "$sha" '.status=="verified" and .commit==$sha and .firstParentBase==$sha and
+      .revision==("r"+(.baseCommitCount|tostring)+"-"+$sha[:6])' <<<"$info" >/dev/null; then
+    jq -r '.revision + " " + .commit' <<<"$info"
+    if [[ -n $asset ]]; then
+      curl --max-time 30 -fsS "$site/$asset?rev=$sha" | rg -c -- "$pattern"
+    fi
+    exit 0
+  fi
+  sleep 10
 done
-echo "pages: $rev"
-[ -n "$asset" ] && echo "asset match count: $(curl -fsS "$site/$asset?nocache=$(date +%s)" | grep -c -- "$pattern")"
-exit 0
+echo "Pages did not serve $sha" >&2
+exit 1
