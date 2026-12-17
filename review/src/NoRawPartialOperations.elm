@@ -1,59 +1,97 @@
 module NoRawPartialOperations exposing (rule)
 
-{-| Prevent bypassing checked arithmetic in modules already converted to it.
-The remaining simulation modules join this scope as their partial operations
-are converted. Sim.Math and Sim.Finite implement the underlying operations.
+{-| Check every simulation module, including new files and callers that are
+only partly converted. Each existing expression may occur exactly as often
+as recorded in RemainingPartialOperations.
 -}
 
+import Dict
+import Elm.Syntax.Declaration as Declaration exposing (Declaration)
 import Elm.Syntax.Expression as Expression exposing (Expression)
-import Elm.Syntax.ModuleName exposing (ModuleName)
 import Elm.Syntax.Node as Node exposing (Node)
+import Elm.Syntax.Range as Range exposing (Range)
+import RemainingPartialOperations
 import Review.ModuleNameLookupTable as Lookup exposing (ModuleNameLookupTable)
 import Review.Rule as Rule exposing (Error, Rule)
 
 
 type alias Context =
-    { enforce : Bool, lookup : ModuleNameLookupTable }
+    { enforce : Bool
+    , lookup : ModuleNameLookupTable
+    , source : Range -> String
+    , binding : String
+    , remaining : List ( String, String )
+    }
 
 
 rule : Rule
 rule =
     Rule.newModuleRuleSchemaUsingContextCreator "NoRawPartialOperations" context
+        |> Rule.withDeclarationEnterVisitor declaration
         |> Rule.withExpressionEnterVisitor expressionVisitor
+        |> Rule.withFinalModuleEvaluation unclaimed
         |> Rule.fromModuleRuleSchema
 
 
 context : Rule.ContextCreator () Context
 context =
     Rule.initContextCreator
-        (\lookup moduleName () ->
-            { enforce = List.member moduleName converted
+        (\lookup moduleName source () ->
+            { enforce = List.head moduleName == Just "Sim"
             , lookup = lookup
+            , source = source
+            , binding = ""
+            , remaining =
+                case moduleName of
+                    [ "Sim", name ] ->
+                        Dict.get name RemainingPartialOperations.byModule |> Maybe.withDefault []
+
+                    _ ->
+                        []
             }
         )
         |> Rule.withModuleNameLookupTable
         |> Rule.withModuleName
+        |> Rule.withSourceCodeExtractor
 
 
-converted : List ModuleName
-converted =
-    [ [ "Sim", "CapsuleGeometry" ]
-    , [ "Sim", "CombatGeometry" ]
-    , [ "Sim", "Cooldown" ]
-    , [ "Sim", "DroneFlight" ]
-    , [ "Sim", "DroneLine" ]
-    , [ "Sim", "DroneReturn" ]
-    , [ "Sim", "HullGeometry" ]
-    , [ "Sim", "HunterReports" ]
-    , [ "Sim", "LampBearingGeometry" ]
-    , [ "Sim", "Periscope" ]
-    , [ "Sim", "RescueOperation" ]
-    , [ "Sim", "SavedNumbers" ]
-    , [ "Sim", "SeabedRest" ]
-    , [ "Sim", "Shock" ]
-    , [ "Sim", "SurfaceWake" ]
-    , [ "Sim", "TorpedoRun" ]
-    ]
+declaration : Node Declaration -> Context -> ( List (Error {}), Context )
+declaration node state =
+    case Node.value node of
+        Declaration.FunctionDeclaration fn ->
+            ( [], { state | binding = Node.value (Node.value fn.declaration).name } )
+
+        _ ->
+            ( [], { state | binding = "" } )
+
+
+consume : ( String, String ) -> List ( String, String ) -> Maybe (List ( String, String ))
+consume entry entries =
+    case entries of
+        [] ->
+            Nothing
+
+        first :: rest ->
+            if entry == first then
+                Just rest
+
+            else
+                Maybe.map ((::) first) (consume entry rest)
+
+
+unclaimed : Context -> List (Error {})
+unclaimed state =
+    case state.remaining of
+        [] ->
+            []
+
+        rest ->
+            [ Rule.error
+                { message = "Retire unused partial operations from RemainingPartialOperations"
+                , details = List.map (\( binding, source ) -> binding ++ "  " ++ source) rest
+                }
+                Range.emptyRange
+            ]
 
 
 expressionVisitor : Node Expression -> Context -> ( List (Error {}), Context )
@@ -74,15 +112,25 @@ expressionVisitor node state =
                 _ ->
                     Nothing
     in
-    if state.enforce && Lookup.moduleNameFor state.lookup node == Just [ "Basics" ] && Maybe.withDefault False (Maybe.map (\name -> List.member name [ "/", "^", "sqrt", "acos", "asin", "logBase" ]) operation) then
-        ( [ Rule.error
-                { message = "Use the checked partial-operation API"
-                , details = [ "Refine the argument's domain through Sim.Finite and handle the result in context. Ordinary sums, differences and products stay on Float." ]
-                }
-                (Node.range node)
-          ]
-        , state
-        )
+    if state.enforce && Maybe.withDefault False (Maybe.map (\name -> List.member name [ "/", "^", "sqrt", "acos", "asin", "logBase" ]) operation) && Lookup.moduleNameFor state.lookup node == Just [ "Basics" ] then
+        let
+            source : String
+            source =
+                state.source (Node.range node) |> String.words |> String.join " "
+        in
+        case consume ( state.binding, source ) state.remaining of
+            Just rest ->
+                ( [], { state | remaining = rest } )
+
+            Nothing ->
+                ( [ Rule.error
+                        { message = "Use the checked partial-operation API"
+                        , details = [ "Refine the argument's domain through Sim.Finite and handle the result in context. Ordinary sums, differences and products stay on Float." ]
+                        }
+                        (Node.range node)
+                  ]
+                , state
+                )
 
     else
         ( [], state )
