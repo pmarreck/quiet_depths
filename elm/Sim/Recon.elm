@@ -35,6 +35,7 @@ so neither is stored: a save holding anything else is refused.
 
 -}
 
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Status as Status
 import Sim.Vessel exposing (Side, SurfaceShip)
@@ -299,45 +300,35 @@ type alias Link =
 -}
 reconLink : Maybe Float -> Link
 reconLink boatDepth =
-    let
-        depth : Float
-        depth =
-            case boatDepth of
-                Just d ->
-                    if isNaN d || isInfinite d then
-                        1 / 0
+    case boatDepth of
+        Just depth ->
+            if not (finite depth) || receiveDepth < depth then
+                heldLink
+
+            else
+                { canUplink = depth <= uplinkDepth
+                , canReceive = True
+                , rate =
+                    if depth <= 1 then
+                        Maybe.withDefault 0 (F.ratio 1 surfaceTransferSeconds)
 
                     else
-                        M.max 0 d
+                        Maybe.withDefault 0 (F.ratio 1 (80 + depth * 8))
+                , label =
+                    if depth <= 1 then
+                        "Surface radio relay"
 
-                Nothing ->
-                    1 / 0
+                    else
+                        "Slow shallow VLF relay"
+                }
 
-        canReceive : Bool
-        canReceive =
-            depth <= receiveDepth
-    in
-    { canUplink = depth <= uplinkDepth
-    , canReceive = canReceive
-    , rate =
-        if not canReceive then
-            0
+        Nothing ->
+            heldLink
 
-        else if depth <= 1 then
-            1 / surfaceTransferSeconds
 
-        else
-            1 / (80 + depth * 8)
-    , label =
-        if not canReceive then
-            "Reception held · rise to 30 m"
-
-        else if depth <= 1 then
-            "Surface radio relay"
-
-        else
-            "Slow shallow VLF relay"
-    }
+heldLink : Link
+heldLink =
+    { canUplink = False, canReceive = False, rate = 0, label = "Reception held · rise to 30 m" }
 
 
 finite : Float -> Bool

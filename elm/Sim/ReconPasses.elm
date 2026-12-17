@@ -8,6 +8,7 @@ it.
 
 import Dict exposing (Dict)
 import Sim.Environment as Env exposing (Environment)
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Recon as Recon exposing (Area, Frame, FrameShip, ImageMode(..), Packet, Phase(..), Recon, SceneKind(..), SceneShip, Track)
 import Sim.Ship exposing (Ship)
@@ -61,7 +62,7 @@ snapshot e area s =
     let
         half : Float
         half =
-            Recon.footprint / 2
+            Recon.footprint * 0.5
 
         night : Bool
         night =
@@ -138,20 +139,35 @@ makePacket seed area sequence first second =
         firstById =
             Dict.fromList (List.map (\v -> ( v.id, v )) first.ships)
 
-        interval : Float
+        interval : Maybe F.NonZero
         interval =
-            M.max 0.001 (second.time - first.time)
+            F.divisor (M.max 0.001 (second.time - first.time))
+
+        velocity : FrameShip -> FrameShip -> Maybe ( Float, Float )
+        velocity ship previous =
+            interval
+                |> Maybe.andThen
+                    (\seconds ->
+                        Maybe.map2 Tuple.pair
+                            (F.quotient seconds (ship.x - previous.x))
+                            (F.quotient seconds (ship.y - previous.y))
+                    )
+
+        patch : Float -> Float
+        patch position =
+            F.ratio position 1300 |> Maybe.map (floor >> toFloat) |> Maybe.withDefault 0
 
         observed : FrameShip -> Maybe ( Track, SceneShip )
         observed ship =
             Dict.get ship.id firstById
+                |> Maybe.andThen (velocity ship)
                 |> Maybe.andThen
-                    (\previous ->
+                    (\( vx, vy ) ->
                         let
                             -- The mask belongs to a world patch, not a screen pixel.
                             code : Float
                             code =
-                                toFloat (codeOf ship.id) + toFloat (floor (ship.x / 1300)) * 19 + toFloat (floor (ship.y / 1300)) * 43
+                                toFloat (codeOf ship.id) + patch ship.x * 19 + patch ship.y * 43
                         in
                         if not clear && coverage < hash01 seed code then
                             Nothing
@@ -175,8 +191,8 @@ makePacket seed area sequence first second =
                                     { id = ship.id
                                     , x = ship.x + (hash01 seed (code + 1201) - 0.5) * positionSigma * 2
                                     , y = ship.y + (hash01 seed (code + 1202) - 0.5) * positionSigma * 2
-                                    , vx = (ship.x - previous.x) / interval
-                                    , vy = (ship.y - previous.y) / interval
+                                    , vx = vx
+                                    , vy = vy
                                     , time = second.time
                                     , identified = identified
                                     , positionSigma = positionSigma
@@ -292,7 +308,7 @@ updateRecon e dt s =
                             let
                                 progress : Float
                                 progress =
-                                    M.clamp 0 1 (r.progress + dt / uplinkSeconds)
+                                    M.clamp 0 1 (r.progress + Maybe.withDefault 0 (F.ratio dt uplinkSeconds))
                             in
                             if progress < 1 then
                                 ( Nothing, with { r | progress = progress } )
@@ -306,7 +322,7 @@ updateRecon e dt s =
                                 let
                                     progressed : Recon
                                     progressed =
-                                        { r | progress = M.clamp 0 1 ((s.time - started) / (ready - started)) }
+                                        { r | progress = F.ratio (s.time - started) (ready - started) |> Maybe.map (M.clamp 0 1) |> Maybe.withDefault r.progress }
                                 in
                                 if s.time < ready then
                                     ( Nothing, with progressed )
@@ -323,7 +339,7 @@ updateRecon e dt s =
                                 let
                                     progress : Float
                                     progress =
-                                        M.clamp 0 1 ((s.time - started) / exposureSeconds)
+                                        F.ratio (s.time - started) exposureSeconds |> Maybe.map (M.clamp 0 1) |> Maybe.withDefault r.progress
                                 in
                                 if progress < 1 then
                                     ( Nothing, with { r | progress = progress } )
@@ -340,7 +356,7 @@ updateRecon e dt s =
                                 let
                                     progress : Float
                                     progress =
-                                        M.clamp 0 1 ((s.time - started) / processingSeconds)
+                                        F.ratio (s.time - started) processingSeconds |> Maybe.map (M.clamp 0 1) |> Maybe.withDefault r.progress
                                 in
                                 if progress < 1 then
                                     ( Nothing, with { r | progress = progress } )

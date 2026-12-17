@@ -6,6 +6,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {estimateAt} from './contact-display-fixture.mjs';
 
+test('recon radio keeps unavailable depths out of the relay calculation',()=>{
+ const held={canUplink:false,canReceive:false,rate:0,label:'Reception held · rise to 30 m'};
+ for(const depth of [undefined,null,NaN,Infinity,-Infinity,30.1])assert.deepEqual(reconLink({depth}),held);
+ for(const depth of [-1,0,1])assert.deepEqual(reconLink({depth}),{canUplink:true,canReceive:true,rate:1/18,label:'Surface radio relay'});
+ for(const depth of [1.01,15,15.01,30])assert.deepEqual(reconLink({depth}),{canUplink:depth<=15,canReceive:true,rate:1/(80+depth*8),label:'Slow shallow VLF relay'});
+});
+
 test('a prepared next search square cannot relocate an in-flight reconnaissance task on the chart',()=>{
  const tasked={x:1000,y:2000,size:10000},next={x:-3000,y:100,size:10000};
  const displayed=(phase,selected)=>call('recon.reconAreaForDisplay',{phase,area:tasked},selected);
