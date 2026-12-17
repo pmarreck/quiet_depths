@@ -6,6 +6,7 @@ dominant westbound wave and the renderer's blowing crests.
 -}
 
 import Sim.Coast as Coast exposing (Coastline)
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
 import Sim.Ship exposing (Ship)
@@ -85,7 +86,7 @@ helm chart scale dt ship =
 
                     turnLimit : Float
                     turnLimit =
-                        dt * M.clamp 0.5 5 (22 / size.halfLength)
+                        dt * (F.ratio 22 size.halfLength |> Maybe.map (M.clamp 0.5 5) |> Maybe.withDefault 0)
 
                     target : Float
                     target =
@@ -143,7 +144,7 @@ weatherMotion chart sea time dt ship =
                     leeway : Float
                     leeway =
                         if stopped then
-                            (sea.waveScale - 1.9) * dt * (1.1 / (1 + size.draft * 0.3))
+                            (sea.waveScale - 1.9) * dt * Maybe.withDefault 0 (F.ratio 1.1 (1 + size.draft * 0.3))
 
                         else
                             0
@@ -156,7 +157,7 @@ weatherMotion chart sea time dt ship =
                         else
                             ship
                 in
-                if size.freeboard < 2 && M.abs (Maybe.withDefault 0 ship.roll) < pi / 2 then
+                if size.freeboard < 2 && M.abs (Maybe.withDefault 0 ship.roll) < pi * 0.5 then
                     takeSeas size sea time dt drifted
 
                 else
@@ -234,7 +235,7 @@ updateBilge dt ingress ship =
 
         rate : Float
         rate =
-            if 0 < current + ingress && M.abs (Maybe.withDefault 0 ship.roll) < pi / 2 then
+            if 0 < current + ingress && M.abs (Maybe.withDefault 0 ship.roll) < pi * 0.5 then
                 Vessel.bilgeCapacity ship.kind
                     * (if ship.disabled == Just True then
                         0.5

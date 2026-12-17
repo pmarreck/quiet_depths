@@ -7,6 +7,7 @@ world-space south.
 -}
 
 import Sim.Coast as Coast exposing (Coastline)
+import Sim.Finite as F
 
 
 floorWidth : Float
@@ -19,24 +20,35 @@ floorSegments =
     140
 
 
+cell : Float
+cell =
+    F.ratio floorWidth floorSegments |> Maybe.withDefault floorWidth
+
+
+cellSize : Maybe F.NonZero
+cellSize =
+    F.divisor cell
+
+
+inCells : Float -> Float
+inCells distance =
+    cellSize |> Maybe.andThen (\size -> F.quotient size distance) |> Maybe.withDefault 0
+
+
 floorSurface : Maybe Coastline -> Float -> Float -> { height : Float, slopeX : Float, slopeZ : Float }
 floorSurface chart x north =
     let
-        cell : Float
-        cell =
-            floorWidth / floorSegments
-
         half : Float
         half =
-            floorWidth / 2
+            floorWidth * 0.5
 
         col : Float
         col =
-            toFloat (floor ((x + half) / cell))
+            toFloat (floor (inCells (x + half)))
 
         row : Float
         row =
-            toFloat (floor ((half - north) / cell))
+            toFloat (floor (inCells (half - north)))
 
         west : Float
         west =
@@ -48,11 +60,11 @@ floorSurface chart x north =
 
         u : Float
         u =
-            (x - west) / cell
+            inCells (x - west)
 
         v : Float
         v =
-            (top - north) / cell
+            inCells (top - north)
 
         upperTriangle : Bool
         upperTriangle =
@@ -82,7 +94,7 @@ floorSurface chart x north =
             negate topRightDepth
     in
     if upperTriangle then
-        { height = height + (d - height) * u + (b - height) * v, slopeX = (d - height) / cell, slopeZ = (b - height) / cell }
+        { height = height + (d - height) * u + (b - height) * v, slopeX = inCells (d - height), slopeZ = inCells (b - height) }
 
     else
-        { height = height + (height - b) * (u - 1) + (height - d) * (v - 1), slopeX = (height - b) / cell, slopeZ = (height - d) / cell }
+        { height = height + (height - b) * (u - 1) + (height - d) * (v - 1), slopeX = inCells (height - b), slopeZ = inCells (height - d) }

@@ -5,7 +5,9 @@ seeded coast of islands and a mainland shore.
 -}
 
 import Json.Encode as E
+import Sim.Finite as F
 import Sim.Math as M exposing (exp)
+import Sim.Mechanics as Mechanics
 import Sim.SurfaceMotion exposing (hash01)
 
 
@@ -193,6 +195,13 @@ sampleChartTriple ( chart, _ ) ( ax, ay ) ( bx, by ) ( cx, cy ) =
     ( chartDepth chart ax ay, chartDepth chart bx by, chartDepth chart cx cy )
 
 
+{-| Distance along a terrain feature in units of its wavelength.
+-}
+phaseAt : Float -> Float -> Float
+phaseAt distance wavelength =
+    F.ratio distance wavelength |> Maybe.withDefault 0
+
+
 {-| The optimized binding receives the chart encoder as well as the chart.
 The scalar implementation operates on the Elm value directly.
 -}
@@ -205,11 +214,11 @@ offshoreChartDepth ( coast, _ ) x y =
 
         blend : Float
         blend =
-            M.min 1 (M.max (M.max (M.max 0 ((M.abs x - 4500) / 2800)) ((y - 5600) / 2600)) ((negate y - 4500) / 2600))
+            M.min 1 (M.max (M.max (M.max 0 (phaseAt (M.abs x - 4500) 2800)) (phaseAt (y - 5600) 2600)) (phaseAt (negate y - 4500) 2600))
 
         shelf : Float
         shelf =
-            243 + 33 * sin (x / 3700 + sin (y / 5900 + coast.phase)) + 24 * cos (y / 3100 + x / 7600 + coast.second)
+            243 + 33 * sin (phaseAt x 3700 + sin (phaseAt y 5900 + coast.phase)) + 24 * cos (phaseAt y 3100 + phaseAt x 7600 + coast.second)
 
         blended : Float
         blended =
@@ -221,7 +230,7 @@ offshoreChartDepth ( coast, _ ) x y =
                 let
                     shore : Float
                     shore =
-                        coast.mainland + 2500 * sin (x / 5200 + coast.phase) + 1300 * sin (x / 1900 + coast.second) + 440 * sin (x / 670 + coast.phase)
+                        coast.mainland + 2500 * sin (phaseAt x 5200 + coast.phase) + 1300 * sin (phaseAt x 1900 + coast.second) + 440 * sin (phaseAt x 670 + coast.phase)
                 in
                 M.min blended ((shore - y) * 0.12)
 
@@ -247,20 +256,17 @@ offshoreChartDepth ( coast, _ ) x y =
                 depth
 
             else
-                let
-                    u : Float
-                    u =
-                        (dx * i.cos + dy * i.sin) / i.length
+                case ( F.ratio (dx * i.cos + dy * i.sin) i.length, F.ratio (dy * i.cos - dx * i.sin) i.width ) of
+                    ( Just u, Just v ) ->
+                        let
+                            bend : Float
+                            bend =
+                                v + 0.24 * sin (2.9 * u + i.phase) + 0.08 * sin (5 * u + i.phase)
+                        in
+                        depth - blend * i.height * exp (-1.3 * (u * u + bend * bend))
 
-                    v : Float
-                    v =
-                        (dy * i.cos - dx * i.sin) / i.width
-
-                    bend : Float
-                    bend =
-                        v + 0.24 * sin (2.9 * u + i.phase) + 0.08 * sin (5 * u + i.phase)
-                in
-                depth - blend * i.height * exp (-1.3 * (u * u + bend * bend))
+                    _ ->
+                        depth
     in
     M.max -360 (List.foldl island ashore coast.islands)
 
@@ -268,15 +274,19 @@ offshoreChartDepth ( coast, _ ) x y =
 innerShelfDepth : Float -> Float -> Float
 innerShelfDepth x y =
     let
+        mound : Float -> Float -> Float -> Float
+        mound dx dy widthSquared =
+            F.ratio (negate (dx * dx + dy * dy)) widthSquared |> Maybe.map exp |> Maybe.withDefault 0
+
         reef : Float
         reef =
-            155 * exp (negate ((x - 1900) ^ 2 + (y - 700) ^ 2) / 470000)
+            155 * mound (x - 1900) (y - 700) 470000
 
         greybank : Float
         greybank =
-            460 * exp (negate ((x + 3800) ^ 2 + (y - 4000) ^ 2) / 1900000)
+            460 * mound (x + 3800) (y - 4000) 1900000
     in
-    230 + 30 * sin (x / 1100) * cos (y / 900) - reef - greybank
+    230 + 30 * sin (phaseAt x 1100) * cos (phaseAt y 900) - reef - greybank
 
 
 type alias Outcrop =
@@ -304,7 +314,7 @@ shelfOutcrops site seed =
             , length = 8 + hash01 seed (19840 + i) * 22
             , width = 4 + hash01 seed (19860 + i) * 8
             , height = 3 + hash01 seed (19880 + i) * 10
-            , heading = angle * 180 / pi
+            , heading = Maybe.withDefault 0 (Mechanics.degreesFromRadians angle)
             }
         )
         (List.map toFloat (List.range 0 11))

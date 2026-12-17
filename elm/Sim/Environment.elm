@@ -25,6 +25,7 @@ What the boat's instruments register in these conditions is in
 -}
 
 import Bitwise
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.PatrolCalendar as Calendar
 import Sim.SurfaceMotion exposing (hash01)
@@ -166,7 +167,7 @@ makeEnvironment seed options =
         startHour : Float
         startHour =
             if options.timeOfDay == Just "random" then
-                nth (floor (hash01 seed 750 * 4)) timeIds |> Maybe.andThen timeHours |> Maybe.map .hour |> Maybe.withDefault (0 / 0)
+                nth (floor (hash01 seed 750 * 4)) timeIds |> Maybe.andThen timeHours |> Maybe.map .hour |> Maybe.withDefault 18
 
             else
                 options.timeOfDay |> Maybe.andThen timeHours |> Maybe.map .hour |> Maybe.withDefault 18
@@ -272,7 +273,7 @@ smooth a b v =
     let
         t : Float
         t =
-            M.clamp 0 1 ((v - a) / (b - a))
+            F.ratio (v - a) (b - a) |> Maybe.map (M.clamp 0 1) |> Maybe.withDefault 0
     in
     t * t * (3 - 2 * t)
 
@@ -310,7 +311,7 @@ environmentAt s =
                 let
                     slot : Float
                     slot =
-                        toFloat (floor (time / 300))
+                        F.ratio time 300 |> Maybe.map (floor >> toFloat) |> Maybe.withDefault 0
                 in
                 ( idAt (slot - 1), idAt slot )
 
@@ -339,13 +340,17 @@ environmentAt s =
         mixed field =
             mix (field a) (field b) blend
 
+        hours : Float
+        hours =
+            cfg.startHour + Maybe.withDefault 0 (F.ratio (time * 24) Calendar.daySeconds)
+
         hour : Float
         hour =
-            M.remainder (M.remainder (cfg.startHour + time * 24 / Calendar.daySeconds) 24 + 24) 24
+            M.remainder (M.remainder hours 24 + 24) 24
 
         angle : Float
         angle =
-            (hour - 6) * pi / 12
+            F.ratio ((hour - 6) * pi) 12 |> Maybe.withDefault 0
 
         sunAltitude : Float
         sunAltitude =
@@ -361,12 +366,12 @@ environmentAt s =
 
         mist : Float
         mist =
-            hash01 cfg.seed (8150 + toFloat (floor ((cfg.startHour + time * 24 / Calendar.daySeconds) / 24)))
+            hash01 cfg.seed (8150 + toFloat (floor (Maybe.withDefault 0 (F.ratio hours 24))))
 
         morningFog : Float
         morningFog =
             if mist < 0.46 then
-                (1 - smooth 0.05 0.55 rain) * smooth 4.5 5.75 hour * (1 - smooth 7 9 hour) * (0.64 + 0.3 * mist / 0.46)
+                (1 - smooth 0.05 0.55 rain) * smooth 4.5 5.75 hour * (1 - smooth 7 9 hour) * (0.64 + Maybe.withDefault 0 (F.ratio (0.3 * mist) 0.46))
 
             else
                 0
@@ -401,7 +406,7 @@ environmentAt s =
 
         clearLight : Float
         clearLight =
-            (1 - cloud) ^ 2 * (1 - fog)
+            (1 - cloud) * (1 - cloud) * (1 - fog)
 
         typicalWind : Float
         typicalWind =
@@ -412,7 +417,7 @@ environmentAt s =
             let
                 exposure : Float
                 exposure =
-                    hash01 cfg.seed 8612
+                    F.powerOf (hash01 cfg.seed 8612) (F.literal 3) |> Maybe.withDefault 0
 
                 windClock : Float
                 windClock =
@@ -426,7 +431,7 @@ environmentAt s =
                 gust =
                     6 * sin (windClock * 0.004 + hash01 cfg.seed 8613 * 2 * pi)
             in
-            M.clamp 4 105 (typicalWind + (60 * exposure ^ 3 - 11) + gust)
+            M.clamp 4 105 (typicalWind + (60 * exposure - 11) + gust)
 
         waveScale : Float
         waveScale =
@@ -448,12 +453,24 @@ environmentAt s =
                             time - strike.time
                     in
                     if age >= 0 && age < 0.75 then
-                        let
-                            pulse : Float
-                            pulse =
-                                M.exp (negate age * 13) + 0.75 * M.exp (negate (((age - 0.22) / 0.05) ^ 2))
-                        in
-                        M.max brightest (pulse / (1 + M.hypot2 (strike.x - s.x) (strike.y - s.y) / 14000))
+                        F.ratio (M.hypot2 (strike.x - s.x) (strike.y - s.y)) 14000
+                            |> Maybe.andThen
+                                (\distance ->
+                                    let
+                                        secondary : Float
+                                        secondary =
+                                            F.ratio (age - 0.22) 0.05
+                                                |> Maybe.map (\offset -> 0.75 * M.exp (negate (offset * offset)))
+                                                |> Maybe.withDefault 0
+
+                                        pulse : Float
+                                        pulse =
+                                            M.exp (negate age * 13) + secondary
+                                    in
+                                    F.ratio pulse (1 + distance)
+                                )
+                            |> Maybe.map (M.max brightest)
+                            |> Maybe.withDefault brightest
 
                     else
                         brightest

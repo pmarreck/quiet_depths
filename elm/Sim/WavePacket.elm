@@ -5,6 +5,7 @@ west more slowly than the individual crests. Both sides of the carrier count,
 so a vessel can fall into a deep trough as well as climb a high crest.
 -}
 
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Text as Text
 
@@ -21,7 +22,7 @@ windThreshold =
 
 amplitude : Float -> Float
 amplitude scale =
-    maximumHeight * M.clamp 0 1 ((scale - windThreshold) / 1.4)
+    maximumHeight * (F.ratio (scale - windThreshold) 1.4 |> Maybe.map (M.clamp 0 1) |> Maybe.withDefault 0)
 
 
 type alias Parameters =
@@ -35,7 +36,7 @@ parameters =
 
 centered : Float -> Float -> Float
 centered spacing position =
-    position - spacing * toFloat (floor (position / spacing + 0.5))
+    F.ratio position spacing |> Maybe.map (\cycles -> position - spacing * toFloat (floor (cycles + 0.5))) |> Maybe.withDefault position
 
 
 taper : Float -> Float -> Float
@@ -43,7 +44,7 @@ taper radius distance =
     let
         t : Float
         t =
-            M.max 0 (1 - M.abs distance / radius)
+            F.ratio (M.abs distance) radius |> Maybe.map (\fraction -> M.max 0 (1 - fraction)) |> Maybe.withDefault 0
     in
     t * t * (3 - 2 * t)
 

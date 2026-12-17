@@ -1,8 +1,8 @@
 module NoRawPartialOperations exposing (rule)
 
-{-| Check every simulation module, including new files and callers that are
-only partly converted. Each existing expression may occur exactly as often
-as recorded in RemainingPartialOperations.
+{-| Check every simulation module, including new files. Only the two
+arithmetic modules can implement partial operations directly. Each
+primitive must match its entry in RemainingPartialOperations.
 -}
 
 import Dict
@@ -44,7 +44,11 @@ context =
             , remaining =
                 case moduleName of
                     [ "Sim", name ] ->
-                        Dict.get name RemainingPartialOperations.byModule |> Maybe.withDefault []
+                        if name == "Finite" || name == "Math" then
+                            Dict.get name RemainingPartialOperations.byModule |> Maybe.withDefault []
+
+                        else
+                            []
 
                     _ ->
                         []

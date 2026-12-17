@@ -27,7 +27,9 @@ below silence, and 1 when missing or not finite.
 
 -}
 
+import Sim.Finite as F
 import Sim.Math as M exposing (exp, hypot2)
+import Sim.Mechanics as Mechanics
 
 
 airSoundSpeed : Float
@@ -156,6 +158,11 @@ or fallback value =
             fallback
 
 
+travel : Float -> Float -> Float
+travel speed distance =
+    F.ratio distance speed |> Maybe.withDefault 0
+
+
 {-| Fermat's principle: the fastest path from air to water over a flat
 interface, found by bisection.
 -}
@@ -175,10 +182,10 @@ airWaterPath horizontal airHeight waterDepth =
             M.max 0 waterDepth
     in
     if M.isZero d then
-        hypot2 r h / airSoundSpeed
+        travel airSoundSpeed (hypot2 r h)
 
     else if M.isZero h then
-        hypot2 r d / waterSoundSpeed
+        travel waterSoundSpeed (hypot2 r d)
 
     else
         let
@@ -191,26 +198,33 @@ airWaterPath horizontal airHeight waterDepth =
                     let
                         x : Float
                         x =
-                            (lo + hi) / 2
+                            (lo + hi) * 0.5
 
-                        derivative : Float
+                        derivative : Maybe Float
                         derivative =
-                            x / (airSoundSpeed * hypot2 x h) - (r - x) / (waterSoundSpeed * hypot2 (r - x) d)
+                            Maybe.map2 (-)
+                                (F.ratio x (airSoundSpeed * hypot2 x h))
+                                (F.ratio (r - x) (waterSoundSpeed * hypot2 (r - x) d))
                     in
-                    if derivative > 0 then
-                        bisect (i + 1) lo x
+                    case derivative of
+                        Just slope ->
+                            if slope > 0 then
+                                bisect (i + 1) lo x
 
-                    else
-                        bisect (i + 1) x hi
+                            else
+                                bisect (i + 1) x hi
+
+                        Nothing ->
+                            ( lo, hi )
 
             ( low, high ) =
                 bisect 0 0 r
 
             crossing : Float
             crossing =
-                (low + high) / 2
+                (low + high) * 0.5
         in
-        hypot2 crossing h / airSoundSpeed + hypot2 (r - crossing) d / waterSoundSpeed
+        travel airSoundSpeed (hypot2 crossing h) + travel waterSoundSpeed (hypot2 (r - crossing) d)
 
 
 propagationTime : Source a -> Listener -> Float
@@ -226,13 +240,13 @@ propagationTime source listener =
     in
     if airborne source.kind then
         if depth <= 1 then
-            hypot2 horizontal (M.max 0 (or 0 source.altitude - 3)) / airSoundSpeed
+            travel airSoundSpeed (hypot2 horizontal (M.max 0 (or 0 source.altitude - 3)))
 
         else
             airWaterPath horizontal (or 0 source.altitude) depth
 
     else
-        hypot2 horizontal (or 0 source.depth - depth) / waterSoundSpeed
+        travel waterSoundSpeed (hypot2 horizontal (or 0 source.depth - depth))
 
 
 spatialPan : { a | x : Float, y : Float } -> Listener -> Float
@@ -242,7 +256,23 @@ spatialPan source listener =
         absolute =
             atan2 (source.x - listener.x) (source.y - listener.y)
     in
-    sin (absolute - or 0 listener.heading * pi / 180)
+    sin (absolute - Mechanics.rad (or 0 listener.heading))
+
+
+attenuate : Float -> Float -> Float -> F.Finite -> Float
+attenuate power distance reach exponent =
+    F.ratio distance reach
+        |> Maybe.andThen (\range -> F.powerOf range exponent)
+        |> Maybe.andThen (\loss -> F.ratio power (1 + loss))
+        |> Maybe.withDefault 0
+
+
+lowPass : Float -> Float -> Float -> Float -> Float
+lowPass minimum base distance reach =
+    F.ratio distance reach
+        |> Maybe.andThen (\loss -> F.ratio base (1 + loss))
+        |> Maybe.map (M.max minimum)
+        |> Maybe.withDefault minimum
 
 
 perceivedSound : Source a -> Listener -> Perceived
@@ -270,17 +300,16 @@ perceivedSound source listener =
         , delay = propagationTime source listener
         , pan = spatialPan source listener
         , gain =
-            loudness source.power
-                / (1 + (hypot2 horizontal (or 0 source.altitude) / 3400) ^ 1.2)
+            attenuate (loudness source.power) (hypot2 horizontal (or 0 source.altitude)) 3400 (F.literal 1.2)
                 * (if under then
-                    0.55 * exp (-depth / 170)
+                    0.55 * (F.ratio -depth 170 |> Maybe.map exp |> Maybe.withDefault 0)
 
                    else
                     1
                   )
         , cutoff =
             if under then
-                M.max 85 (950 / (1 + depth / 28))
+                lowPass 85 950 depth 28
 
             else
                 3200
@@ -290,8 +319,8 @@ perceivedSound source listener =
         { distance = distance
         , delay = propagationTime source listener
         , pan = spatialPan source listener
-        , gain = M.clamp 0 1 (loudness source.power / (1 + (distance / 220) ^ 1.25))
-        , cutoff = M.max 130 (4200 / (1 + distance / 1200))
+        , gain = M.clamp 0 1 (attenuate (loudness source.power) distance 220 (F.literal 1.25))
+        , cutoff = lowPass 130 4200 distance 1200
         }
 
 

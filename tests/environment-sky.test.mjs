@@ -56,6 +56,7 @@ test('sky behavior retains fog, phases, sea states, holidays, blended fronts and
     }
     skies.push(s);
   }
+  const unplaced = skies.length;
   skies.push({time: 10, lightning: [{time: 9.9, x: 0, y: 0}]});
   // A lone strike at each edge of its flash, so that edge alone decides it:
   // exactly 0.75 s old (over), just younger, just struck, and 2^-20 s
@@ -69,6 +70,7 @@ test('sky behavior retains fog, phases, sea states, holidays, blended fronts and
   assert.ok(seen('weather').has('Morning fog') && seen('phase').size === 4 && seen('seaState').size === 4 && seen('holiday').size === 3 && seen('navigationLights').size === 2, 'the corpus covers fog, each phase, each sea state and both holidays');
   const presets = Object.values(WEATHER).map(w => w.cloud);
   assert.ok(expected.some(e => e.flash > .5), 'lightning flashes nearby');
-  assert.ok(expected.some(e => Number.isNaN(e.flash)), 'a strike seen from an unplaced sky');
+  assert.equal(expected[unplaced].flash, 0, 'no flash without a listener position');
+  assert.ok(expected.every(e => Number.isFinite(e.flash)), 'every sky has a finite brightness');
   assert.ok(expected.some(e => !presets.includes(e.cloud)), 'fronts are caught mid-blend');
 });

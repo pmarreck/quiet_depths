@@ -133,7 +133,21 @@ toFixed digits x =
         let
             scale : Float
             scale =
-                toFloat (10 ^ digits)
+                case digits of
+                    1 ->
+                        10
+
+                    2 ->
+                        100
+
+                    3 ->
+                        1000
+
+                    4 ->
+                        10000
+
+                    _ ->
+                        1
 
             whole : Float
             whole =

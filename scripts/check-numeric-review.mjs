@@ -29,6 +29,7 @@ const ledger=join(work,'review/src/RemainingPartialOperations.elm');
 const originalLedger=readFileSync(ledger,'utf8');
 for(const [,name] of originalLedger.matchAll(/^\s*[\[,] \( "(\w+)",/gm)){
  assert.ok(files.includes(name+'.elm'),'remove obsolete entries for '+name);
+ assert.ok(name==='Finite'||name==='Math','only arithmetic primitives can use raw operations in '+name);
 }
 for(const row of checked){
  const modified=row.original.replace(/^import Sim\.Finite\b/m,'import Basics as NumericBasics\nimport Sim.Finite');
@@ -48,32 +49,41 @@ for(const row of checked){
  }
  writeFileSync(row.file,row.original);
 }
-// In the private copy, try to spend an existing entry twice, move one
-// to a different function and replace one quotient with another.
+// An exact entry must still fail for a newly added simulation caller.
 const probe=join(dir,'NumericReviewProbe.elm');
-const probeSource=`module Sim.NumericReviewProbe exposing (kept, moved, old, changed)
-
+writeFileSync(probe,'module Sim.NumericReviewProbe exposing (raw)\n\nraw x = x / 2\n',{flag:'wx'});
+// The same review also checks duplicate, moved, changed and stale
+// expressions inside a module that owns arithmetic primitives.
+const math=join(dir,'Math.elm'),originalMath=readFileSync(math,'utf8');
+const base=originalMath.split('\n').length;
+const probeSource=originalMath+`\n
 kept x = x / 2
 old x = x / 4
 moved x = x
 changed x = x / 8
 `;
-writeFileSync(probe,probeSource,{flag:'wx'});
-const withProbe=originalLedger.replace(/\]\s*$/,`, ( "NumericReviewProbe", "kept", "x / 2" )
-        , ( "NumericReviewProbe", "old", "x / 4" )
-        , ( "NumericReviewProbe", "changed", "x / 8" )
+const withProbe=originalLedger.replace(/\]\s*$/,`, ( "NumericReviewProbe", "raw", "x / 2" )
+        , ( "Math", "kept", "x / 2" )
+        , ( "Math", "old", "x / 4" )
+        , ( "Math", "changed", "x / 8" )
         ]\n`);
 assert.notEqual(withProbe,originalLedger);
 writeFileSync(ledger,withProbe);
-writeFileSync(probe,probeSource.replace('x / 2','x / 2 + x / 2')
+writeFileSync(math,probeSource.replace('kept x = x / 2','kept x = x / 2 + x / 2')
  .replace('old x = x / 4','old x = x').replace('moved x = x','moved x = x / 4')
  .replace('changed x = x / 8','changed x = x / 9'));
 const excess=review();
 assert.equal(excess.status,1,excess.stderr);
-const findings=JSON.parse(excess.stdout).errors.find(row=>row.path.endsWith('/NumericReviewProbe.elm'))?.errors??[];
-assert.deepEqual(findings.filter(e=>e.message==='Use the checked partial-operation API').map(e=>e.region.start.line).sort(),[3,5,6],excess.stdout);
+const diagnostics=JSON.parse(excess.stdout).errors;
+const issues=file=>diagnostics.find(row=>row.path.endsWith('/Sim/'+file+'.elm'))?.errors??[];
+const lines=rows=>rows.filter(e=>e.message==='Use the checked partial-operation API').map(e=>e.region.start.line).sort((a,b)=>a-b);
+assert.deepEqual(lines(issues('NumericReviewProbe')),[3],excess.stdout);
+const findings=issues('Math');
+assert.deepEqual(lines(findings),[base+2,base+4,base+5],excess.stdout);
 assert.equal(findings.filter(e=>e.message.startsWith('Retire unused partial operations')).length,1,excess.stdout);
-writeFileSync(probe,probeSource);
+writeFileSync(math,probeSource);
+writeFileSync(probe,'module Sim.NumericReviewProbe exposing (raw)\n\nraw x = x * 0.5\n');
+writeFileSync(ledger,withProbe.replace(/, \( "NumericReviewProbe"[^\n]+/,''));
 // Restore the qualified code and prove a rule that rejects everything fails.
 assert.equal(review().status,0,'checked code must remain accepted after controls');
-console.log('Numeric review contracts: '+checked.length+' simulation modules, '+count+' bypasses rejected. Duplicate, moved, changed and stale entries rejected.');
+console.log('Numeric review contracts: '+checked.length+' simulation modules, '+count+' bypasses rejected. Caller exemptions, duplicate, moved, changed and stale entries rejected.');

@@ -5,6 +5,7 @@ the surface, and when its wreck can be seen. The bow is local -Z.
 -}
 
 import Json.Decode as D
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.SaveCodec exposing (andMap)
 import Sim.Vessel as Vessel exposing (Kind(..), SurfaceShip(..))
@@ -37,7 +38,7 @@ profile kind =
                 hull =
                     Vessel.civilianSize civilian
             in
-            Profile (hull.halfLength / 65) -0.7 0.28 (hull.height + 3)
+            Profile (Maybe.withDefault 1 (F.ratio hull.halfLength 65)) -0.7 0.28 (hull.height + 3)
 
 
 ease : Float -> Float -> Float -> Float
@@ -45,7 +46,7 @@ ease from to value =
     let
         t : Float
         t =
-            M.max 0 (M.min 1 ((value - from) / (to - from)))
+            F.ratio (value - from) (to - from) |> Maybe.map (M.clamp 0 1) |> Maybe.withDefault 0
     in
     t * t * (3 - 2 * t)
 
@@ -62,7 +63,7 @@ founderingPose kind drop =
 
         immersion : Float
         immersion =
-            drop / p.scale
+            F.ratio drop p.scale |> Maybe.withDefault 0
 
         list : Float
         list =

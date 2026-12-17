@@ -11,6 +11,7 @@ coefficients for its vertices, with analytic derivatives for shading.
 
 import Json.Decode as D
 import Json.Encode as E
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics exposing (rad)
 import Sim.SaveCodec exposing (optional)
@@ -52,7 +53,9 @@ spread crossing age =
         distance =
             crossing.width * age
     in
-    distance + 3.8 * crossing.strength * sqrt (negate (M.expm1 (negate distance)))
+    F.nonNegative (negate (M.expm1 (negate distance)))
+        |> Maybe.map (\growth -> distance + 3.8 * crossing.strength * F.value (F.squareRoot growth))
+        |> Maybe.withDefault 0
 
 
 pulse : Float -> Crossing -> Maybe Pulse
@@ -67,27 +70,46 @@ pulse now source =
 
     else
         let
-            angle : Float
-            angle =
-                rad source.heading
-
             radius : Float
             radius =
                 spread source age
 
-            head : Float
+            head : Maybe Float
             head =
-                M.min 0.55 (source.strength * source.width * source.width / 19.62)
+                F.ratio (source.strength * source.width * source.width) 19.62 |> Maybe.map (M.min 0.55)
 
-            rise : Float
-            rise =
-                M.min 1 age
-
-            envelope : Float
+            envelope : Maybe Float
             envelope =
-                rise * rise * (3 - 2 * rise) * (1 - age / lifetime) ^ 2 / sqrt (1 + 0.06 * radius)
+                Maybe.map2 Tuple.pair (F.ratio age lifetime) (F.nonNegative (1 + 0.06 * radius))
+                    |> Maybe.andThen
+                        (\( elapsed, growth ) ->
+                            let
+                                rise : Float
+                                rise =
+                                    M.min 1 age
+                            in
+                            F.ratio (rise * rise * (3 - 2 * rise) * squared (1 - elapsed)) (F.value (F.squareRoot growth))
+                        )
+
+            makePulse : Float -> Float -> Float -> Float -> Pulse
+            makePulse peak weight across along =
+                let
+                    angle : Float
+                    angle =
+                        rad source.heading
+                in
+                Pulse source.x source.y radius (peak * weight) (cos angle) (negate (sin angle)) across along
         in
-        Just (Pulse source.x source.y radius (head * envelope) (cos angle) (negate (sin angle)) (1 / (1.6 + 0.85 * source.width + 0.1 * age)) (1 / (4 + 2 * source.width)))
+        Maybe.map4 makePulse
+            head
+            envelope
+            (F.ratio 1 (1.6 + 0.85 * source.width + 0.1 * age))
+            (F.ratio 1 (4 + 2 * source.width))
+
+
+squared : Float -> Float
+squared n =
+    n * n
 
 
 at : Float -> List Crossing -> List Pulse
@@ -110,7 +132,7 @@ profile u =
         0
 
     else
-        (1 - square) ^ 2 * (1 - 7 * square)
+        squared (1 - square) * (1 - 7 * square)
 
 
 height : List Pulse -> Float -> Float -> Float
@@ -150,7 +172,7 @@ height pulses x y =
                     radius =
                         p.radius - 0.3535533905932738 * forward
                 in
-                sum + p.amplitude * (1 - v * v) ^ 2 * (profile ((u - radius) * p.across) + profile ((u + radius) * p.across))
+                sum + p.amplitude * squared (1 - v * v) * (profile ((u - radius) * p.across) + profile ((u + radius) * p.across))
     in
     M.clamp -1 1 (List.foldl add 0 pulses)
 

@@ -5,6 +5,7 @@ drag limits forward travel, and a ballasted keel supplies righting moment.
 -}
 
 import Sim.Coast as Coast exposing (Coastline)
+import Sim.Finite as F
 import Sim.Greybank exposing (Point)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
@@ -37,7 +38,7 @@ load wind speed heading =
     let
         air : Float
         air =
-            wind / 3.6
+            F.ratio wind 3.6 |> Maybe.withDefault 0
 
         relative : Float
         relative =
@@ -67,7 +68,7 @@ load wind speed heading =
 
         filled : Float
         filled =
-            M.clamp 0 1 ((angle - 0.34) / 0.35)
+            F.ratio (angle - 0.34) 0.35 |> Maybe.map (M.clamp 0 1) |> Maybe.withDefault 0
 
         lift : Float
         lift =
@@ -75,23 +76,39 @@ load wind speed heading =
 
         drag : Float
         drag =
-            pressure * (0.06 + filled * (0.17 + 0.38 * (sin (angle / 2) ^ 4)))
+            pressure * (0.06 + filled * (0.17 + 0.38 * fourth (sin (angle * 0.5))))
 
         -- A 4.6 m lever turns side load into a moment. The 1.8 tonne bulb
         -- sits 1.35 m below flotation and the hull supplies initial stability.
-        side : Float
-        side =
-            (lift * M.max 0 (cos angle) + drag * sin angle) * M.sign starboard
-
         stiffness : Float
         stiffness =
             9.81 * (1800 * 1.35 + 6100 * 0.68)
 
         heel : Float
         heel =
-            asin (M.clamp -0.88 0.88 (side * 4.6 / stiffness))
+            case F.divisor stiffness of
+                Just keel ->
+                    let
+                        side : Float
+                        side =
+                            (lift * M.max 0 (cos angle) + drag * sin angle) * M.sign starboard
+                    in
+                    case F.divide (side * 4.6) keel of
+                        F.Within ratio ->
+                            F.bounded (F.literal -0.88) (F.literal 0.88) ratio |> F.toUnit |> F.arcsine |> F.value
+
+                        _ ->
+                            0
+
+                Nothing ->
+                    0
     in
     Load (lift * sin angle - drag * cos angle) heel (negate (M.sign starboard) * M.clamp 0.08 1.38 (0.6 * (angle - 0.42)))
+
+
+fourth : Float -> Float
+fourth x =
+    F.powerOf (M.abs x) (F.literal 4) |> Maybe.withDefault 0
 
 
 race : List Ship
@@ -207,7 +224,7 @@ sail chart wind dt ship =
 
         flow : Float
         flow =
-            104 * speed * speed + 13 * speed ^ 4
+            104 * speed * speed + 13 * fourth speed
 
         blend : Float
         blend =
@@ -219,7 +236,7 @@ sail chart wind dt ship =
     in
     { ship
         | heading = heading
-        , speed = M.clamp 0 4.38 (speed + dt * (force.drive - flow) / 6100) / knots
+        , speed = F.ratio (dt * (force.drive - flow)) 6100 |> Maybe.andThen (\change -> F.ratio (M.clamp 0 4.38 (speed + change)) knots) |> Maybe.withDefault ship.speed
         , roll = Just (heel + (force.heel - heel) * blend)
         , sailing = Just { rig | leg = leg, tack = tack, sheet = rig.sheet + (force.sheet - rig.sheet) * blend }
     }
