@@ -14,6 +14,7 @@ types `Sim.Stands`, and each ship's turn `Sim.StandDecisions`.
 import PatrolMission exposing (Mission)
 import Sim.Carrier as Carrier
 import Sim.EscortTactics as EscortTactics
+import Sim.Finite as F
 import Sim.FleetVolleys exposing (Volley)
 import Sim.Math as M
 import Sim.Ship exposing (Order(..), Parley, Ship)
@@ -49,9 +50,9 @@ playerSignal serious heard s v =
 
             p : Parley
             p =
-                case source of
-                    Just h ->
-                        { p0 | origin = Just { x = toFloat (round (h.x / 250)) * 250, y = toFloat (round (h.y / 250)) * 250, time = s.time } }
+                case source |> Maybe.andThen (\h -> F.ratio2 h.x h.y 250) of
+                    Just ( x, y ) ->
+                        { p0 | origin = Just { x = toFloat (round x) * 250, y = toFloat (round y) * 250, time = s.time } }
 
                     Nothing ->
                         p0
@@ -100,7 +101,7 @@ advanceTraffic holiday signal start =
     let
         window : Int
         window =
-            floor (start.time / Encounters.halfDay)
+            Encounters.windowAt start.time
 
         t0 : Traffic
         t0 =

@@ -17,6 +17,7 @@ import Sim.ContactReports as ContactReports
 import Sim.Environment exposing (Environment)
 import Sim.Equipment as Equipment
 import Sim.EscortTactics as EscortTactics
+import Sim.Finite as F
 import Sim.FleetTheater as FleetTheater
 import Sim.HostileTracks as HostileTracks
 import Sim.HunterReports exposing (Track)
@@ -58,9 +59,9 @@ type alias Watch =
 suspicion : World -> Suspicion.Patrol {} { startingTorpedoes : Int, photoGoal : Float, trackGoal : Float, variant : Int } {}
 suspicion s =
     let
-        setting : (Sim.Systems.Difficulty -> Maybe Float) -> Float
-        setting field =
-            s.difficulty |> Maybe.andThen field |> Maybe.withDefault (0 / 0)
+        setting : Float -> (Sim.Systems.Difficulty -> Maybe Float) -> Float
+        setting fallback field =
+            s.difficulty |> Maybe.andThen field |> Maybe.withDefault fallback
     in
     { x = s.x
     , y = s.y
@@ -68,7 +69,7 @@ suspicion s =
     , heading = s.heading
     , depth = s.depth
     , patrol = s.patrol
-    , difficulty = { pingDetection = setting .pingDetection, detection = setting .detection, pursuit = setting .pursuit }
+    , difficulty = { pingDetection = setting 0 .pingDetection, detection = setting 0 .detection, pursuit = setting 1 .pursuit }
     }
 
 
@@ -146,7 +147,7 @@ sight watch ship s0 =
                 _ ->
                     5600
             )
-                * (1 - watch.env.storm * 0.25 * M.exp (negate s0.depth / 80))
+                * (1 - watch.env.storm * 0.25 * M.exp (Maybe.withDefault 0 (F.ratio (negate s0.depth) 80)))
                 * sonar
 
         report : Sighting -> World -> World
@@ -429,7 +430,7 @@ sail watch i danger ship0 s0 =
 
         passage : World
         passage =
-            if Maybe.withDefault 0 sailing.roll /= Maybe.withDefault 0 ship0.roll && pi / 2 < M.abs (Maybe.withDefault 0 sailing.roll) then
+            if Maybe.withDefault 0 sailing.roll /= Maybe.withDefault 0 ship0.roll && pi * 0.5 < M.abs (Maybe.withDefault 0 sailing.roll) then
                 Sim.Systems.addDebrief (sailing.name ++ " capsized in heavy seas.") s3
 
             else

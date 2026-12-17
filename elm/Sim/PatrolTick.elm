@@ -30,6 +30,7 @@ import Sim.PatrolHazards as PatrolHazards
 import Sim.PatrolHearing as PatrolHearing
 import Sim.PatrolSearch as PatrolSearch
 import Sim.PatrolShips as PatrolShips
+import Sim.PatrolTime as PatrolTime
 import Sim.Recon as Recon
 import Sim.ReconPasses as ReconPasses
 import Sim.ReplayEvents as Replay
@@ -203,11 +204,7 @@ image dt active s =
             now =
                 previous + dt
         in
-        ( if floor (previous / 5) < floor (now / 5) then
-            toFloat (floor (now / 5))
-
-          else
-            0
+        ( PatrolTime.crossing 5 previous now |> Maybe.map toFloat |> Maybe.withDefault 0
         , { s | imagingTime = Just now }
         )
 
@@ -340,8 +337,8 @@ ageContacts dt s =
 
 {-| A packet's tracks as the chart's estimates take them.
 -}
-estimates : Recon.Packet -> TrackEstimates.Packet
-estimates p =
+estimates : Recon.Packet -> Float -> TrackEstimates.Packet
+estimates p receivedAt =
     { tracks =
         List.map
             (\t ->
@@ -363,7 +360,7 @@ estimates p =
             )
             p.tracks
     , capturedAt = p.capturedAt
-    , receivedAt = Maybe.withDefault (0 / 0) p.receivedAt
+    , receivedAt = receivedAt
     }
 
 
@@ -380,7 +377,7 @@ recon dt s =
         s1 =
             { s | recon = Maybe.withDefault s.recon passed.recon }
     in
-    case packet |> Maybe.andThen (\p -> TrackEstimates.applyReconPacket (estimates p) s1 |> Maybe.map (Tuple.pair p)) of
+    case packet |> Maybe.andThen (\p -> p.receivedAt |> Maybe.andThen (\time -> TrackEstimates.applyReconPacket (estimates p time) s1) |> Maybe.map (Tuple.pair p)) of
         Just ( p, applied ) ->
             Mechanics.log ("Orbital reconnaissance received. " ++ String.fromInt (List.length p.tracks) ++ " timestamped surface tracks.") Success applied
 
@@ -430,7 +427,7 @@ afloat dt input env diesel ( approaching, formationTravel ) s0 =
                 , observation = input.observation
                 , approaching = approaching
                 , formationTravel = formationTravel
-                , newTriad = powered && floor (s2.time / 3) /= floor ((s2.time - dt) / 3)
+                , newTriad = powered && PatrolTime.crossing 3 (s2.time - dt) s2.time /= Nothing
                 , beat = beat
                 , scribbler = scribbler
                 , painter = painter
@@ -580,7 +577,7 @@ tick dt input s0 =
         -- time during compression while objectives and traffic keep patrol time.
         phase : Float
         phase =
-            Maybe.withDefault 0 s5.wavePhase + env0.waveSpeed * dt / M.max 1 rate
+            Maybe.withDefault 0 s5.wavePhase + PatrolTime.uncompressed rate (env0.waveSpeed * dt)
 
         env : Environment
         env =

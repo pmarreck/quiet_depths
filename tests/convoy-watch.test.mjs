@@ -22,6 +22,23 @@ test('lamp flashes the International Morse timing for SOS and leaves a seven-dot
  assert.equal(morseScript('2').marks.map(v=>v.end-v.start).join(''),'11333');
 });
 
+test('the signal lamp holds an invalid clock and copies a continuous watch across many repeats',()=>{
+ const message=makeTransmission({id:'wren',x:0,y:0},{x:1000,y:0},47,1,0);
+ message.estimate.text='ET';
+ const original=structuredClone(message);
+ for(const seconds of [-1, Number.MAX_VALUE]){
+  assert.equal(copyLamp(message,seconds,true),false);
+  assert.deepEqual(message,original);
+ }
+ assert.equal(copyLamp(message,4.5*dotSeconds,false),false);
+ assert.equal(copyLamp(message,28*dotSeconds,true),true);
+ assert.equal(copyPercent(message),100);
+ const large=structuredClone(original);
+ assert.equal(copyLamp(large,1e18,true),true);
+ assert.equal(copyPercent(large),100);
+ assert.equal(copyLamp(large,1,true),false);
+});
+
 test('a look during a dash earns no letter, while complete letters on different repeats accumulate',()=>{
  const message=makeTransmission({id:'wren',name:'Wren',x:0,y:0},{x:1000,y:0},47,1,0);
  message.estimate.text='ET';// E at 0–1, T at 4–7; the next repeat starts at 14.

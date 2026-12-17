@@ -183,18 +183,21 @@ spot eyes v ( done, s0 ) =
 
     else
         let
-            depth : Float
-            depth =
-                (if v.kind == Submarine then
-                    Maybe.withDefault (0 / 0) v.depth
+            baseDepth : Maybe Float
+            baseDepth =
+                if v.kind == Submarine then
+                    v.depth
 
-                 else
-                    0
-                )
-                    + Mechanics.orZero (Maybe.withDefault 0 v.sinkDepth)
+                else
+                    Just 0
 
-            near : Bool
-            near =
+            near : Float -> Bool
+            near base =
+                let
+                    depth : Float
+                    depth =
+                        base + Mechanics.orZero (Maybe.withDefault 0 v.sinkDepth)
+                in
                 if eyes.rov then
                     M.hypot2 (Mechanics.distance eye v) (eye.depth - depth) < 70 * eyes.camera
 
@@ -210,7 +213,7 @@ spot eyes v ( done, s0 ) =
                             1
                           )
         in
-        if near && aimed then
+        if aimed && (Maybe.map near baseDepth |> Maybe.withDefault False) then
             ( { v | wreckMark = Just { x = v.x, y = v.y, observed = True } } :: done, PatrolReports.report "wreck" "Wreck sighted. Position marked on chart." s1 )
 
         else
@@ -256,16 +259,16 @@ conclude dt s0 =
         s3 =
             if s2.convoy /= Nothing && s2.status == Patrol then
                 let
-                    lossLimit : Float
-                    lossLimit =
+                    lost : Bool
+                    lost =
                         case (PatrolMission.briefing s2.mission).objective of
                             ProtectConvoy _ limit ->
-                                toFloat limit
+                                limit <= ConvoyWatch.convoyLosses s2
 
                             _ ->
-                                0 / 0
+                                False
                 in
-                if lossLimit <= toFloat (ConvoyWatch.convoyLosses s2) then
+                if lost then
                     Systems.addDebrief "Two more convoy vessels were lost after Plover." { s2 | status = ConvoyLost }
 
                 else if done then

@@ -13,6 +13,7 @@ import Sim.Acoustics as Acoustics
 import Sim.Boat exposing (Systems)
 import Sim.Debrief as Debrief
 import Sim.EscortTactics as Escort
+import Sim.Finite as F
 import Sim.HunterReports as Reports exposing (Track)
 import Sim.InvalidNumber exposing (InvalidNumber)
 import Sim.Math as M
@@ -96,6 +97,14 @@ updateHostileTrack senses dt s ship =
         range =
             Mechanics.distance s ship
 
+        falloff : Float -> Float
+        falloff reach =
+            if reach <= 0 then
+                0
+
+            else
+                F.ratio range reach |> Maybe.map (\fraction -> M.clamp 0 1 (1 - fraction)) |> Maybe.withDefault 0
+
         deepSub : Bool
         deepSub =
             ship.kind == Submarine && (Maybe.map (\d -> 15 < d) ship.depth |> Maybe.withDefault False)
@@ -123,18 +132,18 @@ updateHostileTrack senses dt s ship =
                         else
                             23 * mast
                 in
-                M.clamp 0 1 (1 - range / senses.subVisualRange) * exposure
+                falloff senses.subVisualRange * exposure
 
         noise : Float
         noise =
-            s.noise * (1 - 0.45 * setting .depthStealth s * M.clamp 0 1 (s.depth / 120))
+            s.noise * (1 - 0.45 * setting .depthStealth s * M.clamp 0 1 (Maybe.withDefault 0 (F.ratio s.depth 120)))
 
         acoustic : Float
         acoustic =
-            M.clamp 0 1 (1 - range / 5500)
+            falloff 5500
                 * noise
                 * 0.7
-                * (1 - senses.storm * 0.38 * M.exp (negate s.depth / 70))
+                * (1 - senses.storm * 0.38 * M.exp (Maybe.withDefault 0 (F.ratio (negate s.depth) 70)))
                 * SeabedRest.restingStealth s.bottomed (M.max (M.abs s.speed) (M.abs s.targetSpeed))
 
         sensitivity : Float
@@ -197,16 +206,22 @@ updateHostileTrack senses dt s ship =
 
                             else
                                 ship
-
-                        gain : Float
-                        gain =
-                            if observed then
-                                (visual + acoustic) * sensitivity * 0.06
-
-                            else
-                                0
                     in
-                    { withReport | alert = M.clamp 0 100 (withReport.alert + dt * (gain - 0.65 / setting .pursuit s)) }
+                    case F.ratio 0.65 (setting .pursuit s) of
+                        Just decay ->
+                            let
+                                gain : Float
+                                gain =
+                                    if observed then
+                                        (visual + acoustic) * sensitivity * 0.06
+
+                                    else
+                                        0
+                            in
+                            { withReport | alert = M.clamp 0 100 (withReport.alert + dt * (gain - decay)) }
+
+                        Nothing ->
+                            { withReport | alert = 0 }
     in
     case reported.report of
         Just r ->
@@ -400,7 +415,7 @@ fire attacks track range guns ship s =
             let
                 delay : Float
                 delay =
-                    1.5 + range / 550
+                    1.5 + Maybe.withDefault 0 (F.ratio range 550)
 
                 ( point, aimed ) =
                     Reports.scatterAim (25 + range * 0.065 + track.age * 0.6) (Reports.projectedReport s.time delay report) s

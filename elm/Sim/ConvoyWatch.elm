@@ -12,6 +12,7 @@ import Sim.Coast exposing (Coastline)
 import Sim.Debrief as Debrief
 import Sim.Environment exposing (Environment)
 import Sim.Equipment as Equipment
+import Sim.Finite as F
 import Sim.FleetVolleys exposing (Volley)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogEntry, LogKind(..))
@@ -19,6 +20,7 @@ import Sim.MessWatch as MessWatch
 import Sim.Ordnance exposing (Blast, BlastKind(..))
 import Sim.PatrolContacts as PatrolContacts
 import Sim.PatrolReports as PatrolReports exposing (Report)
+import Sim.PatrolTime as PatrolTime
 import Sim.ReplayEvents as Replay
 import Sim.Seafloor as Seafloor
 import Sim.Ship as Ship exposing (Ship)
@@ -165,7 +167,7 @@ one decimal.
 -}
 signalHail : { a | name : String } -> Float -> String
 signalHail ship range =
-    ship.name ++ " hails us. Hold her lamp in your scope or tower binoculars within " ++ Text.toFixed 1 (toFloat (floor (range / 100)) * 0.1) ++ " km."
+    ship.name ++ " hails us. Hold her lamp in your scope or tower binoculars within " ++ (F.ratio range 100 |> Maybe.map (\units -> Text.toFixed 1 (toFloat (floor units) * 0.1) ++ " km.") |> Maybe.withDefault "visual range.")
 
 
 {-| The periscope is up, working and not washed over.
@@ -314,7 +316,7 @@ updateLamp env input dt s0 =
                                         1
 
                             ( copied, m2 ) =
-                                SignalLamp.copyLamp (dt / M.max 1 rate) seen m1
+                                SignalLamp.copyLamp (PatrolTime.uncompressed rate dt) seen m1
                         in
                         if copied then
                             { s2 | convoy = Just { c3 | message = Just m2, pin = Just m2.estimate } }

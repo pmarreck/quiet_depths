@@ -16,6 +16,7 @@ import Sim.ContactReports as ContactReports
 import Sim.Debrief as Debrief
 import Sim.Environment exposing (Environment)
 import Sim.Equipment as Equipment
+import Sim.Finite as F
 import Sim.FleetVolleys exposing (Volley)
 import Sim.HunterReports as HunterReports
 import Sim.InvalidNumber exposing (InvalidNumber)
@@ -40,7 +41,7 @@ reads as a number no roll can beat.
 -}
 setting : (Difficulty -> Maybe Float) -> World -> Float
 setting field s =
-    s.difficulty |> Maybe.andThen field |> Maybe.withDefault (0 / 0)
+    s.difficulty |> Maybe.andThen field |> Maybe.withDefault 0
 
 
 {-| A patrol escort's sweep when it falls due, or at once when it inquires
@@ -77,7 +78,7 @@ patrolSweep inquiry ship s =
 
             nearby : Float
             nearby =
-                M.clamp 0 1 (1 - Mechanics.distance scheduled s / 4500)
+                F.ratio (Mechanics.distance scheduled s) 4500 |> Maybe.map (\fraction -> M.clamp 0 1 (1 - fraction)) |> Maybe.withDefault 0
 
             ( heardRoll, rng2 ) =
                 Mechanics.rand rng1
@@ -163,26 +164,18 @@ launchOrSplash source heardDistance s =
         splash =
             source.kind == Splashdown
 
+        ( odds, range ) =
+            if splash then
+                ( 0.85, 2200 )
+
+            else
+                ( 0.97, 3500 )
+
         chance : Float
         chance =
-            (if splash then
-                0.85
-
-             else
-                0.97
-            )
-                * Equipment.operatingFraction s.systems.sonar
-                / (1
-                    + (heardDistance
-                        / (if splash then
-                            2200
-
-                           else
-                            3500
-                          )
-                      )
-                    ^ 2
-                  )
+            F.ratio heardDistance range
+                |> Maybe.andThen (\fraction -> F.ratio (odds * Equipment.operatingFraction s.systems.sonar) (1 + fraction * fraction))
+                |> Maybe.withDefault 0
     in
     if chance <= hash01 s.patrol.seed (42000 + toFloat source.id) then
         Nothing
@@ -226,15 +219,20 @@ sweepHeard source s =
             900
 
         square : Float -> Float
-        square v =
-            (toFloat (floor (v / size)) + 0.5) * size
+        square index =
+            (toFloat (floor index) + 0.5) * size
 
         swept : Contact
         swept =
             case c.lastSweep of
                 Just last ->
                     if reported.time - last < 120 then
-                        { c | sweepArea = Just { x = square source.x, y = square source.y, size = size, time = reported.time } }
+                        case F.ratio2 source.x source.y size of
+                            Just ( x, y ) ->
+                                { c | sweepArea = Just { x = square x, y = square y, size = size, time = reported.time } }
+
+                            Nothing ->
+                                c
 
                     else
                         c
@@ -265,10 +263,6 @@ sweepHeard source s =
 receive : Sound -> World -> World
 receive source s0 =
     let
-        heardDistance : Float
-        heardDistance =
-            source.perceived |> Maybe.map .distance |> Maybe.withDefault (0 / 0)
-
         sonar : World -> Float
         sonar s =
             Equipment.operatingFraction s.systems.sonar
@@ -276,7 +270,7 @@ receive source s0 =
         bearingHeard : Maybe World
         bearingHeard =
             if (source.kind == Launch || source.kind == Splashdown) && source.own /= Just True then
-                launchOrSplash source heardDistance s0
+                source.perceived |> Maybe.andThen (\heard -> launchOrSplash source heard.distance s0)
 
             else
                 Just s0
@@ -291,7 +285,7 @@ receive source s0 =
                 s2 =
                     case ( source.kind, source.echo ) of
                         ( Seeker, Just e ) ->
-                            if M.truthy (sonar s1) && heardDistance < 6000 * sonar s1 then
+                            if M.truthy (sonar s1) && (source.perceived |> Maybe.map (\heard -> heard.distance < 6000 * sonar s1) |> Maybe.withDefault False) then
                                 { s1 | torpedoTracks = TorpedoWatch.observe s1 { id = round e.id, time = e.time, x = e.x, y = e.y, depth = e.depth, speed = e.speed, inboundRun = e.inboundRun } False s1.torpedoTracks }
 
                             else
@@ -507,11 +501,11 @@ blastNear source d s =
         let
             point : { x : Float, y : Float, depth : Float }
             point =
-                { x = source.x, y = source.y, depth = Maybe.withDefault (0 / 0) source.depth }
+                { x = source.x, y = source.y, depth = Maybe.withDefault 0 source.depth }
 
             damage : Float
             damage =
-                M.max 3 (36 * (1 - d / 210))
+                M.max 3 (36 * (1 - Maybe.withDefault 1 (F.ratio d 210)))
 
             severity : Float
             severity =

@@ -9,6 +9,7 @@ import PatrolMission exposing (Mission(..))
 import Sim.Debrief as Debrief
 import Sim.EarlyEnd as EarlyEnd
 import Sim.Extraction as Extraction
+import Sim.Finite as F
 import Sim.FleetTheater as Fleet
 import Sim.Math as M
 import Sim.PatrolReports as Reports
@@ -141,7 +142,12 @@ heading status =
 
 clock : Float -> String
 clock t =
-    String.fromInt (floor (t / 60)) ++ "m " ++ String.fromInt (floor (M.remainder t 60)) ++ "s"
+    case F.ratio t 60 of
+        Just minutes ->
+            String.fromInt (floor minutes) ++ "m " ++ String.fromInt (floor (M.remainder t 60)) ++ "s"
+
+        Nothing ->
+            "Unknown time"
 
 
 entryText : Debrief.Entry -> String

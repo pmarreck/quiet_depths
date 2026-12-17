@@ -13,6 +13,7 @@ import Sim.FleetTheater exposing (Battle)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogEntry)
 import Sim.PatrolReports as PatrolReports exposing (Report)
+import Sim.PatrolTime as PatrolTime
 import Sim.Ship exposing (Ship)
 import Sim.SignalLamp as SignalLamp exposing (LampFix, Transmission)
 import Sim.SurfaceMotion exposing (hash01)
@@ -84,7 +85,7 @@ updateAlliedWatch env input dt recordFix s0 =
 
                         beat : Bool
                         beat =
-                            M.notLess s.time offset && floor ((s.time - offset) / 36) /= floor ((s.time - dt - offset) / 36)
+                            M.notLess s.time offset && PatrolTime.crossing 36 (s.time - dt - offset) (s.time - offset) /= Nothing
 
                         swept : Watching s p y d
                         swept =
@@ -211,7 +212,7 @@ updateAlliedWatch env input dt recordFix s0 =
                                         1
 
                             ( copied, m1 ) =
-                                SignalLamp.copyLamp (dt / M.max 1 rate) (optical && input.lampInView == Just ship.id && Mechanics.distance s3 ship <= range) m
+                                SignalLamp.copyLamp (PatrolTime.uncompressed rate dt) (optical && input.lampInView == Just ship.id && Mechanics.distance s3 ship <= range) m
 
                             s4 : Watching s p y d
                             s4 =

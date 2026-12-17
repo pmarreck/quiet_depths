@@ -89,7 +89,7 @@ validTraffic s =
         (not (isInteger s.window)
             || s.window
             < -1
-            || toFloat (floor (s.time / Encounters.halfDay))
+            || toFloat (Encounters.windowAt s.time)
             < s.window
             || not (isSafeInteger s.turn)
             || s.turn

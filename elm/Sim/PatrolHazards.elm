@@ -11,6 +11,7 @@ import Sim.Carrier as Carrier
 import Sim.ConvoyWatch as ConvoyWatch
 import Sim.Environment exposing (Environment)
 import Sim.Equipment exposing (System(..))
+import Sim.Finite as F
 import Sim.HostileTracks exposing (Shell)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
@@ -179,7 +180,7 @@ burst dt b0 s0 =
             { b0 | delay = b0.delay - dt }
 
         ( b2, s1 ) =
-            if b1.kind == Bomb && b1.splashed /= Just True && Maybe.withDefault (0 / 0) b1.airTime <= b1.totalDelay - b1.delay then
+            if b1.kind == Bomb && b1.splashed /= Just True && (b1.airTime |> Maybe.map (\air -> air <= b1.totalDelay - b1.delay) |> Maybe.withDefault False) then
                 ( { b1 | splashed = Just True }, Systems.emit { kind = Acoustics.Splashdown, x = b1.x, y = b1.y, depth = Just 0, altitude = Nothing, power = 0.65 } s0 )
 
             else
@@ -206,7 +207,7 @@ burst dt b0 s0 =
                 ( b2, s1 )
     in
     if b3.exploded then
-        ( { b3 | age = s2.time - Maybe.withDefault (0 / 0) b3.explodedAt }, s2 )
+        ( { b3 | age = b3.explodedAt |> Maybe.map (\time -> s2.time - time) |> Maybe.withDefault 5 }, s2 )
 
     else
         ( b3, s2 )
@@ -260,7 +261,7 @@ arrive dt shell0 s0 =
             s2 : World
             s2 =
                 if hit then
-                    Systems.hurt (M.max 4 (24 * (1 - range / 65))) "Shell impact near the hull." (Just Engine) Nothing s1
+                    Systems.hurt (M.max 4 (24 * (1 - Maybe.withDefault 1 (F.ratio range 65)))) "Shell impact near the hull." (Just Engine) Nothing s1
 
                 else
                     s1

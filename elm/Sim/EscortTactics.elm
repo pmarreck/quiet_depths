@@ -1,6 +1,7 @@
 module Sim.EscortTactics exposing (Charge, Sortie, dropCharge, isResupplying, order, resupply)
 
 import Sim.Debrief as Debrief
+import Sim.Finite as F
 import Sim.Greybank as Greybank exposing (Point)
 import Sim.HunterReports as Reports exposing (Track)
 import Sim.Math as M
@@ -31,7 +32,7 @@ order dt time track ship =
                 case ship.report of
                     Just report ->
                         if ramming then
-                            Mechanics.bearing ship (Reports.projectedReport time (M.min 22 (Mechanics.distance ship track / 12)) report)
+                            Mechanics.bearing ship (Reports.projectedReport time (F.ratio (Mechanics.distance ship track) 12 |> Maybe.map (M.min 22) |> Maybe.withDefault 0) report)
 
                         else
                             Mechanics.bearing ship track
@@ -118,7 +119,7 @@ dropCharge dt launch track ship s =
                 Mechanics.project ship.x ship.y ship.heading -28 1
         in
         ( { timed | depthCharges = Just (remaining - 1), attack = 16, lastAttackAt = Just s.time }
-        , launch { x = x, y = y, depth = fuse, delay = M.max 4 (fuse / 4.5) } drawn
+        , launch { x = x, y = y, depth = fuse, delay = F.ratio fuse 4.5 |> Maybe.map (M.max 4) |> Maybe.withDefault 4 } drawn
             |> Systems.addDebrief (ship.name ++ " dropped a depth charge.")
         )
 
@@ -199,7 +200,7 @@ route dt destination ship =
 
         fraction : Float
         fraction =
-            M.clamp 0 1 (((island.x - ship.x) * dx + (island.y - ship.y) * dy) / M.max 1 (dx * dx + dy * dy))
+            F.ratio ((island.x - ship.x) * dx + (island.y - ship.y) * dy) (M.max 1 (dx * dx + dy * dy)) |> Maybe.map (M.clamp 0 1) |> Maybe.withDefault 0
 
         closest : Point
         closest =

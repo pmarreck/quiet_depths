@@ -6,6 +6,7 @@ holidays, and the moon's phase from NASA's table of primary phases.
 
 import Array exposing (Array)
 import Bitwise
+import Sim.Finite as F
 import Sim.SurfaceMotion exposing (hash01)
 
 
@@ -82,11 +83,6 @@ phases =
         ]
 
 
-phaseAt : Int -> Float
-phaseAt i =
-    Array.get i phases |> Maybe.withDefault (0 / 0)
-
-
 {-| The day of 1972 a patrol sails, from its seed.
 -}
 sailingDay : Float -> Int
@@ -111,7 +107,7 @@ moonCycle day =
                     mid =
                         Bitwise.shiftRightBy 1 (lo + hi)
                 in
-                if phaseAt mid <= minute then
+                if Array.get mid phases |> Maybe.map (\stamp -> stamp <= minute) |> Maybe.withDefault False then
                     search mid hi
 
                 else
@@ -126,7 +122,10 @@ moonCycle day =
 
         phase : Float
         phase =
-            (toFloat lo0 + (minute - phaseAt lo0) / (phaseAt (lo0 + 1) - phaseAt lo0)) / 4
+            Maybe.map2 Tuple.pair (Array.get lo0 phases) (Array.get (lo0 + 1) phases)
+                |> Maybe.andThen (\( start, end ) -> F.ratio (minute - start) (end - start))
+                |> Maybe.map (\part -> (toFloat lo0 + part) * 0.25)
+                |> Maybe.withDefault 0
     in
     phase - toFloat (floor phase)
 
@@ -217,7 +216,7 @@ patrolCalendar startDay startHour time =
     let
         day : Float
         day =
-            startDay + startHour / 24 + time / daySeconds
+            startDay + Maybe.withDefault 0 (F.ratio startHour 24) + Maybe.withDefault 0 (F.ratio time daySeconds)
 
         index : Int
         index =
@@ -242,5 +241,5 @@ patrolCalendar startDay startHour time =
             Nothing
     , day = index
     , cycle = cycle
-    , illumination = (1 - cos (2 * pi * cycle)) / 2
+    , illumination = (1 - cos (2 * pi * cycle)) * 0.5
     }

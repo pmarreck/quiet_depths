@@ -9,6 +9,7 @@ import Set
 import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics
+import Sim.PatrolTime as PatrolTime
 import Sim.SurfaceMotion exposing (hash01)
 import Sim.Vessel as Vessel exposing (Kind(..), Side(..), SurfaceShip(..))
 
@@ -206,7 +207,7 @@ advanceApproach dt timeRate search =
         let
             active : Float
             active =
-                search.activeSeconds + Maybe.withDefault 0 (F.ratio dt (M.max 1 timeRate))
+                search.activeSeconds + PatrolTime.uncompressed timeRate dt
         in
         ( True
         , { search

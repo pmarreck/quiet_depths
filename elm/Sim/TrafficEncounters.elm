@@ -1,4 +1,4 @@
-module Sim.TrafficEncounters exposing (Traffic, Waters, encounterGroups, encounterTime, freshTraffic, halfDay, identity, resumeTraffic, temperament, visitors)
+module Sim.TrafficEncounters exposing (Traffic, Waters, encounterGroups, encounterTime, freshTraffic, identity, resumeTraffic, temperament, visitors, windowAt)
 
 {-| Passing traffic: each twelve-hour watch rolls whether friendly and hostile
 submarines and surface groups pass, at a seeded time, entering from a bearing
@@ -10,8 +10,10 @@ time it is played.
 import Bitwise
 import PatrolMission
 import Sim.Coast as Coast exposing (Coastline)
+import Sim.Finite as F
 import Sim.FleetVolleys exposing (Volley)
 import Sim.Math as M
+import Sim.Mechanics as Mechanics
 import Sim.PatrolCalendar as Calendar
 import Sim.Ship as Ship exposing (Ship)
 import Sim.SurfaceMotion exposing (hash01)
@@ -31,12 +33,17 @@ type alias Traffic =
 
 halfDay : Float
 halfDay =
-    Calendar.daySeconds / 2
+    Calendar.daySeconds * 0.5
+
+
+windowAt : Float -> Int
+windowAt time =
+    F.ratio time halfDay |> Maybe.map floor |> Maybe.withDefault 0
 
 
 freshTraffic : Float -> Traffic
 freshTraffic time =
-    { window = floor (time / halfDay) - 1, next = 0, turn = 0, volleys = [] }
+    { window = windowAt time - 1, next = 0, turn = 0, volleys = [] }
 
 
 {-| When the watch's traffic arrives: 90 seconds in, plus a seeded share of
@@ -59,7 +66,7 @@ resumeTraffic time seed =
 
         window : Int
         window =
-            floor (time / halfDay)
+            windowAt time
     in
     if M.notLess time (encounterTime seed window) then
         { traffic | window = window }
@@ -186,7 +193,7 @@ arrivals window index arrive s =
         passage : Maybe ( Float, List { x : Float, y : Float } )
         passage =
             List.range 0 15
-                |> List.map (\trial -> startAngle + toFloat trial * pi / 8)
+                |> List.map (\trial -> startAngle + toFloat trial * pi * 0.125)
                 |> List.filter (\angle -> List.all deepEnough (points angle))
                 |> List.head
                 |> Maybe.map (\angle -> ( angle, points angle ))
@@ -257,7 +264,7 @@ passer window index count i angle sub side position roll chart =
                             Surface Merchant
                 , x = position.x
                 , y = position.y
-                , heading = M.remainder (angle * 180 / pi + 145 + roll 12 * 70) 360
+                , heading = M.remainder (Maybe.withDefault 0 (Mechanics.degreesFromRadians angle) + 145 + roll 12 * 70) 360
                 , speed =
                     if sub then
                         4

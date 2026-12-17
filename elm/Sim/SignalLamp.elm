@@ -28,6 +28,7 @@ telegram names. The checks a saved telegram, copy or fix must pass are in
 
 import Bitwise
 import Dict exposing (Dict)
+import Sim.Finite as F
 import Sim.LampBearingGeometry as BearingGeometry
 import Sim.Math as M
 import Sim.SurfaceMotion exposing (hash01)
@@ -182,15 +183,15 @@ makeTransmission sender hunter seed number time =
 
         sector : Int
         sector =
-            modBy 8 (round (atan2 dx dy * 4 / pi) + 8)
+            modBy 8 (round (Maybe.withDefault 0 (F.ratio (atan2 dx dy * 4) pi)) + 8)
 
         km : Float
         km =
-            M.max 1 (toFloat (round (M.hypot2 dx dy / 1000)))
+            F.ratio (M.hypot2 dx dy) 1000 |> Maybe.map (round >> toFloat >> M.max 1) |> Maybe.withDefault 1
 
         angle : Float
         angle =
-            toFloat sector * pi / 4
+            toFloat sector * pi * 0.25
     in
     { estimate =
         { text = "SUB " ++ (List.drop sector compass |> List.head |> Maybe.withDefault "") ++ " " ++ String.fromFloat km ++ " KM"
@@ -213,12 +214,17 @@ lampLit : { m | estimate : { e | text : String }, elapsed : Float } -> Bool
 lampLit m =
     case morseScript m.estimate.text of
         Just script ->
-            let
-                phase : Float
-                phase =
-                    M.remainder (m.elapsed / dotSeconds) script.period
-            in
-            List.any (\mark -> mark.start <= phase && phase < mark.end) script.marks
+            case F.ratio m.elapsed dotSeconds of
+                Just dots ->
+                    let
+                        phase : Float
+                        phase =
+                            M.remainder dots script.period
+                    in
+                    List.any (\mark -> mark.start <= phase && phase < mark.end) script.marks
+
+                Nothing ->
+                    False
 
         Nothing ->
             False
@@ -231,26 +237,49 @@ bit i =
     Bitwise.shiftLeftBy i 1
 
 
-copyRepeats : Script -> Float -> Float -> Float -> Int -> Int -> Int -> Int
-copyRepeats script from to since repeat last copied =
-    if repeat <= last then
-        let
-            base : Float
-            base =
-                toFloat repeat * script.period
+{-| Only two partial repeats can straddle a continuous watch. Any full
+repeat between them supplies every letter. Never count up through a long
+gap, which could even stop advancing above the safe integer range.
+-}
+copyRepeats : Script -> Float -> Float -> Float -> Int -> Int
+copyRepeats script start end since copied =
+    let
+        interval : Maybe ( ( Float, Float ), ( Float, Float ) )
+        interval =
+            F.ratio2 start end dotSeconds
+                |> Maybe.andThen (\( from, to ) -> F.ratio2 from to script.period |> Maybe.map (Tuple.pair ( from, to )))
+    in
+    case interval of
+        Just ( ( from, to ), ( first, last ) ) ->
+            let
+                copy : Int -> Int -> Int
+                copy repeat initial =
+                    let
+                        base : Float
+                        base =
+                            toFloat repeat * script.period
 
-            copy : Int -> Span -> Int -> Int
-            copy i letter bits =
-                if from < base + letter.end && base + letter.end <= to + 1.0e-9 && since - 1.0e-9 <= (base + letter.start) * dotSeconds then
-                    Bitwise.or bits (bit i)
+                        letterAt : Int -> Span -> Int -> Int
+                        letterAt i letter bits =
+                            if from < base + letter.end && base + letter.end <= to + 1.0e-9 && since - 1.0e-9 <= (base + letter.start) * dotSeconds then
+                                Bitwise.or bits (bit i)
 
-                else
-                    bits
-        in
-        copyRepeats script from to since (repeat + 1) last (List.foldl (\letter ( i, bits ) -> ( i + 1, copy i letter bits )) ( 0, copied ) script.letters |> Tuple.second)
+                            else
+                                bits
+                    in
+                    List.foldl (\letter ( i, bits ) -> ( i + 1, letterAt i letter bits )) ( 0, initial ) script.letters |> Tuple.second
+            in
+            if floor first == floor last then
+                copy (floor first) copied
 
-    else
-        copied
+            else if floor last - floor first > 1 then
+                bit (List.length script.letters) - 1
+
+            else
+                copy (floor last) (copy (floor first) copied)
+
+        Nothing ->
+            copied
 
 
 {-| Advances the lamp. A letter counts once its last element is seen, and
@@ -264,7 +293,10 @@ copyLamp seconds inView m =
         moved =
             { m | elapsed = m.elapsed + seconds }
     in
-    if not inView then
+    if seconds < 0 || not (F.savable moved.elapsed) then
+        ( False, m )
+
+    else if not inView then
         ( False, { moved | since = Nothing } )
 
     else
@@ -280,17 +312,9 @@ copyLamp seconds inView m =
         case ( m.delivered, morseScript m.estimate.text ) of
             ( False, Just script ) ->
                 let
-                    from : Float
-                    from =
-                        m.elapsed / dotSeconds
-
-                    to : Float
-                    to =
-                        watched.elapsed / dotSeconds
-
                     copied : Int
                     copied =
-                        copyRepeats script from to since (floor (from / script.period)) (floor (to / script.period)) m.copied
+                        copyRepeats script m.elapsed watched.elapsed since m.copied
 
                     delivered : Bool
                     delivered =
@@ -326,7 +350,7 @@ copyPercent m =
                 copied =
                     List.range 0 (letters - 1) |> List.filter (\i -> M.truthy (toFloat (Bitwise.and m.copied (bit i)))) |> List.length
             in
-            floor (100 * toFloat copied / toFloat letters)
+            F.ratio (100 * toFloat copied) (toFloat letters) |> Maybe.map floor |> Maybe.withDefault 0
 
         Nothing ->
             0
@@ -401,13 +425,10 @@ type alias LampFix =
 alliedFix : { a | id : String } -> { b | id : String, x : Float, y : Float, depth : Float, heading : Float, speed : Float } -> Float -> Float -> LampFix
 alliedFix sender target time number =
     let
-        x : Float
-        x =
-            10 * toFloat (round (target.x / 10))
-
-        y : Float
-        y =
-            10 * toFloat (round (target.y / 10))
+        ( east, north ) =
+            F.ratio2 target.x target.y 10
+                |> Maybe.map (\( tx, ty ) -> ( toFloat (round tx), toFloat (round ty) ))
+                |> Maybe.withDefault ( 0, 0 )
 
         depth : Float
         depth =
@@ -429,16 +450,16 @@ alliedFix sender target time number =
              else
                 positive
             )
-                ++ String.fromFloat (M.abs (v / 10))
+                ++ String.fromFloat (M.abs v)
     in
     { sender = sender.id
     , target = target.id
-    , x = x
-    , y = y
+    , x = 10 * east
+    , y = 10 * north
     , radius = 10
     , time = time
     , number = number
-    , text = String.join " " [ hemisphere "W" "E" x, hemisphere "S" "N" y, "D" ++ String.fromFloat depth, "C" ++ String.fromFloat course, "K" ++ String.fromFloat speed ]
+    , text = String.join " " [ hemisphere "W" "E" east, hemisphere "S" "N" north, "D" ++ String.fromFloat depth, "C" ++ String.fromFloat course, "K" ++ String.fromFloat speed ]
     , depth = depth
     , course = course
     , speed = speed
