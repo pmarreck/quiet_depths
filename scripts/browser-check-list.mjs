@@ -6,9 +6,7 @@ import {readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
 export const CHECK_NAME = /^browser(-[a-z]+)*-check\.mjs$/;
-// Arguments a check takes in the build: browser-check.mjs plays every mission
-// for 2 s at 1x and 4 s at 20x, enough to begin and run each one, rather
-// than its default 8 s and 20 s.
+// Cover 2 patrol seconds at 1x and another 80 at 20x on every mission.
 const ARGS = {'browser-check.mjs': ['', '2', '4']};
 
 export function browserChecks(dir = fileURLToPath(new URL('.', import.meta.url))) {

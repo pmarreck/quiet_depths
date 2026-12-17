@@ -6,6 +6,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
 import {browserChecks, CHECK_NAME, slowestWaits} from '../scripts/browser-check-list.mjs';
+import {observePatrol, nextMilestone} from '../scripts/patrol-progress.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const flake = read('flake.nix'), runner = read('scripts/browser-checks.mjs');
@@ -31,12 +32,51 @@ test('every browser check in scripts is found by name, and nothing else is', () 
 });
 
 test('the interface checks wait for what they expect, never a fixed time', () => {
-  for (const script of ['browser-briefing-check.mjs', 'browser-orbit-check.mjs', 'browser-panels-check.mjs', 'browser-recon-check.mjs', 'browser-settings-check.mjs', 'browser-station-tools-check.mjs', 'browser-status-check.mjs']) {
+  for (const script of ['browser-check.mjs', 'browser-briefing-check.mjs', 'browser-orbit-check.mjs', 'browser-panels-check.mjs', 'browser-recon-check.mjs', 'browser-settings-check.mjs', 'browser-station-tools-check.mjs', 'browser-status-check.mjs']) {
     const source = read('scripts/' + script);
     assert.doesNotMatch(source, /\bpause\(/, script + ' waits a fixed time');
     assert.match(source, /import \{[^}]*\beventually\b[^}]*\} from '\.\/cdp\.mjs'/);
   }
   assert.doesNotMatch(read('scripts/cdp.mjs').match(/export async function beginPatrol[\s\S]*?\n\}/)[0], /\bpause\(/, 'beginning a patrol waits for the chosen mission');
+});
+
+test('patrol smoke check credits only completed steps at their actual rate', async () => {
+  let observer;
+  const world = {time: 10};
+  const progress = observePatrol(r => { observer = r; });
+  const step = (timeRate, seconds) => observer.callAsync('step', world, [99, {timeRate}], async () => {
+    world.time += seconds;
+    return 'landed';
+  });
+  assert.equal(await step(1, 2), 'landed');
+  await step(20, 0);
+  await observer.callAsync('ping', world, [], async () => true);
+  await assert.rejects(observer.callAsync('step', world, [1, {timeRate: 20}], async () => { throw Error('refused'); }), /refused/);
+  assert.deepEqual(progress, {normal: 2, accelerated: 0, slowdowns: 0});
+  await step(20, 42);
+  await step(1, 4);
+  await step(1, 1);
+  await step(20, 38);
+  assert.deepEqual(progress, {normal: 7, accelerated: 80, slowdowns: 1});
+});
+
+test('each rate needs its own progress and the displayed patrol clock must catch up', () => {
+  const [, one, twenty] = browserChecks().find(c => c.script === 'browser-check.mjs').args;
+  const goals = {normal: Number(one), accelerated: Number(twenty) * 20};
+  assert.deepEqual(goals, {normal: 2, accelerated: 80});
+  const next = (state, resumed = 0) => nextMilestone(
+    {clock: '01:22', normal: 2, accelerated: 0, slowdowns: 0, ...state}, goals, resumed);
+  assert.equal(next({normal: 1.99}, -1), 'wait');
+  assert.equal(next({clock: '00:01'}, -1), 'wait');
+  assert.equal(next({clock: '00:02'}, -1), 'accelerate');
+  assert.equal(next({normal: 82}), 'wait', 'a missed click cannot pass on normal time');
+  assert.equal(next({accelerated: 40, slowdowns: 1}), 'accelerate');
+  assert.equal(next({accelerated: 40, slowdowns: 1}, 1), 'wait', 'one command per slowdown');
+  assert.equal(next({accelerated: 80, clock: '01:21'}), 'wait');
+  assert.equal(next({accelerated: 80, clock: '00:82'}), 'wait');
+  assert.equal(next({accelerated: 80}), 'done');
+  assert.throws(() => next({result: 'ended'}), /before both rates ran/);
+  assert.equal(next({accelerated: 1, result: 'ended'}), 'done');
 });
 
 test('a passing check reports its longest waits, read from its own log', () => {

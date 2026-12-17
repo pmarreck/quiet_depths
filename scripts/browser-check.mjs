@@ -1,17 +1,21 @@
 // Plays every mission in a real browser: begins each patrol, plays it at 1x
 // and then at 20x, and reports the patrol's saved time and status (or its
 // patrol report, if it ended) and every console warning, error and uncaught
-// exception. Each patrol's own clock must have run (it fails if not; the
-// autosave read for the report may not be written yet after a short play).
+// exception. The duration arguments specify how much play to cover
+// at each rate, e.g. 4 at 20x means 80 patrol seconds at that rate.
 // It then times a step through the Web Worker on
 // each patrol's save. Exits nonzero if the console was not quiet.
 //   node scripts/browser-check.mjs CDP_URL SITE_URL [QUERY] [SECONDS_1X] [SECONDS_20X] [MISSIONS]
 // for example: node scripts/browser-check.mjs http://127.0.0.1:9222 http://127.0.0.1:4173/
 // See scripts/cdp.mjs for starting the browser and serving the site.
-import {openPage, beginPatrol, pause, heardSince} from './cdp.mjs';
+import assert from 'node:assert/strict';
+import {openPage, beginSeededPatrol, eventually, heardSince} from './cdp.mjs';
+import {observePatrol, nextMilestone} from './patrol-progress.mjs';
 
 const [cdp, site, query = '', oneX = '8', twentyX = '20', only = ''] = process.argv.slice(2);
 if (!cdp || !site) { console.error('usage: node scripts/browser-check.mjs CDP_URL SITE_URL [QUERY] [SECONDS_1X] [SECONDS_20X] [MISSIONS]'); process.exit(2); }
+const goals = {normal: Number(oneX), accelerated: Number(twentyX) * 20};
+assert.ok(Object.values(goals).every(n => Number.isFinite(n) && n > 0), 'Both play durations must be positive');
 const url = site + query, page = await openPage(cdp);
 await page.clear(url);
 await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
@@ -19,28 +23,38 @@ await page.load(url);
 await page.until('document.querySelectorAll("[data-mission]").length > 0');
 const missions = (await page.evaluate('[...document.querySelectorAll("[data-mission]")].map(b => b.dataset.mission)')).filter(m => !only || only.split(',').includes(m));
 const elm = await page.evaluate(`(async () => (await import('/simulation.js')).elmSimulationActive())()`);
+assert.ok(missions.length, 'No matching patrols');
+assert.ok(elm, 'The simulation must be active');
 console.log('page', url, '| Elm simulation active:', elm, '| missions:', missions.join(', '));
 const patrol = () => page.evaluate(`(() => { const s = JSON.parse(localStorage.getItem("quiet-depths-v1") ?? "null"), report = document.getElementById("result-dialog");
-  return {saved: s && {time: Math.round(s.time), status: s.status, depth: Math.round(s.depth), speed: +s.speed.toFixed(1)},
+  return {...window.patrolProgress, clock: document.getElementById('watch-elapsed').textContent,
+    saved: s && {time: Math.round(s.time), status: s.status, depth: Math.round(s.depth), speed: +s.speed.toFixed(1)},
     result: report?.open ? report.innerText.slice(0, 120).replace(/\\s+/g, " ") : null}; })()`);
 const saves = {};
 let noisy = false;
 for (const mission of missions) {
   const from = page.heard.length;
-  await beginPatrol(page, url, mission);
-  await pause(+oneX * 1000);
-  const at1 = await patrol();
-  await page.evaluate(`document.querySelector('[data-time="20"]').click()`);
-  await pause(+twentyX * 1000);
-  const at20 = await patrol();
-  await page.until(`document.getElementById('result-dialog').open || document.getElementById('watch-elapsed').textContent !== '00:00'`, 60000);
-  const clock = await page.evaluate(`document.getElementById('watch-elapsed').textContent`);
+  await beginSeededPatrol(page, url, mission, 19830604);
+  await page.evaluate(`import('/simulation.js').then(({recordPlay}) => {
+    window.patrolProgress = (${observePatrol})(recordPlay, window.quietDepthsRecording);
+  })`);
+  let at1, resumed = -1;
+  const {state: at20} = await eventually(async () => {
+    const state = await patrol();
+    const action = nextMilestone(state, goals, resumed);
+    if (action === 'accelerate') {
+      at1 ??= state;
+      resumed = state.slowdowns;
+      await page.evaluate(`document.querySelector('.time-controls [data-time="20"]').click()`);
+    }
+    return {state, action};
+  }, ({state, action}) => assert.equal(action, 'done', mission + ' ' + JSON.stringify({goals, state})), 180000);
   saves[mission] = await page.evaluate('localStorage.getItem("quiet-depths-v1")');
   noisy ||= page.heard.length > from;
-  console.log(mission.padEnd(22), 'patrol clock', clock, '| 1x:', JSON.stringify(at1), '| 20x:', JSON.stringify(at20), '| console:', heardSince(page.heard, from));
+  console.log(mission.padEnd(22), 'patrol clock', at20.clock, '| 1x:', JSON.stringify(at1), '| 20x:', JSON.stringify(at20), '| console:', heardSince(page.heard, from));
 }
 
-if (elm) {
+{
   await page.load(url);
   await page.until('document.querySelectorAll("[data-mission]").length > 0');
   const bench = await page.evaluate(`(async () => {
