@@ -1,4 +1,4 @@
-module Sim.Systems exposing (Difficulty, Emission, Impact, Sounding, World, addDebrief, bottom, damageScale, damageSystem, draw, emit, emitSound, emitWith, hullOf, hurt, launchNoise, onboardExplosion)
+module Sim.Systems exposing (Difficulty, Emission, Impact, Sounding, World, addDebrief, bottom, damageScale, damageSystem, draw, emit, emitSound, emitWith, hullOf, hurt, launchNoise, onboardExplosion, weaponScale)
 
 {-| Damage to the boat: its systems, its hulls, and onboard explosions. The
 drone's orders and damage are in `Sim.DroneOrders`, the boat's per-tick motion
@@ -13,6 +13,7 @@ import Sim.Coast as Coast exposing (Coastline)
 import Sim.Debrief as Debrief
 import Sim.Drone exposing (Drone)
 import Sim.Equipment as Equipment exposing (Section(..), System(..))
+import Sim.Finite as F
 import Sim.InvalidNumber as InvalidNumber exposing (InvalidNumber)
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogEntry, LogKind(..))
@@ -76,7 +77,34 @@ type alias World w =
 
 damageScale : World w -> Float
 damageScale s =
-    2 ^ negate (s.difficulty |> Maybe.andThen .damage |> Maybe.withDefault 0)
+    damageFactor (negate (s.difficulty |> Maybe.andThen .damage |> Maybe.withDefault 0))
+
+
+{-| The same difficulty slider works in opposite directions for damage
+received by the boat and damage dealt by the player's weapons.
+-}
+weaponScale : Maybe Difficulty -> Float
+weaponScale difficulty =
+    damageFactor (Maybe.andThen .damage difficulty |> Maybe.withDefault 0)
+
+
+damageFactor : Float -> Float
+damageFactor setting =
+    case ( F.nonNegative 2, F.settle (F.fromFloat setting) ) of
+        ( Just base, F.Within exponent ) ->
+            case F.power base exponent of
+                F.Within scale ->
+                    if F.atNormalFloor (F.value scale) then
+                        1
+
+                    else
+                        F.value scale
+
+                _ ->
+                    1
+
+        _ ->
+            1
 
 
 {-| The boat as the vehicle-status helpers take it; a missing roll is 0, as
@@ -136,7 +164,7 @@ damageFinite key amount s =
                         M.min damaged.fuel health
                 in
                 if fuel > 0 then
-                    Mechanics.log "Fuel tank leaking. Assign damage control." Damage { damaged | fuel = fuel, fuelLeak = M.min 1 (damaged.fuelLeak + (old - health) / 100) }
+                    Mechanics.log "Fuel tank leaking. Assign damage control." Damage { damaged | fuel = fuel, fuelLeak = M.min 1 (damaged.fuelLeak + Equipment.conditionFraction (old - health)) }
 
                 else
                     { damaged | fuel = fuel }

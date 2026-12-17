@@ -44,7 +44,7 @@ m $GR 's/if signaled.kind == Surface Carrier then/if False then/' round-carrier-
 m $SD 's/flood \* 0.05 \* dt/flood * 0.04 * dt/' flood-rate "$T"
 m $SD 's/hull < 48 \|\| 8 < flood/hull < 40 || 8 < flood/' disable-hull "$T"
 m $SD 's/hull < 48 \|\| 8 < flood/hull < 48 || 9 < flood/' disable-flood "$T"
-m $SD 's/\(1 - hull \/ 40\) \* 7/(1 - hull \/ 40) * 6/' doomed-settle "$T"
+m $SD 's/\(F.ratio hull 40\)\) \* 7/(F.ratio hull 40)) * 6/' doomed-settle "$T"
 m $SD 's/M.min 4 \(sinkDepth/M.min 3 (sinkDepth/' list-limit "$T"
 m $SD 's/dt \* flood \* 0.002/dt * flood * 0.003/' list-rate "$T"
 m $SD 's/                1.3\n/                1.2\n/' sub-descent "$T"

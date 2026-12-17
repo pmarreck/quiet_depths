@@ -9,6 +9,11 @@ import {SYSTEM_KEYS,DRONE_PARTS} from '../src/page-catalog.js';
 import {equipmentOutput,opticCondition,rememberReadings,readingsOf} from '../src/worker-readings.js';
 import {transport,SOURCES,strict} from './elm-simulation-harness.mjs';
 const fixtures=JSON.parse(gunzipSync(readFileSync(new URL('./equipment-readings.json.gz',import.meta.url))));
+test('equipment below the cutoff or without a finite condition has no usable output', () => {
+ for(const value of [NaN,Infinity,-Infinity,-1,0,19.999])assert.equal(call('equipment.operatingFraction',value),0);
+ for(const value of [20,20.1,65,99.999,100])assert.equal(call('equipment.operatingFraction',value),value/100);
+});
+
 function equivalent(actual,expected,path='$'){
  if(typeof expected==='number')assert.ok(Math.abs(actual-expected)<=1e-10*Math.max(1,Math.abs(expected)),path);
  else if(expected&&typeof expected==='object'){

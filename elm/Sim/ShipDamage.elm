@@ -11,6 +11,7 @@ import Sim.Acoustics as Acoustics
 import Sim.Carrier as Carrier
 import Sim.Coast exposing (Coastline)
 import Sim.Debrief as Debrief
+import Sim.Finite as F
 import Sim.Foundering as Foundering
 import Sim.InvalidNumber exposing (InvalidNumber)
 import Sim.Math as M
@@ -100,7 +101,7 @@ damage dt v0 s0 =
                 ( v1, s0 )
     in
     if 0 < flooded.hull then
-        ( if 0 < Vessel.bilgeCapacity flooded.kind && M.abs (Maybe.withDefault 0 flooded.roll) < pi / 2 then
+        ( if 0 < Vessel.bilgeCapacity flooded.kind && M.abs (Maybe.withDefault 0 flooded.roll) < pi * 0.5 then
             { flooded | sinkDepth = Just (M.min 4 (0.08 * flood)) }
 
           else
@@ -154,7 +155,7 @@ flooding dt flood v s =
         settledLower : Float
         settledLower =
             if carrier && Carrier.carrierDoomed { directHits = directHits v } then
-                M.max sinkDepth ((1 - hull / 40) * 7)
+                M.max sinkDepth ((1 - Maybe.withDefault 1 (F.ratio hull 40)) * 7)
 
             else
                 M.min 4 (sinkDepth + dt * flood * 0.002)

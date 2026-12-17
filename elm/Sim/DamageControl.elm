@@ -7,6 +7,7 @@ fires, flooding and its alarm, and repairs to the hull and every system.
 import Sim.Boat as Boat
 import Sim.Electrical as Electrical
 import Sim.Equipment as Equipment exposing (System(..))
+import Sim.Finite as F
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
 import Sim.PowerPlant exposing (DieselMode, EngineMode)
@@ -77,7 +78,7 @@ crewWork dt diesel start =
 
         crew : Float
         crew =
-            airless.systems.crew / 100
+            Equipment.conditionFraction airless.systems.crew
 
         idle : Moving w
         idle =
@@ -115,7 +116,7 @@ crewWork dt diesel start =
 
         flooded : Moving w
         flooded =
-            { burning | water = M.clamp 0 100 (burning.water + rate * dt / 60) }
+            { burning | water = M.clamp 0 100 (burning.water + Maybe.withDefault 0 (F.ratio (rate * dt) 60)) }
 
         alarmed : Moving w
         alarmed =

@@ -8,7 +8,7 @@ m $GR 's/if s.depth <= 2 then\n                Geometry.sphereHit/if s.depth <= 
 m $GR 's/Mechanics.distance v point < 150 then/Mechanics.distance v point < 120 then/' splash-notice "$T"
 m $GR 's/orZero signaled.sinkDepth < 5 then/orZero signaled.sinkDepth < 4 then/' round-waterline "$T"
 m $GR 's/if signaled.kind == Surface Carrier then/if False then/' round-carrier-alarm "$T"
-m $SD 's/\(1 - hull \/ 40\) \* 7/(1 - hull \/ 40) * 6/' doomed-settle "$T"
+m $SD 's/\(F.ratio hull 40\)\) \* 7/(F.ratio hull 40)) * 6/' doomed-settle "$T"
 m $SD 's/M.min 4 \(sinkDepth/M.min 3 (sinkDepth/' list-limit "$T"
 m $SD 's/                && 45\n/                \&\& 40\n/' collapse-depth "$T"
 m $SD 's/                && 18\n/                \&\& 15\n/' collapse-sink "$T"

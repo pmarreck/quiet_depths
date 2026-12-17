@@ -136,16 +136,9 @@ torpedoStrike p from s =
                 found
 
             else
-                case Geometry.shipHit from to { x = ship.x, y = ship.y, heading = ship.heading, sinkDepth = orZero ship.sinkDepth, depth = ship.depth } (Just ship.kind) of
-                    Just t ->
-                        if t < (Maybe.map Tuple.second found |> Maybe.withDefault (1 / 0)) then
-                            Just ( AShip i ship, t )
-
-                        else
-                            found
-
-                    Nothing ->
-                        found
+                Geometry.nearerHit (AShip i ship)
+                    (Geometry.shipHit from to { x = ship.x, y = ship.y, heading = ship.heading, sinkDepth = orZero ship.sinkDepth, depth = ship.depth } (Just ship.kind))
+                    found
     in
     case List.foldl nearer boatHit (List.indexedMap Tuple.pair s.ships) of
         Nothing ->
@@ -229,7 +222,7 @@ struckBy p struck s =
                         let
                             sunk : Ship
                             sunk =
-                                { ship | playerDamaged = Just True, hull = M.max 0 (ship.hull - 100 * 2 ^ (Maybe.andThen .damage s.difficulty |> Maybe.withDefault 0)) }
+                                { ship | playerDamaged = Just True, hull = M.max 0 (ship.hull - 100 * Systems.weaponScale s.difficulty) }
                         in
                         if sunk.military == Just True then
                             setShip i sunk s

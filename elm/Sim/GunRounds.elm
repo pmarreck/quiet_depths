@@ -12,6 +12,7 @@ import Sim.Carrier as Carrier
 import Sim.ColdWatch as ColdWatch
 import Sim.CombatGeometry as Geometry
 import Sim.Equipment exposing (System(..))
+import Sim.Finite as F
 import Sim.GunBallistics as Ballistics
 import Sim.Math as M
 import Sim.Mechanics as Mechanics exposing (LogKind(..))
@@ -76,26 +77,13 @@ nearest from r s =
         to =
             { x = r.x, y = r.y, altitude = r.altitude }
 
-        closer : Target -> Maybe Float -> Maybe ( Target, Float ) -> Maybe ( Target, Float )
-        closer target hit found =
-            case hit of
-                Just t ->
-                    if t < (Maybe.map Tuple.second found |> Maybe.withDefault (1 / 0)) then
-                        Just ( target, t )
-
-                    else
-                        found
-
-                Nothing ->
-                    found
-
         ship : ( Int, Ship ) -> Maybe ( Target, Float ) -> Maybe ( Target, Float )
         ship ( i, v ) found =
             if v.hull <= 0 || (v.kind == Submarine && 8 < orZero v.depth) then
                 found
 
             else
-                closer (AShip i v) (Geometry.shipHit from to { x = v.x, y = v.y, heading = v.heading, sinkDepth = orZero v.sinkDepth, depth = v.depth } (Just v.kind)) found
+                Geometry.nearerHit (AShip i v) (Geometry.shipHit from to { x = v.x, y = v.y, heading = v.heading, sinkDepth = orZero v.sinkDepth, depth = v.depth } (Just v.kind)) found
 
         plane : ( Int, Aircraft ) -> Maybe ( Target, Float ) -> Maybe ( Target, Float )
         plane ( i, p ) found =
@@ -119,7 +107,7 @@ nearest from r s =
                             Nothing ->
                                 from
                 in
-                closer (AnAircraft i p) (Geometry.sphereHit start to { x = p.x, y = p.y, altitude = p.altitude } 10) found
+                Geometry.nearerHit (AnAircraft i p) (Geometry.sphereHit start to { x = p.x, y = p.y, altitude = p.altitude } 10) found
     in
     case r.owner of
         PlayerGun ->
@@ -160,7 +148,11 @@ fly dt r0 s =
         splash : Maybe Float
         splash =
             if r.altitude < 0 then
-                Just (M.clamp 0 1 (from.altitude / (from.altitude - r.altitude)))
+                if from.altitude <= 0 then
+                    Just 0
+
+                else
+                    F.ratio from.altitude (from.altitude - r.altitude) |> Maybe.map (M.clamp 0 1)
 
             else
                 Nothing
@@ -242,7 +234,7 @@ struck target point s =
     let
         scale : Float
         scale =
-            2 ^ (Maybe.andThen .damage s.difficulty |> Maybe.withDefault 0)
+            Systems.weaponScale s.difficulty
     in
     case target of
         AShip i ship ->

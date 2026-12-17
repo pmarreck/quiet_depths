@@ -3,6 +3,7 @@ module Sim.Equipment exposing
     , Section(..)
     , System(..)
     , compartment
+    , conditionFraction
     , conditionLabel
     , damage
     , hitSection
@@ -19,6 +20,7 @@ in, and how hits damage and repairs restore them. A fraction of each hit
 becomes permanent wear, and the crew can restore the rest.
 -}
 
+import Sim.Finite as F
 import Sim.Math as M
 
 
@@ -199,13 +201,21 @@ type alias Part =
     { condition : Float, limit : Float }
 
 
+{-| Convert condition points to a fraction for hull and crew calculations.
+A missing usable value contributes no capacity.
+-}
+conditionFraction : Float -> Float
+conditionFraction condition =
+    F.ratio condition 100 |> Maybe.withDefault 0
+
+
 {-| Equipment below 20% does not work at all; above that it works in
 proportion to its condition.
 -}
 operatingFraction : Float -> Float
 operatingFraction condition =
-    if condition >= 20 then
-        condition / 100
+    if 20 <= condition then
+        conditionFraction condition
 
     else
         0
@@ -263,7 +273,7 @@ conditionLabel offlineBelow20 part =
                     ""
                )
             ++ (if part.limit < 100 then
-                    " · MAX REPAIR " ++ String.fromFloat (toFloat (floor (part.limit * 100)) / 100) ++ "%"
+                    " · MAX REPAIR " ++ String.fromFloat (conditionFraction (toFloat (floor (part.limit * 100)))) ++ "%"
 
                 else
                     ""
@@ -276,21 +286,26 @@ relative to the distance from the hull, never less than 30 m.
 hitSection : { a | x : Float, y : Float, heading : Float } -> { b | x : Float, y : Float } -> Section
 hitSection boat hit =
     let
-        angle : Float
+        angle : Maybe Float
         angle =
-            boat.heading * pi / 180
+            F.ratio (boat.heading * pi) 180
 
-        dx : Float
-        dx =
-            hit.x - boat.x
+        projection : Float -> Maybe Float
+        projection a =
+            let
+                dx : Float
+                dx =
+                    hit.x - boat.x
 
-        dy : Float
-        dy =
-            hit.y - boat.y
+                dy : Float
+                dy =
+                    hit.y - boat.y
+            in
+            F.ratio (dx * sin a + dy * cos a) (M.max 30 (M.hypot2 dx dy))
 
         longitudinal : Float
         longitudinal =
-            (dx * sin angle + dy * cos angle) / M.max 30 (M.hypot2 dx dy)
+            angle |> Maybe.andThen projection |> Maybe.withDefault 0
     in
     if longitudinal > 0.34 then
         Bow
@@ -316,10 +331,10 @@ hitSystem section roll =
 
                 Just local ->
                     if roll < 0.8 then
-                        ( List.filter (\system -> compartment system == local) systems, roll / 0.8 )
+                        ( List.filter (\system -> compartment system == local) systems, Maybe.withDefault 0 (F.ratio roll 0.8) )
 
                     else
-                        ( systems, (roll - 0.8) / 0.2 )
+                        ( systems, Maybe.withDefault 0 (F.ratio (roll - 0.8) 0.2) )
 
         count : Int
         count =

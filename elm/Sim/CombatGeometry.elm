@@ -1,4 +1,4 @@
-module Sim.CombatGeometry exposing (Aloft, shipHit, sphereHit, wrap)
+module Sim.CombatGeometry exposing (Aloft, nearerHit, shipHit, sphereHit, wrap)
 
 {-| Where a moving shell or weapon meets a ship's box or a sphere, as the
 fraction of its path. Heights are altitudes above the surface.
@@ -21,6 +21,26 @@ import Sim.Vessel as Vessel exposing (Kind(..), SurfaceShip(..))
 
 type alias Aloft =
     { x : Float, y : Float, altitude : Float }
+
+
+{-| Keep the first object encountered along the path. A tie preserves
+the original ordering of targets, including the boat ahead of other hulls.
+-}
+nearerHit : target -> Maybe Float -> Maybe ( target, Float ) -> Maybe ( target, Float )
+nearerHit target hit found =
+    case ( hit, found ) of
+        ( Nothing, _ ) ->
+            found
+
+        ( Just t, Nothing ) ->
+            Just ( target, t )
+
+        ( Just t, Just ( _, earlier ) ) ->
+            if t < earlier then
+                Just ( target, t )
+
+            else
+                found
 
 
 {-| An angle wrapped into 0 to 360.

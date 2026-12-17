@@ -185,10 +185,43 @@ scatter id =
         ]
 
 
+power : Float -> F.Finite -> E.Value
+power base exponent =
+    case F.nonNegative base of
+        Just checked ->
+            settledResult (F.power checked exponent)
+
+        Nothing ->
+            E.object [ ( "kind", E.string "invalid" ) ]
+
+
 report : E.Value
 report =
     E.object
         [ ( "zeroRejected", E.bool (F.nonZero F.zero == Nothing) )
+        , ( "hits"
+          , E.list (Maybe.map (Tuple.first >> E.string) >> Maybe.withDefault E.null)
+                [ After.nearerHit "new" Nothing Nothing
+                , After.nearerHit "new" (Just 0) Nothing
+                , After.nearerHit "new" Nothing (Just ( "earlier", 0.6 ))
+                , After.nearerHit "new" (Just 0.5) (Just ( "earlier", 0.6 ))
+                , After.nearerHit "new" (Just 0.6) (Just ( "earlier", 0.6 ))
+                , After.nearerHit "new" (Just 0.8) (Just ( "earlier", 0.6 ))
+                ]
+          )
+        , ( "powers"
+          , E.list identity
+                [ power 0 F.zero
+                , power 0 F.one
+                , power 0 (F.literal -1)
+                , power 9 (F.literal 0.5)
+                , power 2 (F.literal -1)
+                , power 2 (F.literal 1024)
+                , power 2 (F.literal -1023)
+                , power 2 (F.literal -2000)
+                , power -1 (F.literal 0.5)
+                ]
+          )
         , ( "fades", E.list (F.endFade >> E.float) [ negate 0, -5.0e-324, -2.2250738585072014e-308, 2.2250738585072014e-308, 2.225073858507202e-308, -0.5 ] )
         , ( "quotients"
           , E.list identity

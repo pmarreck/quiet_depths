@@ -27,6 +27,7 @@ module Sim.Finite exposing
     , over
     , pending
     , plus
+    , power
     , quotient
     , ratio
     , savable
@@ -357,6 +358,35 @@ nonNegative raw =
 squareRoot : NonNegative -> Finite
 squareRoot (NonNegative v) =
     Finite (sqrt v)
+
+
+{-| A fractional exponent requires a nonnegative base. Positive bases
+that underflow to zero settle at the normal floor. Zero itself is exact
+for positive exponents and has no finite negative power.
+-}
+power : NonNegative -> Finite -> Settled
+power (NonNegative base) (Finite exponent) =
+    if M.isZero base then
+        if exponent < 0 then
+            Beyond
+
+        else if M.isZero exponent then
+            Within one
+
+        else
+            Within zero
+
+    else
+        let
+            result : Float
+            result =
+                base ^ exponent
+        in
+        if M.isZero result then
+            Within (Finite minimumNormal)
+
+        else
+            settle (Pending result)
 
 
 sine : Finite -> Unit

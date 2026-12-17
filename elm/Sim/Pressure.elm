@@ -8,6 +8,7 @@ boat; wear on the outer shell lasts the patrol.
 
 import Sim.Debrief as Debrief
 import Sim.Equipment as Equipment
+import Sim.Finite as F
 import Sim.Math as M exposing (expm1)
 import Sim.Mechanics as Mechanics exposing (LogKind(..), rand)
 import Sim.Shock as Shock
@@ -21,7 +22,7 @@ depthLimit s =
 
 hullLimit : Float -> Float -> Float
 hullLimit outerHull hull =
-    toFloat (round (220 * (0.15 + 0.35 * outerHull / 100 + 0.5 * hull / 100)))
+    toFloat (round (220 * (0.15 + Equipment.conditionFraction (0.35 * outerHull) + Equipment.conditionFraction (0.5 * hull))))
 
 
 {-| 0 within tolerance, 1 beyond it, 2 beyond 112% of it.
@@ -136,7 +137,7 @@ updatePressure dt s0 =
         let
             excess : Float
             excess =
-                s1.depth / depthLimit s1 - 1
+                F.ratio s1.depth (depthLimit s1) |> Maybe.map (\ratio -> ratio - 1) |> Maybe.withDefault 0
 
             ( leakRoll, rng1 ) =
                 rand s1.rng
