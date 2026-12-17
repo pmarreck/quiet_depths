@@ -34,6 +34,7 @@ const fixtures=join(project,'tests/number-types'),negative=[
  {file:'UncheckedDivision.elm',title:'TYPE MISMATCH',words:['NonZero','Finite']},
  {file:'UnsettledDivision.elm',title:'TYPE MISMATCH',words:['Settled','Float']},
  {file:'UncheckedArcsine.elm',title:'TYPE MISMATCH',words:['Unit','Finite']},
+ {file:'UncheckedClock.elm',title:'TYPE MISMATCH',words:['Clock','Float']},
 ];
 assert.deepEqual(readdirSync(fixtures).sort(),['Positive.elm',...negative.map(r=>r.file)].sort(),'every compiler fixture must be checked');
 function compile(file){

@@ -20,7 +20,7 @@ import Sim.MessWatch as MessWatch
 import Sim.Recon as Recon
 import Sim.ReconSaves as ReconSaves
 import Sim.RestoreStores exposing (plant, stores)
-import Sim.SaveFields exposing (Fields, absentOr, ensure, field, fill, fillNullish, finite, integer, number, object, safeInteger, savedReport, time)
+import Sim.SaveFields exposing (Clock, Fields, absentOr, ensure, field, fill, fillNullish, finite, integer, number, object, safeInteger, savedReport, time)
 import Sim.SaveParts as SaveParts
 import Sim.Status as Status
 
@@ -86,8 +86,8 @@ transmitters =
 {-| The imagers, the clocks of imaging, the New Year watch, power loss and
 the wave, and the difficulty as the patrol keeps it.
 -}
-clocks : Fields -> Maybe Fields
-clocks f0 =
+clocks : Clock -> Fields -> Maybe Fields
+clocks clock f0 =
     let
         f : Fields
         f =
@@ -95,7 +95,7 @@ clocks f0 =
 
         t : Float
         t =
-            time f
+            time clock
     in
     ensure
         (field "imagers" transmitters f
@@ -142,8 +142,8 @@ finites keys =
     List.foldr (\key -> D.map2 (::) (D.field key finite)) (D.succeed []) keys
 
 
-histories : Fields -> Maybe Fields
-histories f0 =
+histories : Clock -> Fields -> Maybe Fields
+histories clock f0 =
     let
         f : Fields
         f =
@@ -151,7 +151,7 @@ histories f0 =
 
         t : Float
         t =
-            time f
+            time clock
 
         wake : D.Decoder Bool
         wake =
@@ -281,12 +281,12 @@ validTracks t f =
 
 {-| The crew's watch after a launch, and the boat's own noisemaker.
 -}
-watches : Fields -> Maybe Fields
-watches f =
+watches : Clock -> Fields -> Maybe Fields
+watches clock f =
     let
         t : Float
         t =
-            time f
+            time clock
     in
     ensure
         (absentOr "crewQuietUntil" (\v -> 0 <= v && M.notLess (t + MessWatch.launchWatchSeconds) v) f
@@ -303,8 +303,8 @@ watches f =
 
 {-| Reconnaissance, the scope, the sky and a patrol record for older saves.
 -}
-defaults : Fields -> Maybe Fields
-defaults f0 =
+defaults : Clock -> Fields -> Maybe Fields
+defaults clock f0 =
     let
         f1 : Fields
         f1 =
@@ -324,10 +324,10 @@ defaults f0 =
                 field "environment" (D.field "seed" D.value) f2
         in
         f2
-            |> initialShock
+            |> initialShock clock
             |> fill "lightning" (E.list identity [])
             |> fill "acoustics" (E.list identity [])
-            |> fill "nextLightningAt" (E.float (time f2 + 8))
+            |> fill "nextLightningAt" (E.float (time clock + 8))
             |> fill "soundSequence" (E.float 1)
             |> fill "patrol" (E.object (List.filterMap identity [ Maybe.map (Tuple.pair "seed") seed, Just ( "photoGoal", E.float 2 ), Just ( "trackGoal", E.float 180 ), Just ( "variant", E.float 0 ) ]))
             |> Just
@@ -335,9 +335,9 @@ defaults f0 =
 
 {-| Early version-one autosaves omitted shock until the first patrol tick.
 -}
-initialShock : Fields -> Fields
-initialShock fields =
-    if M.isZero (time fields) then
+initialShock : Clock -> Fields -> Fields
+initialShock clock fields =
+    if M.isZero (time clock) then
         fill "shock" (E.float 0) fields
 
     else
@@ -385,14 +385,14 @@ environment f =
 {-| Restore's first half: checks and migrations up to the drone's newer
 fields, or nothing when the save is refused.
 -}
-migrate : Fields -> Maybe Fields
-migrate fields =
+migrate : Clock -> Fields -> Maybe Fields
+migrate clock fields =
     header fields
         |> Maybe.andThen missionFields
-        |> Maybe.andThen clocks
+        |> Maybe.andThen (clocks clock)
         |> Maybe.map normalizeDifficulty
-        |> Maybe.andThen histories
-        |> Maybe.andThen watches
-        |> Maybe.andThen defaults
+        |> Maybe.andThen (histories clock)
+        |> Maybe.andThen (watches clock)
+        |> Maybe.andThen (defaults clock)
         |> Maybe.andThen plant
-        |> Maybe.andThen stores
+        |> Maybe.andThen (stores clock)

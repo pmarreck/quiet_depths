@@ -47,16 +47,19 @@ restore raw =
 restoreFields : D.Value -> Maybe World
 restoreFields raw =
     SaveFields.object raw
+        |> Maybe.andThen (\fields -> SaveFields.readClock fields |> Maybe.andThen (resumeAt fields))
+
+
+resumeAt : Fields -> SaveFields.Clock -> Maybe World
+resumeAt fields clock =
+    RestoreFields.migrate clock fields
         |> Maybe.andThen
-            (\fields ->
-                RestoreFields.migrate fields
-                    |> Maybe.andThen
-                        (\f ->
-                            SaveFields.field "mission" D.string f
-                                |> Maybe.andThen PatrolMission.fromId
-                                |> Maybe.andThen (\m -> RestoreChecks.check m f |> Maybe.andThen (resume (not (Dict.member "crewQuietUntil" fields))))
-                        )
+            (\f ->
+                SaveFields.field "mission" D.string f
+                    |> Maybe.andThen PatrolMission.fromId
+                    |> Maybe.andThen (\m -> RestoreChecks.check clock m f)
             )
+        |> Maybe.andThen (resume (not (Dict.member "crewQuietUntil" fields)))
 
 
 {-| Each mission's targets are present and as the mission made them.

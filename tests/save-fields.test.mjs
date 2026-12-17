@@ -13,6 +13,29 @@ function played() {
 }
 const restored = (saved, change) => { const copy = structuredClone(saved); change(copy); return restore(JSON.stringify(copy)); };
 
+test('a valid patrol clock is required before migrating deadlines and the first-tick shock value', () => {
+  const fresh = JSON.parse(save(createGame('recon', 3)));
+  delete fresh.nextLightningAt;
+  delete fresh.environment.startDay;
+  delete fresh.shock;
+  const start = restore(JSON.stringify(fresh));
+  assert.equal(start.shock, 0);
+  assert.equal(start.nextLightningAt, 8);
+  assert.ok(Number.isInteger(start.environment.startDay));
+  for (const time of [undefined, null, -1, '0', [], {}, Number.MIN_VALUE, Number.MAX_VALUE]) {
+    assert.equal(restored(fresh, s => { s.time = time; }), null, String(time));
+  }
+  assert.equal(restored(fresh, s => { s.time = .25; }), null);
+  fresh.time = .25;
+  fresh.shock = 0;
+  assert.equal(restore(JSON.stringify(fresh)).nextLightningAt, 8.25);
+  for (const key of ['pingAge', 'pingCooldown', 'photoCooldown', 'shock', 'flood', 'criticalExposure']) {
+    assert.equal(restored(fresh, s => { s[key] = -.25; }), null, key);
+  }
+  assert.equal(restored(fresh, s => { delete s.environment.seed; }), null);
+  assert.equal(restored(fresh, s => { delete s.patrol.startingTorpedoes; delete s.torps; }), null);
+});
+
 // Restore once kept a field of the wrong type in a saved record, which the
 // simulation would then meet: a switch that is text, a number that is a
 // list, a record that is null, a fraction where an id or count belongs.

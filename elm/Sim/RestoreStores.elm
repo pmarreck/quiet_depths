@@ -10,7 +10,7 @@ import Json.Decode as D
 import Json.Encode as E
 import Sim.Equipment as Equipment
 import Sim.Math as M
-import Sim.SaveFields exposing (Fields, ensure, field, fill, finite, integer, number, object, time, truthy)
+import Sim.SaveFields exposing (Clock, Fields, ensure, field, fill, finite, integer, number, object, time, truthy)
 
 
 {-| The power plant: an older save's diesel, tank, battery bank and tubes
@@ -151,12 +151,12 @@ fillAll pairs fields =
 
 {-| The torpedo tubes' reload times, each from now to five reloads ahead.
 -}
-tubes : Fields -> Bool
-tubes f =
+tubes : Clock -> Fields -> Bool
+tubes clock f =
     let
         t : Float
         t =
-            time f
+            time clock
 
         ready : D.Decoder Bool
         ready =
@@ -170,8 +170,8 @@ tubes f =
 {-| The combat stores and the newer motion fields for an older save, the
 systems, and the drone's newer fields from its own pose.
 -}
-stores : Fields -> Maybe Fields
-stores f0 =
+stores : Clock -> Fields -> Maybe Fields
+stores clock f0 =
     let
         -- Air support without a last report of the boat has none.
         f1 : Fields
@@ -186,7 +186,7 @@ stores f0 =
                                 g
                    )
     in
-    if not (tubes f1) then
+    if not (tubes clock f1) then
         Nothing
 
     else

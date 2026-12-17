@@ -1,4 +1,4 @@
-module Sim.SaveFields exposing (Fields, absentOr, ensure, field, fill, fillNullish, finite, integer, number, object, safeInteger, savedReport, time, truthy)
+module Sim.SaveFields exposing (Clock, Fields, absentOr, ensure, field, fill, fillNullish, finite, integer, number, object, readClock, safeInteger, savedReport, time, truthy)
 
 {-| Reading a saved patrol as JSON fields, as restore does: what JavaScript
 finds finite, safe as an integer or truthy, filling a field the way
@@ -8,6 +8,7 @@ finds finite, safe as an integer or truthy, filling a field the way
 import Dict exposing (Dict)
 import Json.Decode as D
 import Json.Encode as E
+import Sim.Finite as F
 import Sim.HunterReports as HunterReports
 import Sim.Math as M
 import Sim.SaveCodec exposing (optional)
@@ -58,13 +59,32 @@ safeInteger v =
     integer v && M.abs v <= 9007199254740991
 
 
-{-| The save's clock, or NaN if it has none yet: comparisons with NaN fail as
-they do with whatever the TypeScript compares, and a save without a clock is
-refused later.
+{-| All migration deadlines and history checks share one validated clock.
+A save with an absent or invalid clock cannot enter either migration pass.
 -}
-time : Fields -> Float
-time =
-    number "time" >> Maybe.withDefault (0 / 0)
+type Clock
+    = Clock Float
+
+
+readClock : Fields -> Maybe Clock
+readClock fields =
+    number "time" fields
+        |> Maybe.andThen
+            (\seconds ->
+                if M.isZero seconds then
+                    Just (Clock 0)
+
+                else if F.savable seconds && 0 < seconds then
+                    Just (Clock seconds)
+
+                else
+                    Nothing
+            )
+
+
+time : Clock -> Float
+time (Clock seconds) =
+    seconds
 
 
 {-| JavaScript truthiness of a JSON value.

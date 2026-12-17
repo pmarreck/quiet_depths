@@ -21,7 +21,7 @@ import Sim.Math as M
 import Sim.PatrolCalendar as PatrolCalendar
 import Sim.PatrolCreate as PatrolCreate
 import Sim.SaveCodec exposing (optional)
-import Sim.SaveFields as SaveFields exposing (Fields, absentOr, ensure, field, finite, integer, number, object, safeInteger, savedReport, time, truthy)
+import Sim.SaveFields as SaveFields exposing (Clock, Fields, absentOr, ensure, field, finite, integer, number, object, safeInteger, savedReport, time, truthy)
 import Sim.SaveParts as SaveParts
 import Sim.TrafficEncounters as TrafficEncounters
 import Sim.WorldEncoder as WorldEncoder
@@ -72,12 +72,16 @@ template m f =
 {-| The values the boat can never reach, the hulls, the plant's mode, the
 phase and engine, the extraction point and the drone's mode.
 -}
-boat : Fields -> Bool
-boat f =
+boat : Clock -> Fields -> Bool
+boat clock f =
     let
         t : Float
         t =
-            time f
+            time clock
+
+        nonnegative : String -> Bool
+        nonnegative key =
+            number key f |> Maybe.map (\v -> 0 <= v) |> Maybe.withDefault False
 
         inRange : String -> Float -> Float -> Bool
         inRange key low high =
@@ -85,14 +89,14 @@ boat f =
     in
     -- Values the simulation can never reach: below zero for what counts down
     -- to zero or up from it, and above 100 for what fills to 100 at most.
-    List.all (\key -> inRange key 0 (1 / 0)) [ "time", "pingAge", "pingCooldown", "photoCooldown", "shock", "flood" ]
+    List.all nonnegative [ "pingAge", "pingCooldown", "photoCooldown", "shock", "flood" ]
         && List.all (\key -> inRange key 0 100) [ "battery", "oxygen", "fuel", "hull", "alert" ]
         -- The decoder already holds noisemakers to whole numbers.
         && (number "decoys" f |> Maybe.map (\n -> 0 <= n) |> Maybe.withDefault False)
         && field "bottomed" D.bool f
         /= Nothing
         && inRange "outerHull" 0 100
-        && inRange "criticalExposure" 0 (1 / 0)
+        && nonnegative "criticalExposure"
         && List.member (number "pressureAlarm" f) [ Just 0, Just 1, Just 2 ]
         && (Dict.get "collisionHits" f |> Maybe.andThen object |> Maybe.map (Dict.values >> List.all (D.decodeValue finite >> Result.map (\v -> 0 <= v && v <= t) >> Result.withDefault False)) |> Maybe.withDefault False)
         && List.member (field "dieselMode" D.string f) [ Just "charge", Just "drive", Just "assist" ]
@@ -119,7 +123,12 @@ sky f =
                             env0
 
                         _ ->
-                            Dict.insert "startDay" (number "seed" env0 |> Maybe.map (PatrolCalendar.sailingDay >> toFloat >> E.float) |> Maybe.withDefault (E.float (0 / 0))) env0
+                            case number "seed" env0 of
+                                Just seed ->
+                                    Dict.insert "startDay" (E.int (PatrolCalendar.sailingDay seed)) env0
+
+                                Nothing ->
+                                    env0
 
                 integerIn : Float -> Float -> Float -> Bool
                 integerIn low high v =
@@ -236,8 +245,8 @@ left port with three keep the rounds already spent.
 -}
 patrolRecord : Mission -> Fields -> Maybe Fields
 patrolRecord m f =
-    case Dict.get "patrol" f |> Maybe.andThen object of
-        Just record ->
+    case ( Dict.get "patrol" f |> Maybe.andThen object, number "torps" f ) of
+        ( Just record, Just torps ) ->
             if List.all (\k -> number k record /= Nothing) [ "seed", "photoGoal", "trackGoal", "variant" ] && (field "scopeSteerBearing" (D.nullable finite) f /= Nothing) then
                 let
                     migrated : Fields
@@ -247,10 +256,6 @@ patrolRecord m f =
 
                         else
                             let
-                                torps : Float
-                                torps =
-                                    number "torps" f |> Maybe.withDefault (0 / 0)
-
                                 load : Float
                                 load =
                                     6
@@ -292,18 +297,18 @@ patrolRecord m f =
             else
                 Nothing
 
-        Nothing ->
+        _ ->
             Nothing
 
 
 {-| The torpedo run setting, reports, the air sortie and the route.
 -}
-stores : Mission -> Fields -> Bool
-stores mission f =
+stores : Clock -> Mission -> Fields -> Bool
+stores clock mission f =
     let
         t : Float
         t =
-            time f
+            time clock
 
         report : D.Decoder Bool
         report =
@@ -465,24 +470,24 @@ submarineDepths f =
 
 {-| An older save's coastal traffic, resumed at its clock.
 -}
-traffic : Fields -> Fields
-traffic f =
+traffic : Clock -> Fields -> Fields
+traffic clock f =
     if Dict.member "traffic" f then
         f
 
     else
-        Dict.insert "traffic" (SaveParts.encodeTraffic (TrafficEncounters.resumeTraffic (time f) (field "patrol" (D.field "seed" finite) f |> Maybe.withDefault 0))) f
+        Dict.insert "traffic" (SaveParts.encodeTraffic (TrafficEncounters.resumeTraffic (time clock) (field "patrol" (D.field "seed" finite) f |> Maybe.withDefault 0))) f
 
 
 {-| Blasts: an older save's ids from the sound sequence, total fuses at
 least a second, and whether and when each exploded.
 -}
-blasts : Fields -> Maybe Fields
-blasts f =
+blasts : Clock -> Fields -> Maybe Fields
+blasts clock f =
     let
         t : Float
         t =
-            time f
+            time clock
 
         start : Maybe ( List E.Value, Float )
         start =
@@ -539,12 +544,12 @@ blasts f =
 {-| Restore's field checks after the first half, or nothing when the save
 is refused.
 -}
-check : Mission -> Fields -> Maybe Fields
-check m f =
-    ensure (template m f && boat f) f
+check : Clock -> Mission -> Fields -> Maybe Fields
+check clock m f =
+    ensure (template m f && boat clock f) f
         |> Maybe.andThen sky
         |> Maybe.andThen systems
         |> Maybe.andThen (patrolRecord m)
-        |> Maybe.andThen (\g -> ensure (stores m g && site m g && sides m g && submarineDepths g) g)
-        |> Maybe.map traffic
-        |> Maybe.andThen blasts
+        |> Maybe.andThen (\g -> ensure (stores clock m g && site m g && sides m g && submarineDepths g) g)
+        |> Maybe.map (traffic clock)
+        |> Maybe.andThen (blasts clock)
