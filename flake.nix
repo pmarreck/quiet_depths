@@ -1,7 +1,7 @@
 {
   description = "Quiet Depths browser submarine game";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-  inputs.core-math-wasm.url = "github:pmarreck/core_math_wasm/2782cded21868fe7fbf5d66e807800610e5e716b";
+  inputs.core-math-wasm.url = "github:pmarreck/core_math_wasm/f9f1b3a6c72b053cfe2ead698417a7559bdd5126";
   inputs.performance-profile.url = "github:pmarreck/performance_profiling/ecf713b81a74a51f76719bf9debc44fe23a0b331";
   # The Elm compiler: the elm-compiler fork, upstream's 0.19.4 beta with its fixes (solver crashes
   # reported as type errors, the extensible-record unification that ran out of memory on this
@@ -102,6 +102,7 @@
       coreMathPackage = core-math-wasm.lib.mkBatch {
         inherit system;
         preset = "3d-essentials";
+        directArithmetic = "stacks";
       };
       acorn = pkgs.runCommand "acorn-8.19.0.mjs" { } ''
         tar -xOf ${pkgs.fetchurl {

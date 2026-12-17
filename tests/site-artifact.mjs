@@ -60,7 +60,17 @@ assert.equal(mathOrigin.commit,mathInput.rev,'the game ships the declared librar
 assert.equal(mathOrigin.simd128,true,'the site uses the default SIMD batch package');
 assert.equal(mathOrigin.sha256,mathDigest);
 assert.equal(mathOrigin.provider,'core-math-wasm/sha256:'+mathDigest);
-assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(mathBytes)),[]);
+const mathModule=new WebAssembly.Module(mathBytes);
+assert.deepEqual(WebAssembly.Module.imports(mathModule),[]);
+// The batch preset alone still ships scalar arithmetic for every float width.
+const arithmeticTypes=['f32','f64','i32','u32','i64','u64'];
+const arithmeticNames=['add','sub','mul','div'].flatMap(op=>arithmeticTypes.map(type=>'cm_'+op+'_'+type));
+const directExports=WebAssembly.Module.exports(mathModule)
+  .filter(entry=>entry.kind==='function' && /^cm_(add|sub|mul|div)_/.test(entry.name))
+  .map(entry=>entry.name);
+assert.deepEqual(directExports.sort(),arithmeticNames.sort(),'the game needs only native arithmetic formats');
+assert.equal(mathOrigin.batchPreset,'3d-essentials');
+assert.equal(mathOrigin.directArithmetic,'stacks');
 assert.ok(files.includes('licenses/core-math/CORE-MATH.txt'));
 assert.match(await read('mission-picker.js'),/import\('\.\/game-math\.js'\)/);
 const mathWorker=await read('sim-worker-core-math.js');
